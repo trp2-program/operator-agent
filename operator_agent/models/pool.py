@@ -77,6 +77,8 @@ class ModelPool:
                 self._record(call_id, model, e.kind, e.usage, started, e.detail)
                 if e.kind == "refused":
                     raise Refused(e.detail) from e
+                if e.kind == "key_limit":
+                    raise OverBudget(f"key {self.budget.name} has reached its limit at OpenRouter") from e
                 if e.rest_s:
                     self._resting[model] = self.clock() + e.rest_s
                 reasons.append(f"{model}: {e.kind}")

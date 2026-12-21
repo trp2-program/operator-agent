@@ -48,6 +48,8 @@ def _failure(err: openai.APIError) -> CallFailed:
     if isinstance(err, openai.PermissionDeniedError):
         if any(word in detail.lower() for word in ("moderation", "flagged")):
             return CallFailed("refused", detail, free)
+        if "limit exceeded" in detail.lower():
+            return CallFailed("key_limit", detail, free)
         return CallFailed("blocked", detail, free, rest_s=6 * 3600)
     if isinstance(err, openai.APIStatusError):
         return CallFailed("error", detail, free, rest_s=300 if err.status_code >= 500 else 0)

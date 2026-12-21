@@ -184,6 +184,15 @@ async def test_a_refused_prompt_is_not_sent_to_another_model(db):
     assert transport.calls == ["one"]
 
 
+async def test_a_key_at_its_own_limit_stops_at_once(db):
+    transport = FakeTransport(one=CallFailed("key_limit", "", Usage()), two=ok())
+
+    with pytest.raises(OverBudget):
+        await write(pool(CallLog(db), transport, route=("one", "two")))
+
+    assert transport.calls == ["one"]
+
+
 async def test_a_resting_model_is_skipped_until_its_time_is_up(db):
     now = [0.0]
     transport = FakeTransport(one=CallFailed("rate_limited", "", Usage(), rest_s=30), two=ok())
@@ -263,6 +272,7 @@ async def test_the_request_carries_the_ceiling_and_the_reply_the_real_charge():
         (200, answer("content_filter", content=""), "refused", 0.003),
         (200, answer(content=""), "empty", 0.003),
         (403, {"error": {"message": "Your input was flagged"}}, "refused", None),
+        (403, {"error": {"message": "Key limit exceeded (total limit)"}}, "key_limit", None),
         (403, {"error": {"message": "Key not allowed to use this provider"}}, "blocked", None),
         (404, {"error": {"message": "No endpoints match max_price"}}, "error", None),
         (429, {"error": {"message": "slow down"}}, "rate_limited", None),

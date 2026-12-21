@@ -12,8 +12,8 @@
 ## Outputs by phase
 | # | Phase | Output for this challenge | Feeds | When | State |
 |---|---|---|---|---|---|
-| 1 | Requirements | `docs/BRIEF.md`, `RESEARCH.md`, `REQUIREMENTS.md`, `STUDY.md`; G1 | everything | Mon 21 | ▶ awaiting G1 |
-| 2 | Plan (grilling) | `docs/SPEC.md` | plan, interviews | Mon 21 | ☐ |
+| 1 | Requirements | `docs/BRIEF.md`, `RESEARCH.md`, `REQUIREMENTS.md`, `STUDY.md`; G1 | everything | Mon 21 | ✅ G1 21 Dec |
+| 2 | Plan (grilling) | `docs/SPEC.md` | plan, interviews | Mon 21 | ▶ |
 | 3 | Implementation plan | `docs/PLAN.md`; G2 | build | Mon 21 | ☐ |
 | 4a | Build: interim world | world + scenarios in Sim Hours | Interim, evals | Tue 22 to Wed 23 | ☐ |
 | 4b | Build: operator system | code, registries, `OFFER.md`, `RULES.md` | Final, market week | Tue 22 to Thu 24 | ☐ |

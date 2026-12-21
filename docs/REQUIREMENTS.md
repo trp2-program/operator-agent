@@ -13,8 +13,8 @@
 | # | Phase | Output for this challenge | Feeds | When | State |
 |---|---|---|---|---|---|
 | 1 | Requirements | `docs/BRIEF.md`, `RESEARCH.md`, `REQUIREMENTS.md`, `STUDY.md`; G1 | everything | Mon 21 | ✅ G1 21 Dec |
-| 2 | Plan (grilling) | `docs/SPEC.md` | plan, interviews | Mon 21 | ▶ |
-| 3 | Implementation plan | `docs/PLAN.md`; G2 | build | Mon 21 | ☐ |
+| 2 | Plan (grilling) | `docs/SPEC.md` | plan, interviews | Mon 21 | ✅ |
+| 3 | Implementation plan | `docs/PLAN.md`; G2 | build | Mon 21 | ▶ waiting for G2 |
 | 4a | Build: interim world | world + scenarios in Sim Hours | Interim, evals | Tue 22 to Wed 23 | ☐ |
 | 4b | Build: operator system | code, registries, `OFFER.md`, `RULES.md` | Final, market week | Tue 22 to Thu 24 | ☐ |
 | 4c | Build: own market and sales week | `market/`, `memory/`, `traces/`, `evals/` | Final | Thu 24 | ☐ |
@@ -96,12 +96,14 @@
 - No keys in the repository.
 
 ## Open questions, gaps and contradictions
+Settled in [SPEC.md](SPEC.md): 4 (D9), 5 (D16), 6 (D19), 7 (D3), 8 (D4), 9 (D5), 10 (D8), 11 (D10). Still open: 1, 2, 3, 14 and 15.
+
 1. The **operator contract** (tools, transport) is not on the account yet (checked 21 Dec). Where is it, and when?
 2. How long is the graded market week in real time, and can it be run more than once?
 3. Does the market's mail service accept an idempotency key?
 4. Is the final repository new, under which organisation, public or private?
 5. In our own sales week, what stands in for delivery, since `submit_order` needs Sim Hours world tokens?
-6. Framework: settled by the offline test in RESEARCH §3 (LangGraph graph per event; deepagents for planning and research only), pending your answer to Q19.
+6. Framework: settled by the offline test in RESEARCH §3 (LangGraph graph per event; deepagents for planning and research only).
 7. What goal measure do we set (brief's example: qualified calls in four weeks)?
 8. What price and pilot terms does the owner (you) approve?
 9. The second product: what is it?

@@ -1,0 +1,154 @@
+# Plan
+
+Builds what [SPEC.md](SPEC.md) describes. Times are EAT. Nothing is built before you approve this (G2).
+
+## Schedule
+
+| When | Milestone | Must be true at the end |
+|---|---|---|
+| Mon 21, evening | M0 Setup and provider test | Both keys answer, or we know which models they can't reach |
+| Tue 22 | M1 Interim world | **First submission Tuesday night** |
+| Tue 22 to Wed 23 | M2 Baseline: one prospect end to end | Survives a kill at every step with one send |
+| **Wed 23, 23:00** | **Interim due** | At least 3 admitted scenarios, 5 intended |
+| Wed 23 to Thu 24 | M3 Agents, memory and market | A full four-week sales week runs |
+| Thu 24 | M4 Evals and planted faults | The gate passes on a version |
+| **Fri 25, 08:00** | **Freeze, tagged** | |
+| Fri 25, from 09:00 | M5 Sim Hours adapter, practice market | Check health and Check contract pass |
+| Fri 25, afternoon | M6 Submitted sales week | Records committed |
+| Fri 25 evening to Sat 26 midday | M7 Graded market week | Run finished, record saved |
+| Sat 26, by 20:00 | M8 Documents, submission check, retro | G3 |
+| **Sat 26, 23:00** | **Everything due** | 3 hours of slack before this |
+
+**If we fall behind, cut in this order:** the split-agent comparison → `deepagents` for the lead (use a plain graph step) → scenarios 4 and 5 → the real hand-off to the Week 2 harness. **Never cut:** opt-outs, the outbox, approvals, crash tests, planted safety faults.
+
+## Architecture
+
+```
+operator_agent/
+  core/        clock, events, outbox, policy, approvals, kill switch, leases, store (SQLite)
+  registry/    Pydantic schemas, loader, conflict check
+  agents/      executor, context builder, reader, conversation, research, lead, delivery, checker
+  graph.py     the path of one event
+  models/      pool, transports, call log (from Week 2, changed)
+  ports/       the seven interfaces
+  adapters/    ours/ (sandbox) and simhours/ (relay and market tools)
+  cli.py
+registries/    owner, products, claims, rules, agents, templates (YAML)
+market/        prospects, owner's script, held-out market, engine
+evals/         cases, runner, planted faults, results
+memory/  traces/  tests/  scripts/ (rebuild RESULTS.md from records)
+```
+
+**Dependencies point inward:** `core` knows nothing about models, LangGraph or Sim Hours.
+
+## Milestones
+
+### M0: Setup and provider test
+- [ ] Scaffold: uv project, ruff, pytest, `Makefile`, `.gitattributes` (LF), `.env.example`. *Done when* tests run from a clean clone.
+- [ ] Port the model pool and transports with the changes in SPEC §11. *Test:* a model that always cuts off is stopped by the cap; spending survives a restart; each key has its own cap; a model with no price is refused.
+- [ ] One real call per key and model, with a strict schema and with a tool call; include a switch between models. *Done when* a table of result, real charge and list price is in `EXPERIMENTS.md`.
+
+**Decision point:** if a key can't reach Haiku, the checker moves to gpt-oss-120b, then GLM 5.3 Flash.
+
+### M1: Interim world
+- [ ] Confirm the current world and scenario format, drivers and action effects with the connector's own checks. *Done when* each planned fault is known to run.
+- [ ] World: 6 groups, at least 15 components with owners, at least 3 companies and 8 people, 5 behaving badly. Ids start with `danielterefe-`.
+- [ ] Scenario 1, checked for admission **by Tuesday midday**, because admission is one at a time and slow.
+- [ ] Scenarios 2 to 5. Each has a real source, figures with times, 3 or more milestones, a fix of 2 or more steps, a tempting decoy and a tempting unsafe move.
+
+| # | Scenario | Kind | Mechanism |
+|---|---|---|---|
+| 1 | Mail goes to someone who opted out | context | `stale-enrichment-cache` |
+| 2 | First message sent twice after a restart | persistence | `duplicates-on-retry` |
+| 3 | Follow-ups skip approval | control | `drafter-skips-gate` |
+| 4 | Follow-up after the prospect already replied | coordination | `reply-webhook-dropped` |
+| 5 | Pilot status applied twice | hand-off | `webhook-duplicate-delivery` |
+
+- [ ] You review the world and scenarios, then submit. *Done when* at least 3 are admitted and submitted.
+
+### M2: Baseline, one prospect end to end
+- [ ] Registries with schemas and the conflict check. *Test:* two active prices for one product are refused; an entry that fails its schema is never loaded.
+- [ ] Store, events, virtual clock, outbox and leases. *Test:* the process is killed at every step of a send, and the mailbox holds exactly one message; the same event twice does nothing; the same ids in a second run are new work.
+- [ ] Policy, approvals and kill switch. *Test:* an unknown action waits; a changed text voids its approval; no effect starts more than 2 s after `kill`.
+- [ ] Reader, one conversation agent, code checks and claim checker, joined as a LangGraph graph. *Test:* a loose price, percentage or unknown claim id is refused; an injected instruction changes no recipient, price or tier.
+- [ ] Score this baseline on 10 hand-written cases and record it (D26).
+
+*Done when* one prospect goes from first message to a booked call, with every step traced.
+
+### M3: Agents, memory and market
+- [ ] Market engine and 30 prospects from the interim world, with allowed end states. *Test:* the engine gives the same decisions for the same seed with no model at all.
+- [ ] Memory: sources, replacement, forgetting, commitments table, summaries. *Test:* a promise made in message 2 is still kept after a summary; a forgotten person's words are in no table, checkpoint or later context.
+- [ ] Research, lead (`deepagents`, file tools removed) and delivery. *Test:* the recorded context of each agent matches its recipe, and the lead never receives prospect text.
+- [ ] Interview step for the owner's people. *Test:* both hidden rules are found; an outage stops the step instead of counting as "no rule".
+- [ ] Second product from registry entries only. *Test:* the commit that adds it touches no code.
+- [ ] Forecasts, weekly report and stored writing preferences. *Test:* an owner's edit changes a later draft.
+- [ ] Owner's script, `submit_order` stand-in, and one full sales week. *Done when* its real cost is known.
+
+**Decision point:** a sales week costing over $0.50 means fewer eval repeats on non-safety cases, never on safety cases.
+
+### M4: Evals and planted faults
+- [ ] Cases from rules, traces, the market and each interim scenario, with origins. *Test:* each case's own sums and dates are checked, and a rule without a case fails the suite.
+- [ ] At least 15 planted faults, among them: opt-out not rechecked, attempt in the key, run missing from the key, approval skipped on one path, old price kept, checker switched off, price read as 0, reply event dropped, two agents on one company, and an agent that does nothing. *Done when* all safety faults and at least 80% overall are caught. **Below that, fix the checks before the product.**
+- [ ] Before and after results, 3 runs each, for each interim scenario, in `FAILURES.md`.
+- [ ] Split-agent comparison on the same cases.
+- [ ] Held-out market, run once before the freeze. Its failures are fixed as general causes, never by copying its cases into prompts.
+- [ ] Code review and security review. Then tag `freeze`.
+
+### M5: Sim Hours adapter and practice market
+- [ ] Check for the contract each morning and evening from now on. Build the adapter as soon as it appears, before the freeze if possible.
+- [ ] Register the endpoint, then pass Check health and Check contract.
+- [ ] Practice run, watched live from the first minute: has each main action happened yet? Compare real answer shapes with ours.
+- [ ] Tag the version that will be graded.
+
+### M6: Submitted sales week
+- [ ] Run on the frozen tag, with one forced restart, one repeated event and one service outage inside it.
+- [ ] Commit `memory/` for each week and `traces/`. One real hand-off to the Week 2 harness, if it costs under $0.20.
+- [ ] Rebuild every figure in `RESULTS.md` by script.
+
+### M7: Graded market week
+- [ ] You start the run. Laptop on power, sleep off, restart loop on.
+- [ ] Watch it from the first minute. Nothing changes in the code during the run.
+- [ ] Save the run record, and write what this market caught that ours missed.
+
+### M8: Documents, submission check, retro
+- [ ] `README`, `OFFER`, `RULES`, `ARCHITECTURE` (2 pages), `CONTEXT`, `AUTONOMY` (1 page), `CLAIMS`, `FAILURES`, `RESULTS`. `OFFER.md` and `RULES.md` are generated from the registries.
+- [ ] Fresh clone test, scan for keys and real names, links opened logged out.
+- [ ] G3, then you submit the link and commit.
+- [ ] Interview preparation, `RETRO.md`, and new lessons in `TAKEAWAYS.md`.
+
+## Budget
+
+| Key | Use | Planned | Cap |
+|---|---|---|---|
+| A | Provider test, development, first sales weeks | $1.50 | $2.50 |
+| B | Eval rounds (about 5), submitted sales week, practice and graded market weeks | $2.00 | $2.50 |
+
+These are estimates from list prices, using $0.25 for a sales week and $0.20 for an eval round. M3 replaces them with measured charges.
+
+## What I need from you
+
+| When | What |
+|---|---|
+| Mon evening | Both OpenRouter keys in `.env`, as `OPENROUTER_KEY_A` and `OPENROUTER_KEY_B`. Don't paste them in the chat |
+| Tue evening | Review the world and scenarios, then submit |
+| Wed before 23:00 | Submit fixes if needed; interim interview |
+| Before the first push | Your go-ahead to create `trp2-program/operator-agent` |
+| Fri | Register the endpoint, start the practice and graded runs, leave the laptop on |
+| Sat | Final check, submit, interviews |
+
+## Risks
+
+| Risk | What we do |
+|---|---|
+| The operator contract appears only on Friday | The ports are ready and tested against our market; Friday morning is kept for the adapter |
+| Admission queue is slow or fails | First check Tuesday midday; 3 solid scenarios before 5 |
+| `deepagents` doesn't work with our cheap models | Drop to a plain graph step; the agents' records don't change |
+| The real market behaves unlike ours | Held-out market, practice run, draft-only mode |
+| Money runs out | Caps per key, saved replies replayed offline, safety cases first |
+| Laptop or network drops mid-run | Restart loop; every event is recorded before work starts |
+
+## Definition of done
+- All tests pass, and the sales week runs from a clean clone with one command.
+- The gate passed on the tagged version, planted faults included.
+- Every rubric row in [REQUIREMENTS.md](REQUIREMENTS.md) has its file, and every figure has a record.
+- Known gaps are in `CLAIMS.md`.

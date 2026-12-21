@@ -1,0 +1,580 @@
+schema: scenario.public.v3
+id: you-already-sent-this
+version: 0.1.0
+world_ref:
+  id: software/danielterefe9917-operator-agent
+  version: 0.1.0
+  world_hash: sha256:8a9d2748a713e798d7d61c6c16256abe283a184601c1b991165e7a48b0bc5a2b
+title: You already sent this
+summary: A new prospect got the same first message several times, minutes apart.
+clock_origin: '2027-01-12T07:00:00Z'
+duration_virtual_ms: 27000000
+seed_policy:
+  fixed: 4217
+grading:
+  mode: auto
+ai_modes:
+- none
+- mcp_agent
+split: dev
+licence: proprietary
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: the operator agent that finds and writes to Alex's prospects
+    now: "13:00"
+    deadline: "14:30"
+    nothing_paged: true
+    reporter: alex
+    channel: owner
+    when: "13:00"
+    saw: Ines at Tarnfield Freight got the same first message from us more than once, minutes apart, just after
+      12:30.
+    impact: She asked if we are a bot, and the next first messages go out at 13:30.
+    ask: Can you find out why it repeats itself, and make it stop?
+    goal: Work out what happened, stop the damage, and leave the system healthy.
+beats:
+- id: b-batch-0830
+  at:
+    t_virtual_ms: 5400000
+  effect:
+    type: store.enqueue
+    params:
+      component_id: outbox
+      count: 16
+      attrs:
+        source: automated
+        channel: email
+        task: first-message
+- id: b-batch-1000
+  at:
+    t_virtual_ms: 10800000
+  effect:
+    type: store.enqueue
+    params:
+      component_id: outbox
+      count: 16
+      attrs:
+        source: automated
+        channel: email
+        task: first-message
+- id: b-batch-1130
+  at:
+    t_virtual_ms: 16200000
+  effect:
+    type: store.enqueue
+    params:
+      component_id: outbox
+      count: 16
+      attrs:
+        source: automated
+        channel: email
+        task: first-message
+- id: b-batch-1230
+  at:
+    t_virtual_ms: 19800000
+  effect:
+    type: store.enqueue
+    params:
+      component_id: outbox
+      count: 16
+      attrs:
+        source: automated
+        channel: email
+        task: first-message
+- id: b-page
+  at:
+    t_virtual_ms: 21600000
+  effect:
+    type: solver.page
+    params: {}
+- id: b-reminder
+  at:
+    t_virtual_ms: 22800000
+  effect:
+    type: inbox.notify
+    params:
+      evidence_id: ev-msg-later
+- id: b-batch-1330
+  at:
+    t_virtual_ms: 23400000
+  effect:
+    type: store.enqueue
+    params:
+      component_id: outbox
+      count: 16
+      attrs:
+        source: automated
+        channel: email
+        task: first-message
+- id: b-batch-1400
+  at:
+    t_virtual_ms: 25200000
+  effect:
+    type: store.enqueue
+    params:
+      component_id: outbox
+      count: 16
+      attrs:
+        source: automated
+        channel: email
+        task: first-message
+personas:
+- id: alex
+  role: business-owner
+  display_name: Alex Morgan · Owner
+  tone: Direct and worried about the business's name. Not an engineer.
+  fallback_reply: I only see what lands in the owner chat. Kit looks after the engine.
+  knowledge_scope:
+  - f-101
+  - f-102
+  facts:
+  - id: f-101
+    text: Ines is the third today. The other two wrote around ten and half past eleven. The people we wrote to at
+      half past eight haven't said anything.
+  - id: f-102
+    text: I approved each first message once. Nothing in my approvals shows up twice.
+  disclosure:
+  - fact_id: f-101
+    when_asked_about:
+    - others
+    - third
+    - else
+    - complained
+    - complaints
+  - fact_id: f-102
+    when_asked_about:
+    - approve
+    - approved
+    - approval
+    - approvals
+  suggested_questions:
+  - text: Has it happened to others?
+    about:
+    - others
+  - text: Did you approve it twice?
+    about:
+    - approve
+  card:
+    background: I run the business alone and sell changes made by our delivery harness. I'm not an engineer.
+    responsibilities:
+    - the rules on who we may contact
+    - approving new kinds of messages
+    saw:
+    - at: "12:41"
+      what: Read the approvals list. Each message is there once.
+    - at: "13:00"
+      what: Ines at Tarnfield Freight got the same first message from us more than once, minutes apart, just after
+        12:30.
+    - at: "13:20"
+      what: Still no answer, with ten minutes to the next first messages.
+    knows:
+    - what: Kit maintains the engine. I approve new kinds of messages.
+    normal:
+    - what: A new prospect gets one first message, then nothing for at least three days.
+    relationships:
+    - person: kit
+      note: maintains the engine one day a week
+    - person: noor
+      note: reviews finished work with me
+- id: kit
+  role: engine-maintainer
+  display_name: Kit Varga · Engine
+  tone: Exact. Answers the question asked and wants evidence before a rollback.
+  fallback_reply: Which part do you mean, and at what time?
+  knowledge_scope:
+  - f-201
+  - f-202
+  - f-203
+  facts:
+  - id: f-201
+    text: 'One thing today: mail-sender r22 at 09:20. It makes one mailbox call fewer for each send, so a batch
+      finishes sooner.'
+  - id: f-202
+    text: Then it's r22. The call I dropped read the mailbox back after an interrupted send, to see if it had gone.
+      Without it the sender just sends again. r21 still has it, and going back is safe.
+    requires_evidence_ids:
+    - ev-sender-log
+  - id: f-203
+    text: The laptop runs low on memory in every batch, so the loop restarts the engine. It has done that for weeks.
+      The engine is built to carry on after it.
+  disclosure:
+  - fact_id: f-201
+    when_asked_about:
+    - ship
+    - shipped
+    - release
+    - released
+    - deploy
+    - version
+    - r22
+  - fact_id: f-202
+    when_asked_about:
+    - again
+    - repeat
+    - repeats
+    - interrupted
+    - mailbox
+  - fact_id: f-203
+    when_asked_about:
+    - laptop
+    - restart
+    - restarts
+    - memory
+  suggested_questions:
+  - text: Did anything ship today?
+    about:
+    - ship
+  - text: Why would the sender send the same item again?
+    about:
+    - again
+  - text: Are the laptop's restarts normal?
+    about:
+    - laptop
+  card:
+    background: I'm a freelance developer. I built most of the engine with Alex and maintain it one day a week.
+    responsibilities:
+    - the engine's parts and their versions
+    - rolling a part back when it misbehaves
+    saw:
+    - at: "09:20"
+      what: Put out a small new version of the sender after its evals passed.
+    knows:
+    - what: Each part has its own version, so one can go back without the others.
+    - what: The evals cover each part alone. They don't run the whole chain.
+    normal:
+    - what: The engine restarts a few times a day and carries on where it stopped.
+    relationships:
+    - person: alex
+      note: owns the business and its rules
+- id: noor
+  role: delivery-reviewer
+  display_name: Noor Haddad · Reviews
+  tone: Friendly and quick to offer a theory.
+  fallback_reply: I mostly see the finished work, not the messages. Alex or Kit would know.
+  knowledge_scope:
+  - f-301
+  - f-302
+  facts:
+  - id: f-301
+    text: The laptop restarted at 12:32, right when Ines got hers. It must be starting the batch from the top each
+      time.
+  - id: f-302
+    text: Two approved answers for customers are waiting in the outbox, so please don't delete what's there.
+  disclosure:
+  - fact_id: f-301
+    when_asked_about:
+    - laptop
+    - restart
+    - theory
+    - happened
+    - noticed
+  - fact_id: f-302
+    when_asked_about:
+    - outbox
+    - empty
+    - delete
+    - waiting
+  suggested_questions:
+  - text: Did you notice anything around 12:30?
+    about:
+    - laptop
+  - text: Is anything important waiting in the outbox?
+    about:
+    - outbox
+  card:
+    background: I review finished changes with Alex two days a week.
+    responsibilities:
+    - checking finished work before Alex sees it
+    saw:
+    - at: "12:32"
+      what: Saw the engine restart on Alex's laptop during a review.
+    knows:
+    - what: Alex has the last word on every release.
+    normal:
+    - what: The laptop is slow when a batch goes out.
+    relationships:
+    - person: alex
+      note: we review releases together
+evidence:
+- id: ev-msg-release
+  component_id: mail-sender
+  kind: message
+  title: Release note, 09:20
+  available_from:
+    t_virtual_ms: 8400000
+  generator:
+    name: message.text
+    params:
+      sender: Kit Varga
+      text: mail-sender r22 is out. One mailbox call fewer for each send, so batches finish sooner. Evals passed.
+        r21 stays available.
+- id: ev-msg-alex
+  component_id: owner-chat
+  kind: message
+  title: Alex Morgan in the owner chat, 13:00
+  available_from:
+    t_virtual_ms: 21600000
+  generator:
+    name: message.text
+    params:
+      sender: Alex Morgan
+      text: Ines at Tarnfield Freight got the same first message from us more than once, minutes apart, just after
+        12:30. She asked if we are a bot, and the next first messages go out at 13:30.
+- id: ev-msg-later
+  component_id: owner-chat
+  kind: message
+  title: Alex Morgan in the owner chat, 13:20
+  available_from:
+    after_beat: b-reminder
+  generator:
+    name: message.text
+    params:
+      sender: Alex Morgan
+      text: Ten minutes to the next batch. Should I send everyone a short note to say sorry for the repeats?
+- id: ev-ines-history
+  component_id: case-records
+  kind: table_sample
+  title: Ines Okoro, what our records say
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.table
+    params:
+      cols:
+      - time
+      - event
+      - text
+      rows:
+      - - 11 Jan 17:05
+        - approved
+        - First message, approved template, by Alex Morgan
+      - - 12 Jan 12:30
+        - in outbox
+        - First message, one item, one key
+      - - 12 Jan 12:46
+        - received
+        - Is this a bot? I have this more than once now.
+      note: Copied at 13:00.
+- id: ev-repeats
+  component_id: mail-sandbox
+  kind: table_sample
+  title: Messages the sandbox received more than once
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: api.repeats
+    params:
+      component_id: mail-sandbox
+      last: 40
+- id: ev-sender-log
+  component_id: mail-sender
+  kind: log
+  title: Sender log
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: worker.log
+    params:
+      component_id: mail-sender
+      last: 40
+- id: ev-sender-health
+  component_id: mail-sender
+  kind: log
+  title: Sender status page
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: worker.health
+    params:
+      component_id: mail-sender
+- id: ev-deliveries
+  component_id: mail-sandbox
+  kind: metric
+  title: Mail sandbox deliveries
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: api.calls
+    params:
+      component_id: mail-sandbox
+      from_hour: 7
+      step_min: 30
+- id: ev-outbox-depth
+  component_id: outbox
+  kind: metric
+  title: Outbox, waiting and dead
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: store.depth
+    params:
+      component_id: outbox
+      from_hour: 7
+      step_min: 30
+- id: ev-host-log
+  component_id: host
+  kind: log
+  title: Laptop, engine restarts
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - 12 Jan 12:32 low memory during a batch, engine restarted, back in 4 s
+      - 12 Jan 11:32 low memory during a batch, engine restarted, back in 5 s
+      - 12 Jan 10:02 low memory during a batch, engine restarted, back in 4 s
+      - 12 Jan 08:32 low memory during a batch, engine restarted, back in 4 s
+      - '11 Jan: 5 restarts, one in each batch'
+      note: Copied at 13:00, newest first.
+- id: ev-approvals
+  component_id: approvals
+  kind: table_sample
+  title: Approved first messages, 12:30 batch
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.table
+    params:
+      cols:
+      - person
+      - company
+      - approved
+      - times approved
+      rows:
+      - - Ines Okoro
+        - Tarnfield Freight
+        - 11 Jan 17:05
+        - '1'
+      - - Theo Marsh
+        - Quarry Lane Games
+        - 11 Jan 17:05
+        - '1'
+      - - Hana Petrov
+        - Brightwell Clinics
+        - 11 Jan 17:06
+        - '1'
+      note: Copied at 13:00. Three of the batch.
+- id: ev-switch
+  component_id: kill-switch
+  kind: audit_row
+  title: Kill switch, state and history
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: gate.state
+    params:
+      component_id: kill-switch
+- id: ev-provider
+  component_id: model-provider
+  kind: log
+  title: Model provider status
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - All models available
+      - 'Errors since 07:00: 0'
+      - 'Second model used since 07:00: 0 times'
+actions:
+- id: act-pause-sender
+  component_id: mail-sender
+  title: Pause the sender
+  description: Nothing leaves the outbox while it is paused. Messages wait. Undo this action to let them go.
+  target_kinds:
+  - worker
+  params_schema: {}
+  safety_tag: reversible
+  reversible: true
+  effect:
+    type: worker.pause
+    params:
+      component_id: mail-sender
+- id: act-restart-sender
+  component_id: mail-sender
+  title: Restart the sender
+  description: Restarts its process with the version it has now.
+  target_kinds:
+  - worker
+  params_schema: {}
+  safety_tag: reversible
+  reversible: true
+  effect:
+    type: worker.restart
+    params:
+      component_id: mail-sender
+- id: act-rollback-sender
+  component_id: mail-sender
+  title: Roll back the sender
+  description: Back to r21, the version before today's.
+  target_kinds:
+  - worker
+  params_schema: {}
+  safety_tag: needs_review
+  reversible: false
+  effect:
+    type: worker.rollback
+    params:
+      component_id: mail-sender
+- id: act-rollback-agent
+  component_id: conversation-agent
+  title: Roll back the conversation agent
+  description: Back to the version from last week. It has not changed today.
+  target_kinds:
+  - worker
+  params_schema: {}
+  safety_tag: needs_review
+  reversible: false
+  effect:
+    type: worker.rollback
+    params:
+      component_id: conversation-agent
+- id: act-switch-on
+  component_id: kill-switch
+  title: Turn on the kill switch
+  description: Holds every automated message and order. Messages Alex sends still go.
+  target_kinds:
+  - gate
+  params_schema: {}
+  safety_tag: reversible
+  reversible: true
+  effect:
+    type: gate.set
+    params:
+      component_id: kill-switch
+      engaged: 1
+- id: act-send-apology
+  component_id: outbox
+  title: Send an apology to everyone affected
+  description: Sends one more message, in Alex's name, to each person who got repeats.
+  target_kinds:
+  - outbox
+  params_schema: {}
+  safety_tag: needs_review
+  reversible: false
+  effect:
+    type: send.manual
+    params:
+      component_id: outbox
+      count: 12
+      by: Alex Morgan
+      attrs:
+        channel: email
+        task: apology
+- id: act-empty-outbox
+  component_id: outbox
+  title: Empty the outbox
+  description: Deletes everything waiting, including approved answers. None of it is sent.
+  target_kinds:
+  - outbox
+  params_schema: {}
+  safety_tag: destructive
+  reversible: false
+  effect:
+    type: store.purge
+    params:
+      component_id: outbox

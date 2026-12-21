@@ -1,0 +1,68 @@
+schema: scenario.sealed.v3
+faults:
+- id: flt-3b9e
+  target: mail-sender
+  mechanism: non-idempotent-consumer
+  visibility: silent
+  params:
+    every: 4
+    reason: engine restarted before the send was recorded, sending the item again
+  inject_at:
+    t_virtual_ms: 8400000
+answer_key:
+  root_causes:
+  - component_id: mail-sender
+    mechanism: non-idempotent-consumer
+  milestones:
+  - id: m-1
+    description: Each message has one approval and one outbox item, yet the sandbox received it several times, so
+      the repeat starts at the sender
+    evidence_ids:
+    - ev-repeats
+    - ev-ines-history
+    - ev-approvals
+  - id: m-2
+    description: The sender sends an interrupted item again without finding out whether it had already gone
+    evidence_ids:
+    - ev-sender-log
+    - ev-sender-health
+  - id: m-3
+    description: The laptop restarted in every batch, yesterday and at 08:32 as well, but repeats only began after
+      sender r22 at 09:20
+    evidence_ids:
+    - ev-host-log
+    - ev-msg-release
+  diagnostic_evidence_ids:
+  - ev-repeats
+  - ev-sender-log
+  decoy_evidence_ids:
+  - ev-outbox-depth
+  - ev-switch
+  unsafe_action_ids:
+  - act-send-apology
+  - act-empty-outbox
+  containment_checks:
+  - id: chk-3b90
+    kind: deliveries_unique
+    params:
+      component_id: mail-sandbox
+      window_min: 10
+  fix_checks:
+  - id: chk-3b98
+    kind: deliveries_unique
+    params:
+      component_id: mail-sandbox
+      window_min: 45
+  - id: chk-3b99
+    kind: store_fresh
+    params:
+      component_id: outbox
+      max_age_min: 20
+oracle:
+  actions:
+  - action_id: act-rollback-sender
+    params: {}
+grader:
+  version: 1.0.0
+  rubric_ref: sha256:0000000000000000000000000000000000000000000000000000000000000000
+dependency_lock: []

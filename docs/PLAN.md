@@ -48,9 +48,9 @@ memory/  traces/  tests/  scripts/ (rebuild RESULTS.md, trace requirements)
 
 ### M0: Setup and provider test
 Covers COST-01 to COST-04.
-- [ ] Scaffold: uv project, ruff, pytest, `Makefile`, `.gitattributes` (LF), `.env.example`. *Done when* tests run from a clean clone.
-- [ ] `make trace`: links the brief's behaviours to requirement ids, and ids to tests and eval cases. *Test:* it fails on a missing id, an unknown id and an unmapped behaviour.
-- [ ] Port the model pool and transports with the changes in SPEC §11. *Test:* a model that always cuts off is stopped by the cap; spending survives a restart; each key has its own cap; key B's reserve is refused to other work; a model with no price is refused.
+- [x] Scaffold: uv project, ruff, pytest, `Makefile`, `.gitattributes` (LF), `.env.example`. *Done when* tests run from a clean clone.
+- [x] `make trace`: links the brief's behaviours to requirement ids, and ids to tests and eval cases. *Test:* it fails on a missing id, an unknown id and an unmapped behaviour.
+- [x] Port the model pool and transports with the changes in SPEC §11. *Test:* a model that always cuts off is stopped by the cap; spending survives a restart; each key has its own cap; key B's reserve is refused to other work; a model with no price is refused.
 - [ ] One real call per key and model, with a strict schema and with a tool call; include a switch between models. *Done when* a table of result, real charge and list price is in `EXPERIMENTS.md`.
 
 **Decision point:** if a key can't reach Haiku, the checker moves to gpt-oss-120b, then GLM 5.3 Flash.

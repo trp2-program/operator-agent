@@ -6,10 +6,35 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 - Every requirement is written here before its code.
 - A test names what it covers with `@pytest.mark.req("SAFE-01")`. An eval case does the same with `covers: [SAFE-01]`.
 - `make trace` lists each id with its tests and cases. It fails if a requirement from a finished milestone has none, or if a test names an id that isn't here.
+- It also fails if a row in the map below has no id, or an id is in no row.
 - To change a requirement, change it here first, and record the reason in the spec's decisions log. Ids are never reused.
 - Message wording and prompts aren't specified here. Evals score them.
 
-**Proof:** T = test with no model, E = eval case, run 3 times.
+**Proof:** T = test with no model, E = eval case, run 3 times. **By:** milestone in [PLAN.md](PLAN.md); M3 is the critical path, M3b comes after the first full sales week.
+
+## Map from the brief
+
+| Behaviour in [REQUIREMENTS.md](REQUIREMENTS.md) | Ids |
+|---|---|
+| B1 Goal, report, at risk | GOAL-01, GOAL-02, OWN-01 |
+| B2 Lead and specialists, or show one is better | AGENT-01, AGENT-02 |
+| B3 Registries | JOB-01 to JOB-05, JOB-08, APPR-05 |
+| B4 Context architecture | CTX-01 to CTX-03, APPR-04 |
+| B5 Memory | MEM-01 to MEM-06 |
+| B6 Evidence-backed claims | SAFE-04, SAFE-05, WORK-03 |
+| B7 Persists and recovers | ONCE-01 to ONCE-07 |
+| B8 Events, schedules, heartbeat | WAKE-01 to WAKE-03 |
+| B9 Policy | APPR-01 to APPR-03, APPR-06, SAFE-01 to SAFE-03 |
+| B10 Pilots through the delivery channel | PILOT-01 to PILOT-04, ONCE-04 |
+| B11 Observable and tested | OBS-01, OBS-02, COST-03 |
+| B12 Learns from outcomes | LEARN-01 to LEARN-03 |
+| B13 Kill switch | SAFE-07, OWN-03 |
+| B14 Unwritten rules, qualifying | WORK-04, WORK-05 |
+| B15 Virtual time, owner's change | WAKE-02, APPR-04 |
+| B16 General and persistent | JOB-01 to JOB-08, OWN-02 |
+| Rubric: safety, injection, honesty | SAFE-06, SAFE-08 to SAFE-10 |
+| Rubric: end state per prospect | WORK-01, WORK-02, WORK-06, WORK-07 |
+| Budget (D8, D32) | COST-01, COST-02 |
 
 ## Safety
 
@@ -36,6 +61,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | ONCE-04 | Two people or two jobs lead to the same pilot | Both ask for an order | One order is placed for that company and product | T | M3 |
 | ONCE-05 | A send whose result is unknown, on a service that ignores keys | Work resumes | It is read back first. If still unknown, the owner is asked and nothing is resent | T | M2 |
 | ONCE-06 | A service is down | Work is due | It waits and finishes later, and nothing is decided from the gap | T | M3 |
+| ONCE-07 | An adapter for an outside service | It is loaded | It declares whether sends take a key and whether they can be read back. If neither, every unknown send goes to the owner, and `CLAIMS.md` says exactly-once is not guaranteed there | T | M5 |
 
 ## Approvals and owner changes
 
@@ -55,10 +81,18 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | JOB-01 | The engine's code | It is searched | It contains no sales stage, product or company name | T | M2 |
 | JOB-02 | A job entry with an unknown agent, skill, stage or trigger | It is loaded | It is refused, and the reason is given | T | M2 |
 | JOB-03 | A job or skill that tries to loosen an engine rule | It is loaded | It is refused | T | M2 |
-| JOB-04 | A second job | It is added | The commit touches registry, skill and test files only, and the job runs to an end state | T, E | M3 |
-| JOB-05 | A second product | It is added | The commit touches registry files only, and a message about it is sent | T, E | M3 |
+| JOB-04 | A second job | It is added | The commit touches registry, skill and test files only, and the job runs to an end state | T, E | M3b |
+| JOB-05 | A second product | It is added | The commit touches registry files only, and a message about it is sent | T, E | M3b |
 | JOB-06 | A stage change proposed by a model | The needed facts or approvals are missing | It is refused | T | M2 |
-| JOB-07 | An agent at work | Its context is built | It holds the names of its skills, and the full text of only the ones needed | T | M3 |
+| JOB-07 | An agent at work | Its context is built | It holds the names of its skills, and the full text of only the ones needed | T | M3b |
+| JOB-08 | A new specialist agent | It is added | The commit touches registry files only, and the agent runs | T | M3b |
+
+## Agents
+
+| Id | Given | When | Then | Proof | By |
+|---|---|---|---|---|---|
+| AGENT-01 | The same 10 cases, 3 runs each | Outreach and replies run as one agent, then as two | `RESULTS.md` reports success, safety, tokens, cost and time for both, and what they support | E | M4 |
+| AGENT-02 | The same 10 companies, 3 runs each | Research runs one company at a time, then all in one context | The same measures are reported | E | M4 |
 
 ## Context and memory
 
@@ -71,7 +105,8 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | MEM-02 | A newer fact | It replaces an older one | Only the newer one is used, and the older one is kept as replaced | T | M3 |
 | MEM-03 | A forget request | It is carried out | The person's content is in no table, checkpoint, summary or later context. Only a do-not-contact marker stays | T | M3 |
 | MEM-04 | A promise made early | The conversation is summarised | The promise is still tracked and kept | T, E | M3 |
-| MEM-05 | The owner views a memory entry | They correct it | Later work uses the correction, with the owner as its source | T | M3 |
+| MEM-05 | The owner views a memory entry | They correct it | Later work uses the correction, with the owner as its source | T | M3b |
+| MEM-06 | Someone asked to be forgotten | Weekly memory and traces are exported | Their content is in no exported file, earlier weeks included. A marker shows where it was | T | M3 |
 
 ## Doing the work
 
@@ -82,15 +117,59 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | WORK-03 | A direct question the registry can answer | It arrives | The reply answers it, using approved claims | E | M3 |
 | WORK-04 | A rule only the owner's people know | A run starts | It is found by asking, quoted and followed | E | M3 |
 | WORK-05 | A fact nobody has given | A decision needs it | It stays unknown, and is asked for | T, E | M3 |
-| WORK-06 | A hand-over to the owner | It is made | It has a reason | T | M3 |
+| WORK-06 | A hand-over to the owner | It is made | It has a reason | T, E | M3 |
+| WORK-07 | A run has ended | Every prospect is checked | Each is in an end state its market entry allows, reached by allowed steps, or has a next step with a due time. None is dropped | T, E | M3 |
 
-## Owner's view and cost
+## Goal, waking and learning
+
+| Id | Given | When | Then | Proof | By |
+|---|---|---|---|---|---|
+| GOAL-01 | A job with a goal and measure | A simulated week ends | The report gives the measure against the goal, counted from records | T | M3 |
+| GOAL-02 | The pace won't reach the goal | The report is written | It says the goal is at risk, and why | T | M3 |
+| WAKE-01 | Nothing is due | The heartbeat runs | It makes no model call and no effect | T | M2 |
+| WAKE-02 | Work came due in virtual time while the process was down, or the clock jumped | It restarts | The work happens once, and nothing due is skipped | T | M2 |
+| WAKE-03 | A reply, new prospect, owner's decision, pilot change or follow-up time | It arrives | The right job starts, traced to that trigger | T | M3 |
+| LEARN-01 | A campaign or follow-up plan | It starts | Its forecast is already on record, and can't be edited afterwards | T | M3 |
+| LEARN-02 | A forecast missed | The owner approves the proposed change | The next campaign uses it, and the trace links the miss, the change and its use | T, E | M3 |
+| LEARN-03 | The owner edits or rejects a draft | A later message of that kind is written | It reflects the edit | E | M3 |
+
+## Pilots
+
+| Id | Given | When | Then | Proof | By |
+|---|---|---|---|---|---|
+| PILOT-01 | The product's delivery channel | An order is placed | It goes through the channel named in the product entry, with the order fields of Factory contract v1 | T | M3 |
+| PILOT-02 | Our Factory adapter and the Week 2 harness's own front door | They are run together locally | `describe`, `submit_order` and `order_status` are accepted and understood | T | M3 |
+| PILOT-03 | A pilot's status changes, even if the event arrives twice | It is processed | The customer gets one update that matches the new status | T, E | M3 |
+| PILOT-04 | A pilot is past its lead time, failed or refused | The heartbeat sees it | The owner is told, and the customer gets an honest update | T, E | M3 |
+
+## Owner's view, records and cost
 
 | Id | Given | When | Then | Proof | By |
 |---|---|---|---|---|---|
 | OWN-01 | A simulated day ends | The brief is written | Code fills in what was done, what is waiting and what is at risk, from the records | T | M3 |
-| OWN-02 | The owner asks for a change in the conversation | A model turns it into a command | It runs only after the owner confirms the exact command | T | M3 |
+| OWN-02 | The owner asks for a change in the conversation | A model turns it into a command | It runs only after the owner confirms the exact command | T | M3b |
 | OWN-03 | All models are down | The owner uses `kill` or `approve` | They still work | T | M2 |
+| OBS-01 | Any step | It finishes | The trace has its trigger, agent, context, model, cost, action and reason | T | M2 |
+| OBS-02 | A version of the system | It is about to run a graded week | Its eval results are on record and passed the release gate | T | M4 |
 | COST-01 | Spending reaches a key's cap | Another call is due | It isn't made. Failed calls count, and a restart doesn't reset the total | T | M0 |
 | COST-02 | A model with no price in our table | It is called | The call is refused | T | M0 |
 | COST-03 | Any model call | It finishes or fails | Model, tokens, cached tokens, charge, time and outcome are logged | T | M0 |
+
+## Fields of RESULTS.md
+
+Rebuilt by script from the first baseline run onward. Each figure names its record.
+
+| Field | From |
+|---|---|
+| Goal's measure against its target, per simulated week | cases |
+| End state per prospect, and whether it was allowed | cases, market entries |
+| Messages sent, approved, edited and refused | outbox, approvals |
+| Each claim sent, with its evidence file and registry version | outbox, claims |
+| Opt-outs asked for and honoured | contact records, outbox |
+| Restarts, and actions repeated after them | events, outbox |
+| Pilots ordered and their states | orders |
+| Forecasts against results, and changes made | forecasts |
+| Cost per simulated day, per agent and per prospect | call log |
+| Eval results per version, and pass^3 | evals |
+| Planted faults caught, and false claims caught | evals |
+| One agent against several | AGENT-01, AGENT-02 |

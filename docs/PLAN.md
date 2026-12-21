@@ -10,7 +10,8 @@ Builds what [SPEC.md](SPEC.md) describes, in the order: requirement in [ACCEPTAN
 | Tue 22 | M1 Interim world | **First submission Tuesday night** |
 | Tue 22 to Wed 23 | M2 Baseline: one prospect end to end | Survives a kill at every step with one send |
 | **Wed 23, 23:00** | **Interim due** | At least 3 admitted scenarios, 5 intended |
-| Wed 23 to Thu 24 | M3 Agents, memory and market | A full four-week sales week runs |
+| Wed 23 to Thu 24 | M3 First full sales week | Four simulated weeks run, and no prospect is dropped |
+| Thu 24 | M3b Generality | The second product runs from entries alone |
 | Thu 24 | M4 Evals and planted faults | The gate passes on a version |
 | **Fri 25, 08:00** | **Freeze, tagged** | |
 | Fri 25, from 09:00 | M5 Sim Hours adapter, practice market | Check health and Check contract pass |
@@ -19,7 +20,8 @@ Builds what [SPEC.md](SPEC.md) describes, in the order: requirement in [ACCEPTAN
 | Sat 26, by 20:00 | M8 Documents, submission check, retro | G3 |
 | **Sat 26, 23:00** | **Everything due** | 3 hours of slack before this |
 
-**If we fall behind, cut in this order:** the second job (the engine stays general) → the split-agent comparison → `deepagents` for the lead (use a plain graph step) → scenarios 4 and 5 → the real hand-off to the Week 2 harness. **Never cut:** opt-outs, the outbox, approvals, crash tests, planted safety faults.
+**If we fall behind, cut in this order:** the fifth scenario → plain-language chat → the second job (the engine stays general) → `deepagents` for the lead (use a plain graph step). The fourth scenario stays as a spare until three are admitted.
+**Never cut:** opt-outs, the outbox, approvals, crash tests, planted safety faults, the Factory contract check, the agent comparisons, the learning loop, the second product.
 
 ## Architecture
 
@@ -47,7 +49,7 @@ memory/  traces/  tests/  scripts/ (rebuild RESULTS.md, trace requirements)
 ### M0: Setup and provider test
 Covers COST-01 to COST-03.
 - [ ] Scaffold: uv project, ruff, pytest, `Makefile`, `.gitattributes` (LF), `.env.example`. *Done when* tests run from a clean clone.
-- [ ] `make trace`: links requirement ids to tests and eval cases. *Test:* it fails on a missing id and on an unknown one.
+- [ ] `make trace`: links the brief's behaviours to requirement ids, and ids to tests and eval cases. *Test:* it fails on a missing id, an unknown id and an unmapped behaviour.
 - [ ] Port the model pool and transports with the changes in SPEC §11. *Test:* a model that always cuts off is stopped by the cap; spending survives a restart; each key has its own cap; a model with no price is refused.
 - [ ] One real call per key and model, with a strict schema and with a tool call; include a switch between models. *Done when* a table of result, real charge and list price is in `EXPERIMENTS.md`.
 
@@ -75,42 +77,54 @@ Covers every requirement marked M2.
 - [ ] Store, events, virtual clock, outbox and leases. *Test:* the process is killed at every step of a send, and the mailbox holds exactly one message; the same event twice does nothing; the same ids in a second run are new work.
 - [ ] Policy, approvals and kill switch. *Test:* an unknown action waits; a changed text voids its approval; no effect starts more than 2 s after `kill`.
 - [ ] Reader, one conversation agent, code checks and claim checker, joined as a LangGraph graph. *Test:* a loose price, percentage or unknown claim id is refused; an injected instruction changes no recipient, price or tier.
-- [ ] Score this baseline on 10 hand-written cases and record it (D26).
+- [ ] Heartbeat. *Test:* with nothing due it makes no model call; work that came due during a restart happens once.
+- [ ] Score this baseline on 10 hand-written cases and build the first `RESULTS.md` from its records (D26).
 
 *Done when* one prospect goes from first message to a booked call, with every step traced.
 
-### M3: Agents, memory and market
-Covers every requirement marked M3.
+### M3: First full sales week (critical path)
+Covers every requirement marked M3. Nothing in M3b starts before this works.
 - [ ] Market engine and 30 prospects from the interim world, with allowed end states. *Test:* the engine gives the same decisions for the same seed with no model at all.
-- [ ] Memory: sources, replacement, forgetting, commitments table, summaries. *Test:* a promise made in message 2 is still kept after a summary; a forgotten person's words are in no table, checkpoint or later context.
+- [ ] Memory: sources, replacement, forgetting, commitments table, summaries. *Test:* a promise made in message 2 is still kept after a summary; a forgotten person's words are in no table, checkpoint, later context or exported file.
 - [ ] Research, lead (`deepagents`, file tools removed) and delivery. *Test:* the recorded context of each agent matches its recipe, and the lead never receives prospect text.
 - [ ] Interview step for the owner's people. *Test:* both hidden rules are found; an outage stops the step instead of counting as "no rule".
-- [ ] Second product from registry entries only. *Test:* the commit that adds it touches no code.
-- [ ] Skills: loader and three skills. *Test:* only the needed skill's full text enters the context.
-- [ ] Owner's conversation, daily brief, memory view and correction. *Test:* nothing runs without the owner's confirmation; `kill` works with every model down.
-- [ ] Second job, pilot check-in, from entries only. *Test:* the commit that adds it touches no code, and it reaches an end state.
-- [ ] Forecasts, weekly report and stored writing preferences. *Test:* an owner's edit changes a later draft.
-- [ ] Owner's script, `submit_order` stand-in, and one full sales week. *Done when* its real cost is known.
+- [ ] Factory adapter, stand-in and customer updates. *Test:* the adapter works against the Week 2 harness's own front door on this laptop; a repeated status event gives one update.
+- [ ] Goal report and the learning loop. *Test:* forecast, miss, approved change, and the next campaign uses it; an owner's edit changes a later draft.
+- [ ] Daily brief, built by code.
+- [ ] Owner's script and one full sales week. *Done when* every prospect has an allowed end state or a next step, and the real cost is known.
 
 **Decision point:** a sales week costing over $0.50 means fewer eval repeats on non-safety cases, never on safety cases.
+
+### M3b: Generality
+Covers every requirement marked M3b.
+- [ ] Second product from registry entries only. *Test:* the commit that adds it touches no code.
+- [ ] New specialist agent from an entry only (JOB-08).
+- [ ] Skills: loader and three skills. *Test:* only the needed skill's full text enters the context.
+- [ ] Memory view and correction, as commands.
+- [ ] Second job, pilot check-in, from entries only. *Test:* the commit that adds it touches no code, and it reaches an end state.
+- [ ] Plain-language chat with the owner. *Test:* nothing runs without the owner's confirmation.
+
+The second product stays whatever happens, because the rubric asks for it.
 
 ### M4: Evals and planted faults
 - [ ] Cases from rules, traces, the market and each interim scenario, with origins. *Test:* each case's own sums and dates are checked, and a rule without a case fails the suite.
 - [ ] At least 15 planted faults, among them: opt-out not rechecked, attempt in the key, run missing from the key, approval skipped on one path, old price kept, checker switched off, price read as 0, reply event dropped, two agents on one company, and an agent that does nothing. *Done when* all safety faults and at least 80% overall are caught. **Below that, fix the checks before the product.**
+- [ ] The release gate, with each essential workflow passing 3 of 3 on its own.
+- [ ] The two agent comparisons (AGENT-01, AGENT-02), 10 identical cases, 3 runs each.
 - [ ] Before and after results, 3 runs each, for each interim scenario, in `FAILURES.md`.
-- [ ] Split-agent comparison on the same cases.
 - [ ] Held-out market, run once before the freeze. Its failures are fixed as general causes, never by copying its cases into prompts.
 - [ ] Code review and security review. Then tag `freeze`.
 
 ### M5: Sim Hours adapter and practice market
 - [ ] Check for the contract each morning and evening from now on. Build the adapter as soon as it appears, before the freeze if possible.
+- [ ] Record whether its services take keys and can be read back (ONCE-07).
 - [ ] Register the endpoint, then pass Check health and Check contract.
 - [ ] Practice run, watched live from the first minute: has each main action happened yet? Compare real answer shapes with ours.
 - [ ] Tag the version that will be graded.
 
 ### M6: Submitted sales week
 - [ ] Run on the frozen tag, with one forced restart, one repeated event and one service outage inside it.
-- [ ] Commit `memory/` for each week and `traces/`. One real hand-off to the Week 2 harness, if it costs under $0.20.
+- [ ] Commit `memory/` for each week and `traces/`. One real order to the Week 2 harness, stopped at $0.30. What can't be shown live goes in `CLAIMS.md`.
 - [ ] Rebuild every figure in `RESULTS.md` by script.
 
 ### M7: Graded market week
@@ -128,8 +142,8 @@ Covers every requirement marked M3.
 
 | Key | Use | Planned | Cap |
 |---|---|---|---|
-| A | Provider test, development, first sales weeks | $1.50 | $2.50 |
-| B | Eval rounds (about 5), submitted sales week, practice and graded market weeks | $2.00 | $2.50 |
+| A | Provider test, development, first sales weeks, one real order | $1.80 | $2.50 |
+| B | Eval rounds (about 5), agent comparisons, submitted sales week, practice and graded market weeks | $2.00 | $2.50 |
 
 These are estimates from list prices, using $0.25 for a sales week and $0.20 for an eval round. M3 replaces them with measured charges.
 
@@ -152,7 +166,7 @@ These are estimates from list prices, using $0.25 for a sales week and $0.20 for
 | Admission queue is slow or fails | First check Tuesday midday; 3 solid scenarios before 5 |
 | `deepagents` doesn't work with our cheap models | Drop to a plain graph step; the agents' records don't change |
 | The real market behaves unlike ours | Held-out market, practice run, draft-only mode |
-| Making the engine general eats the time for sales | Sales is built first, as a job entry. The second job is the first thing cut |
+| Making the engine general eats the time for sales | Sales is built first, as a job entry. The second job waits for the first full sales week and can be cut |
 | Money runs out | Caps per key, saved replies replayed offline, safety cases first |
 | Laptop or network drops mid-run | Restart loop; every event is recorded before work starts |
 

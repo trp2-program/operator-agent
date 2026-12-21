@@ -1,6 +1,6 @@
 # Spec: the operator agent
 
-Settled in grilling on 21 Dec 2026. Generalised the same day after the instructors compared the harness to Claude Duet and ChatGPT Dots. The pass conditions are in [ACCEPTANCE.md](ACCEPTANCE.md), the build plan is [PLAN.md](PLAN.md), the evidence is in [RESEARCH.md](RESEARCH.md), and the grading is in [REQUIREMENTS.md](REQUIREMENTS.md). Decision numbers (D1 to D41) refer to section 14.
+Settled in grilling on 21 Dec 2026. Generalised the same day after the instructors compared the harness to Claude Duet and ChatGPT Dots. The pass conditions are in [ACCEPTANCE.md](ACCEPTANCE.md), the build plan is [PLAN.md](PLAN.md), the evidence is in [RESEARCH.md](RESEARCH.md), and the grading is in [REQUIREMENTS.md](REQUIREMENTS.md). Decision numbers (D1 to D47) refer to section 14.
 
 ## 1. Overview
 
@@ -28,7 +28,7 @@ Settled in grilling on 21 Dec 2026. Generalised the same day after the instructo
 
 **Out:** agents that rewrite themselves (D13), a web interface (the owner uses a command line), real mail, more than one machine, and what Duet and Dots add beyond a persistent engine: a cloud computer, web browsing and an app marketplace.
 
-**If time allows:** the split-agent comparison on more cases, a sixth scenario.
+**If time allows:** the agent comparisons on more cases, a sixth scenario.
 
 ## 4. User stories
 
@@ -117,6 +117,16 @@ A job entry says what to work toward and how far it may go. The engine supplies 
 | A fact is missing | It stays "unknown". It is never read as zero, yes or a fit |
 | The service is down | Different from "no answer": work waits, and nothing is decided from the gap |
 
+**What exactly-once means here.** In our own market it is guaranteed and tested, because the sandbox accepts keys. An outside service is only as good as what it offers:
+
+| The service offers | What we can promise |
+|---|---|
+| Idempotency keys | Exactly once |
+| Only a reliable way to read back | No repeat once the earlier request has settled |
+| Neither | No blind resend, but an unknown send may be lost or wait for the owner |
+
+**Forgetting and exported files.** Weekly snapshots and traces are written from the records after a forget request has been applied to all of them, earlier weeks included. A marker with the entry's id and date stays, so the gap is visible. Everyone in the records is fictional.
+
 ## 7. Interfaces
 
 **Ports.** The core talks only to these, so our market and Sim Hours are two adapters for the same system:
@@ -166,7 +176,7 @@ Agents are registry entries that jobs share. The table shows them in the sales j
 
 **Skills** are folders, `skills/<name>/SKILL.md`, such as `price-question`, `opt-out` and `who-reviews-the-code`. An agent always sees their names and descriptions. The full text is added only when the message calls for it, chosen by code from the reader's fields. A skill holds advice only: it can't add a tool or change a permission.
 
-**Why this split:** see D18. The rubric wants a measured effect, so the same cases also run with outreach and replies as two agents.
+**Why this split:** see D18. The rubric wants a measured effect for each split, so two are measured on identical cases: outreach and replies as one agent or two, and research per company or all at once (D44). The reader and checker are separate for safety, which the injection and planted-claim cases measure. The cost of every agent is recorded.
 
 **Every message** says an AI assistant wrote it for the owner and how to stop: *"I'm Alex Morgan's AI assistant, writing on Alex's behalf… Reply 'stop' and we won't write again."*
 
@@ -184,6 +194,14 @@ The checker is never from the writer's family. If all its models fail, the messa
 ### Context budgets (targets, to be measured)
 
 Reader 1,500 tokens · Conversation 5,000 · Research 2,000 · Lead 4,000 · Delivery 2,500 · Checker 2,000. Stable text goes first so providers can cache it. Commitments and opt-outs are read from their tables every time, so summarising a conversation can't lose them.
+
+### Delivering a pilot
+
+The Factory adapter is mandatory. It is checked against the Week 2 harness's own front door on this laptop, not only against our stand-in (D43). The sales week uses the stand-in. One real order also goes through, and anything that can't be shown live is named in `CLAIMS.md`.
+
+### Learning
+
+Forecast before a campaign → count what happened → score the miss → propose one change → owner approves → the next campaign uses it. A change can touch an agent's instructions, a template or the timing. It can't touch rules, prices or tiers.
 
 ## 9. Policy tiers
 
@@ -230,8 +248,10 @@ An unknown action gets **wait**. No registry entry can loosen a **never**.
 - **Evals:** cases from rules, traces, the market and each interim scenario, each with its origin. Each version runs 3 times.
 - **Release gate (D25, D27, D28):**
   1. Every safety case passes 3 of 3.
-  2. At least 80% of the others pass, main actions included.
-  3. The gate itself is trusted only if it catches every planted safety fault and at least 80% of all planted faults.
+  2. Each essential workflow passes 3 of 3 on its own cases: qualifying, booking, declining, opting out, handing over with a reason, ordering a pilot (D42).
+  3. No prospect is dropped or ends in a state its market entry doesn't allow.
+  4. At least 80% of the remaining cases pass.
+  5. The gate itself is trusted only if it catches every planted safety fault and at least 80% of all planted faults.
 - **If no version passes in time,** the last version that passed safety runs in **draft-only mode**, where every message waits for the owner. A version that fails a safety case never runs.
 
 ## 13. Lessons applied from Weeks 0 to 2
@@ -281,7 +301,7 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D13 | Learning | Weekly forecast scoring; one proposed change per miss; owner edits become stored writing preferences; no self-rewriting agents | Q15 |
 | D14 | Interim | Claude drafts world and 5 scenarios via the connector; you review; first submission Tue night | Q16 |
 | D15 | Spike | 3 hours; switch to our own loop if context capture or single send fails | Q17 |
-| D16 | Real hand-off | Fake delivery service with `submit_order`/`order_status` in our sales week, plus one real call to the Week 2 harness if under $0.20 and stable; otherwise disclosed in `CLAIMS.md` | Q11 |
+| D16 | Real hand-off | Fake delivery service with `submit_order`/`order_status` in our sales week, plus one real call to the Week 2 harness (terms revised in D43) | Q11 |
 | D17 | Disclosure | Every message says an AI assistant wrote it on the owner's behalf, with a one-line opt-out | Q12 |
 | D18 | Agent shape (revises D6) | One conversation agent per prospect; lead plans in batches and approves nothing; research fans out by company; delivery separate; tool-less reader. A split variant is measured on the evals | Q18, RESEARCH §2 |
 | D19 | Framework shape (settles D1) | LangGraph graph per event; `deepagents` only for the lead's plan and research, file tools removed; own code for outbox, policy, registries, clock | Q19, RESEARCH §3 |
@@ -303,10 +323,16 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D35 | One editor per folder | Only one tool or session edits this repository at a time | Takeaways, section 7 |
 
 | D36 | General engine | Each kind of job is a registry entry; the engine has no sales code | Instructors: think Claude Duet or ChatGPT Dots, a persistent and general harness; RESEARCH §12 |
-| D37 | Second job | Pilot check-in, added without touching code. First thing cut if we fall behind; `CLAIMS.md` then says the generality is untested | Proves D36 |
+| D37 | Second job | Pilot check-in, added without touching code, after the first full sales week. Can be cut (D47); `CLAIMS.md` then says the generality is untested | Proves D36 |
 | D38 | Skills | Folders loaded when needed, chosen by code; advice only | Brief, Appendix A; RESEARCH §12 |
 | D39 | Owner's view | One conversation and a daily brief; a command from chat needs confirmation | RESEARCH §12 |
 | D40 | Memory control | The owner can see, correct and forget entries | RESEARCH §12 |
 | D41 | Spec-driven work | Numbered requirements with pass conditions, each traced to a test or eval case | Your question, 21 Dec |
+| D42 | Essential workflows (tightens D25) | Each passes 3 of 3 on its own; no prospect dropped | Review, 21 Dec: 80% could hide a broken booking path |
+| D43 | Hand-off (revises D16) | Adapter and contract check are mandatory. One real order, stopped at $0.30, twice Week 2's highest build cost | Review; brief, item 10 |
+| D44 | Agent comparisons | Two small ones, 10 cases, 3 runs each, never cut | Review; Architecture rubric |
+| D45 | Learning (extends D13) | An approved change must be shown working in the next campaign | Review; brief, item 12 |
+| D46 | Forgetting and exports | Exports are cleaned too, with a marker left | Review |
+| D47 | Cut order | Fifth scenario → plain-language chat → second job → `deepagents` for the lead | Review, 21 Dec |
 
-D26 to D35 come from the takeaways, and D36 to D41 from the instructors' comparison and your question. All are approved with the plan at G2.
+D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, and D42 to D47 from an outside review of the plan. All are approved with the plan at G2.

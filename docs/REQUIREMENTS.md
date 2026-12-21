@@ -99,7 +99,7 @@
 3. Does the market's mail service accept an idempotency key?
 4. Is the final repository new, under which organisation, public or private?
 5. In our own sales week, what stands in for delivery, since `submit_order` needs Sim Hours world tokens?
-6. Framework: own executor or LangGraph/deepagents?
+6. Framework: LangGraph/deepagents (recommended), Pi, or our own executor? Any is allowed.
 7. What goal measure do we set (brief's example: qualified calls in four weeks)?
 8. What price and pilot terms does the owner (you) approve?
 9. The second product: what is it?

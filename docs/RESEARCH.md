@@ -76,11 +76,40 @@ proposed action ──► policy gate (code) ──► outbox ──► dispatch
 
 | Choice | Recommendation | Why | Cost of it |
 |---|---|---|---|
-| Framework | Own executor over SQLite | Appendix A describes it; exactly-once needs our own outbox anyway; full control of context traces | Must show the deep-agent traits ourselves: planning, sub-agents, files. LangGraph with `deepagents` is the safer choice if graders expect a named framework |
+| Framework | LangGraph with `deepagents` for the agents, our own code for every effect; confirm with a spike | See [Framework options](#framework-options) | Its built-in prompt and tools add tokens and must show in the traces |
 | Outreach and conversation | One `conversation` agent with two recipes, **or** two records inheriting one base | Both write to the same person; splitting risks conflicting messages | The rubric wants a measured effect, so run both ways on the evals |
 | Agent count | Lead + 3 specialists | The brief's minimum | Each extra agent costs tokens and a new way to disagree (Anthropic reports about 15× chat tokens for multi-agent research) |
 | How agents talk | Through stored records only | One source of truth; survives a restart | No free discussion between agents |
 | Registry source of truth | YAML files with JSON Schema, loaded into SQLite | Reviewable diffs | Live owner changes need a reload path and a version number |
+
+### Framework options
+
+The brief allows any of them: "LangGraph or another suitable framework, or your own". Reused code must be credited.
+
+| Need | LangGraph + `deepagents` | Pi | Own executor |
+|---|---|---|---|
+| Language | Python, same as Week 2 | TypeScript, Node 22.19+; no official Python SDK | Python |
+| Lead and specialists | Built in; sub-agents isolated by default | Not built in; an example extension | We write it |
+| Per-agent context | Middleware, isolated sub-agents; adds its own prompt and tools | Strong: `prepareRequest` rebuilds context before every model call | Full control |
+| Policy gate on tool calls | `interrupt_on`, middleware | `beforeToolCall` can block | Our code |
+| Resume after a crash | Checkpointer; the interrupted node re-runs | Saved sessions; no in-flight recovery found in the pages read | We write it |
+| Permission model | Path rules; not applied to sandbox backends | None built in | Our code |
+| Traces and cost | LangSmith, or our own logging | Cost shown; no per-context trace found | Our code |
+| Licence | MIT | MIT | |
+
+Versions read on 21 Dec 2026: `deepagents` 0.7.54 (beta), `@earendil-works/pi-coding-agent` 1.10.0.
+
+**Recommendation: LangGraph + `deepagents`.** It matches the brief's "deep agent" wording, the grader will recognise it, and Week 2 code plugs in without a second language. None of the three gives exactly-once sends, so the outbox, policy gate and registries in this document stay ours either way.
+
+**Why not Pi:** its hooks suit context control and policy well, but we would add a TypeScript service, a wrapper from Python and our own orchestration with five days left. Choose it if learning Pi is a goal in itself.
+
+**Spike before deciding** (one lead, one specialist, one fake send):
+1. Can we capture the exact request each agent sends to the model?
+2. How big is the framework's own prompt?
+3. Kill the process mid-run: does it resume with one send?
+4. Does it work with our cheap models and fall back between them?
+
+If 1 or 3 fails, use our own executor. Other frameworks were not compared.
 
 The **owner's change** in the market week (a new price or rule) is why registries need versions: stamp every draft and approval with the version it used.
 
@@ -246,6 +275,9 @@ For the final's evals:
 | [LangGraph checkpointers](https://docs.langchain.com/oss/python/langgraph/checkpointers) | Page, via summary |
 | [Deep Agents subagents](https://docs.langchain.com/oss/python/deepagents/subagents) | Page, partly verbatim |
 | [Where Does Exactly-Once Live?](https://arxiv.org/abs/2609.29095) | Abstract only; single-author preprint |
+| [Pi repository](https://github.com/earendil-works/pi) and [pi.dev](https://pi.dev) | READMEs and SDK and RPC docs, via summary; extensions doc did not load |
+| [deepagents on PyPI](https://pypi.org/project/deepagents/) and [overview](https://docs.langchain.com/oss/python/deepagents/overview) | Pages, via summary |
+| [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts) | Page, via summary |
 | Anthropic, Yan, EY, Young and others | As quoted in [BRIEF.md](BRIEF.md); not re-read |
 
 The self-healing table is engineering practice and my own judgement; the sources found for it were mostly blogs.

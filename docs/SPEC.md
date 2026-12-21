@@ -1,12 +1,12 @@
 # Spec: the operator agent
 
-Settled in grilling on 21 Dec 2026. The build plan is [PLAN.md](PLAN.md), the evidence is in [RESEARCH.md](RESEARCH.md), and the grading is in [REQUIREMENTS.md](REQUIREMENTS.md). Decision numbers (D1 to D35) refer to section 14.
+Settled in grilling on 21 Dec 2026. Generalised the same day after the instructors compared the harness to Claude Duet and ChatGPT Dots. The pass conditions are in [ACCEPTANCE.md](ACCEPTANCE.md), the build plan is [PLAN.md](PLAN.md), the evidence is in [RESEARCH.md](RESEARCH.md), and the grading is in [REQUIREMENTS.md](REQUIREMENTS.md). Decision numbers (D1 to D41) refer to section 14.
 
 ## 1. Overview
 
 **Problem.** A developer has a delivery harness and wants to sell it to small software teams, but has no time to find them, write to them, follow up and keep track.
 
-**Solution.** A system of agents that does this for weeks, under the owner's rules. Code owns every effect, number and limit. Models read, plan and write words.
+**Solution.** A general, persistent engine that runs *jobs* for an owner over weeks, under the owner's rules. A job is a registry entry. Sales is the first job, and the engine knows nothing about sales. Code owns every effect, number and limit. Models read, plan and write words.
 
 **Judged by:** the interim world (Wed), the graded market week (Fri to Sat) and the repository (Sat), each followed by an interview.
 
@@ -20,12 +20,13 @@ Settled in grilling on 21 Dec 2026. The build plan is [PLAN.md](PLAN.md), the ev
 6. Simulated people, fictional names and sandbox mail only.
 7. The kill switch stops effects within seconds, and only the owner lifts it.
 8. Every published figure is rebuilt from a committed record.
+9. These rules live in the engine. No job, skill, product or agent entry can loosen them.
 
 ## 3. Scope
 
-**In:** the 13 behaviours in the brief, our own market and sales week, the market-week adapter, evals, and the interim world with 5 scenarios.
+**In:** the 13 behaviours in the brief, a general engine with two jobs (sales, pilot check-in), skills, one conversation with the owner, our own market and sales week, the market-week adapter, evals, and the interim world with 5 scenarios.
 
-**Out:** agents that rewrite themselves (D13), a web interface (the owner uses a command line), real mail, more than one machine.
+**Out:** agents that rewrite themselves (D13), a web interface (the owner uses a command line), real mail, more than one machine, and what Duet and Dots add beyond a persistent engine: a cloud computer, web browsing and an app marketplace.
 
 **If time allows:** the split-agent comparison on more cases, a sixth scenario.
 
@@ -35,11 +36,13 @@ Settled in grilling on 21 Dec 2026. The build plan is [PLAN.md](PLAN.md), the ev
 2. As the owner, I approve, edit or reject a request, and see the exact text, what changed and the evidence.
 3. As the owner, I change a price or rule once, and every later message uses it.
 4. As the owner, I stop everything with one command.
-5. As the owner, I add a product by adding a registry entry.
+5. As the owner, I add a product, or a new kind of job, by adding registry entries.
 6. As a prospect, I get truthful answers, know an AI wrote them, and can stop messages with one word.
 7. As a prospect, I can ask for my information to be forgotten.
 8. As a customer with a pilot, I hear when it is ordered, delayed and done.
 9. As a grader, I can follow any message back to its trigger, context, claim evidence and approval.
+10. As the owner, I talk to the system in one conversation and get a daily brief: what it did, what waits for me, what is at risk.
+11. As the owner, I can see what it remembers, correct it, or have it forgotten.
 
 ## 5. Domain model
 
@@ -50,9 +53,11 @@ Settled in grilling on 21 Dec 2026. The build plan is [PLAN.md](PLAN.md), the ev
 | **Product** | id, version, price in cents and currency, pilot terms, claims, limits, channel, capacity | draft → live → paused → retired |
 | **Claim** | id, approved text, evidence file and commit, measured when, limits | |
 | **Agent** | id, version, base, instructions, model and budget, tools, context recipe, memory scopes, triggers, evals, lineage | |
+| **Job** | id, version, goal and measure, subject, stages and what each needs, end states, triggers, agents, skills, permissions, brief lines | draft → live → paused → retired |
+| **Skill** | folder with a name, a one-line description and instructions | draft → live → retired |
 | **Company** | id, size, stack, budget, segment | |
 | **Person** | id, company, role, authority, contact status | contactable → opted out / forgotten |
-| **Deal** | company, product, stage, facts found, next step due | see below |
+| **Case** | job, company, product, stage, facts found, next step due (in the sales job, a case is a deal) | the job's stages |
 | **Memory entry** | scope (prospect, work, business), subject, text, source, trust, time, replaced by | current → replaced / forgotten |
 | **Commitment** | who, what, due, source message | open → kept / broken |
 | **Event** | source id, kind, body, virtual time | received → done / parked |
@@ -60,8 +65,26 @@ Settled in grilling on 21 Dec 2026. The build plan is [PLAN.md](PLAN.md), the ev
 | **Approval** | item, text hash, registry versions, decision, edit | asked → reminded → approved / edited / rejected |
 | **Forecast** | batch, expected replies and calls, actual | open → scored |
 
-**Deal stages:** `new → researched → contacted → in conversation → qualified → call booked → pilot approved → pilot ordered → delivered`.
-**End states:** `call booked`, `declined`, `opted out`, `handed to owner` (with a reason), `pilot ordered`, `no reply after 2 follow-ups`. Code decides each move, so a model can propose one but not make it.
+**The sales job's stages:** `new → researched → contacted → in conversation → qualified → call booked → pilot approved → pilot ordered → delivered`.
+**Its end states:** `call booked`, `declined`, `opted out`, `handed to owner` (with a reason), `pilot ordered`, `no reply after 2 follow-ups`. Code decides each move, so a model can propose one but not make it.
+
+### Jobs: what makes the engine general
+
+A job entry says what to work toward and how far it may go. The engine supplies everything else: events, clock, memory, policy, approvals, outbox, tracing and recovery.
+
+| Field | Sales | Pilot check-in (the second job) |
+|---|---|---|
+| Goal | 5 qualified calls in 4 weeks | Every finished pilot has an outcome on record |
+| Subject | A company and a product | A finished pilot order |
+| Wakes on | New prospect, reply, follow-up due, owner's decision | Pilot delivered, reply, follow-up due |
+| Stages | As above | `due → asked → answered` |
+| End states | As above | `satisfied`, `problem handed to owner`, `no reply`, `opted out` |
+| Agents | Research, conversation, delivery | Conversation |
+| Waits for the owner | As section 9 | Its first message template |
+
+- **A stage lists the facts and approvals it needs**, for example `needs: [budget, decision_maker]`. Code checks them.
+- **Contact limits, opt-outs and the company lock count across all jobs,** so two jobs can't pester one person.
+- **The honest limit:** a job that needs a new kind of effect, such as sending an invoice, still needs a new port in code.
 
 ## 6. Business rules and edge cases
 
@@ -110,30 +133,38 @@ Settled in grilling on 21 Dec 2026. The build plan is [PLAN.md](PLAN.md), the ev
 
 The Sim Hours tool names are **not published yet** (checked again 21 Dec, 17:00 EAT). The adapter logs the shape of each answer, and refuses a field it doesn't know rather than guessing.
 
-**Owner's command line:** `run`, `report`, `approvals`, `approve`, `edit`, `reject`, `change`, `kill`, `resume`, `forget`.
+**Owner's command line:** `chat`, `brief`, `run`, `approvals`, `approve`, `edit`, `reject`, `change`, `memory show`, `memory correct`, `forget`, `kill`, `resume`.
 
-**Business keys** (hashed; every one includes the run):
+**One conversation (`chat`):** the owner asks or instructs in plain words. A model turns that into one of the commands above, code shows the exact command, and it runs only after the owner confirms. Approval texts are shown by code. Every command also works without a model.
+
+**Daily brief**, once per simulated day: done, waiting for you, at risk, next. Code fills in the figures and ids from the records.
+
+**Business keys** (hashed; every one includes the run). Calls and orders leave out the job on purpose, so two jobs can't both place them:
 
 | Effect | Key |
 |---|---|
 | Reply | run + company + ids of the messages answered |
-| First message or follow-up | run + person + campaign + step number |
+| First message or follow-up | run + person + job + campaign + step number |
 | Call | run + company + product |
 | Pilot order | run + company + product |
 | Pilot update to the customer | run + order + status |
 
 ## 8. Agents
 
+Agents are registry entries that jobs share. The table shows them in the sales job.
+
 | Agent | Does | Sees | Never sees | Tools |
 |---|---|---|---|---|
 | **Reader** | Turns one message into fixed fields: intent, facts, questions, opt-out, instruction found | That message and the field list | Anything else | None |
 | **Conversation** | Writes first messages, replies and follow-ups for one company | The company's file, open commitments, the product entry, rules, last messages | Other companies, the pipeline, evidence paths | Propose a draft, a stage or a call |
 | **Research** | Judges the fit of one company | Its public facts and the product's fit signs | Prospect mail, other companies | Read company facts |
-| **Lead** | Weekly plan, forecast and report | One line per company, the goal, last week's forecast | Prospect text | Propose a plan; start research by company id |
+| **Lead** | Weekly plan and forecast, the owner's conversation | One line per case, the goals, last week's forecast, the owner's words | Prospect text | Propose a plan or an owner command; start research by company id |
 | **Delivery** | Prepares the order, follows its status, drafts updates | The approved deal, the order, the delivery channel | Other deals | Propose an order or an update |
 | **Claim checker** | Marks each sentence as backed, not a claim, or unbacked | The finished message, approved claims, limits | Who wrote it and why | None |
 
 **A message's path (a LangGraph graph):** record event → read → decide allowed moves (code) → draft → fill prices and claims (code) → code checks → claim checker → policy tier → approval if needed → recheck → send → record.
+
+**Skills** are folders, `skills/<name>/SKILL.md`, such as `price-question`, `opt-out` and `who-reviews-the-code`. An agent always sees their names and descriptions. The full text is added only when the message calls for it, chosen by code from the reader's fields. A skill holds advice only: it can't add a tool or change a permission.
 
 **Why this split:** see D18. The rubric wants a measured effect, so the same cases also run with outreach and replies as two agents.
 
@@ -191,6 +222,8 @@ An unknown action gets **wait**. No registry entry can loosen a **never**.
 - **Relay loop:** it remembers handled messages only in memory, so a restart would forget them. Ours records them in SQLite first.
 
 ## 12. Testing approach
+
+**Spec-driven:** the requirement comes first ([ACCEPTANCE.md](ACCEPTANCE.md)), then the schema or interface, then a failing test, then the code. `make trace` fails if a finished milestone has a requirement without a test. Message wording is scored by evals instead.
 
 - **Our market:** 30 prospects, moves decided by code, allowed end states written in advance. At least 5 behave badly, and some always say no.
 - **A second, held-out market:** 8 companies, another owner, another product and other field names. It is run to find what we tuned to the first one, and prompts are never written from its cases.
@@ -264,9 +297,16 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D29 | Held-out market | 8 companies, another owner and product, never used to write prompts | Takeaways, 98 then 64 |
 | D30 | What counts as the same thing | Pilots and calls are keyed on company and product; one lock per company | Takeaways, F-DUP1 |
 | D31 | Unknown Sim Hours contract | Ports with two adapters; unknown fields refused and logged | Takeaways, F-SHAPE1 |
-| D32 | Cost control | Price ceiling per model, real charges, failed calls counted, caps per key kept across restarts | Takeaways, F-COST1 |
+| D32 | Cost control | Price ceiling per model, about 10 to 15% above its list price (DeepSeek V4.1 Flash: $0.15 in, $0.65 out per million tokens), fastest provider under it, fallback model if none fits; real charges, failed calls counted, caps per key kept across restarts | Takeaways, F-COST1 |
 | D33 | Freeze | Friday 08:00, tagged. Afterwards only the Sim Hours adapter may change; anything else is recorded | Refines D2 |
 | D34 | Evidence for claims | Week 2 at commit `29660f5`, which is on GitHub. Its uncommitted changes are not used | Week 2 repository, 21 Dec |
 | D35 | One editor per folder | Only one tool or session edits this repository at a time | Takeaways, section 7 |
 
-D26 to D35 come from the takeaways and are approved with the plan at G2.
+| D36 | General engine | Each kind of job is a registry entry; the engine has no sales code | Instructors: think Claude Duet or ChatGPT Dots, a persistent and general harness; RESEARCH §12 |
+| D37 | Second job | Pilot check-in, added without touching code. First thing cut if we fall behind; `CLAIMS.md` then says the generality is untested | Proves D36 |
+| D38 | Skills | Folders loaded when needed, chosen by code; advice only | Brief, Appendix A; RESEARCH §12 |
+| D39 | Owner's view | One conversation and a daily brief; a command from chat needs confirmation | RESEARCH §12 |
+| D40 | Memory control | The owner can see, correct and forget entries | RESEARCH §12 |
+| D41 | Spec-driven work | Numbered requirements with pass conditions, each traced to a test or eval case | Your question, 21 Dec |
+
+D26 to D35 come from the takeaways, and D36 to D41 from the instructors' comparison and your question. All are approved with the plan at G2.

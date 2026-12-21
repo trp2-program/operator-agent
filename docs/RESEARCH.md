@@ -192,6 +192,24 @@ All five support tools and structured output. In Week 2, OpenRouter blocked one 
 4. The Week 2 repository has uncommitted changes. Commit or drop them before the offer links its files.
 5. Our market can't show how real buyers behave. Say so in `CLAIMS.md`.
 
+## 12. Claude Duet and ChatGPT Dots
+
+The instructors described the harness as something like these two: persistent and general. Both were read on 21 Dec from their makers' own pages. Points marked † come from one hands-on test, not from OpenAI.
+
+| | Dots (OpenAI, 29 Sep 2026) | Duet (Anthropic, 21 Oct 2026) | What we take |
+|---|---|---|---|
+| **Given** | Responsibilities in plain words† | Your existing memory, skills and apps | Jobs as entries (D36) |
+| **Wakes** | Runs 24/7; schedules†; events where a service supports them† | Scheduled tasks; checks accounts "every few hours" to limit usage | Events, schedules and a cheap heartbeat |
+| **Memory** | Own notes; single notes can't be viewed or corrected† | Carries over Claude memory; control of it not described | See, correct, forget (D40) |
+| **Skills and apps** | Over 4,000 apps | Skills, and over 6,000 connectors and plugins | Skill folders (D38); ports, not a marketplace |
+| **Control** | Rules to allow, ask or block; activity view; pausing doesn't stop delegated tasks† | Asks before important actions, but not always for scheduled tasks | Tiers that also bind scheduled work; a kill switch that stops everything |
+| **Reports** | Messages about progress, questions and decisions | Morning brief and notices | One conversation and a daily brief (D39) |
+| **Runs on** | Its own cloud computer | Its own virtual machine | Not copied: one laptop is enough here |
+
+**What they share:** a general engine, with the work supplied as instructions, skills and connections. Our first design was persistent, but its sales stages were fixed in code.
+
+**Two warnings:** the hands-on test cites OpenAI's system card as showing moderate scope violations rising from 8.6% to 19.7% between 5 and 10 tasks†. That supports keeping permissions in code. Neither page describes how the product works inside, so the design here is ours.
+
 ## Sources
 
 | Source | Read |
@@ -213,5 +231,8 @@ All five support tools and structured output. In Week 2, OpenRouter blocked one 
 | [deepagents](https://pypi.org/project/deepagents/) and [overview](https://docs.langchain.com/oss/python/deepagents/overview) | Pages, plus our offline test |
 | [Pi](https://github.com/earendil-works/pi) | READMEs, SDK and RPC docs, summarised |
 | [OpenRouter models API](https://openrouter.ai/api/v1/models) | Read live, 21 Dec |
+| [Introducing dots](https://openai.com/index/introducing-dots/) and [Claude Duet](https://claude.com/blog/claude-duet) | Makers' pages, summarised |
+| [A deep dive into OpenAI dots](https://flaviocopes.com/openai-dots.md) | One person's hands-on test, summarised |
+| [Long-running agents](https://www.oreilly.com/radar/long-running-agents/) | Most of it read; the patterns summarised |
 | Sim Hours `scenario_constraints`, `world_constraints`; Week 1 `docs/SIMHOURS.md` | Read directly |
 | Anthropic context engineering, Yan, Young, EY and the brief's other sources | As quoted in [BRIEF.md](BRIEF.md) |

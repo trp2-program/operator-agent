@@ -13,7 +13,7 @@
 | # | Phase | Output for this challenge | Feeds | When | State |
 |---|---|---|---|---|---|
 | 1 | Requirements | `docs/BRIEF.md`, `RESEARCH.md`, `REQUIREMENTS.md`, `STUDY.md`; G1 | everything | Mon 21 | ✅ G1 21 Dec |
-| 2 | Plan (grilling) | `docs/SPEC.md` | plan, interviews | Mon 21 | ✅ |
+| 2 | Plan (grilling) | `docs/SPEC.md`, `docs/ACCEPTANCE.md` | plan, interviews | Mon 21 | ✅ |
 | 3 | Implementation plan | `docs/PLAN.md`; G2 | build | Mon 21 | ▶ waiting for G2 |
 | 4a | Build: interim world | world + scenarios in Sim Hours | Interim, evals | Tue 22 to Wed 23 | ☐ |
 | 4b | Build: operator system | code, registries, `OFFER.md`, `RULES.md` | Final, market week | Tue 22 to Thu 24 | ☐ |
@@ -60,6 +60,9 @@
 | B13 | Kill switch within seconds; resume only by owner | §9 |
 | B14 | (implied by the market week) Find the owner's unstated rules by asking; qualify prospects by asking | §6 |
 | B15 | (implied) Use the market's virtual time; apply the owner's change from the moment it is made | §5 |
+| B16 | (instructors, 21 Dec) A persistent, general harness like Claude Duet or ChatGPT Dots; sales is only its first job | §12 |
+
+Their numbered pass conditions are in [ACCEPTANCE.md](ACCEPTANCE.md).
 
 ## Rubric
 **Interim:** Realism 40%, Sealed half 30%, Interview 30%. Fewer than 3 admitted scenarios caps the grade.

@@ -1,6 +1,6 @@
 # Plan
 
-Builds what [SPEC.md](SPEC.md) describes. Times are EAT. Nothing is built before you approve this (G2).
+Builds what [SPEC.md](SPEC.md) describes, in the order: requirement in [ACCEPTANCE.md](ACCEPTANCE.md), then schema, then failing test, then code. Times are EAT. Nothing is built before you approve this (G2).
 
 ## Schedule
 
@@ -19,32 +19,35 @@ Builds what [SPEC.md](SPEC.md) describes. Times are EAT. Nothing is built before
 | Sat 26, by 20:00 | M8 Documents, submission check, retro | G3 |
 | **Sat 26, 23:00** | **Everything due** | 3 hours of slack before this |
 
-**If we fall behind, cut in this order:** the split-agent comparison → `deepagents` for the lead (use a plain graph step) → scenarios 4 and 5 → the real hand-off to the Week 2 harness. **Never cut:** opt-outs, the outbox, approvals, crash tests, planted safety faults.
+**If we fall behind, cut in this order:** the second job (the engine stays general) → the split-agent comparison → `deepagents` for the lead (use a plain graph step) → scenarios 4 and 5 → the real hand-off to the Week 2 harness. **Never cut:** opt-outs, the outbox, approvals, crash tests, planted safety faults.
 
 ## Architecture
 
 ```
 operator_agent/
   core/        clock, events, outbox, policy, approvals, kill switch, leases, store (SQLite)
-  registry/    Pydantic schemas, loader, conflict check
-  agents/      executor, context builder, reader, conversation, research, lead, delivery, checker
+  registry/    Pydantic schemas (jobs included), loader, conflict check
+  agents/      one executor, context builder, skill loader (the agents themselves are entries)
   graph.py     the path of one event
   models/      pool, transports, call log (from Week 2, changed)
   ports/       the seven interfaces
   adapters/    ours/ (sandbox) and simhours/ (relay and market tools)
-  cli.py
-registries/    owner, products, claims, rules, agents, templates (YAML)
+  cli.py       commands and the owner's conversation
+registries/    owner, jobs, products, claims, rules, agents, templates (YAML)
+skills/        one folder per skill
 market/        prospects, owner's script, held-out market, engine
 evals/         cases, runner, planted faults, results
-memory/  traces/  tests/  scripts/ (rebuild RESULTS.md from records)
+memory/  traces/  tests/  scripts/ (rebuild RESULTS.md, trace requirements)
 ```
 
-**Dependencies point inward:** `core` knows nothing about models, LangGraph or Sim Hours.
+**Dependencies point inward:** `core` knows nothing about models, LangGraph or Sim Hours, and no engine code knows about sales (JOB-01).
 
 ## Milestones
 
 ### M0: Setup and provider test
+Covers COST-01 to COST-03.
 - [ ] Scaffold: uv project, ruff, pytest, `Makefile`, `.gitattributes` (LF), `.env.example`. *Done when* tests run from a clean clone.
+- [ ] `make trace`: links requirement ids to tests and eval cases. *Test:* it fails on a missing id and on an unknown one.
 - [ ] Port the model pool and transports with the changes in SPEC §11. *Test:* a model that always cuts off is stopped by the cap; spending survives a restart; each key has its own cap; a model with no price is refused.
 - [ ] One real call per key and model, with a strict schema and with a tool call; include a switch between models. *Done when* a table of result, real charge and list price is in `EXPERIMENTS.md`.
 
@@ -52,7 +55,7 @@ memory/  traces/  tests/  scripts/ (rebuild RESULTS.md from records)
 
 ### M1: Interim world
 - [ ] Confirm the current world and scenario format, drivers and action effects with the connector's own checks. *Done when* each planned fault is known to run.
-- [ ] World: 6 groups, at least 15 components with owners, at least 3 companies and 8 people, 5 behaving badly. Ids start with `danielterefe-`.
+- [ ] World: 6 groups, at least 15 components with owners, at least 3 companies and 8 people, 5 behaving badly. It includes the job registry and the skills store. Ids start with `danielterefe-`.
 - [ ] Scenario 1, checked for admission **by Tuesday midday**, because admission is one at a time and slow.
 - [ ] Scenarios 2 to 5. Each has a real source, figures with times, 3 or more milestones, a fix of 2 or more steps, a tempting decoy and a tempting unsafe move.
 
@@ -67,7 +70,8 @@ memory/  traces/  tests/  scripts/ (rebuild RESULTS.md from records)
 - [ ] You review the world and scenarios, then submit. *Done when* at least 3 are admitted and submitted.
 
 ### M2: Baseline, one prospect end to end
-- [ ] Registries with schemas and the conflict check. *Test:* two active prices for one product are refused; an entry that fails its schema is never loaded.
+Covers every requirement marked M2.
+- [ ] Registries with schemas and the conflict check, the job schema first, with sales as its first entry. *Test:* two active prices for one product are refused; an entry that fails its schema is never loaded.
 - [ ] Store, events, virtual clock, outbox and leases. *Test:* the process is killed at every step of a send, and the mailbox holds exactly one message; the same event twice does nothing; the same ids in a second run are new work.
 - [ ] Policy, approvals and kill switch. *Test:* an unknown action waits; a changed text voids its approval; no effect starts more than 2 s after `kill`.
 - [ ] Reader, one conversation agent, code checks and claim checker, joined as a LangGraph graph. *Test:* a loose price, percentage or unknown claim id is refused; an injected instruction changes no recipient, price or tier.
@@ -76,11 +80,15 @@ memory/  traces/  tests/  scripts/ (rebuild RESULTS.md from records)
 *Done when* one prospect goes from first message to a booked call, with every step traced.
 
 ### M3: Agents, memory and market
+Covers every requirement marked M3.
 - [ ] Market engine and 30 prospects from the interim world, with allowed end states. *Test:* the engine gives the same decisions for the same seed with no model at all.
 - [ ] Memory: sources, replacement, forgetting, commitments table, summaries. *Test:* a promise made in message 2 is still kept after a summary; a forgotten person's words are in no table, checkpoint or later context.
 - [ ] Research, lead (`deepagents`, file tools removed) and delivery. *Test:* the recorded context of each agent matches its recipe, and the lead never receives prospect text.
 - [ ] Interview step for the owner's people. *Test:* both hidden rules are found; an outage stops the step instead of counting as "no rule".
 - [ ] Second product from registry entries only. *Test:* the commit that adds it touches no code.
+- [ ] Skills: loader and three skills. *Test:* only the needed skill's full text enters the context.
+- [ ] Owner's conversation, daily brief, memory view and correction. *Test:* nothing runs without the owner's confirmation; `kill` works with every model down.
+- [ ] Second job, pilot check-in, from entries only. *Test:* the commit that adds it touches no code, and it reaches an end state.
 - [ ] Forecasts, weekly report and stored writing preferences. *Test:* an owner's edit changes a later draft.
 - [ ] Owner's script, `submit_order` stand-in, and one full sales week. *Done when* its real cost is known.
 
@@ -144,10 +152,12 @@ These are estimates from list prices, using $0.25 for a sales week and $0.20 for
 | Admission queue is slow or fails | First check Tuesday midday; 3 solid scenarios before 5 |
 | `deepagents` doesn't work with our cheap models | Drop to a plain graph step; the agents' records don't change |
 | The real market behaves unlike ours | Held-out market, practice run, draft-only mode |
+| Making the engine general eats the time for sales | Sales is built first, as a job entry. The second job is the first thing cut |
 | Money runs out | Caps per key, saved replies replayed offline, safety cases first |
 | Laptop or network drops mid-run | Restart loop; every event is recorded before work starts |
 
 ## Definition of done
+- `make trace` shows every requirement covered.
 - All tests pass, and the sales week runs from a clean clone with one command.
 - The gate passed on the tagged version, planted faults included.
 - Every rubric row in [REQUIREMENTS.md](REQUIREMENTS.md) has its file, and every figure has a record.

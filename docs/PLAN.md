@@ -51,7 +51,7 @@ Covers COST-01 to COST-04.
 - [x] Scaffold: uv project, ruff, pytest, `Makefile`, `.gitattributes` (LF), `.env.example`. *Done when* tests run from a clean clone.
 - [x] `make trace`: links the brief's behaviours to requirement ids, and ids to tests and eval cases. *Test:* it fails on a missing id, an unknown id and an unmapped behaviour.
 - [x] Port the model pool and transports with the changes in SPEC §11. *Test:* a model that always cuts off is stopped by the cap; spending survives a restart; each key has its own cap; key B's reserve is refused to other work; a model with no price is refused.
-- [ ] One real call per key and model, with a strict schema and with a tool call; include a switch between models. *Done when* a table of result, real charge and list price is in `EXPERIMENTS.md`.
+- [ ] (key B done, key A blocked by its own limit) One real call per key and model, with a strict schema and with a tool call; include a switch between models. *Done when* a table of result, real charge and list price is in `EXPERIMENTS.md`.
 
 **Decision point:** if a key can't reach Haiku, the checker moves to gpt-oss-120b, then GLM 5.3 Flash.
 
@@ -148,7 +148,7 @@ The second product stays whatever happens, because the rubric asks for it.
 These are estimates from list prices, using $0.25 for a sales week and $0.20 for an eval round. The comparisons are 120 case runs at about $0.008 for each conversation, less for research.
 
 - **Reserve:** $0.60 of key B is kept for the practice and graded weeks, enforced in code (COST-04).
-- **After M0:** recalculate with the measured price per call. **After M3:** again, with the measured sales week.
+- **After M0 (21 Dec):** charges matched list prices (E1). One reply handled by the reader, conversation agent and checker comes to about $0.0016, if the conversation agent writes 1,000 tokens. At 5 exchanges per prospect a sales week costs about $0.27, so the plan holds, with key B at about $2.15. **After M3:** again, with a measured sales week.
 - **If it doesn't fit:** first reuse eval results in the comparisons, then run fewer eval rounds. Never fewer repeats of safety cases, and never the reserve.
 
 ## What I need from you

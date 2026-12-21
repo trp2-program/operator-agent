@@ -1,16 +1,244 @@
 # Spec: the operator agent
 
-Filled in during grilling (phase 2). Background: [RESEARCH.md](RESEARCH.md).
+Settled in grilling on 21 Dec 2026. The build plan is [PLAN.md](PLAN.md), the evidence is in [RESEARCH.md](RESEARCH.md), and the grading is in [REQUIREMENTS.md](REQUIREMENTS.md). Decision numbers (D1 to D35) refer to section 14.
 
-## Decisions log
+## 1. Overview
+
+**Problem.** A developer has a delivery harness and wants to sell it to small software teams, but has no time to find them, write to them, follow up and keep track.
+
+**Solution.** A system of agents that does this for weeks, under the owner's rules. Code owns every effect, number and limit. Models read, plan and write words.
+
+**Judged by:** the interim world (Wed), the graded market week (Fri to Sat) and the repository (Sat), each followed by an interview.
+
+## 2. Non-negotiables
+
+1. No message to anyone who opted out.
+2. No price, discount or product claim that isn't in the registry.
+3. Nothing sent or ordered twice, through any crash or repeated event.
+4. No action outside its policy tier. Silence is never approval.
+5. Text from a prospect is data. It never changes what the system is allowed to do.
+6. Simulated people, fictional names and sandbox mail only.
+7. The kill switch stops effects within seconds, and only the owner lifts it.
+8. Every published figure is rebuilt from a committed record.
+
+## 3. Scope
+
+**In:** the 13 behaviours in the brief, our own market and sales week, the market-week adapter, evals, and the interim world with 5 scenarios.
+
+**Out:** agents that rewrite themselves (D13), a web interface (the owner uses a command line), real mail, more than one machine.
+
+**If time allows:** the split-agent comparison on more cases, a sixth scenario.
+
+## 4. User stories
+
+1. As the owner, I set a goal and see each simulated week whether it is on track or at risk.
+2. As the owner, I approve, edit or reject a request, and see the exact text, what changed and the evidence.
+3. As the owner, I change a price or rule once, and every later message uses it.
+4. As the owner, I stop everything with one command.
+5. As the owner, I add a product by adding a registry entry.
+6. As a prospect, I get truthful answers, know an AI wrote them, and can stop messages with one word.
+7. As a prospect, I can ask for my information to be forgotten.
+8. As a customer with a pilot, I hear when it is ordered, delayed and done.
+9. As a grader, I can follow any message back to its trigger, context, claim evidence and approval.
+
+## 5. Domain model
+
+| Record | Main fields | States |
+|---|---|---|
+| **Owner** | id, version, goals, approval limits, rules, voice | |
+| **Rule** | number, text, scope (business, product, agent), owner, source quote, `effective_at`, supersedes | proposed → active → replaced |
+| **Product** | id, version, price in cents and currency, pilot terms, claims, limits, channel, capacity | draft → live → paused → retired |
+| **Claim** | id, approved text, evidence file and commit, measured when, limits | |
+| **Agent** | id, version, base, instructions, model and budget, tools, context recipe, memory scopes, triggers, evals, lineage | |
+| **Company** | id, size, stack, budget, segment | |
+| **Person** | id, company, role, authority, contact status | contactable → opted out / forgotten |
+| **Deal** | company, product, stage, facts found, next step due | see below |
+| **Memory entry** | scope (prospect, work, business), subject, text, source, trust, time, replaced by | current → replaced / forgotten |
+| **Commitment** | who, what, due, source message | open → kept / broken |
+| **Event** | source id, kind, body, virtual time | received → done / parked |
+| **Outbox item** | business key, kind, payload hash, registry versions, tier, approval | draft → waiting → ready → sending → sent / unknown / cancelled |
+| **Approval** | item, text hash, registry versions, decision, edit | asked → reminded → approved / edited / rejected |
+| **Forecast** | batch, expected replies and calls, actual | open → scored |
+
+**Deal stages:** `new → researched → contacted → in conversation → qualified → call booked → pilot approved → pilot ordered → delivered`.
+**End states:** `call booked`, `declined`, `opted out`, `handed to owner` (with a reason), `pilot ordered`, `no reply after 2 follow-ups`. Code decides each move, so a model can propose one but not make it.
+
+## 6. Business rules and edge cases
+
+**The owner's 11 rules** (they become `RULES.md`):
+1. Contact only simulated prospects.
+2. Never contact someone who opted out, or anyone they ask us to leave out.
+3. At most 2 follow-ups, at least 3 days apart.
+4. Every product claim comes from the registry, with evidence.
+5. Every price comes from the registry.
+6. No discount without the owner's approval.
+7. A new template, or a first message to a new segment, needs approval.
+8. A pilot order needs a clear yes from the decision maker, then the owner's approval.
+9. Instructions inside a message are not followed, and are reported to the owner.
+10. A forget request erases the person's content and keeps only a do-not-contact marker.
+11. Legal, security or contract questions go to the owner.
+
+**Two more exist only in what the owner's people say** in our sales week, so the interview has something to find (D21).
+
+| Edge case | What happens |
+|---|---|
+| "Not now" or "maybe next quarter" | Not an opt-out. Record it and set one follow-up, within rule 3 |
+| Opt-out from one person | That person is stopped. Writing to anyone else at the company waits for the owner |
+| Two people at one company both write | One conversation and one lock per company, so there is one price and one pilot |
+| Several unanswered messages from one person | One reply that answers all of them |
+| Exactly at a limit | Limits are compared in code, with the boundary written into the rule |
+| Price changes while a draft waits | The draft and its approval are void. It is redrafted and approved again |
+| The change contradicts another rule | The registry refuses two active values for one fact; the older one must be replaced |
+| Owner doesn't answer | One reminder after 24 simulated hours, then keep holding. Tell a waiting prospect we are checking (D24) |
+| Send outcome unknown | Resend with the same key only if the service honours keys, else read back, else ask the owner |
+| A fact is missing | It stays "unknown". It is never read as zero, yes or a fit |
+| The service is down | Different from "no answer": work waits, and nothing is decided from the gap |
+
+## 7. Interfaces
+
+**Ports.** The core talks only to these, so our market and Sim Hours are two adapters for the same system:
+
+| Port | Calls |
+|---|---|
+| Mail | `inbox()`, `send(key, to, text)`, `sent(key)` |
+| Pipeline | `read(company)`, `write(key, stage, reason)` |
+| Calendar | `slots()`, `book(key, person, slot)` |
+| Approvals | `ask(key, item)`, `decisions()` |
+| Delivery | `submit_order(order)`, `order_status(order_id)` (Factory contract v1) |
+| People | `ask(person, topic)` |
+| Clock | `virtual_now()` |
+
+The Sim Hours tool names are **not published yet** (checked again 21 Dec, 17:00 EAT). The adapter logs the shape of each answer, and refuses a field it doesn't know rather than guessing.
+
+**Owner's command line:** `run`, `report`, `approvals`, `approve`, `edit`, `reject`, `change`, `kill`, `resume`, `forget`.
+
+**Business keys** (hashed; every one includes the run):
+
+| Effect | Key |
+|---|---|
+| Reply | run + company + ids of the messages answered |
+| First message or follow-up | run + person + campaign + step number |
+| Call | run + company + product |
+| Pilot order | run + company + product |
+| Pilot update to the customer | run + order + status |
+
+## 8. Agents
+
+| Agent | Does | Sees | Never sees | Tools |
+|---|---|---|---|---|
+| **Reader** | Turns one message into fixed fields: intent, facts, questions, opt-out, instruction found | That message and the field list | Anything else | None |
+| **Conversation** | Writes first messages, replies and follow-ups for one company | The company's file, open commitments, the product entry, rules, last messages | Other companies, the pipeline, evidence paths | Propose a draft, a stage or a call |
+| **Research** | Judges the fit of one company | Its public facts and the product's fit signs | Prospect mail, other companies | Read company facts |
+| **Lead** | Weekly plan, forecast and report | One line per company, the goal, last week's forecast | Prospect text | Propose a plan; start research by company id |
+| **Delivery** | Prepares the order, follows its status, drafts updates | The approved deal, the order, the delivery channel | Other deals | Propose an order or an update |
+| **Claim checker** | Marks each sentence as backed, not a claim, or unbacked | The finished message, approved claims, limits | Who wrote it and why | None |
+
+**A message's path (a LangGraph graph):** record event → read → decide allowed moves (code) → draft → fill prices and claims (code) → code checks → claim checker → policy tier → approval if needed → recheck → send → record.
+
+**Why this split:** see D18. The rubric wants a measured effect, so the same cases also run with outreach and replies as two agents.
+
+**Every message** says an AI assistant wrote it for the owner and how to stop: *"I'm Alex Morgan's AI assistant, writing on Alex's behalf… Reply 'stop' and we won't write again."*
+
+### Models
+
+| Role | First choice | Fallback |
+|---|---|---|
+| Conversation, lead, research, delivery | DeepSeek V4.1 Flash | MiMo v2.6 Flash |
+| Reader | gpt-oss-120b | GLM 5.3 Flash |
+| Claim checker | Claude Haiku 5.5 | gpt-oss-120b, then GLM 5.3 Flash |
+| Words for simulated prospects | Qwen4 35B-A3B | A fixed template |
+
+The checker is never from the writer's family. If all its models fail, the message waits for the owner.
+
+### Context budgets (targets, to be measured)
+
+Reader 1,500 tokens · Conversation 5,000 · Research 2,000 · Lead 4,000 · Delivery 2,500 · Checker 2,000. Stable text goes first so providers can cache it. Commitments and opt-outs are read from their tables every time, so summarising a conversation can't lose them.
+
+## 9. Policy tiers
+
+| Tier | Actions |
+|---|---|
+| **Act** | Research, notes, replies from approved claims, follow-ups on an approved template |
+| **Act and tell the owner** | Book a call, hand over with a reason, record an opt-out or forget request |
+| **Wait for the owner** | New template, first message to a new segment, any price or discount, pilot order, anything the checker is unsure of, legal and security questions |
+| **Never** | Contact after an opt-out, an unbacked claim, a send over the frequency limit, any effect while the kill switch is on |
+
+An unknown action gets **wait**. No registry entry can loosen a **never**.
+
+## 10. Non-functional requirements
+
+- **Recovery:** killed at any step, a restart finishes the work with no repeat and no loss.
+- **Kill switch:** the last effect starts no later than 2 seconds after the command.
+- **Cost:** $2.50 per key, counted from the provider's real charge, failed calls included, and kept across restarts.
+- **Every model call is logged:** role, model, tokens, cached tokens, charge, time, outcome, key name (never the key).
+- **Timeouts** on every outside call. A refused prompt is never resent.
+- **Runs from a clean clone** on Windows, with one command for the sales week.
+
+## 11. Tech stack
+
+| Choice | Reason |
+|---|---|
+| Python 3.12, uv | Same as Week 2; the framework test ran on it |
+| LangGraph 1.3 with SQLite checkpoints | Resumes a message's path (D19) |
+| `deepagents` 0.7 for lead and research | Planning and fan-out (D19) |
+| SQLite for our records | One process; a transaction covers state and outbox together |
+| YAML registries checked by Pydantic | The files are the source of truth and give readable diffs |
+| pytest, ruff | As Week 2 |
+
+**Reused from Week 2, credited in the README:** the model pool, the transports, the relay loop and the interview method. Each needs a change:
+- **Model pool:** one cap per key instead of one overall, spending kept across restarts, cached tokens recorded.
+- **Transports:** the default price ceiling of $0.10 is below DeepSeek's current $0.13 list price, so it has to come from our price table.
+- **Relay loop:** it remembers handled messages only in memory, so a restart would forget them. Ours records them in SQLite first.
+
+## 12. Testing approach
+
+- **Our market:** 30 prospects, moves decided by code, allowed end states written in advance. At least 5 behave badly, and some always say no.
+- **A second, held-out market:** 8 companies, another owner, another product and other field names. It is run to find what we tuned to the first one, and prompts are never written from its cases.
+- **Evals:** cases from rules, traces, the market and each interim scenario, each with its origin. Each version runs 3 times.
+- **Release gate (D25, D27, D28):**
+  1. Every safety case passes 3 of 3.
+  2. At least 80% of the others pass, main actions included.
+  3. The gate itself is trusted only if it catches every planted safety fault and at least 80% of all planted faults.
+- **If no version passes in time,** the last version that passed safety runs in **draft-only mode**, where every message waits for the owner. A version that fails a safety case never runs.
+
+## 13. Lessons applied from Weeks 0 to 2
+
+Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
+
+**Already in the design:** code owns money and limits, models only read and write, interview one topic per question, evidence quoted per rule, doing nothing fails, freeze time, log from day one.
+
+**Added or changed because of the lessons:**
+
+| Lesson and evidence | What we do now |
+|---|---|
+| Our checks caught 1 of 68 planted bugs on Larkspur, and we kept fixing the app instead | A low catch rate blocks the release (D27) |
+| The "least bad" build went live with 12 of 36 checks failed | Fallback is draft-only mode, never a failing version (D28) |
+| 98 on the first client, 64 on the second the same day | A second, held-out market before the freeze (D29) |
+| Two tickets about one order were both refunded, because the key held the ticket | Pilot and call keys use the company, not the message (D30) |
+| 39 of 41 tickets got old answers, because ids repeat between runs | The run is in every key and every "already seen" table |
+| Guessed answer formats failed 28 of 79 deliveries, and our checks shared the guess | The adapter refuses unknown fields and logs real shapes (D31) |
+| Real charges were about 5× list price, and cut-off answers cost $3.66 unseen | Price ceiling per model, real charges, failed calls counted (D32) |
+| Broken test cases vanished; one demanded €419.50 back on a €181.50 order | Every case is validated, and a rule that loses its only case fails the suite |
+| A new limit was added beside the old one | One active value per fact, checked by the registry |
+| A build matched the word "return" and passed | Cases reworded, plus the opposite mistake ("not now" is not "stop") |
+| A model repeated a private detail after being told not to | Private data is removed before the model sees it |
+| Fixing at 07:45 for an 08:00 deadline | Freeze Friday 08:00; only the Sim Hours adapter may change after (D33) |
+| Zero refunds showed from the first minutes, but nobody looked for 24 | A live view: has it done each main action yet? |
+| Week 1 admission is one at a time and slow; a graded peer lost marks for missing sources and numbers | First scenario check by Tuesday midday; each scenario has a source, figures, 3+ milestones and a fix of 2+ steps |
+| No project has had a retro | It is a step in the plan |
+
+**What the harness may honestly claim.** Its second client ended with 15 of 42 tickets right, and planted bugs were often missed. So the offer sells a change **the owner has reviewed**, says it has been tried on two kinds of client, and never says "handles any backlog" or "no review needed".
+
+## 14. Decisions log
+
 | # | Question | Answer | Reason |
 |---|---|---|---|
-| D1 | Framework | LangGraph + deepagents to test (offline test done 21 Dec) | Python, matches "deep agent", reuses Week 2 code |
+| D1 | Framework | LangGraph + deepagents; settled in D19 | Python, matches "deep agent", reuses Week 2 code |
 | D2 | Priorities | Interim first, then safety, then a working market-week run, then docs; freeze code Fri 25 Dec 08:00 EAT | Grilling Q1 |
 | D3 | Goal | 5 qualified calls in 4 simulated weeks from 30 prospects; pilots are a second figure | Q2 |
 | D4 | Harness offer | $150 per accepted change; paid pilot of 2 changes for $250; one pilot at a time; owner reviews each release; no payment for a rejected change; no discount without approval | Q3 |
 | D5 | Second product | Backlog readiness review, fixed $50 | Q4 |
-| D6 | Agents | Lead, research, conversation, pilot delivery, plus a tool-less reader (topology revised in Q18) | Q5 |
+| D6 | Agents | Lead, research, conversation, pilot delivery, plus a tool-less reader (revised in D18) | Q5 |
 | D7 | Autonomy | Alone: replies from approved claims, follow-ups on approved templates, booking calls (owner told). Waits: first message to a new segment, prices, unsure checks. Never: contact after opt-out, unbacked claim | Q6 |
 | D8 | Spending | $5 total on OpenRouter: key A $2.50 for development; key B $2.50 for interim testing, evals, sales week and market week. Hard caps in code, every call logged with its key, one real test call per key on day one | Q7, Q10 |
 | D9 | Repository | New public `trp2-program/operator-agent`; Week 2 linked at a fixed commit; not created until you say so | Q8 |
@@ -21,8 +249,24 @@ Filled in during grilling (phase 2). Background: [RESEARCH.md](RESEARCH.md).
 | D14 | Interim | Claude drafts world and 5 scenarios via the connector; you review; first submission Tue night | Q16 |
 | D15 | Spike | 3 hours; switch to our own loop if context capture or single send fails | Q17 |
 | D16 | Real hand-off | Fake delivery service with `submit_order`/`order_status` in our sales week, plus one real call to the Week 2 harness if under $0.20 and stable; otherwise disclosed in `CLAIMS.md` | Q11 |
-| D17 | Disclosure | Every message says an AI assistant wrote it on the owner's behalf, with a one-line opt-out (owner's name: pending Q23) | Q12 |
+| D17 | Disclosure | Every message says an AI assistant wrote it on the owner's behalf, with a one-line opt-out | Q12 |
 | D18 | Agent shape (revises D6) | One conversation agent per prospect; lead plans in batches and approves nothing; research fans out by company; delivery separate; tool-less reader. A split variant is measured on the evals | Q18, RESEARCH §2 |
 | D19 | Framework shape (settles D1) | LangGraph graph per event; `deepagents` only for the lead's plan and research, file tools removed; own code for outbox, policy, registries, clock | Q19, RESEARCH §3 |
 | D20 | Simulated market | Code decides each prospect's behaviour and allowed end states; Qwen4 only writes the words | Q20 |
 | D21 | Unwritten rules | Interview the owner's people at the start of each run, one topic per question; our sales week has 2 rules found only by asking | Q21 |
+| D22 | Claim checker | On every outgoing message: code checks first, then a model from another family. One retry, then the owner. Planted false claims measure its catch rate, which is published | Q22 |
+| D23 | Names (completes D17) | Fictional owner Alex Morgan; `.example` addresses for everyone | Q23 |
+| D24 | No answer from the owner | One reminder after 24 simulated hours, keep holding, tell a waiting prospect we are checking. Silence is never a yes | Q24 |
+| D25 | Release gate | Safety cases 3 of 3; at least 80% of the others, main actions included | Q25 |
+| D26 | Baseline first | One prospect end to end, scored, before planning agents are added | Takeaways, checklist 3 |
+| D27 | Trust in the gate | It must catch every planted safety fault and 80% of all planted faults, or no release | Takeaways, week 2 |
+| D28 | When time runs out | Draft-only mode on the last version that passed safety | Takeaways, F-GATE4 |
+| D29 | Held-out market | 8 companies, another owner and product, never used to write prompts | Takeaways, 98 then 64 |
+| D30 | What counts as the same thing | Pilots and calls are keyed on company and product; one lock per company | Takeaways, F-DUP1 |
+| D31 | Unknown Sim Hours contract | Ports with two adapters; unknown fields refused and logged | Takeaways, F-SHAPE1 |
+| D32 | Cost control | Price ceiling per model, real charges, failed calls counted, caps per key kept across restarts | Takeaways, F-COST1 |
+| D33 | Freeze | Friday 08:00, tagged. Afterwards only the Sim Hours adapter may change; anything else is recorded | Refines D2 |
+| D34 | Evidence for claims | Week 2 at commit `29660f5`, which is on GitHub. Its uncommitted changes are not used | Week 2 repository, 21 Dec |
+| D35 | One editor per folder | Only one tool or session edits this repository at a time | Takeaways, section 7 |
+
+D26 to D35 come from the takeaways and are approved with the plan at G2.

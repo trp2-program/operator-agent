@@ -2,16 +2,17 @@
 
 - **Type:** build
 - **Deadlines (EAT):** Interim Wed 23 Dec 2026, 23:00 · Market week opens Fri 25 Dec, 09:00 · Finals Sat 26 Dec, 23:00
-- **Phase:** 4. Implementation, M0 setup and provider test
+- **Phase:** 4. Implementation, M1 interim world (M0 waits for key A)
 - **Gates:** G1 ☑ (21 Dec) G2 ☑ (21 Dec) G3 ☐
 - **Skills available:** callable: requirements-check, grill-session, model-selection, claude-api, code-review, simplify, security-review, humanizer, docx, pdf, dataviz, interview-prep, mattpocock-skills (tdd, diagnosing-bugs, prototype, domain-modeling); manual-only: none needed
 - **Outputs by phase:** see [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
 
 ## Next actions
 1. Key A: raise its OpenRouter limit (it counts $8.89 of older spending), then rerun `make provider-test`.
-2. Connector linked to the Week 3 interim. Validate `interim/world.yaml` through the project page, which needs a sign-in in the browser pane.
-3. Scenario 1 checked for admission by Tue 22 Dec midday; first submission that night.
+2. Write scenarios 2 to 5 and get at least 2 more admitted by Tue 22 Dec evening. Look at the evidence of each as a solver sees it, scenario 1 included.
+3. You review the world and scenarios, then submit (first submission Tuesday night).
 4. Check Sim Hours for the operator contract each morning and evening (not there on 21 Dec, 17:00).
+5. Before any push: decide whether the scenarios' `sealed.yaml` and `rubric.yaml` may be public.
 
 ## Log
 - 21 Dec: brief captured, research written, requirements and study guide written. `TAKEAWAYS.md` checklist read.
@@ -21,3 +22,5 @@
 - 21 Dec: G2 approved with the second review's changes (D48 to D52): required agents proven from traces, no open-ended pending, draft-only mode defined, comparisons moved to key A with a reserve on key B.
 - 21 Dec: M0 setup built: scaffold, `make trace`, model pool with a cap per key and a reserve on key B. 29 tests pass, also from a clean clone. The provider test is written but not run: `.env` is missing.
 - 21 Dec: provider test passed on key B for all six models (E1). Interim world drafted: 40 components, 11 people. Not validated by Sim Hours: this connection has no authoring access.
+- 21 Dec: connector linked to the Week 3 interim. World 0.1.0 (42 components, 12 people) saved as a draft with all five world checks green. Scenario 1, `please-take-me-off` 0.1.1, admitted. It failed once first: a restart doesn't un-pause a paused sender; only undoing the pause does.
+- 21 Dec: how to publish: `scripts/pack_interim.py` builds `state/interim.zip`; on the project page upload it, press Check, then Save drafts (Save stays off until Check has run), then run each scenario's check.

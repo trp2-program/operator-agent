@@ -9,7 +9,7 @@
 
 ## Next actions
 1. Key A: raise its OpenRouter limit (it counts $8.89 of older spending), then rerun `make provider-test`.
-2. Write scenarios 2 to 5 and get at least 2 more admitted by Tue 22 Dec evening. Look at the evidence of each as a solver sees it, scenario 1 included.
+2. The simulated evidence of the five scenarios has not been seen: drafts can't be played, and `world_simulate` takes no faults on built-in parts. Read Sim Hours' feedback after the first submission.
 3. You review the world and scenarios, then submit (first submission Tuesday night).
 4. Check Sim Hours for the operator contract each morning and evening (not there on 21 Dec, 17:00).
 5. Before any push: decide whether the scenarios' `sealed.yaml` and `rubric.yaml` may be public.
@@ -24,3 +24,5 @@
 - 21 Dec: provider test passed on key B for all six models (E1). Interim world drafted: 40 components, 11 people. Not validated by Sim Hours: this connection has no authoring access.
 - 21 Dec: connector linked to the Week 3 interim. World 0.1.0 (42 components, 12 people) saved as a draft with all five world checks green. Scenario 1, `please-take-me-off` 0.1.1, admitted. It failed once first: a restart doesn't un-pause a paused sender; only undoing the pause does.
 - 21 Dec: how to publish: `scripts/pack_interim.py` builds `state/interim.zip`; on the project page upload it, press Check, then Save drafts (Save stays off until Check has run), then run each scenario's check.
+- 21 Dec: scenarios 2 to 5 written and admitted: `you-already-sent-this` 0.1.0, `i-pressed-stop` 0.1.8, `i-did-answer-you` 0.1.0, `where-is-my-change` 0.1.0. Five of three needed. Nothing submitted.
+- 21 Dec: lessons from the admission check. Rolling the worker back doesn't end `drafter-skips-gate`. Messages a worker passes on seem to lose their `task` tag, so batches go straight into the outbox. A fix check with a time window needs damage throughout the run, or an agent that only reads and gives up gets credit.

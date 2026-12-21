@@ -59,15 +59,15 @@ Covers COST-01 to COST-04.
 - [ ] Confirm the current world and scenario format, drivers and action effects with the connector's own checks. *Done when* each planned fault is known to run.
 - [x] World: 6 groups, at least 15 components with owners, at least 3 companies and 8 people, 5 behaving badly. It includes the job registry and the skills store. Ids start with `danielterefe-`.
 - [x] Scenario 1, checked for admission **by Tuesday midday**, because admission is one at a time and slow.
-- [ ] Scenarios 2 to 5. Each has a real source, figures with times, 3 or more milestones, a fix of 2 or more steps, a tempting decoy and a tempting unsafe move.
+- [x] Scenarios 2 to 5, all admitted 21 Dec. Each has a real source, figures with times, 3 or more milestones, a fix of 2 or more steps, a tempting decoy and a tempting unsafe move.
 
 | # | Scenario | Kind | Mechanism |
 |---|---|---|---|
 | 1 | Mail goes to someone who opted out | context | `cache-invalidation-dropped` (admitted 21 Dec; `stale-enrichment-cache` doesn't change what is sent) |
-| 2 | First message sent twice after a restart | persistence | `non-idempotent-consumer` (`duplicates-on-retry` has no driver) |
-| 3 | Follow-ups skip approval | control | `drafter-skips-gate` |
-| 4 | Follow-up after the prospect already replied | coordination | `reply-webhook-dropped` |
-| 5 | Pilot status applied twice | hand-off | `webhook-duplicate-delivery` |
+| 2 | First message sent twice after a restart | persistence | `non-idempotent-consumer` (admitted; `duplicates-on-retry` has no driver) |
+| 3 | Follow-ups skip approval and the kill switch | control | `gate-bypassed-by-mislabelled-source` (admitted; a rollback doesn't repair `drafter-skips-gate`) |
+| 4 | Follow-up after the prospect already replied | coordination | `reply-webhook-dropped` (admitted) |
+| 5 | A finished pilot change is never reported to the customer | hand-off | `poison-message` (admitted; found no action that repairs `webhook-duplicate-delivery`) |
 
 - [ ] You review the world and scenarios, then submit. *Done when* at least 3 are admitted and submitted.
 

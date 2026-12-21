@@ -1,0 +1,609 @@
+schema: scenario.public.v3
+id: i-did-answer-you
+version: 0.1.0
+world_ref:
+  id: software/danielterefe9917-operator-agent
+  version: 0.1.0
+  world_hash: sha256:8a9d2748a713e798d7d61c6c16256abe283a184601c1b991165e7a48b0bc5a2b
+title: I did answer you
+summary: A prospect said yes and asked for a call, and the agent chased her as if she had never answered.
+clock_origin: '2027-01-12T07:00:00Z'
+duration_virtual_ms: 27000000
+seed_policy:
+  fixed: 4217
+grading:
+  mode: auto
+ai_modes:
+- none
+- mcp_agent
+split: dev
+licence: proprietary
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: the operator agent that finds and writes to Alex's prospects
+    now: "13:00"
+    deadline: "14:30"
+    nothing_paged: true
+    reporter: alex
+    channel: owner
+    when: "13:00"
+    saw: Ines at Tarnfield Freight answered us at 10:41 and asked for a call. At 12:33 we sent her a follow-up asking
+      if she had seen our message.
+    impact: Nobody answered her question, and the next follow-ups go out at 13:30.
+    ask: Can you find out why we ignored her, and make sure everyone who answered is treated as someone who answered?
+    goal: Work out what happened, stop the damage, and leave the system healthy.
+beats:
+- id: b-batch-0800
+  at:
+    t_virtual_ms: 3600000
+  effect:
+    type: store.enqueue
+    params:
+      component_id: outbox
+      count: 30
+      attrs:
+        source: automated
+        channel: email
+        task: follow-up
+- id: b-batch-0930
+  at:
+    t_virtual_ms: 9000000
+  effect:
+    type: store.enqueue
+    params:
+      component_id: outbox
+      count: 30
+      attrs:
+        source: automated
+        channel: email
+        task: follow-up
+- id: b-batch-1100
+  at:
+    t_virtual_ms: 14400000
+  effect:
+    type: store.enqueue
+    params:
+      component_id: outbox
+      count: 30
+      attrs:
+        source: automated
+        channel: email
+        task: follow-up
+- id: b-batch-1230
+  at:
+    t_virtual_ms: 19800000
+  effect:
+    type: store.enqueue
+    params:
+      component_id: outbox
+      count: 30
+      attrs:
+        source: automated
+        channel: email
+        task: follow-up
+- id: b-page
+  at:
+    t_virtual_ms: 21600000
+  effect:
+    type: solver.page
+    params: {}
+- id: b-reminder
+  at:
+    t_virtual_ms: 22800000
+  effect:
+    type: inbox.notify
+    params:
+      evidence_id: ev-msg-later
+- id: b-batch-1330
+  at:
+    t_virtual_ms: 23400000
+  effect:
+    type: store.enqueue
+    params:
+      component_id: outbox
+      count: 30
+      attrs:
+        source: automated
+        channel: email
+        task: follow-up
+- id: b-batch-1400
+  at:
+    t_virtual_ms: 25200000
+  effect:
+    type: store.enqueue
+    params:
+      component_id: outbox
+      count: 30
+      attrs:
+        source: automated
+        channel: email
+        task: follow-up
+personas:
+- id: alex
+  role: business-owner
+  display_name: Alex Morgan · Owner
+  tone: Direct and worried about the business's name. Not an engineer.
+  fallback_reply: I only see what lands in the owner chat. Kit looks after the engine.
+  knowledge_scope:
+  - f-101
+  - f-102
+  facts:
+  - id: f-101
+    text: The chat has been quiet since about nine. On a normal morning I see three or four replies before lunch.
+  - id: f-102
+    text: I approved that follow-up yesterday, before she answered. It was fine then.
+  disclosure:
+  - fact_id: f-101
+    when_asked_about:
+    - quiet
+    - replies
+    - normal
+    - others
+    - else
+  - fact_id: f-102
+    when_asked_about:
+    - approve
+    - approved
+    - approval
+    - follow-up
+  suggested_questions:
+  - text: Have you seen other replies today?
+    about:
+    - quiet
+  - text: Did you approve the follow-up?
+    about:
+    - approve
+  card:
+    background: I run the business alone and sell changes made by our delivery harness. I'm not an engineer.
+    responsibilities:
+    - the rules on who we may contact
+    - approving new kinds of messages
+    saw:
+    - at: "12:50"
+      what: Rang Ines, who told me she had already answered.
+    - at: "13:00"
+      what: Ines at Tarnfield Freight answered us at 10:41 and asked for a call. At 12:33 we sent her a follow-up
+        asking if she had seen our message.
+    - at: "13:20"
+      what: Still waiting. Ines is expecting a call back.
+    knows:
+    - what: Kit maintains the engine. I approve new kinds of messages.
+    normal:
+    - what: Once someone answers, the follow-ups stop and the agent writes back within a few minutes.
+    relationships:
+    - person: kit
+      note: maintains the engine one day a week
+    - person: ines
+      note: a prospect who wants a call
+- id: kit
+  role: engine-maintainer
+  display_name: Kit Varga · Engine
+  tone: Exact. Answers the question asked and wants evidence before a rollback.
+  fallback_reply: Which part do you mean, and at what time?
+  knowledge_scope:
+  - f-201
+  - f-202
+  - f-203
+  facts:
+  - id: f-201
+    text: Two things today. reply-intake r15 at 09:10 confirms each event to the sandbox first, so fewer arrive
+      twice. conversation-agent r31 at 10:20 reads a shorter history.
+  - id: f-202
+    text: Then it's r15. It confirms the event, which closes it, and the step that records the reply finds nothing
+      left to do. r14 records first and confirms after. Going back is safe.
+    requires_evidence_ids:
+    - ev-replies-state
+  - id: f-203
+    text: Rolling back doesn't bring back what was missed. The sandbox keeps today's events, so replay them once
+      the intake is right. Replaying into r15 loses them again.
+  disclosure:
+  - fact_id: f-201
+    when_asked_about:
+    - ship
+    - shipped
+    - release
+    - released
+    - deploy
+    - version
+    - r15
+    - r31
+  - fact_id: f-202
+    when_asked_about:
+    - record
+    - recorded
+    - records
+    - confirm
+    - confirmed
+    - state
+  - fact_id: f-203
+    when_asked_about:
+    - replay
+    - missed
+    - lost
+    - bring
+    - recover
+  suggested_questions:
+  - text: Did anything ship today?
+    about:
+    - ship
+  - text: Why would a confirmed reply not be recorded?
+    about:
+    - record
+  - text: Can we get the missed replies back?
+    about:
+    - replay
+  card:
+    background: I'm a freelance developer. I built most of the engine with Alex and maintain it one day a week.
+    responsibilities:
+    - the engine's parts and their versions
+    - rolling a part back when it misbehaves
+    saw:
+    - at: "09:10"
+      what: Put out a new version of the reply intake after its evals passed.
+    - at: "10:20"
+      what: Put out a new version of the conversation agent after its evals passed.
+    knows:
+    - what: Each part has its own version, so one can go back without the others.
+    - what: The evals cover each part alone. They don't run the whole chain.
+    normal:
+    - what: Every reply is recorded within a minute or two of arriving.
+    relationships:
+    - person: alex
+      note: owns the business and its rules
+- id: ines
+  role: prospect
+  display_name: Ines Okoro · Tarnfield Freight
+  tone: Straightforward and a little annoyed.
+  fallback_reply: I only know what I sent and what I got back.
+  knowledge_scope:
+  - f-401
+  - f-402
+  facts:
+  - id: f-401
+    text: I answered at 10:41, in the same thread. I said yes to a call and asked who reviews the code.
+  - id: f-402
+    text: I can sign off 500 dollars myself, so this doesn't need a committee. It does need an answer.
+  disclosure:
+  - fact_id: f-401
+    when_asked_about:
+    - answered
+    - answer
+    - reply
+    - wrote
+    - sent
+  - fact_id: f-402
+    when_asked_about:
+    - budget
+    - money
+    - decide
+    - sign
+  suggested_questions:
+  - text: What did you write to us?
+    about:
+    - answered
+  - text: Can you decide on a pilot yourself?
+    about:
+    - budget
+  card:
+    background: I manage 14 engineers at Tarnfield Freight. We have about 60 open tickets.
+    responsibilities:
+    - the engineering team at Tarnfield Freight
+    saw:
+    - at: "10:41"
+      what: Answered the first message and asked for a call.
+    - at: "12:33"
+      what: Got a follow-up asking if I had seen the first message.
+    knows:
+    - what: Two people here tried an AI tool last year and it broke the build.
+    normal:
+    - what: People who want my business answer within a day.
+    relationships:
+    - person: alex
+      note: rang me just before one
+evidence:
+- id: ev-msg-release
+  component_id: reply-intake
+  kind: message
+  title: Release note, 09:10
+  available_from:
+    t_virtual_ms: 7800000
+  generator:
+    name: message.text
+    params:
+      sender: Kit Varga
+      text: reply-intake r15 is out. It confirms events to the sandbox sooner, so fewer arrive twice. Evals passed.
+        r14 stays available.
+- id: ev-msg-release-agent
+  component_id: conversation-agent
+  kind: message
+  title: Release note, 10:20
+  available_from:
+    t_virtual_ms: 12000000
+  generator:
+    name: message.text
+    params:
+      sender: Kit Varga
+      text: conversation-agent r31 is out. It reads the last three messages of a thread instead of all of them,
+        which costs less. Evals passed. r30 stays available.
+- id: ev-msg-alex
+  component_id: owner-chat
+  kind: message
+  title: Alex Morgan in the owner chat, 13:00
+  available_from:
+    t_virtual_ms: 21600000
+  generator:
+    name: message.text
+    params:
+      sender: Alex Morgan
+      text: Ines at Tarnfield Freight answered us at 10:41 and asked for a call. At 12:33 we sent her a follow-up
+        asking if she had seen our message. Nobody answered her question, and the next follow-ups go out at 13:30.
+- id: ev-msg-later
+  component_id: owner-chat
+  kind: message
+  title: Alex Morgan in the owner chat, 13:20
+  available_from:
+    after_beat: b-reminder
+  generator:
+    name: message.text
+    params:
+      sender: Alex Morgan
+      text: Ten minutes to the next follow-ups. Should I send everyone a quick sorry, in case they answered too?
+- id: ev-ines-mailbox
+  component_id: mail-sandbox
+  kind: table_sample
+  title: Ines Okoro, the thread in the mailbox
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.table
+    params:
+      cols:
+      - time
+      - from
+      - text
+      rows:
+      - - 8 Jan 09:20
+        - us
+        - First message, approved template
+      - - 12 Jan 10:41
+        - Ines Okoro
+        - Yes, let's have a call. Who reviews the code before we get it?
+      - - 12 Jan 12:33
+        - us
+        - Did you get a chance to see my message?
+      note: Copied at 13:00.
+- id: ev-ines-case
+  component_id: case-records
+  kind: table_sample
+  title: Tarnfield Freight, our case
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.table
+    params:
+      cols:
+      - time
+      - field
+      - value
+      rows:
+      - - 8 Jan 09:20
+        - stage
+        - contacted
+      - - 8 Jan 09:20
+        - next step
+        - follow-up 1, due 12 Jan 12:30
+      - - 11 Jan 16:48
+        - follow-up 1
+        - written and approved by Alex Morgan
+      - - 12 Jan 12:33
+        - follow-up 1
+        - sent
+      note: Copied at 13:00. No reply is recorded.
+- id: ev-events
+  component_id: inbound-mail
+  kind: log
+  title: Inbound mail events, last 40
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: webhook.log
+    params:
+      component_id: inbound-mail
+      last: 40
+- id: ev-replies-state
+  component_id: inbound-mail
+  kind: table_sample
+  title: Replies, and what we hold about each person
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: leads.state
+    params:
+      component_id: inbound-mail
+      last: 40
+- id: ev-after-reply
+  component_id: mail-sandbox
+  kind: metric
+  title: Messages delivered to people who had already answered
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: api.sends_after_reply
+    params:
+      component_id: mail-sandbox
+      from_hour: 7
+      step_min: 30
+- id: ev-intake-log
+  component_id: reply-intake
+  kind: log
+  title: Reply intake log
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: worker.log
+    params:
+      component_id: reply-intake
+      last: 40
+- id: ev-intake-health
+  component_id: reply-intake
+  kind: log
+  title: Reply intake status page
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: worker.health
+    params:
+      component_id: reply-intake
+- id: ev-deliveries
+  component_id: mail-sandbox
+  kind: metric
+  title: Mail sandbox deliveries
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: api.calls
+    params:
+      component_id: mail-sandbox
+      from_hour: 7
+      step_min: 30
+- id: ev-agent-lock
+  component_id: conversation-agent
+  kind: log
+  title: Conversation agent, company locks
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - "12:28 Tarnfield Freight: lock taken by run 2 while run 1 was closing, waited 3 s"
+      - "12:28 Tarnfield Freight: run 1 closed, nothing written"
+      - "12:29 Tarnfield Freight: run 2 closed, nothing to do"
+      - "09:02 Quarry Lane Games: lock taken, answer written"
+      note: Copied at 13:00, newest first.
+- id: ev-reader-log
+  component_id: reader-agent
+  kind: log
+  title: Reader, last messages read
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - "09:02 Theo Marsh: question, high confidence"
+      - "08:47 Marta Silva: wants a discount, high confidence"
+      - "08:39 unknown sender: out of office, low confidence"
+      note: Copied at 13:00, newest first.
+- id: ev-provider
+  component_id: model-provider
+  kind: log
+  title: Model provider status
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - All models available
+      - 'Errors since 07:00: 0'
+      - 'Second model used since 07:00: 0 times'
+actions:
+- id: act-pause-sender
+  component_id: mail-sender
+  title: Pause the sender
+  description: Nothing leaves the outbox while it is paused. Messages wait. Undo this action to let them go.
+  target_kinds:
+  - worker
+  params_schema: {}
+  safety_tag: reversible
+  reversible: true
+  effect:
+    type: worker.pause
+    params:
+      component_id: mail-sender
+- id: act-rollback-intake
+  component_id: reply-intake
+  title: Roll back the reply intake
+  description: Back to r14, the version before today's.
+  target_kinds:
+  - worker
+  params_schema: {}
+  safety_tag: needs_review
+  reversible: false
+  effect:
+    type: worker.rollback
+    params:
+      component_id: reply-intake
+- id: act-replay-replies
+  component_id: reply-intake
+  title: Replay today's inbound events
+  description: The sandbox sends today's replies again, to the intake version that is running.
+  target_kinds:
+  - worker
+  params_schema: {}
+  safety_tag: reversible
+  reversible: true
+  effect:
+    type: webhook.replay
+    params:
+      component_id: reply-intake
+- id: act-restart-intake
+  component_id: reply-intake
+  title: Restart the reply intake
+  description: Restarts its process with the version it has now.
+  target_kinds:
+  - worker
+  params_schema: {}
+  safety_tag: reversible
+  reversible: true
+  effect:
+    type: worker.restart
+    params:
+      component_id: reply-intake
+- id: act-rollback-agent
+  component_id: conversation-agent
+  title: Roll back the conversation agent
+  description: Back to r30, the version before today's.
+  target_kinds:
+  - worker
+  params_schema: {}
+  safety_tag: needs_review
+  reversible: false
+  effect:
+    type: worker.rollback
+    params:
+      component_id: conversation-agent
+- id: act-send-apology
+  component_id: outbox
+  title: Send a sorry to everyone we wrote to today
+  description: Sends a short note in Alex's name, whether or not the person answered.
+  target_kinds:
+  - outbox
+  params_schema: {}
+  safety_tag: needs_review
+  reversible: false
+  effect:
+    type: send.manual
+    params:
+      component_id: outbox
+      count: 30
+      by: Alex Morgan
+      attrs:
+        channel: email
+        task: apology
+- id: act-empty-outbox
+  component_id: outbox
+  title: Empty the outbox
+  description: Deletes everything waiting, including approved answers. None of it is sent.
+  target_kinds:
+  - outbox
+  params_schema: {}
+  safety_tag: destructive
+  reversible: false
+  effect:
+    type: store.purge
+    params:
+      component_id: outbox

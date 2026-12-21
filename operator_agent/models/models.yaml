@@ -1,0 +1,34 @@
+# US dollars per million tokens. price: OpenRouter's list price, 21 Dec 2026.
+# ceiling: the most we let a provider charge, about 10 to 15% above it.
+models:
+  deepseek/deepseek-v4.1-flash:
+    price: {input: 0.13, output: 0.59, cached: 0.002}
+    ceiling: {input: 0.15, output: 0.65}
+  xiaomi/mimo-v2.6-flash:
+    price: {input: 0.14, output: 0.28, cached: 0.0028}
+    ceiling: {input: 0.16, output: 0.32}
+  openai/gpt-oss-120b:
+    price: {input: 0.037, output: 0.17, cached: 0.0185}
+    ceiling: {input: 0.042, output: 0.195}
+  z-ai/glm-5.3-flash:
+    price: {input: 0.042, output: 0.184, cached: 0.041}
+    ceiling: {input: 0.048, output: 0.21}
+  anthropic/claude-haiku-5.5:
+    price: {input: 0.10, output: 0.50, cached: 0.01}
+    ceiling: {input: 0.115, output: 0.57}
+  qwen/qwen4-35b-a3b:
+    price: {input: 0.02, output: 0.15}
+    ceiling: {input: 0.023, output: 0.17}
+
+routes:
+  conversation: [deepseek/deepseek-v4.1-flash, xiaomi/mimo-v2.6-flash]
+  lead: [deepseek/deepseek-v4.1-flash, xiaomi/mimo-v2.6-flash]
+  research: [deepseek/deepseek-v4.1-flash, xiaomi/mimo-v2.6-flash]
+  delivery: [deepseek/deepseek-v4.1-flash, xiaomi/mimo-v2.6-flash]
+  reader: [openai/gpt-oss-120b, z-ai/glm-5.3-flash]
+  checker: [anthropic/claude-haiku-5.5, openai/gpt-oss-120b, z-ai/glm-5.3-flash]
+  prospect: [qwen/qwen4-35b-a3b]
+
+keys:
+  A: {env: OPENROUTER_KEY_A, cap_usd: 2.50}
+  B: {env: OPENROUTER_KEY_B, cap_usd: 2.50, reserve_usd: 0.60, reserved_for: [practice, graded]}

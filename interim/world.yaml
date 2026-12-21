@@ -14,7 +14,7 @@ context:
   goal: 5 qualified calls in 4 weeks from 30 prospects
   groups:
     operator_agent: [wake-scheduler, due-work, inbound-mail, reply-intake, reader-agent, lead-agent, research-agent, context-builder, conversation-agent, claim-checker, delivery-agent]
-    control_and_sending: [policy-check, approvals, kill-switch, outbox, mail-sender, contact-refresh, mail-sandbox]
+    control_and_sending: [policy-check, approvals, kill-switch, outbox, mail-sender, contact-updates, contact-refresh, mail-sandbox]
     memory_and_registries: [case-records, contact-records, memory-store, checkpoints, agent-registry, job-registry, skills-store]
     owner_and_products: [owner-chat, daily-brief, product-registry, owner-rules, factory, pilot-events, pilot-updates]
     market: [tarnfield-freight, brightwell-clinics, quarry-lane-games]
@@ -58,6 +58,17 @@ context:
           - {shares: asked, text: "We can review two releases a week at most, so never promise a pilot in under five working days."}
           - {shares: open, text: "The harness has been used with two kinds of client so far."}
         passes_to: {prices: alex, invoices: sam}
+
+    - id: kit
+      name: Kit Varga
+      props:
+        role: Freelance developer who maintains the engine, one day a week
+        decides: When a new version of a part goes out, once its evals pass
+        behaviour: Exact. Answers the question asked and expects evidence before a rollback
+        facts:
+          - {shares: open, text: "I ship small versions, one part at a time, so any of them can be rolled back alone."}
+          - {shares: asked, text: "The sender keeps its own copy of the opt-outs. It loads all of them when it starts, then only hears about changes."}
+        passes_to: {customers: noor, rules: alex}
 
     # Tarnfield Freight
     - id: ines
@@ -214,7 +225,7 @@ components:
       batch_per_min: 30
       rules:
         - {"on": reply, enqueue: {store: due-work, ratio_bp: 10000, attrs: {source: automated, channel: email, task: answer}}}
-      card: {purpose: "Records each inbound event once, marks the person as replied or opted out, then hands the text to the reader.", owner: Engine, quirks: ["Event ids start again in each run, so the run is part of every key."]}
+      card: {purpose: "Records each inbound event once, asks for the person to be marked as replied or opted out, then hands the text to the reader.", owner: Engine, quirks: ["Event ids start again in each run, so the run is part of every key."]}
   - id: due-work
     title: Due work
     fidelity: simulated
@@ -358,9 +369,18 @@ components:
       batch_per_min: 10
       routes: {channel: {email: mail-sandbox, order: factory}}
       lead_state: [replied, opted_out]
-      card: {purpose: "Takes approved items from the outbox, checks opt-outs, limits and the kill switch once more, and sends.", owner: Engine, quirks: ["When a send's result is unknown it reads the mailbox back before trying again."]}
+      card: {purpose: "Takes approved items from the outbox, checks opt-outs, limits and the kill switch once more, and sends.", owner: Engine, quirks: ["When a send's result is unknown it reads the mailbox back before trying again.", "It keeps the opt-outs in memory: all of them are loaded at start, then each change is applied as it is announced."]}
+  - id: contact-updates
+    title: Contact updates
+    fidelity: simulated
+    use: {type: builtin, ref: builtin/service@1}
+    layout: {col: 6, row: 3}
+    props:
+      ports: [{id: in, direction: in}, {id: out, direction: out}]
+      team: operator-agent
+      card: {purpose: "Saves each change to a person's status (replied, opted out, forget me) in the contact records and tells the sender about it.", owner: Engine}
   - id: contact-refresh
-    title: Contact status refresh
+    title: Contact details refresh
     fidelity: simulated
     use: {type: builtin, ref: builtin/worker@1}
     layout: {col: 8, row: 3}
@@ -368,8 +388,8 @@ components:
       ports: [{id: in, direction: in}, {id: out, direction: out}]
       team: operator-agent
       jobs:
-        - {id: contact-status, do: refresh, every_min: 10, calls: 3, provider: contact-records}
-      card: {purpose: "Pulls each person's status (open, replied, opted out) from the contact records for the sender's last check.", owner: Engine, schedule: "every 10 minutes"}
+        - {id: contact-details, do: refresh, every_min: 10, calls: 3, provider: contact-records}
+      card: {purpose: "Pulls names, job titles and addresses from the contact records for the sender. It carries no opt-outs.", owner: Engine, schedule: "every 10 minutes"}
   - id: mail-sandbox
     title: Mail sandbox
     fidelity: simulated
@@ -617,7 +637,9 @@ connectors:
   # A reply comes in
   - {id: c-sandbox-inbound, from: {component: mail-sandbox, port: out}, to: {component: inbound-mail, port: in}, kind: stream, protocol: webhook}
   - {id: c-inbound-intake, from: {component: inbound-mail, port: out}, to: {component: reply-intake, port: in}, kind: stream, protocol: sql}
-  - {id: c-intake-contacts, from: {component: reply-intake, port: out}, to: {component: contact-records, port: in}, kind: query, protocol: sql}
+  - {id: c-intake-updates, from: {component: reply-intake, port: out}, to: {component: contact-updates, port: in}, kind: query, protocol: http}
+  - {id: c-updates-contacts, from: {component: contact-updates, port: out}, to: {component: contact-records, port: in}, kind: query, protocol: sql}
+  - {id: c-updates-sender, from: {component: contact-updates, port: out}, to: {component: mail-sender, port: contacts}, kind: stream, protocol: webhook}
   - {id: c-intake-reader, from: {component: reply-intake, port: out}, to: {component: reader-agent, port: in}, kind: query, protocol: http}
   - {id: c-reader-cases, from: {component: reader-agent, port: out}, to: {component: case-records, port: in}, kind: query, protocol: sql}
   - {id: c-intake-work, from: {component: reply-intake, port: out}, to: {component: due-work, port: in}, kind: query, protocol: sql}

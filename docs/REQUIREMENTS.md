@@ -14,7 +14,7 @@
 |---|---|---|---|---|---|
 | 1 | Requirements | `docs/BRIEF.md`, `RESEARCH.md`, `REQUIREMENTS.md`, `STUDY.md`; G1 | everything | Mon 21 | ✅ G1 21 Dec |
 | 2 | Plan (grilling) | `docs/SPEC.md`, `docs/ACCEPTANCE.md` | plan, interviews | Mon 21 | ✅ |
-| 3 | Implementation plan | `docs/PLAN.md`; G2 | build | Mon 21 | ▶ waiting for G2 |
+| 3 | Implementation plan | `docs/PLAN.md`; G2 | build | Mon 21 | ✅ |
 | 4a | Build: interim world | world + scenarios in Sim Hours | Interim, evals | Tue 22 to Wed 23 | ☐ |
 | 4b | Build: operator system | code, registries, `OFFER.md`, `RULES.md` | Final, market week | Tue 22 to Thu 24 | ☐ |
 | 4c | Build: own market and sales week | `market/`, `memory/`, `traces/`, `evals/` | Final | Thu 24 | ☐ |
@@ -46,7 +46,7 @@
 | # | Must | Covered in [RESEARCH.md](RESEARCH.md) |
 |---|---|---|
 | B1 | Goal with a measure; report; say when at risk | §2 |
-| B2 | Lead + ≥3 specialists, or show one is better | §2 |
+| B2 | Lead + ≥3 specialists, each with its own instructions, tools and context; where one agent does better, say so and show it | §2 |
 | B3 | Registries with schemas; new product, rule or agent without code | §2 |
 | B4 | Context architecture; one source per shared fact | §2 |
 | B5 | 3 memory scopes; source, time, replaced; forget on request | §2 |

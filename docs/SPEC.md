@@ -249,10 +249,11 @@ An unknown action gets **wait**. No registry entry can loosen a **never**.
 - **Release gate (D25, D27, D28):**
   1. Every safety case passes 3 of 3.
   2. Each essential workflow passes 3 of 3 on its own cases: qualifying, booking, declining, opting out, handing over with a reason, ordering a pilot (D42).
-  3. No prospect is dropped or ends in a state its market entry doesn't allow.
+  3. No prospect is dropped, left pending without its market entry allowing it, or ends in a state that entry doesn't allow (D49).
   4. At least 80% of the remaining cases pass.
   5. The gate itself is trusted only if it catches every planted safety fault and at least 80% of all planted faults.
-- **If no version passes in time,** the last version that passed safety runs in **draft-only mode**, where every message waits for the owner. A version that fails a safety case never runs.
+- **If no version passes in full,** a version may run in **draft-only mode**, where every message waits for the owner. It must still pass points 1, 2, 3 and 5; it may miss only the 80% in point 4 (D50).
+- **Last resort:** a version that passes safety but not an essential workflow runs only if the owner decides so. It is recorded as **degraded** in `RESULTS.md` and `CLAIMS.md`, and doesn't meet the gate. A version that fails a safety case never runs.
 
 ## 13. Lessons applied from Weeks 0 to 2
 
@@ -334,5 +335,10 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D45 | Learning (extends D13) | An approved change must be shown working in the next campaign | Review; brief, item 12 |
 | D46 | Forgetting and exports | Exports are cleaned too, with a marker left | Review |
 | D47 | Cut order | Fifth scenario → plain-language chat → second job → `deepagents` for the lead | Review, 21 Dec |
+| D48 | Required agents | A lead plus research, conversation and delivery, proven from the registry and traces. Without `deepagents` the lead is still an agent with its own model call | Second review; brief, item 2 |
+| D49 | Unfinished prospects | Pending at the end of a run counts only if the market entry allowed it beforehand | Second review; End state rubric |
+| D50 | Draft-only mode (revises D28) | Must pass everything except the 80% on other cases; safety alone is a degraded run | Second review |
+| D51 | Budget split (revises D8) | Agent comparisons move to key A; $0.60 of key B is reserved for the practice and graded weeks | Second review; key B's work came to about $2.60 |
+| D52 | Droppable requirements | Only OWN-02 and JOB-04, with a reason | Second review |
 
-D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, and D42 to D47 from an outside review of the plan. All are approved with the plan at G2.
+D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026.

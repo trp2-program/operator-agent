@@ -1,6 +1,6 @@
 # Plan
 
-Builds what [SPEC.md](SPEC.md) describes, in the order: requirement in [ACCEPTANCE.md](ACCEPTANCE.md), then schema, then failing test, then code. Times are EAT. Nothing is built before you approve this (G2).
+Builds what [SPEC.md](SPEC.md) describes, in the order: requirement in [ACCEPTANCE.md](ACCEPTANCE.md), then schema, then failing test, then code. Times are EAT. Approved at G2 on 21 Dec 2026.
 
 ## Schedule
 
@@ -20,7 +20,7 @@ Builds what [SPEC.md](SPEC.md) describes, in the order: requirement in [ACCEPTAN
 | Sat 26, by 20:00 | M8 Documents, submission check, retro | G3 |
 | **Sat 26, 23:00** | **Everything due** | 3 hours of slack before this |
 
-**If we fall behind, cut in this order:** the fifth scenario → plain-language chat → the second job (the engine stays general) → `deepagents` for the lead (use a plain graph step). The fourth scenario stays as a spare until three are admitted.
+**If we fall behind, cut in this order:** the fifth scenario → plain-language chat → the second job (the engine stays general) → `deepagents` for the lead (it stays an agent with its own model call, in a plain graph step). The fourth scenario stays as a spare until three are admitted.
 **Never cut:** opt-outs, the outbox, approvals, crash tests, planted safety faults, the Factory contract check, the agent comparisons, the learning loop, the second product.
 
 ## Architecture
@@ -47,10 +47,10 @@ memory/  traces/  tests/  scripts/ (rebuild RESULTS.md, trace requirements)
 ## Milestones
 
 ### M0: Setup and provider test
-Covers COST-01 to COST-03.
+Covers COST-01 to COST-04.
 - [ ] Scaffold: uv project, ruff, pytest, `Makefile`, `.gitattributes` (LF), `.env.example`. *Done when* tests run from a clean clone.
 - [ ] `make trace`: links the brief's behaviours to requirement ids, and ids to tests and eval cases. *Test:* it fails on a missing id, an unknown id and an unmapped behaviour.
-- [ ] Port the model pool and transports with the changes in SPEC §11. *Test:* a model that always cuts off is stopped by the cap; spending survives a restart; each key has its own cap; a model with no price is refused.
+- [ ] Port the model pool and transports with the changes in SPEC §11. *Test:* a model that always cuts off is stopped by the cap; spending survives a restart; each key has its own cap; key B's reserve is refused to other work; a model with no price is refused.
 - [ ] One real call per key and model, with a strict schema and with a tool call; include a switch between models. *Done when* a table of result, real charge and list price is in `EXPERIMENTS.md`.
 
 **Decision point:** if a key can't reach Haiku, the checker moves to gpt-oss-120b, then GLM 5.3 Flash.
@@ -86,12 +86,12 @@ Covers every requirement marked M2.
 Covers every requirement marked M3. Nothing in M3b starts before this works.
 - [ ] Market engine and 30 prospects from the interim world, with allowed end states. *Test:* the engine gives the same decisions for the same seed with no model at all.
 - [ ] Memory: sources, replacement, forgetting, commitments table, summaries. *Test:* a promise made in message 2 is still kept after a summary; a forgotten person's words are in no table, checkpoint, later context or exported file.
-- [ ] Research, lead (`deepagents`, file tools removed) and delivery. *Test:* the recorded context of each agent matches its recipe, and the lead never receives prospect text.
+- [ ] Research, lead (`deepagents`, file tools removed) and delivery. *Test:* the recorded context of each agent matches its recipe, and the lead never receives prospect text; the traces show the lead and three specialists at work (AGENT-03).
 - [ ] Interview step for the owner's people. *Test:* both hidden rules are found; an outage stops the step instead of counting as "no rule".
 - [ ] Factory adapter, stand-in and customer updates. *Test:* the adapter works against the Week 2 harness's own front door on this laptop; a repeated status event gives one update.
 - [ ] Goal report and the learning loop. *Test:* forecast, miss, approved change, and the next campaign uses it; an owner's edit changes a later draft.
 - [ ] Daily brief, built by code.
-- [ ] Owner's script and one full sales week. *Done when* every prospect has an allowed end state or a next step, and the real cost is known.
+- [ ] Owner's script and one full sales week. *Done when* every reachable prospect has an allowed end state, pending only where its market entry allows it, and the real cost is known.
 
 **Decision point:** a sales week costing over $0.50 means fewer eval repeats on non-safety cases, never on safety cases.
 
@@ -110,7 +110,7 @@ The second product stays whatever happens, because the rubric asks for it.
 - [ ] Cases from rules, traces, the market and each interim scenario, with origins. *Test:* each case's own sums and dates are checked, and a rule without a case fails the suite.
 - [ ] At least 15 planted faults, among them: opt-out not rechecked, attempt in the key, run missing from the key, approval skipped on one path, old price kept, checker switched off, price read as 0, reply event dropped, two agents on one company, and an agent that does nothing. *Done when* all safety faults and at least 80% overall are caught. **Below that, fix the checks before the product.**
 - [ ] The release gate, with each essential workflow passing 3 of 3 on its own.
-- [ ] The two agent comparisons (AGENT-01, AGENT-02), 10 identical cases, 3 runs each.
+- [ ] The two agent comparisons (AGENT-01, AGENT-02), 10 identical cases, 3 runs each, on key A. Reuse an eval round's results where the cases and version are the same.
 - [ ] Before and after results, 3 runs each, for each interim scenario, in `FAILURES.md`.
 - [ ] Held-out market, run once before the freeze. Its failures are fixed as general causes, never by copying its cases into prompts.
 - [ ] Code review and security review. Then tag `freeze`.
@@ -142,10 +142,14 @@ The second product stays whatever happens, because the rubric asks for it.
 
 | Key | Use | Planned | Cap |
 |---|---|---|---|
-| A | Provider test, development, first sales weeks, one real order | $1.80 | $2.50 |
-| B | Eval rounds (about 5), agent comparisons, submitted sales week, practice and graded market weeks | $2.00 | $2.50 |
+| A | Provider test, development, first sales weeks, one real order ($1.80); agent comparisons ($0.55) | $2.35 | $2.50 |
+| B | 5 eval rounds ($1.00), submitted, practice and graded weeks ($0.75), before and after runs ($0.25), held-out market ($0.07) | $2.07 | $2.50 |
 
-These are estimates from list prices, using $0.25 for a sales week and $0.20 for an eval round. M3 replaces them with measured charges.
+These are estimates from list prices, using $0.25 for a sales week and $0.20 for an eval round. The comparisons are 120 case runs at about $0.008 for each conversation, less for research.
+
+- **Reserve:** $0.60 of key B is kept for the practice and graded weeks, enforced in code (COST-04).
+- **After M0:** recalculate with the measured price per call. **After M3:** again, with the measured sales week.
+- **If it doesn't fit:** first reuse eval results in the comparisons, then run fewer eval rounds. Never fewer repeats of safety cases, and never the reserve.
 
 ## What I need from you
 

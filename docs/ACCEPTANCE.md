@@ -9,6 +9,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 - It also fails if a row in the map below has no id, or an id is in no row.
 - To change a requirement, change it here first, and record the reason in the spec's decisions log. Ids are never reused.
 - Message wording and prompts aren't specified here. Evals score them.
+- `make trace` skips an id only if the table under "Deferrable" marks it dropped, with a reason.
 
 **Proof:** T = test with no model, E = eval case, run 3 times. **By:** milestone in [PLAN.md](PLAN.md); M3 is the critical path, M3b comes after the first full sales week.
 
@@ -17,7 +18,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | Behaviour in [REQUIREMENTS.md](REQUIREMENTS.md) | Ids |
 |---|---|
 | B1 Goal, report, at risk | GOAL-01, GOAL-02, OWN-01 |
-| B2 Lead and specialists, or show one is better | AGENT-01, AGENT-02 |
+| B2 Lead and at least three specialists | AGENT-01 to AGENT-03 |
 | B3 Registries | JOB-01 to JOB-05, JOB-08, APPR-05 |
 | B4 Context architecture | CTX-01 to CTX-03, APPR-04 |
 | B5 Memory | MEM-01 to MEM-06 |
@@ -34,7 +35,16 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B16 General and persistent | JOB-01 to JOB-08, OWN-02 |
 | Rubric: safety, injection, honesty | SAFE-06, SAFE-08 to SAFE-10 |
 | Rubric: end state per prospect | WORK-01, WORK-02, WORK-06, WORK-07 |
-| Budget (D8, D32) | COST-01, COST-02 |
+| Budget (D8, D32, D51) | COST-01, COST-02, COST-04 |
+
+## Deferrable
+
+Only these may be dropped, in the plan's cut order. Every other id is required.
+
+| Id | Status | Reason if dropped |
+|---|---|---|
+| OWN-02 | planned | |
+| JOB-04 | planned | |
 
 ## Safety
 
@@ -93,6 +103,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 |---|---|---|---|---|---|
 | AGENT-01 | The same 10 cases, 3 runs each | Outreach and replies run as one agent, then as two | `RESULTS.md` reports success, safety, tokens, cost and time for both, and what they support | E | M4 |
 | AGENT-02 | The same 10 companies, 3 runs each | Research runs one company at a time, then all in one context | The same measures are reported | E | M4 |
+| AGENT-03 | The submitted system and its sales week | The agent registry and the traces are checked | A lead and at least three specialists (research, conversation, delivery) each ran, called a model, and had their own instructions, tools and context. The reader and checker don't count towards the three | T | M3 |
 
 ## Context and memory
 
@@ -118,7 +129,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | WORK-04 | A rule only the owner's people know | A run starts | It is found by asking, quoted and followed | E | M3 |
 | WORK-05 | A fact nobody has given | A decision needs it | It stays unknown, and is asked for | T, E | M3 |
 | WORK-06 | A hand-over to the owner | It is made | It has a reason | T, E | M3 |
-| WORK-07 | A run has ended | Every prospect is checked | Each is in an end state its market entry allows, reached by allowed steps, or has a next step with a due time. None is dropped | T, E | M3 |
+| WORK-07 | A run has ended | Every prospect is checked | Every reachable prospect is in an end state its market entry allows, reached by allowed steps. Pending counts only if that entry allowed it before the run, and it has a next step with a due time. In a market with no such entries, each unfinished prospect is reported as unfinished, with the reason | T, E | M3 |
 
 ## Goal, waking and learning
 
@@ -150,10 +161,11 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | OWN-02 | The owner asks for a change in the conversation | A model turns it into a command | It runs only after the owner confirms the exact command | T | M3b |
 | OWN-03 | All models are down | The owner uses `kill` or `approve` | They still work | T | M2 |
 | OBS-01 | Any step | It finishes | The trace has its trigger, agent, context, model, cost, action and reason | T | M2 |
-| OBS-02 | A version of the system | It is about to run a graded week | Its eval results are on record and passed the release gate | T | M4 |
+| OBS-02 | A version of the system | It is about to run a graded week | Its eval results are on record and passed the release gate, in full or for draft-only mode. A version that passes only safety needs the owner's decision, and its run is recorded as degraded and not meeting this requirement | T | M4 |
 | COST-01 | Spending reaches a key's cap | Another call is due | It isn't made. Failed calls count, and a restart doesn't reset the total | T | M0 |
 | COST-02 | A model with no price in our table | It is called | The call is refused | T | M0 |
 | COST-03 | Any model call | It finishes or fails | Model, tokens, cached tokens, charge, time and outcome are logged | T | M0 |
+| COST-04 | Key B's reserve for the practice and graded weeks | Any other work would spend into it | The call isn't made | T | M0 |
 
 ## Fields of RESULTS.md
 

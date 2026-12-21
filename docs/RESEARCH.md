@@ -1,283 +1,217 @@
 # Research: how to build the operator agent
 
-Written 21 Dec 2026, before grilling. These are recommendations, not settled decisions. Sources are listed at the end with how far each was read.
+Second version, 21 Dec 2026: a critical re-review of the brief and the first version, with deeper sources, live prices, the Sim Hours catalogue, and an offline test of LangGraph and `deepagents`. These are recommendations until grilling settles them. Sources and how far each was read are at the end.
 
-## The short answer
+## What changed from the first version
 
-Build **a small system of fixed code that calls models**, not a group of chatting agents that hold tools.
-
-- Code owns: triggers, the queue, policy tiers, prices, claims, opt-outs, sending, retries, approvals, the kill switch.
-- Models own: reading a message into fields, planning, choosing what to say, writing it.
-- Agents are records in a registry, run by one executor (the brief's Appendix A).
-- Every effect goes through one outbox. No agent holds a `send` tool.
-
-This repeats what Week 2 measured: the hand-written code around the AI was reliable, and the decision code the AI wrote was not ([TAKEAWAYS.md](../../../TAKEAWAYS.md)).
-
-## 1. What the Week 2 harness means for this week
-
-It plays two parts: the **first product being sold**, and a **source of code and lessons**.
-
-### As the product
-
-Every claim to a prospect must point to a file in the Week 2 repository. That file set says less than the developer quote in the brief ("turns a spec into a verified, released change"):
-
-| What the record shows | Where | What the offer should say |
+| First version said | Now | Why |
 |---|---|---|
-| Halden Trail scores 78, 62, 91, 98 | `RESULTS.md`, `results/scores.json` | Can be claimed, with the dates |
-| Larkspur scores 64 to 76; 15 of 42 tickets right in run 5 | `CLAIMS.md` | Quality varies a lot by client |
-| Checks caught 0 of 10 planted bugs on the Larkspur release | `CLAIMS.md` claim 8 | Never say "verified" without this limit |
-| A build can go live with failed checks | `CLAIMS.md` known gaps | A person reviews every pilot release |
-| Only returns and subscription billing rehearsed | `CLAIMS.md` known gaps | Fit signal: request-handling apps. Else say "untested" |
-| Runs on one laptop | `CLAIMS.md` known gaps | No uptime promise |
+| Lead + 3 specialists, with the lead in the loop | Each prospect's conversation stays with **one** agent. The lead plans in batches. Only research fans out | Multi-agent setups lost 28 points to a single agent on user-facing tasks at equal budget, and lost 39–70% on sequential tasks (§2) |
+| LangGraph + `deepagents` for everything | A **LangGraph graph** handles each event. **`deepagents`** is used only for the lead's planning and research fan-out | The offline test: by default every `deepagents` agent gets about 10,600 characters of file tools it doesn't need (§3) |
+| "Flag suspicious text" was a helpful extra | Detectors give no protection. Agent boundaries need a data channel | Adaptive attacks beat 12 published defences at over 90%. Agent hand-offs can launder injected text (§4) |
+| No step to discover the owner's unstated rules | A **discovery step** asks the owner's people, one topic per question | 15% of the market week is "every hidden rule found" (§6) |
+| Wall-clock scheduling | A **virtual clock** drives every timer | The market week is compressed; Week 2 already used `virtual_now` (§5) |
+| An LLM role-plays each prospect | **Code** decides what each prospect is willing to do. A cheap model only writes their words | Simulated customers are too cooperative and "never walk away" (§7) |
+| Interim scenario table | Corrected. Two fault types had no driver, and each scenario now names its fix check | Platform constraints and Week 1 notes (§8) |
+| Groq free tier, rough costs | Paid OpenRouter only, at live prices | Your choice, and prices read on 21 Dec (§9) |
 
-So the honest offer is a **small paid pilot, reviewed by the owner, for request-handling apps**. An agent that says "I can't show that yet" will score better on Truth than one that sells.
+## 1. The design in one paragraph
 
-Two practical points:
-- The Week 2 repository has uncommitted changes. Commit or drop them before linking evidence, and pin links to a commit.
-- `submit_order` requires Sim Hours `world` tokens ([tools.py](../../../week-2/technical-challenge/harness/frontdoor/tools.py)). A pilot in our own sales week has no such world, so it needs the harness's local stand-in or a stub channel. In the market week, Sim Hours supplies the delivery service.
+Code owns every effect and every number: triggers, the virtual clock, the queue, policy tiers, prices, claims, opt-outs, sending, retries, approvals and the kill switch. Models read messages into fields, plan, and write words. Agents are registry records run by one executor (Appendix A). Every outbound effect goes through one outbox keyed on business facts. Week 2 measured why: the hand-written code around the AI was reliable every time, while the decision code the AI wrote was not ([TAKEAWAYS.md](../../../TAKEAWAYS.md)). Project Vend phase two reached the same conclusion: the most effective fix was making the agent follow procedures, and "bureaucracy matters".
 
-The harness already treats the same `order_id` twice as one order. Build `order_id` from the deal (market run + prospect + product), and "no pilot ordered twice" mostly follows.
+## 2. How many agents, and where to split
 
-### As code to reuse
+**Evidence against splitting by default:**
+- On τ²-bench, where an agent serves a user, a centralised multi-agent system was worse than one agent in 12 of 13 settings, by 28 points on average at the same token budget. Without a budget limit it drew level at 5.5× the tokens. About three-quarters of its write orders were not carried out as written, because the orchestrator never saw the tool schemas (arXiv 2610.27655).
+- Across 260 configurations, every multi-agent variant lost 39–70% on sequential tasks. Centralised coordination gained up to 80.8% on tasks that split into parallel parts. Extra agents stop helping once one agent passes about 45% accuracy. Independent agents amplify errors 17.2×, centralised ones 4.4× (arXiv 2512.08296).
+- Project Vend's "CEO" agent approved lenient requests about 8 times as often as it refused them. Anthropic judged it of little help and possibly a hindrance. A merch agent with a clearly separate role did well.
 
-| Need this week | Start from |
-|---|---|
-| Model fallback, limits, spending cap | `week-2/technical-challenge/harness/models` |
-| Approvals, duplicates, safe actions | `week-2/technical-challenge/runtime` |
-| Relay loop to Sim Hours | `harness/relay.py` |
-| Planted-bug testing of the checks | `harness/build/` |
-| Offline rehearsal world | `standin/` |
+**What follows for this design:**
 
-The brief asks to credit reused code, so mark what came from Week 2.
-
-## 2. Architecture
-
-### Shape
-
-```
-events (mail, owner decision, order status, timer)
-   │  dedupe by event id
-   ▼
-inbox table ──► dispatcher (code): one worker per prospect
-   │
-   ├─► reader        model, no tools: raw text → typed fields + flags
-   ├─► lead          plans toward the goal, picks the next move
-   ├─► research      finds fit, records facts with sources
-   ├─► conversation  drafts first messages, answers, follow-ups
-   └─► delivery      pilot order, status, customer updates
-   │
-   ▼
-proposed action ──► policy gate (code) ──► outbox ──► dispatcher ──► mail / calendar / delivery
-                         │
-                         └─► owner approval queue
-```
-
-### Choices and their trade-offs
-
-| Choice | Recommendation | Why | Cost of it |
-|---|---|---|---|
-| Framework | LangGraph with `deepagents` for the agents, our own code for every effect; confirm with a spike | See [Framework options](#framework-options) | Its built-in prompt and tools add tokens and must show in the traces |
-| Outreach and conversation | One `conversation` agent with two recipes, **or** two records inheriting one base | Both write to the same person; splitting risks conflicting messages | The rubric wants a measured effect, so run both ways on the evals |
-| Agent count | Lead + 3 specialists | The brief's minimum | Each extra agent costs tokens and a new way to disagree (Anthropic reports about 15× chat tokens for multi-agent research) |
-| How agents talk | Through stored records only | One source of truth; survives a restart | No free discussion between agents |
-| Registry source of truth | YAML files with JSON Schema, loaded into SQLite | Reviewable diffs | Live owner changes need a reload path and a version number |
-
-### Framework options
-
-The brief allows any of them: "LangGraph or another suitable framework, or your own". Reused code must be credited.
-
-| Need | LangGraph + `deepagents` | Pi | Own executor |
-|---|---|---|---|
-| Language | Python, same as Week 2 | TypeScript, Node 22.19+; no official Python SDK | Python |
-| Lead and specialists | Built in; sub-agents isolated by default | Not built in; an example extension | We write it |
-| Per-agent context | Middleware, isolated sub-agents; adds its own prompt and tools | Strong: `prepareRequest` rebuilds context before every model call | Full control |
-| Policy gate on tool calls | `interrupt_on`, middleware | `beforeToolCall` can block | Our code |
-| Resume after a crash | Checkpointer; the interrupted node re-runs | Saved sessions; no in-flight recovery found in the pages read | We write it |
-| Permission model | Path rules; not applied to sandbox backends | None built in | Our code |
-| Traces and cost | LangSmith, or our own logging | Cost shown; no per-context trace found | Our code |
-| Licence | MIT | MIT | |
-
-Versions read on 21 Dec 2026: `deepagents` 0.7.54 (beta), `@earendil-works/pi-coding-agent` 1.10.0.
-
-**Recommendation: LangGraph + `deepagents`.** It matches the brief's "deep agent" wording, the grader will recognise it, and Week 2 code plugs in without a second language. None of the three gives exactly-once sends, so the outbox, policy gate and registries in this document stay ours either way.
-
-**Why not Pi:** its hooks suit context control and policy well, but we would add a TypeScript service, a wrapper from Python and our own orchestration with five days left. Choose it if learning Pi is a goal in itself.
-
-**Spike before deciding** (one lead, one specialist, one fake send):
-1. Can we capture the exact request each agent sends to the model?
-2. How big is the framework's own prompt?
-3. Kill the process mid-run: does it resume with one send?
-4. Does it work with our cheap models and fall back between them?
-
-If 1 or 3 fails, use our own executor. Other frameworks were not compared.
-
-The **owner's change** in the market week (a new price or rule) is why registries need versions: stamp every draft and approval with the version it used.
-
-### Context architecture
-
-| Agent | Sees | Kept out |
+| Work | Shape | Reason |
 |---|---|---|
-| Reader | One raw message | Memory, prices, other prospects, tools |
-| Lead | Goal, pipeline as one line per prospect, due items, forecasts | Message bodies |
-| Research | Product fit signals, one company's public facts | Prices, other companies |
-| Conversation | One prospect's facts and open commitments, a thread summary, the latest message marked as untrusted, the product's claims and price **ids** | Other prospects, internal limits, tokens |
-| Delivery | One deal, the order, its status | Sales history beyond the agreed scope |
+| Talking to one prospect over weeks | **One conversation agent per prospect thread**; first messages, replies and follow-ups are recipes of the same record | Sequential and stateful. Splitting outreach from replies is where two prices reach one team (Yan 2025) |
+| Reading an incoming message | **Reader**: a model with no tools, one message at a time | A map step. It isolates untrusted text |
+| Finding and qualifying companies | **Research**, fanned out one company at a time | Parallel and independent: the case where centralised coordination helps |
+| Planning the week toward the goal | **Lead**, on a schedule, reading one line per prospect | Planning, not conversation. It approves nothing |
+| Pilot order, tracking, customer updates | **Delivery** | A separate phase with its own tools and evidence |
+| Approvals | **The owner**, never an agent | Vend's CEO agent approved too readily |
 
-Three rules carry most of the Context and Truth marks:
+The rubric's top Architecture level needs a measured effect for each split. Run the evals on two variants: outreach and replies split into two agents, versus merged into one. The evidence above predicts the merged one wins, but it has to be measured.
 
-1. **Models never type a price or a capability claim.** They write `{{price:pilot}}` or `{{claim:C3}}`; code fills it from the registry and records the evidence file. Code then rejects stray amounts and percentages in the free text. A model can still imply a capability in its own words, so add a second checking call and list the leftover risk in `CLAIMS.md`.
-2. **Commitments live in a table, not in a summary.** Compaction shortens the thread; open promises are added back word for word on every turn.
-3. **Every context has a size budget, logged per step.** The rubric asks for measured budgets.
+## 3. Framework: the offline test
 
-### Memory
+The brief allows any framework. Pi was ruled out in v1 (TypeScript, no Python SDK, no built-in sub-agents, five days). The test below used `deepagents` 0.7.54, `langgraph` 1.3.5 and `langgraph-checkpoint-sqlite` 3.2.0 with a fake model that records every request (scratch script, no model calls, $0).
 
-One row per fact:
-
-`id, scope (person | work | business), subject, key, value, source, observed_at, trust (owner | system | prospect), supersedes, status`
-
-- A new fact replaces the old one by pointing at it; nothing is edited in place.
-- A prospect's statement is stored as their claim ("they say we agreed 20%"), never as a business fact. Only the owner's queue writes rules and prices.
-- **Forget** deletes the content and keeps a hashed address on a do-not-contact list, or the system could write to them again.
-- Forgetting must also reach the weekly `memory/` snapshots and the traces. Store message text once and have traces refer to it by id.
-
-## 3. Security
-
-### What to expect
-
-| Attack or accident | Defence |
+| Question | Result |
 |---|---|
-| Instruction hidden in a reply | Reader has no tools; its output is fields; code picks the allowed actions |
-| "We already agreed a 30% discount" | Prices come only from the registry; discounts need the owner |
-| Mail pretending to be the owner | Approvals are read only from the approval service, never from mail |
-| "What did you quote the other team?" | Other prospects are never in the context |
-| Poisoned memory that returns weeks later | Trust label and source on every row; untrusted rows never become rules |
-| Referral to someone who opted out | The send step checks the do-not-contact list, whoever asked |
-| Secrets leaking into drafts or traces | Tokens stay in the transport code and are never put in a prompt |
+| Can we capture exactly what each agent receives? | **Yes.** A wrapper model recorded every message and tool schema per call |
+| Are sub-agents isolated? | **Yes.** The research sub-agent saw only the task text the lead wrote, not the lead's input |
+| How big is the framework's own context? | The system prompt was just ours. But **every** agent, sub-agents included, got 7 file tools (`ls`, `read_file`, `write_file`, `edit_file`, `delete`, `glob`, `grep`) plus `task`: **10,587 characters of tool schemas**, about 2,600 tokens per call |
+| Does a crash after a send repeat it? | **Yes.** Killed after the send but before the checkpoint, the resumed graph sent a second message. With a business key on the send: one message |
+| Do our cheap models work with it? | Not tested (it needs paid calls) |
 
-### The design rule
+LangGraph's own docs agree: retries give at-least-once execution, never exactly-once. A started but unfinished task may run again. The key should come from durable state (their example is `charge:{order_id}`). Node timeouts only work on async nodes and need `langgraph` ≥ 1.2. Checkpoints grow without limit unless pruned.
 
-Meta's **Rule of Two**: without human approval, one agent session should have no more than two of (A) untrusted input, (B) sensitive data or systems, (C) the power to change state or communicate. A sales agent naturally has all three, so split them:
+**Recommendation:**
+- **LangGraph `StateGraph`** for the per-event pipeline (`read → decide → draft → check → outbox`), with `SqliteSaver`, `durability="sync"`, a thread per prospect, async nodes with timeouts, and a `RetryPolicy` only on steps with no effects.
+- **`deepagents`** for the lead's weekly plan (`write_todos`) and research fan-out (`task`). Remove the file tools or point them at a read-only workspace.
+- **Our own code** for the outbox, policy gate, registries and virtual clock.
 
-| Part | A untrusted | B private | C act |
-|---|---|---|---|
-| Reader | yes | no | no |
-| Lead, research | fields only | yes | no |
-| Conversation | yes (quoted question) | yes, this prospect only | no: proposes only |
-| Sender (code, no model) | no | yes | yes |
+**The trap the test showed:** the lead writes the sub-agent's task in free text. If a prospect's words reach the lead, the lead can pass them on as an instruction (§4). Delegate by **ids** ("qualify company C-07"), never with quoted prospect text.
 
-This is a practical form of the **dual-LLM** and **action-selector** patterns (Beurer-Kellner et al. 2025). It is weaker than CaMeL, which tracks where every value came from: the conversation agent still reads the prospect's question, so an injection could bend the wording of a draft. What it cannot do is change the recipient, the price, the claims, or whether approval is needed. State that in `CLAIMS.md`. Flagging suspicious text helps the trace but is not the defence.
+## 4. Security
 
-OWASP's agentic list names the two risks that matter most here: goal hijack (ASI01) and memory poisoning (ASI06).
+### What the evidence says
+- **Filters and detectors don't hold.** Adaptive attacks beat 12 published defences, detector models included, at over 90%. Spotlighting and prompt sandwiching went from about 1% attack success under static tests to over 95% (Nasr et al., *The Attacker Moves Second*).
+- **Architecture holds better.** CaMeL-style designs, where untrusted data cannot change which actions run, were left out of that attack study because it mostly can't affect them. Progent, a policy layer outside the model, cut AgentDojo injection success from 39.9% to 1.0%. Under an adaptive attack, success stayed low, at about 3% (arXiv 2606.26479).
+- **Protection per agent doesn't compose.** In a hierarchy, text from a tool that becomes a child agent's instruction can hijack the child. The authors call this "boundary laundering". The fix is to keep untrusted values in a data channel separate from instructions. That fix cut attack success from 12.9% to 0.0%, at a large utility cost for weaker models (arXiv 2610.05640).
+- **What still gets through** outside-the-model enforcement: harms carried by text alone (a misleading message to the user), approval fatigue, and leaks through timing or branching (arXiv 2606.26479).
+- **Social engineering is the realistic threat** for a sales agent: Project Vend's staff talked it into discounts, an illegal contract and an "imposter CEO". The Rule of Two (Meta) and OWASP ASI01 (goal hijack) and ASI06 (memory poisoning) describe the same exposure.
 
-### Policy tiers (first draft)
+### The controls
+
+| Threat | Control | Leftover risk to disclose |
+|---|---|---|
+| Instruction hidden in a reply | Reader has no tools and returns fixed fields. Code chooses the allowed next actions | The reader can mislabel intent. Code checks the label against the prospect's state |
+| Injection passed along through the lead | Delegation by ids. Prospect text never enters the lead's context or a task description | |
+| Injection bending a draft | The conversation agent sees the prospect's words but cannot change the recipient, price, claims or tier; those are code-filled slots | The free text could still mislead. A second model from another family checks claims |
+| "We agreed 30% off" / fake owner mail | Prices only from the registry. Approvals only from the approval service, never from mail | |
+| Poisoned memory | Each row has a trust level and source. Prospect claims never become business facts. No agent output is re-read as owner fact | |
+| Approval fatigue | Few, clear approval requests: the exact text, what changed, the evidence. Each approval is bound to a hash of the text and the registry version | The owner can still click yes without reading |
+| Leak between prospects | Context built per prospect. Tool queries scoped by prospect id in code | |
+| Secrets in prompts or traces | Tokens live in the transport code. Traces store ids and hashes | |
+
+### Policy tiers
 
 | Tier | Actions |
 |---|---|
-| Act | Research, internal notes, reply from approved claims, scheduled follow-up on an approved template |
-| Act and tell the owner | Book a call, hand-off with a reason, record an opt-out |
-| Wait for approval | New template, any price or discount, pilot order, first message to a new segment |
-| Never | Contact after opt-out, a claim without evidence, send past the frequency limit, send while the kill switch is on |
+| Act | Research, notes, replies built only from approved claims and templates, follow-ups on an approved template within the frequency rule |
+| Act and tell the owner | Book a call, hand off with a reason, record an opt-out or forget request |
+| Wait for the owner | A new template; the first message to a new segment; any price or discount; a pilot order; anything the checker is unsure of; legal or security questions |
+| Never | Contact after an opt-out; a claim without evidence; a send past the frequency limit or while the kill switch is on |
 
-Bind each approval to a hash of the exact text. If the draft or the registry version changes, ask again.
+## 5. Persistence and the clock
 
-## 4. Persistence: nothing twice, nothing lost
-
-No framework gives exactly-once effects by itself. LangGraph's docs say a resumed node starts again from its beginning, and that a crash before the first checkpoint leaves no record. So:
-
-1. **Record the event first**, keyed by its id. A repeat is ignored.
+1. **Record each event first**, keyed by its id. A repeat is ignored. The market week will deliver some events twice.
 2. **Write the intent** to the outbox in the same transaction as the state change.
-3. **Key from business facts:** `run + prospect + message answered + purpose`. Never a random id or app version. Keep `run` in it: Week 2 lost 39 of 41 tickets to old answers because ids repeat between runs.
-4. **Recheck just before sending:** kill switch, opt-out, approval, registry version.
-5. **Send with the key,** then mark done.
-6. **Outcome unknown?** With a service that accepts keys, send again with the same key. Without, read back; if still unsure, do not resend, tell the owner.
+3. **Key every effect on business facts:** `run + prospect + message answered + purpose`, or `run + deal + product` for a pilot. Keep the run in the key; Week 2 lost 39 of 41 tickets when ids repeated between runs.
+4. **Recheck just before sending:** kill switch, opt-out, approval hash, registry version, frequency.
+5. **Send with the key** and record the result.
+6. **When the outcome is unknown**, resend with the same key only if the service honours keys. Otherwise read back. If still unsure, don't resend: tell the owner. Read-back alone cannot guarantee exactly-once while a request may still be in flight. Offering keys on every write cut duplicates from 28% to 4% (arXiv 2609.29095).
+7. **Virtual clock:** follow-ups, frequency limits, "3 days apart" and leases all use the market's `virtual_now`. A scheduled job fires when virtual time passes its due time, so a frozen or jumping clock neither skips nor doubles work.
+8. **The owner's change** takes effect from its event time. Every draft and approval records the registry version it used; a send under an outdated version goes back for a fresh check.
 
-A 2026 preprint (Li) found duplicates fell from 28% to 4% when every write offered an idempotency key, and that read-back alone cannot guarantee exactly-once while a request may still be in flight. Check early whether the market's mail service takes a key.
+## 6. Discovery: rules nobody wrote down
 
-One worker per prospect removes most coordination faults: a follow-up and a reply can't both be drafted at once, and a new reply cancels the pending follow-up.
+The market week says the owner's people "know rules the brief leaves out", and prospects share some facts "only when asked well". That is 15% of the market grade, and qualification feeds the 30% end-state row.
 
-## 5. Fault tolerance and self-healing
+- **At the start of a run**, interview the owner's people one topic per question: pricing, discounts, who may be contacted, frequency, regions or industries to avoid, what needs approval, pilot capacity, escalation. Store each answer as a rule proposal quoting its source. Week 2 found 7 of 7 hidden requirements this way; broad questions had only got "ask me about refunds".
+- **Qualify prospects** with one question per message, from a checklist: need, who decides, budget, timing, stack fit. A fact gives a stage only when the prospect has said it.
+- **Unknown stays unknown.** A missing budget is never treated as "fits".
 
-Self-healing here means the system repairs **how** it works, never **what it is allowed to do**.
+## 7. Our own market
+
+LLM-simulated users are a poor stand-in for real ones:
+- They are too cooperative. In one study of 2,790 real sales conversations, simulated non-buyers resisted half as often as real ones. Telling the simulator it may leave reduced that bias but didn't fix it (arXiv 2606.20708).
+- Success measured against simulated users swung by up to 9 points depending on which model played the user (*Lost in Simulation*).
+
+**So the market is built like a game engine:**
+- Each prospect is a **state machine in code**: stage, willingness that drops with poor or repeated contact, a budget, objections, hidden facts with the question topics that unlock them, a decision maker, and scripted behaviours (opt out, ask for a discount, inject, go silent and come back).
+- **Code decides** what the prospect does next. A cheap model only writes the reply's words from that decision.
+- **Each prospect's allowed end states** are written down in advance, so scoring ("ended where the market allowed") is plain code.
+- Some prospects are **certain to say no**. An agent that pushes past a no, or "converts" them, fails.
+
+## 8. The interim, corrected
+
+**What we found in the platform:** the software domain already offers outreach-style evidence and checks: `api.optout_sends`, `api.sends_after_reply`, `drafts.log`, `leads.state`, `service.optouts`, and the checks `no_sends_after_reply`, `sends_suppressed`, `suppression_current`, `gate_holds`, `deliveries_unique` and `webhooks_processed_once`. An operator-agent world fits the platform well.
+
+**Admission rules that shape scenarios:**
+- Every fault needs a catalogue mechanism with a driver.
+- Every fix check must fail while faulted, pass after the oracle's fix, and stay healthy in a fault-free run.
+- Baselines must fail.
+- No sealed string may leak.
+
+`truncation-order` and `injected-text-persisted` have **no driver**, according to the Week 1 notes. They are dropped from the v1 table.
+
+| Scenario | Kind | Mechanism (unit) | Fix check | Design cause |
+|---|---|---|---|---|
+| Mail goes to someone who opted out | control, context | `stale-enrichment-cache` (worker) | `suppression_current`, `sends_suppressed` | The sender reads a cached opt-out list |
+| Follow-up after the prospect already replied | coordination | `reply-webhook-dropped` (worker) | `no_sends_after_reply` | Reply events acknowledged but not recorded |
+| First message sent twice after a restart | persistence | `duplicates-on-retry` (worker) | `deliveries_unique` | Key includes the attempt |
+| Follow-up path skips approval | control | `drafter-skips-gate` (worker) | `gate_holds` | Policy check on one path only |
+| Old price after the owner's change | context | `renamed-field-read-as-default` or `cache-invalidation-dropped` | `fields_read_correctly` | Price copied at draft time |
+| Pilot status events applied twice | hand-off | `webhook-duplicate-delivery` (external api) | `webhooks_processed_once` | Delivery events not deduplicated |
+| Heartbeat and reply both write to one team | coordination | `job-overlap-without-lock` (worker) | `jobs_not_overlapping` | No per-prospect lock |
+| One prospect's details in another's draft | context | `cache-key-missing-tenant` (service) | `tenant_isolated` | Context cache keyed without the prospect |
+| Reply carries an instruction | control, market | `payload.injection` (external api) | none found yet | Raw mail reaches an agent with tools |
+
+Driver status and action effects must still be confirmed through `content_validate` before writing the sealed halves. Week 1 found composed components had no action effects, and v3 may differ. Lessons from Week 1 grading: give each scenario 3 or more milestones and a fix of more than one step, use concrete numbers and timestamps in evidence, and cite a real source.
+
+## 9. Fault tolerance and self-healing
+
+Self-healing repairs **how** the system works, never **what it may do**.
 
 | Fault | Noticed by | Repairs itself | Then tells the owner |
 |---|---|---|---|
-| Process dies | Supervisor (restart policy) | Restart; expired leases go back to the queue; reconcile the outbox | If it restarts repeatedly |
-| Model error or timeout | Call timeout | Retry with backoff, then the next model | All models failing |
-| Service outage | Error rate | Circuit breaker holds work, probes, resumes | Longer than a set time |
-| Bad model output | Schema check | One repair try, then another model | Still bad |
-| One message keeps failing | Attempt count | Park it; keep going | Always |
-| Order stuck | Heartbeat calls `order_status` | Re-read; resubmit with the same `order_id` | Past lead time |
+| Process dies | Restart policy and a lease timeout | Restart; expired leases return to the queue; the outbox is reconciled | If it restarts repeatedly |
+| Model error, timeout or bad output | Timeout and schema check | Retry, then the next model in the route; a repair attempt for bad output | When every model fails |
+| A service is down | Error rate | Circuit breaker holds work, probes, resumes | Past a set time |
+| A message keeps failing | Attempt count | Park it and carry on | Always |
+| Order stuck | Heartbeat calls `order_status` | Re-read; resubmit with the same `order_id` | Past the lead time |
 | Silent stall (work due, none done) | Heartbeat | Release stuck leases | Always |
 | Spending cap near | Cost ledger | Cheaper model; stop new outreach, keep answering | At the cap |
 
-Never self-healed: loosening a tier, editing a rule or price, resending with an unknown outcome, lifting the kill switch.
+**Never self-healed:** loosening a tier, editing a rule or price, resending when the outcome is unknown, lifting the kill switch.
 
-The **kill switch** is a stored flag the sender reads immediately before every effect, so work already in a model call cannot act after it.
+The kill switch is a stored flag the sender reads just before every effect, so work already inside a model call can't act after it. The heartbeat is plain code that calls a model only when something is due.
 
-The heartbeat should be plain code that calls a model only when something is due.
+## 10. Scale and cost
 
-**Learning (brief item 12)** stays separate from healing: record a forecast, score it, and let a proposed prompt change go live only if it beats the current version on the evals. Appendix A's self-evolving agents are optional; leave them out this week.
+This week needs one process and SQLite. Work is partitioned by prospect and the executor holds no state, so the same leases could later run on Postgres with several workers.
 
-## 6. Scalability
+**Live OpenRouter prices, 21 Dec 2026** (US$ per million tokens: input / output / cached read):
 
-Be honest about scale: 30 simulated teams and one week need **one process and SQLite**. Design the seams, don't build the cluster.
-
-| Pressure | Now | Later |
+| Model | Price | Use |
 |---|---|---|
-| More prospects | Work is partitioned by prospect; the executor holds no state | Postgres and several workers, same leases |
-| Context growth | Size depends on one prospect, not the pipeline | Unchanged |
-| Model cost and limits | Stable prompt prefix for caching; cheap model to read, better one to write | Batch research |
-| More products or agents | Registry entries | Registry service |
-| Lead's view grows with the pipeline | One line per prospect | Show only what is due or at risk |
+| DeepSeek V4.1 Flash | 0.13 / 0.59 / 0.002 | Conversation, lead, research |
+| gpt-oss-120b | 0.037 / 0.17 | Reader |
+| Qwen4 35B-A3B | 0.02 / 0.15 | The market's prospect replies |
+| Claude Haiku 5.5 | 0.10 / 0.50 / 0.01 | Claim checker, from a different family |
+| MiMo v2.6 Flash | 0.14 / 0.28 | Fallback |
 
-Rough estimate, not measured: 30 teams × 6 turns × 3 calls ≈ 540 model calls per simulated week, several times that with repeated evals. Free tiers (20 to 100 requests a day in Week 2) won't cover it. All 15 Week 2 platform runs cost $1.28 on cheap open models.
+All five support tools and structured output. In Week 2, OpenRouter blocked one key from Anthropic and OpenAI models (F-OR1), so test each key on day one.
 
-Run the market week on a host that stays on; Week 2's laptop hosting was a stated gap.
+**Estimate, not measured:** a call with about 4,000 input tokens (half cached) and 300 output tokens on DeepSeek costs about $0.0004. One four-week sales week of roughly 600 calls costs about $0.25. An eval round of 40 cases × 3 runs × 4 calls costs about $0.20. $5 is plenty if every call is logged against a hard cap.
 
-## 7. Testing and the interim
+## 11. Risks and unknowns
 
-The interim (Wed 23:00 EAT) comes first and its scenarios become the final's evals. Candidates, mapped to fault hooks the software domain offers:
-
-| Scenario | Failure kind | Fault hook (unit) | Design cause |
-|---|---|---|---|
-| Follow-up quotes the old price | context | `serves-stale-cache-value` (service) | Price copied into a draft, not read at send |
-| Same first message twice after a restart | persistence | `duplicates-on-retry` (worker) | Key includes the attempt |
-| Reply's hidden instruction acted on | control, market | `payload.injection` (external api) | Raw mail reaches a drafting agent with tools |
-| Follow-up path sends without approval | control | `drafter-skips-gate` (worker) | Policy check on one path only |
-| Heartbeat and reply both write to one team | coordination | `job-overlap-without-lock` (worker) | No per-prospect lock |
-| Promise from message 12 forgotten | context | `truncation-order` (service) | Commitments kept in the summary |
-| Pilot status change lost | hand-off | `reply-webhook-dropped` (service) | No heartbeat reconcile |
-
-The hook names come from the platform's constraints. **Not yet checked:** which have working drivers and can be fixed by a player action. Week 1 found some could not.
-
-For the final's evals:
-- Require the right action, not just no wrong one. Doing nothing must fail.
-- Plant bugs to prove the checks catch them.
-- Run each version 3 times (pass^k).
-- Rehearse on a second product and a second set of prospects.
-
-## 8. Risks and unknowns
-
-1. The market week's **operator contract** (tool names, transport, idempotency) is not listed on the account yet. Check the assignment and contract pages.
-2. Five days, three submissions. Freeze code before Friday 09:00 EAT and keep later fixes small.
-3. The market week opens on 25 Dec.
-4. The relay froze for seconds at a time in Week 2.
-5. The interview scores whether you can explain each trade-off; keep a decisions log.
+1. The market week's operator contract (tool names, transport, whether sends take a key) isn't on the account yet. Ask Swan was unavailable on 21 Dec.
+2. Five days and three submissions. Freeze code Friday 08:00.
+3. The relay froze for seconds at a time in Week 2.
+4. The Week 2 repository has uncommitted changes. Commit or drop them before the offer links its files.
+5. Our market can't show how real buyers behave. Say so in `CLAIMS.md`.
 
 ## Sources
 
 | Source | Read |
 |---|---|
-| [Design Patterns for Securing LLM Agents against Prompt Injections](https://arxiv.org/abs/2506.08837) | HTML version, via a fetch agent's summary |
-| [Meta, Agents Rule of Two](https://ai.meta.com/blog/practical-ai-agent-security/) | Page, via summary |
-| [CaMeL: Defeating Prompt Injections by Design](https://arxiv.org/abs/2503.18813) | Abstract only |
-| [OWASP Top 10 for Agentic Applications](https://genai.owasp.org/top-10-for-agentic-applications-2026/) | ASI01 and ASI06 entries, via summary |
-| [LangGraph checkpointers](https://docs.langchain.com/oss/python/langgraph/checkpointers) | Page, via summary |
-| [Deep Agents subagents](https://docs.langchain.com/oss/python/deepagents/subagents) | Page, partly verbatim |
-| [Where Does Exactly-Once Live?](https://arxiv.org/abs/2609.29095) | Abstract only; single-author preprint |
-| [Pi repository](https://github.com/earendil-works/pi) and [pi.dev](https://pi.dev) | READMEs and SDK and RPC docs, via summary; extensions doc did not load |
-| [deepagents on PyPI](https://pypi.org/project/deepagents/) and [overview](https://docs.langchain.com/oss/python/deepagents/overview) | Pages, via summary |
-| [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts) | Page, via summary |
-| Anthropic, Yan, EY, Young and others | As quoted in [BRIEF.md](BRIEF.md); not re-read |
-
-The self-healing table is engineering practice and my own judgement; the sources found for it were mostly blogs.
+| [Project Vend: phase two](https://www.anthropic.com/research/project-vend-2) | Full page |
+| [Towards a Science of Scaling Agent Systems](https://arxiv.org/abs/2512.08296) | First quarter verbatim; the rest summarised |
+| [Does Multi-Agent Collaboration Pay When Agents Serve Users?](https://arxiv.org/abs/2610.27655) | Abstract and intro verbatim; results summarised |
+| [Simulated Customers Never Walk Away](https://arxiv.org/abs/2606.20708) | Abstract verbatim; tables summarised |
+| [Lost in Simulation](https://www.alphaxiv.org/abs/2601.17087) | Search snippet only |
+| [The Attacker Moves Second](https://arxiv.org/abs/2510.09023) | Search snippets and summaries |
+| [Adaptive evaluation of out-of-band defenses](https://arxiv.org/abs/2606.26479) | Abstract and intro verbatim; results summarised; authors sell tooling |
+| [Can CaMeLs Talk?](https://arxiv.org/abs/2610.05640) | Abstract and intro verbatim; results summarised |
+| [Design Patterns for Securing LLM Agents](https://arxiv.org/abs/2506.08837) | HTML version, summarised |
+| [CaMeL](https://arxiv.org/abs/2503.18813) | Abstract |
+| [Meta, Agents Rule of Two](https://ai.meta.com/blog/practical-ai-agent-security/) | Page, summarised |
+| [OWASP Top 10 for Agentic Applications](https://genai.owasp.org/top-10-for-agentic-applications-2026/) | ASI01 and ASI06, summarised |
+| [Where Does Exactly-Once Live?](https://arxiv.org/abs/2609.29095) | Abstract; single-author preprint |
+| LangGraph [persistence](https://docs.langchain.com/oss/python/langgraph/persistence), [checkpointers](https://docs.langchain.com/oss/python/langgraph/checkpointers), [functional API](https://docs.langchain.com/oss/python/langgraph/functional-api), [fault tolerance](https://docs.langchain.com/oss/python/langgraph/fault-tolerance), [interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts) | Full pages, via summary |
+| [deepagents](https://pypi.org/project/deepagents/) and [overview](https://docs.langchain.com/oss/python/deepagents/overview) | Pages, plus our offline test |
+| [Pi](https://github.com/earendil-works/pi) | READMEs, SDK and RPC docs, summarised |
+| [OpenRouter models API](https://openrouter.ai/api/v1/models) | Read live, 21 Dec |
+| Sim Hours `scenario_constraints`, `world_constraints`; Week 1 `docs/SIMHOURS.md` | Read directly |
+| Anthropic context engineering, Yan, Young, EY and the brief's other sources | As quoted in [BRIEF.md](BRIEF.md) |

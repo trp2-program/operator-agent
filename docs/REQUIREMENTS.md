@@ -45,19 +45,21 @@
 ## System behaviour (brief's 13 items)
 | # | Must | Covered in [RESEARCH.md](RESEARCH.md) |
 |---|---|---|
-| B1 | Goal with a measure; report; say when at risk | §2 lead |
+| B1 | Goal with a measure; report; say when at risk | §2 |
 | B2 | Lead + ≥3 specialists, or show one is better | §2 |
 | B3 | Registries with schemas; new product, rule or agent without code | §2 |
 | B4 | Context architecture; one source per shared fact | §2 |
 | B5 | 3 memory scopes; source, time, replaced; forget on request | §2 |
-| B6 | Only evidence-backed claims, traceable | §1, §2 |
-| B7 | Resume from checkpoint; nothing sent or ordered twice | §4 |
-| B8 | Wake on events and schedules; quiet heartbeat | §5 |
-| B9 | Policy tier on every action | §3 |
-| B10 | Pilot orders through the product's channel; `order_status`; inform customer | §1 |
-| B11 | Trace every step; evals score each version | §7 |
-| B12 | Forecast, score, adapt; owner edits change later work | §5 |
-| B13 | Kill switch within seconds; resume only by owner | §5 |
+| B6 | Only evidence-backed claims, traceable | §1, §4 |
+| B7 | Resume from checkpoint; nothing sent or ordered twice | §5 |
+| B8 | Wake on events and schedules; quiet heartbeat | §5, §9 |
+| B9 | Policy tier on every action | §4 |
+| B10 | Pilot orders through the product's channel; `order_status`; inform customer | §2 |
+| B11 | Trace every step; evals score each version | §7, §8 |
+| B12 | Forecast, score, adapt; owner edits change later work | Q15 |
+| B13 | Kill switch within seconds; resume only by owner | §9 |
+| B14 | (implied by the market week) Find the owner's unstated rules by asking; qualify prospects by asking | §6 |
+| B15 | (implied) Use the market's virtual time; apply the owner's change from the moment it is made | §5 |
 
 ## Rubric
 **Interim:** Realism 40%, Sealed half 30%, Interview 30%. Fewer than 3 admitted scenarios caps the grade.
@@ -99,11 +101,13 @@
 3. Does the market's mail service accept an idempotency key?
 4. Is the final repository new, under which organisation, public or private?
 5. In our own sales week, what stands in for delivery, since `submit_order` needs Sim Hours world tokens?
-6. Framework: LangGraph/deepagents (recommended), Pi, or our own executor? Any is allowed.
+6. Framework: settled by the offline test in RESEARCH §3 (LangGraph graph per event; deepagents for planning and research only), pending your answer to Q19.
 7. What goal measure do we set (brief's example: qualified calls in four weeks)?
 8. What price and pilot terms does the owner (you) approve?
 9. The second product: what is it?
 10. Which models and what spending cap?
 11. Where does the system run during the market week?
 12. The JSON's section tags don't match their titles (e.g. `rules-and-tools` holds the Interim). Titles were followed.
+14. Is `payload.injection` driven, and does any fix check cover an injected instruction? Confirm with `content_validate`.
+15. Do both OpenRouter keys reach DeepSeek, gpt-oss and Claude Haiku? Week 2's key was blocked from Anthropic and OpenAI models.
 13. The brief once said 2 interim submissions, now 5 (current text followed). Older slugs call it "Resident Agent".

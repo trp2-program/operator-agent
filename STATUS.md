@@ -8,7 +8,7 @@
 - **Outputs by phase:** see [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
 
 ## Next actions
-1. Key A: raise its OpenRouter limit (it counts $8.89 of older spending), then rerun `make provider-test`.
+1. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1). The account's owner checks OpenRouter for a notice; until then decide which model checks claims on key A.
 2. The simulated evidence of the five scenarios has not been seen: drafts can't be played, and `world_simulate` takes no faults on built-in parts. Read Sim Hours' feedback after the first submission.
 3. You review the world and scenarios, then submit (first submission Tuesday night).
 4. Check Sim Hours for the operator contract each morning and evening (not there on 21 Dec, 17:00).

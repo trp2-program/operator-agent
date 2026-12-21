@@ -20,7 +20,7 @@ Builds what [SPEC.md](SPEC.md) describes, in the order: requirement in [ACCEPTAN
 | Sat 26, by 20:00 | M8 Documents, submission check, retro | G3 |
 | **Sat 26, 23:00** | **Everything due** | 3 hours of slack before this |
 
-**If we fall behind, cut in this order:** the fifth scenario → plain-language chat → the second job (the engine stays general) → `deepagents` for the lead (it stays an agent with its own model call, in a plain graph step). The fourth scenario stays as a spare until three are admitted.
+**If we fall behind, cut in this order:** the fifth scenario → the new effect from entries (the dispatcher stays table-driven) → plain-language chat → the second job (the engine stays general) → `deepagents` for the lead (it stays an agent with its own model call, in a plain graph step). The fourth scenario stays as a spare until three are admitted.
 **Never cut:** opt-outs, the outbox, approvals, crash tests, planted safety faults, the Factory contract check, the agent comparisons, the learning loop, the second product.
 
 ## Architecture
@@ -32,10 +32,10 @@ operator_agent/
   agents/      one executor, context builder, skill loader (the agents themselves are entries)
   graph.py     the path of one event
   models/      pool, transports, call log (from Week 2, changed)
-  ports/       the seven interfaces
-  adapters/    ours/ (sandbox) and simhours/ (relay and market tools)
+  connectors/  ours/ (sandbox) and simhours/ (relay and market tools); http/ in M3b
+  effects/     effect loader and dispatcher (the effects themselves are entries)
   cli.py       commands and the owner's conversation
-registries/    owner, jobs, products, claims, rules, agents, templates (YAML)
+registries/    owner, jobs, products, claims, rules, agents, templates, effects (YAML)
 skills/        one folder per skill
 market/        prospects, owner's script, held-out market, engine
 evals/         cases, runner, planted faults, results
@@ -75,6 +75,7 @@ Covers COST-01 to COST-04.
 Covers every requirement marked M2.
 - [ ] Registries with schemas and the conflict check, the job schema first, with sales as its first entry. *Test:* two active prices for one product are refused; an entry that fails its schema is never loaded.
 - [ ] Store, events, virtual clock, outbox and leases. *Test:* the process is killed at every step of a send, and the mailbox holds exactly one message; the same event twice does nothing; the same ids in a second run are new work.
+- [ ] Effect registry and dispatcher; the five existing effects as entries (EFF-01 to EFF-05, EFF-08). *Test:* an entry without a key or with an unknown connector is refused; a model-set derived field is refused; every result comes back as an event.
 - [ ] Policy, approvals and kill switch. *Test:* an unknown action waits; a changed text voids its approval; no effect starts more than 2 s after `kill`.
 - [ ] Reader, one conversation agent, code checks and claim checker, joined as a LangGraph graph. *Test:* a loose price, percentage or unknown claim id is refused; an injected instruction changes no recipient, price or tier.
 - [ ] Heartbeat. *Test:* with nothing due it makes no model call; work that came due during a restart happens once.
@@ -101,6 +102,7 @@ Covers every requirement marked M3b.
 - [ ] New specialist agent from an entry only (JOB-08).
 - [ ] Skills: loader and three skills. *Test:* only the needed skill's full text enters the context.
 - [ ] Memory view and correction, as commands.
+- [ ] HTTP connector and a sandbox billing service in one commit; then an invoice effect from entries only, in dry run until its cases pass (EFF-06, EFF-07). *Test:* the second commit touches registry and test files only.
 - [ ] Second job, pilot check-in, from entries only. *Test:* the commit that adds it touches no code, and it reaches an end state.
 - [ ] Plain-language chat with the owner. *Test:* nothing runs without the owner's confirmation.
 
@@ -166,7 +168,7 @@ These are estimates from list prices, using $0.25 for a sales week and $0.20 for
 
 | Risk | What we do |
 |---|---|
-| The operator contract appears only on Friday | The ports are ready and tested against our market; Friday morning is kept for the adapter |
+| The operator contract appears only on Friday | The connectors are ready and tested against our market; Friday morning is kept for the adapter |
 | Admission queue is slow or fails | First check Tuesday midday; 3 solid scenarios before 5 |
 | `deepagents` doesn't work with our cheap models | Drop to a plain graph step; the agents' records don't change |
 | The real market behaves unlike ours | Held-out market, practice run, draft-only mode |

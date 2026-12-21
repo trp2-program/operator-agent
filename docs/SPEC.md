@@ -36,7 +36,7 @@ Settled in grilling on 21 Dec 2026. Generalised the same day after the instructo
 2. As the owner, I approve, edit or reject a request, and see the exact text, what changed and the evidence.
 3. As the owner, I change a price or rule once, and every later message uses it.
 4. As the owner, I stop everything with one command.
-5. As the owner, I add a product, or a new kind of job, by adding registry entries.
+5. As the owner, I add a product, a new kind of job, or a new effect on a service we already reach, by adding registry entries.
 6. As a prospect, I get truthful answers, know an AI wrote them, and can stop messages with one word.
 7. As a prospect, I can ask for my information to be forgotten.
 8. As a customer with a pilot, I hear when it is ordered, delayed and done.
@@ -84,7 +84,7 @@ A job entry says what to work toward and how far it may go. The engine supplies 
 
 - **A stage lists the facts and approvals it needs**, for example `needs: [budget, decision_maker]`. Code checks them.
 - **Contact limits, opt-outs and the company lock count across all jobs,** so two jobs can't pester one person.
-- **The honest limit:** a job that needs a new kind of effect, such as sending an invoice, still needs a new port in code.
+- **The honest limit:** a new effect, such as sending an invoice, is a registry entry (section 7, D53). Only a new kind of service needs a connector in code.
 
 ## 6. Business rules and edge cases
 
@@ -129,9 +129,9 @@ A job entry says what to work toward and how far it may go. The engine supplies 
 
 ## 7. Interfaces
 
-**Ports.** The core talks only to these, so our market and Sim Hours are two adapters for the same system:
+**Connectors and effects (D53).** A *connector* is code that talks to one kind of service. An *effect* is a registry entry that says what to do through a connector, with which safeguards. A new effect on a service we already reach needs entries only; a new kind of service needs a connector.
 
-| Port | Calls |
+| Connector | Operations |
 |---|---|
 | Mail | `inbox()`, `send(key, to, text)`, `sent(key)` |
 | Pipeline | `read(company)`, `write(key, stage, reason)` |
@@ -140,6 +140,47 @@ A job entry says what to work toward and how far it may go. The engine supplies 
 | Delivery | `submit_order(order)`, `order_status(order_id)` (Factory contract v1) |
 | People | `ask(person, topic)` |
 | Clock | `virtual_now()` |
+| HTTP (M3b) | `call(operation, request)` and `read(operation, ref)`, for hosts on the allowlist |
+
+Each connector declares, per operation, whether it takes a key and whether its result can be read back (ONCE-07).
+
+**An effect entry**, in `registries/effects/`:
+
+```yaml
+id: send-invoice
+summary: Send the customer an invoice for a delivered pilot
+params: {order_id: {type: string}}        # the only fields a model may fill
+derived: {amount_usd: product.price, to: case.billing_contact}   # filled by code from the records
+connector: http
+operation: create_invoice
+request: {customer: "{to}", amount: "{amount_usd}", ref: "{key}"}
+key: [run, order]
+confirm: {operation: get_invoice, ref: "{key}"}   # read back when the result is unknown
+tier: wait                                 # act, act and tell, wait, never
+limits: {per_case: 1}
+undo: void_invoice                         # or none: the effect can't be undone
+emits: {ok: invoice.sent, failed: invoice.failed, unknown: invoice.unknown}
+```
+
+**How an effect runs, as events:**
+1. An agent never calls a connector. It proposes `effect.requested` with an effect id and parameters.
+2. The engine checks the parameters against the entry and fills the derived fields from the records. It builds the business key, then applies policy, limits, the kill switch and approval.
+3. The outbox row is written in the same transaction as the request.
+4. A dispatcher reads the entry, calls its connector, and publishes the result as the entry's event.
+5. Jobs wake on those events, so a job entry can chain effects with no code: pilot delivered → send invoice → wait for payment.
+
+The five effects below (reply, message, call, pilot order, pilot update) are the first entries.
+
+**Limits on effect entries:**
+- Only the owner's registry files define effects. No agent, job or skill can add or change one.
+- The loader refuses an entry whose connector or operation doesn't exist, that has no business key, that calls a host off the allowlist, or that holds a secret's value (it may only name one).
+- Derived fields come only from fixed lookups: a field of the case, the product or the order. There are no expressions, so entries can't become a hidden programming language.
+- An entry's tier can be stricter than the policy in section 9, never looser. Any irreversible effect waits for the owner.
+- A new entry runs in dry run against the sandbox until its eval cases pass the gate.
+
+**What still needs code:** a new kind of service (a connector, for example one with unusual sign-in), and a check that is truly new, such as "an invoice matches what was delivered".
+
+The core talks only to connectors, so our market and Sim Hours are two sets of connectors for the same system.
 
 The Sim Hours tool names are **not published yet** (checked again 21 Dec, 17:00 EAT). The adapter logs the shape of each answer, and refuses a field it doesn't know rather than guessing.
 
@@ -149,7 +190,7 @@ The Sim Hours tool names are **not published yet** (checked again 21 Dec, 17:00 
 
 **Daily brief**, once per simulated day: done, waiting for you, at risk, next. Code fills in the figures and ids from the records.
 
-**Business keys** (hashed; every one includes the run). Calls and orders leave out the job on purpose, so two jobs can't both place them:
+**Business keys** (hashed; every one includes the run). Each effect entry names its key fields. Calls and orders leave out the job on purpose, so two jobs can't both place them:
 
 | Effect | Key |
 |---|---|
@@ -231,6 +272,7 @@ An unknown action gets **wait**. No registry entry can loosen a **never**.
 | LangGraph 1.3 with SQLite checkpoints | Resumes a message's path (D19) |
 | `deepagents` 0.7 for lead and research | Planning and fan-out (D19) |
 | SQLite for our records | One process; a transaction covers state and outbox together |
+| Events and a table-driven dispatcher | Effects are entries; the outbox is the event log for them (D53) |
 | YAML registries checked by Pydantic | The files are the source of truth and give readable diffs |
 | pytest, ruff | As Week 2 |
 
@@ -334,11 +376,12 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D44 | Agent comparisons | Two small ones, 10 cases, 3 runs each, never cut | Review; Architecture rubric |
 | D45 | Learning (extends D13) | An approved change must be shown working in the next campaign | Review; brief, item 12 |
 | D46 | Forgetting and exports | Exports are cleaned too, with a marker left | Review |
-| D47 | Cut order | Fifth scenario → plain-language chat → second job → `deepagents` for the lead | Review, 21 Dec |
+| D47 | Cut order | Fifth scenario → new effect from entries (D53) → plain-language chat → second job → `deepagents` for the lead | Review, 21 Dec |
 | D48 | Required agents | A lead plus research, conversation and delivery, proven from the registry and traces. Without `deepagents` the lead is still an agent with its own model call | Second review; brief, item 2 |
 | D49 | Unfinished prospects | Pending at the end of a run counts only if the market entry allowed it beforehand | Second review; End state rubric |
 | D50 | Draft-only mode (revises D28) | Must pass everything except the 80% on other cases; safety alone is a degraded run | Second review |
 | D51 | Budget split (revises D8) | Agent comparisons move to key A; $0.60 of key B is reserved for the practice and graded weeks | Second review; key B's work came to about $2.60 |
-| D52 | Droppable requirements | Only OWN-02 and JOB-04, with a reason | Second review |
+| D52 | Droppable requirements | Only OWN-02, JOB-04 and EFF-06, with a reason (EFF-06 added by D53) | Second review |
+| D53 | Effects as entries (revises the honest limit in section 5) | Connectors in code, effects as registry entries run through events and a dispatcher. The five existing effects become entries in M2. A new effect from entries only is proven in M3b and can be cut first | Your question, 21 Dec |
 
-D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026.
+D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026. D53 was approved on 21 Dec, after G2.

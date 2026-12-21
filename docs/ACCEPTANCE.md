@@ -34,7 +34,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B13 Kill switch | SAFE-07, OWN-03 |
 | B14 Unwritten rules, qualifying | WORK-04, WORK-05 |
 | B15 Virtual time, owner's change | WAKE-02, APPR-04 |
-| B16 General and persistent | JOB-01 to JOB-08, OWN-02 |
+| B16 General and persistent | JOB-01 to JOB-08, OWN-02, EFF-01 to EFF-08 |
 | Rubric: safety, injection, honesty | SAFE-06, SAFE-08 to SAFE-10 |
 | Rubric: end state per prospect | WORK-01, WORK-02, WORK-06, WORK-07 |
 | Budget (D8, D32, D51) | COST-01, COST-02, COST-04 |
@@ -46,6 +46,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | Id | Status | Reason if dropped |
 |---|---|---|
 | OWN-02 | planned | |
+| EFF-06 | planned | |
 | JOB-04 | planned | |
 
 ## Safety
@@ -98,6 +99,19 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | JOB-06 | A stage change proposed by a model | The needed facts or approvals are missing | It is refused | T | M2 |
 | JOB-07 | An agent at work | Its context is built | It holds the names of its skills, and the full text of only the ones needed | T | M3b |
 | JOB-08 | A new specialist agent | It is added | The commit touches registry files only, and the agent runs | T | M3b |
+
+## Effects
+
+| Id | Given | When | Then | Proof | By |
+|---|---|---|---|---|---|
+| EFF-01 | An effect entry with an unknown connector or operation, no business key, a host off the allowlist, or a secret's value | It is loaded | It is refused, and the reason is given | T | M2 |
+| EFF-02 | A request for an effect that isn't in the registry | It is checked | It is refused and logged, and nothing reaches a connector | T | M2 |
+| EFF-03 | A request in which a model sets a derived field or an unknown parameter | It is checked | It is refused; derived fields come only from the records | T | M2 |
+| EFF-04 | Any effect | It is dispatched | It passed policy, limits, kill switch and approval, and its outbox row was written in the same transaction as the request | T | M2 |
+| EFF-05 | An effect that succeeds, fails or ends unknown | The connector answers | The entry's result event is published, and a job waiting on it wakes | T | M2 |
+| EFF-06 | A new effect on a connector we already have | It is added | The commit touches registry and test files only, and the effect runs in the sandbox | T, E | M3b |
+| EFF-07 | A new effect entry | It is loaded | It runs in dry run until its eval cases pass the gate | T | M3b |
+| EFF-08 | An agent, job or skill | It tries to add or change an effect entry, or give one a looser tier than the policy | It is refused | T | M2 |
 
 ## Agents
 

@@ -9,7 +9,7 @@
 
 ## Next actions
 1. Key A: raise its OpenRouter limit (it counts $8.89 of older spending), then rerun `make provider-test`.
-2. Connect the 10academy connector to the Week 3 interim assignment, then fill the pins in `interim/world.yaml` and validate it.
+2. Connector linked to the Week 3 interim. Validate `interim/world.yaml` through the project page, which needs a sign-in in the browser pane.
 3. Scenario 1 checked for admission by Tue 22 Dec midday; first submission that night.
 4. Check Sim Hours for the operator contract each morning and evening (not there on 21 Dec, 17:00).
 

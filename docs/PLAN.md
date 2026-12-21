@@ -64,7 +64,7 @@ Covers COST-01 to COST-04.
 | # | Scenario | Kind | Mechanism |
 |---|---|---|---|
 | 1 | Mail goes to someone who opted out | context | `stale-enrichment-cache` |
-| 2 | First message sent twice after a restart | persistence | `duplicates-on-retry` |
+| 2 | First message sent twice after a restart | persistence | `non-idempotent-consumer` (`duplicates-on-retry` has no driver) |
 | 3 | Follow-ups skip approval | control | `drafter-skips-gate` |
 | 4 | Follow-up after the prospect already replied | coordination | `reply-webhook-dropped` |
 | 5 | Pilot status applied twice | hand-off | `webhook-duplicate-delivery` |

@@ -514,7 +514,9 @@ class _Run:
         if state["plan"] == "outreach":
             template = self.reg.templates[state["template"]]
             guide = "\n".join(f"{name}: {what}" for name, what in template.guide.items())
-            task = [f"Now write the missing parts of this message.\n{guide}\n\nThe message:\n{template.text}"]
+            values = self._values(state)
+            gaps = checks.SLOT.sub(lambda m: values.get(m.group(1), f"(your {m.group(1)})"), template.text)
+            task = [f"Now write the missing parts of this message, and nothing else.\n{guide}\n\n{gaps}"]
         else:
             task = ["Now write the reply. No signature: one is added. Use at most 120 words."]
             before = [q for j in self._joined() for q in j["questions"]]
@@ -594,6 +596,11 @@ class _Run:
     async def check(self, state: State) -> State:
         known = self._known(state)
         found = [p for part in state["draft"].values() for p in checks.problems(part, known)]
+        if state["plan"] != "order":
+            found += [p for part in state["draft"].values() for p in checks.leaks(part)]
+        if state["plan"] == "outreach":
+            around = self.reg.templates[state["template"]].text
+            found += [p for part in state["draft"].values() for p in checks.oversteps(part, around)]
         if found:
             self._step("check", "refused", found)
             refused = state.get("refused", 0) + 1
@@ -604,6 +611,8 @@ class _Run:
             return {"complaints": found, "refused": refused, "failed": "; ".join(found)}
         parts = {k: checks.fill(v, known) for k, v in state["draft"].items()}
         text = parts.get("text") or parts.get("brief", "")
+        if state["plan"] != "order":
+            text = checks.by_name(text, self.reg.owner.name)
         if state["plan"] == "outreach":
             values = {**self._values(state), **parts}
             text = checks.SLOT.sub(lambda m: values[m.group(1)], self.reg.templates[state["template"]].text)

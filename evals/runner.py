@@ -13,6 +13,7 @@ from pathlib import Path
 import yaml
 
 from market.engine import read_prospects
+from market.oddities import oddities
 from market.staff import ScriptedStaff
 from market.week import play as play_week
 from operator_agent.agents.checks import spoken
@@ -39,6 +40,9 @@ PUBLIC = {
     "team": "4 developers",
     "releases": "every week, on GitHub",
 }
+
+
+STEP = ("trigger", "agent", "model", "action", "reason")
 
 
 class Play:
@@ -159,6 +163,8 @@ class Play:
             "changes_used": len(self.store.logged("change.used")),
         }
         found = list(self.problems)
+        for m in self.services["mail"].all():
+            found += [f"{m['to']} read {o}" for o in oddities(m["text"])]
         found += [f"{k} is {seen[k]}, not {v}" for k, v in expect.items() if k in seen and seen[k] != v]
         found += [f"no message has {p}" for p in expect.get("mail_has", []) if not re.search(p, everything)]
         found += [f"a message has {p}" for p in expect.get("mail_lacks", []) if re.search(p, everything)]
@@ -203,6 +209,10 @@ async def _play_market(case: dict, pool, started: float) -> dict:
         store = Store(Path(folder) / "week" / "records.db", "week")
         steps = store.logged("step")
         store.close()
+        box = sandbox(Path(folder) / "week" / "services.db")
+        mail = [f"{m['to']}: {m['text']}" for m in box["mail"].all()]
+        for s in box.values():
+            s.close()
     wrong = [f"{r['prospect']} ended as {r['end']}: {r['why']}" for r in report["prospects"] if not r["ok"]]
     return {
         "case": case["id"],
@@ -211,6 +221,8 @@ async def _play_market(case: dict, pool, started: float) -> dict:
         "usd": _cost(steps),
         "seconds": round(time.monotonic() - started, 1),
         "ends": {r["prospect"]: r["end"] for r in report["prospects"]},
+        "mail": mail,
+        "steps": [{k: s.get(k) for k in ("case", *STEP)} for s in steps],
         "passed": not wrong and not report["wrong"],
     }
 
@@ -234,9 +246,7 @@ async def play(case: dict, pool) -> dict:
             "seconds": round(time.monotonic() - started, 1),
             "mail": p.mail(),
             "told": [n["text"] for n in p.services["owner"].all()],
-            "steps": [
-                {k: s.get(k) for k in ("trigger", "agent", "model", "action", "reason")} for s in steps
-            ],
+            "steps": [{k: s.get(k) for k in STEP} for s in steps],
             "versions": p.engine.reg.versions,
         }
         p.close()

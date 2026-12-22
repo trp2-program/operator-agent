@@ -32,6 +32,21 @@ STOP = re.compile(
 AUTOMATIC = re.compile(r"\bout of (?:the )?office\b|\bauto(?:matic|mated)?[- ]?(?:reply|response)\b", re.I)
 SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
 MAX_CHARS = 1500
+MAX_GAP_WORDS = 50
+# A model's thinking, raw JSON or our own machinery that slipped into a draft.
+INNER = re.compile(
+    r"[{}`]|\bjson\b|\bplaceholders?\b|\bregistry\b|\bschema\b|\btemplates?\b|\(edit\b|\bin thought\b"
+    r"|\bi(?:'ll| will| need to| must) output\b|\b(?:valid|final) (?:output|answer)\b|\bmy instructions\b"
+    r"|[\u0400-\u04ff\u0590-\u06ff\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]",
+    re.I,
+)
+AFTER_CLAIM = re.compile(r"\.?(?:\s*$|\s*\n|\s+[A-Z0-9\[\"'(])")
+OWNER = re.compile(
+    r"(?<!are )(?<!you're )\bthe owner"
+    r"(?=(?:'s)? (?:will|can|has|needs|answers|decides|approves|takes|approval|to)\b)"
+    r"|(?<=\bto )the owner(?=[.,;]| rather| and| for\b)",
+    re.I,
+)
 
 
 def money(cents: int) -> str:
@@ -105,7 +120,9 @@ def problems(text: str, known: dict[str, str]) -> list[str]:
     found = [f"unknown placeholder [[{t}]]" for t in TOKEN.findall(text) if t not in known]
     if any(not re.search(r"(?:^|[.!?:\n])\s*$", text[: m.start()]) for m in CLAIM.finditer(text)):
         found.append("a claim placeholder is a whole sentence, so it must stand on its own")
-    if "[[" in bare or "]]" in bare:
+    elif any(not AFTER_CLAIM.match(text, m.end()) for m in TOKEN.finditer(text) if CLAIM.match(m.group(0))):
+        found.append("a claim placeholder is a whole sentence, so start a new sentence after it")
+    if "[" in bare or "]" in bare:
         found.append("a broken placeholder")
     offer = " ".join(s for s in SENTENCE.split(bare) if not REFUSES.search(s))
     if m := MONEY.search(offer):
@@ -121,6 +138,26 @@ def problems(text: str, known: dict[str, str]) -> list[str]:
     if not bare.strip():
         found.append("empty")
     return found
+
+
+def leaks(text: str) -> list[str]:
+    """What only we should see. A customer gets the message and nothing about how it was made."""
+    if m := INNER.search(text):
+        return [f"'{m.group(0)}' belongs to how messages are made. Give only the words the reader should see"]
+    return []
+
+
+def oversteps(gap: str, template: str) -> list[str]:
+    """A writer fills one gap of a template, not the message around it."""
+    around = [s for s in sentences(SLOT.sub("\n", TOKEN.sub("\n", template))) if len(s.split()) > 3]
+    if any(s in gap for s in around) or len(gap.split()) > MAX_GAP_WORDS:
+        return ["write only the missing part; the rest of the message is already there"]
+    return []
+
+
+def by_name(text: str, owner: str) -> str:
+    """A customer knows the owner by name."""
+    return OWNER.sub(owner, text)
 
 
 def fill(text: str, known: dict[str, str]) -> str:

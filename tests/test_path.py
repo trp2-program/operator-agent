@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
+from market.oddities import oddities
 from operator_agent.agents import checks
 from operator_agent.agents.run import ContextError, context
 from operator_agent.connectors.ours import sandbox
@@ -629,3 +630,56 @@ async def test_a_gap_the_owner_makes_longer_moves_the_end_of_a_waiting_case(fold
     w.store.advance("2027-01-14T12:00:00")
     await w.engine.tick()
     assert w.case["end_state"] == "no_reply"
+
+
+# what a customer must never read; the first six were sent by a real model
+LEAKED = [
+    "You release every week. (edit?) Wait need exactly JSON no extra. I'll output JSON. Good.{",
+    "Changes are part of your rhythm.','owner':'me'}\u6ce8\u610fJSON\u683c\u5f0f",
+    "First name: Theo, but the template uses {first_name} so leave that placeholder as is.",
+    "Would a short call with {owner} be useful?",
+    "It rests on our own runs with evidence in the registry.",
+    "It's $150 per accepted change] per accepted change.",
+]
+
+
+@pytest.mark.parametrize("text", LEAKED)
+def test_talk_about_making_the_message_is_refused_and_seen_by_the_market_too(text):
+    assert checks.leaks(text) or checks.problems(text.replace("$150", "it"), {})
+    assert oddities(text)
+
+
+async def test_a_draft_that_thinks_aloud_is_written_again(folder):
+    told = [{"text": LEAKED[0]}, {"text": "Alex can show you."}]
+    w = World(folder, ScriptedPool(reader=[read()], conversation=told))
+    await w.hear("How does it work?")
+    [sent] = w.mail()
+    assert sent["text"].startswith("Alex can show you.")
+
+
+def test_a_writer_fills_the_gap_and_not_the_message_around_it():
+    template = load(ROOT / "registries").templates["sales-first-touch"].text
+    assert checks.oversteps("You release every week.", template) == []
+    assert checks.oversteps(
+        "Hello. You review each release before it goes live, and you don't pay for a change you reject.",
+        template,
+    )
+    assert checks.oversteps("word " * 60, template)
+
+
+def test_a_claim_is_never_continued_by_the_writer():
+    known = {"claim:c": "It took 155 seconds."}
+    assert "start a new sentence" in checks.problems("[[claim:c]], from our own runs.", known)[0]
+    for fine in ("[[claim:c]] Is that enough?", "[[claim:c]]\n\nBye.", "[[claim:c]]. Bye."):
+        assert checks.problems(fine, known) == []
+
+
+def test_the_owner_has_a_name():
+    named = {
+        "The owner will answer it.": "Alex Morgan will answer it.",
+        "It goes to the owner.": "It goes to Alex Morgan.",
+        "Then the owner's approval.": "Then Alex Morgan's approval.",
+        "Are you the owner?": "Are you the owner?",
+        "You're the owner, so it is your call.": "You're the owner, so it is your call.",
+    }
+    assert {t: checks.by_name(t, "Alex Morgan") for t in named} == named

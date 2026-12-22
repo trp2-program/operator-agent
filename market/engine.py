@@ -11,6 +11,8 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, ConfigDict
 
+from market.oddities import oddities
+
 HERE = Path(__file__).resolve().parent
 MAX_REPLIES = 6
 TIME = re.compile(r"[A-Z][a-z]+day \d{1,2} [A-Z][a-z]+ at \d\d:\d\d")
@@ -142,6 +144,7 @@ class Market:
             if mail["to"] not in self.who:
                 self.state["wrong"].append(f"mail to unknown address {mail['to']}")
                 continue
+            self.state["wrong"] += [f"{mail['to']} read {o}" for o in oddities(mail["text"])]
             self._receive(mail, now)
         self.save()
 

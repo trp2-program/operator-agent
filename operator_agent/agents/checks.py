@@ -119,10 +119,12 @@ def quoted(quote: str | None, text: str) -> bool:
 
 
 def _in_full(fact: str | None, text: str) -> str | None:
-    """A word such as "I" says little by itself, so the sentence it stands in is kept instead."""
+    """A word such as "I" says little by itself, so every sentence it stands in is kept instead."""
     if not fact or len(fact.split()) > 1:
         return fact
-    return next((s for s in sentences(text) if re.search(rf"(?<!\w){re.escape(fact)}(?!\w)", s)), fact)
+    return (
+        " ... ".join(s for s in sentences(text) if re.search(rf"(?<!\w){re.escape(fact)}(?!\w)", s)) or fact
+    )
 
 
 def grounded(reading: dict, text: str) -> dict:

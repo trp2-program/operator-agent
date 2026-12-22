@@ -36,6 +36,12 @@ class AllDown(NoModel, Outage):
     """No model could be reached. Another reason, such as unusable answers, is not an outage."""
 
 
+class SomeDown(NoModel):
+    """One model couldn't be reached and another gave no usable answer, so a later try may well work."""
+
+    patience = 4
+
+
 DOWN = ("resting", "over budget", "rate_limited", "timeout", "error", "blocked")
 
 
@@ -99,8 +105,10 @@ class ModelPool:
             return reply
         if over == len(route):
             raise OverBudget(f"key {self.budget.name} can't pay for {role} ({self.purpose})")
-        down = all(r.rsplit(": ", 1)[1] in DOWN for r in reasons)
-        raise (AllDown if down else NoModel)(f"no model answered for {role}: {'; '.join(reasons)}")
+        down = [r.rsplit(": ", 1)[1] in DOWN for r in reasons]
+        raise (AllDown if all(down) else SomeDown if any(down) else NoModel)(
+            f"no model answered for {role}: {'; '.join(reasons)}"
+        )
 
     def _worst_case(self, model: str, sent: list, max_tokens: int) -> float:
         # 3 characters a token over-counts English on purpose

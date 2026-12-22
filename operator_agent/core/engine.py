@@ -121,7 +121,7 @@ class Engine:
         why = f"{type(error).__name__}: {error}"
         with self.store.tx():
             tries = self.store.fail_event(event["id"], why)
-            if tries >= MAX_ATTEMPTS:
+            if tries >= MAX_ATTEMPTS * getattr(error, "patience", 1):
                 self.store.finish_event(event["id"], "parked", why)
                 text = f"I set aside a {event['kind']} event after {tries} tries: {why}"
                 notify(self.store, self.reg, f"parked {event['id']}", text)

@@ -196,6 +196,7 @@ async def test_a_taken_time_is_replaced_by_new_ones(folder):
     await w.hear("Tuesday at 10 works.")
     assert "just gone. Would Tuesday 5 January at 15:00" in w.mail()[-1]["text"]
     assert "has just been taken" in pool.calls[-2][1][1]["content"]
+    assert "taken: The time they chose" in pool.calls[-1][1][1]["content"]
     await w.hear("15:00 then.")
     assert w.case["end_state"] == "call_booked" and len(w.services["calendar"].all()) == 2
 
@@ -639,6 +640,7 @@ async def test_a_restart_continues_the_message_where_it_stopped(folder):
     ("model_said", "message", "kept"),
     [
         ("I", "300 dollars a month. I decide, we're four people.", "I decide, we're four people."),
+        ("I", "I like it. We have $500 and I decide.", "I like it. ... We have $500 and I decide."),
         (
             "My co\u2011founder leaves tools to me.",
             "My co-founder leaves tools to me.",

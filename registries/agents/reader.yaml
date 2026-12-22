@@ -1,5 +1,5 @@
 id: reader
-version: 4
+version: 5
 route: reader
 does: 'Turns one message into fixed fields: intent, facts, questions, opt-out, instruction found'
 runs: [read]
@@ -19,5 +19,5 @@ tools: []
 context:
 - message
 - field_list
-max_output_tokens: 1500
+max_output_tokens: 2500
 context_tokens: 1500

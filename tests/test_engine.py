@@ -13,6 +13,7 @@ from operator_agent.core.store import Store
 from operator_agent.effects.dispatch import dispatch
 from operator_agent.effects.owner import stop_contact
 from operator_agent.effects.request import request_effect
+from operator_agent.models.pool import NoModel, SomeDown
 from operator_agent.registry.loader import load
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -298,6 +299,21 @@ async def test_work_waits_out_an_outage_and_the_owner_hears_once(folder, store):
     await beat.tick()
     assert mail(folder) == ["Hello."]
     assert sum("not answering" in n["text"] for n in beat.connectors["owner"].all()) == 1
+
+
+@pytest.mark.req("ONCE-06")
+@pytest.mark.parametrize(("why", "tries"), [(NoModel, MAX_ATTEMPTS), (SomeDown, MAX_ATTEMPTS * 4)])
+async def test_a_message_gets_more_tries_while_a_model_is_down(folder, store, why, tries):
+    class Fails(Work):
+        async def __call__(self, store, reg, event):
+            raise why("no usable answer")
+
+    beat = engine(folder, Fails("Hello.", fail=0), store)
+    store.record_event("msg-1", "message.in", {"case": "c1"})
+    for n in range(tries):
+        assert store.event_from("msg-1")["status"] == "received", n
+        await beat.tick()
+    assert store.event_from("msg-1")["status"] == "parked"
 
 
 @pytest.mark.req("WAKE-03")

@@ -751,6 +751,8 @@ class _Run:
         if state["plan"] in ("order", "update"):
             deal = self._deal(state)
             backing.append(f"order: {deal['deal']} {deal['order']}")
+        if self.event.get("taken"):
+            backing.append("taken: The time they chose has just been taken by somebody else.")
         filled = [f"{k}: {v}" for k, v in self._known(state).items() if not k.startswith("claim:")]
         limits = [f"{k}: {c.limits}" for k, c in sources.items() if c.limits]
         if ours := self._found():
@@ -777,7 +779,7 @@ class _Run:
         people = [self.store.person(state["person"])["name"], company["name"], name]
         stated = " ".join([*backing[: len(sources) + len(facts)], *known.values(), *limits, *people])
         doubts = checks.unbacked(
-            parts, answer, {*sources, *facts, *known, "company", "owner", "order", "terms"}, stated
+            parts, answer, {*sources, *facts, *known, "company", "owner", "order", "terms", "taken"}, stated
         )
         fixed = set(parts) if state.get("writer") == "code" else self._fixed_text(state)
         doubts = [s for s in doubts if s not in fixed]

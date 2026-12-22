@@ -12,6 +12,7 @@ from operator_agent.models.pool import (
     NoPrice,
     OverBudget,
     Refused,
+    SomeDown,
     build_pool,
     load_config,
 )
@@ -301,3 +302,10 @@ async def test_only_unreachable_models_count_as_an_outage(db, kind, outage):
     with pytest.raises(NoModel) as e:
         await write(p)
     assert isinstance(e.value, Outage) is outage
+
+
+@pytest.mark.req("ONCE-06")
+async def test_one_model_down_and_one_cut_off_is_worth_another_try(db):
+    failed = {m: CallFailed(k, "", Usage()) for m, k in (("one", "timeout"), ("two", "cut_off"))}
+    with pytest.raises(SomeDown):
+        await write(pool(CallLog(db), FakeTransport(**failed), route=("one", "two")))

@@ -174,3 +174,17 @@ What broke, the fix, the proof, the lesson.
 **Cause:** the repetition check looks for a run of words that repeats, and two times on one day share most of their words. Whether it happened depended only on which times were free.
 **Fix:** times that code filled in don't count as repetition.
 **Proof:** `test_offered_times_that_share_words_are_no_repetition`, over every order of four times.
+
+## F24. A customer's message was set aside while one model was resting (22 Dec 2026)
+
+**Broke:** in a live run, "500 dollars now. Me, I own the company." was read by nobody. After three tries the engine parked it and told the owner.
+**Cause:** the reader's first model was resting after a timeout, and its backup used up its tokens before it answered. The engine counted that as a fault of the message, though a later try would have worked.
+**Fix:** when at least one model was out of reach, a message gets four times as many tries. The reader's backup also has more room to answer.
+**Proof:** `test_a_message_gets_more_tries_while_a_model_is_down`, `test_one_model_down_and_one_cut_off_is_worth_another_try`.
+
+## F25. "I like short trials" was filed as the person who decides (22 Dec 2026)
+
+**Broke:** a customer wrote "I like short trials. [...] I have 600 dollars and I decide." The case then held "I like short trials." under who decides.
+**Cause:** the reader copied only "I", and code replaced it with the first sentence that holds that word.
+**Fix:** code keeps every sentence that holds it.
+**Proof:** the new case in `tests/test_path.py` with two such sentences.

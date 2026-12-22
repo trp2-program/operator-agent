@@ -100,12 +100,11 @@ def fill(text: str, known: dict[str, str]) -> str:
 
     def put(m: re.Match) -> str:
         value = known[m.group(1)]
-        after = text[m.end() :]
-        unit = value[value.find(" per ") :] if m.group(1) == "price" else ""
-        if unit and after.lstrip(", ").startswith(unit.strip()):
-            return value.removesuffix(unit)
-        return value.removesuffix(".") if after.startswith(".") else value
+        return value.removesuffix(".") if text[m.end() :].startswith(".") else value
 
+    if "price" in known:
+        unit = known["price"][known["price"].find("per ") :]
+        text = re.sub(rf"(\[\[price\]\]),?\s*{re.escape(unit)}", r"\1", text)
     return TOKEN.sub(put, text)
 
 

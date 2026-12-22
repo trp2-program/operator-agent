@@ -345,7 +345,7 @@ def test_a_quote_may_skip_words_but_not_add_any(quote, found):
     ("text", "filled"),
     [
         ("It is [[price]] per accepted change.", "It is $150 per accepted change."),
-        ("It is [[price]], per accepted change.", "It is $150, per accepted change."),
+        ("It is [[price]], per accepted change.", "It is $150 per accepted change."),
         ("It is [[price]].", "It is $150 per accepted change."),
         ("[[claim:c]].", "It took 155 seconds."),
     ],

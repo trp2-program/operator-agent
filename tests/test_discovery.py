@@ -23,6 +23,10 @@ def vague(words, **facts):
     return read("interested", need=words, **facts) | {"clarity": {"need": {"part": None, "change": None}}}
 
 
+def agrees(words):
+    return {"confirmed": {"need": {"answer": "agrees", "words": words}}}
+
+
 def world(folder, reader, conversation, **more):  # noqa: F811
     return pilot_world(folder, ScriptedPool(reader=reader, conversation=conversation, **more))
 
@@ -40,7 +44,7 @@ async def test_a_vague_need_is_kept_as_vague_and_asked_about(folder):  # noqa: F
 
 @pytest.mark.req("DISC-01")
 async def test_a_clear_need_is_said_back_with_the_times_and_then_confirmed(folder):  # noqa: F811
-    yes = read("interested") | {"confirmed": {"need": "Yes, that's it"}}
+    yes = read("interested") | agrees("Yes, that's it")
     w = world(
         folder,
         [vague("it should be better", **KNOWN), read(need=NEED), yes],
@@ -52,6 +56,7 @@ async def test_a_clear_need_is_said_back_with_the_times_and_then_confirmed(folde
     assert memory.entry(w.store, "work", "case-northwind", "vague need") is None
     await w.hear("Yes, that's it.")
     reader = [m[1]["content"] for r, m in w.pool.calls if r == "reader"]
+    reader = [c for c in reader if "Look again" not in c]
     assert SAID_BACK["need"] in reader[2] and SAID_BACK["need"] not in reader[1]
     assert memory.entry(w.store, "work", "case-northwind", "confirmed need") == SAID_BACK["need"]
     assert "Say back" not in tasks(w)[2] and "still vague" not in tasks(w)[2]
@@ -101,7 +106,7 @@ async def test_a_question_the_writer_left_out_comes_up_again(folder):  # noqa: F
 @pytest.mark.req("DISC-03")
 async def test_a_yes_without_a_known_need_orders_nothing_until_it_is_confirmed(folder):  # noqa: F811
     offer = {"text": "A pilot is [[offer]]. What would you change first?"}
-    confirms = read("interested") | {"confirmed": {"need": "Exactly"}}
+    confirms = read("interested") | agrees("Exactly")
     w = world(
         folder,
         [read(**KNOWN), buys(), read(need=NEED), confirms],
@@ -167,7 +172,7 @@ async def test_a_summary_that_says_nothing_is_written_again(folder, says_back, w
 def test_only_words_in_the_message_confirm_anything():
     r = read(need="made up") | {
         "clarity": {"need": {"part": None, "change": None}},
-        "confirmed": {"need": "yes, right"},
+        **agrees("yes, right"),
     }
     got = checks.grounded(r, "What does it cost?")
     assert got["vague"] == [] and got["confirmed"] == {}
@@ -242,7 +247,7 @@ async def test_there_is_no_second_look_without_an_unread_statement(folder):  # n
 @pytest.mark.req("DISC-03")
 async def test_an_answer_to_our_question_is_not_also_an_order_or_a_yes(folder):  # noqa: F811
     mine = "I can approve that"
-    said = read("interested", decision_maker=mine) | {"accepted_offer": mine, "confirmed": {"need": mine}}
+    said = read("interested", decision_maker=mine) | {"accepted_offer": mine} | agrees(mine)
     asks = OFFER | {"text": OFFER["text"] + " Who signs off on this?"}
     w = world(folder, [read(need=NEED, budget="$500"), said], [asks, says("Is that right?")])
     await w.hear(f"What is the pilot? {NEED}. We have $500.")
@@ -261,4 +266,25 @@ async def test_an_answer_put_under_the_wrong_question_is_found_and_moved(folder)
     w.pool.second = {"facts": {"decision_maker": "I do"}}
     await w.hear("I do.")
     assert json.loads(w.case["facts"])["decision_maker"] == "I do"
+    assert memory.entry(w.store, "work", "case-northwind", "vague need") is None
+
+
+@pytest.mark.req("DISC-03")
+async def test_a_yes_the_first_reading_misquotes_is_found_on_a_second_look(folder):  # noqa: F811
+    first = says("Would [[time:1]] suit you?")
+    w = world(
+        folder, [read(need=NEED, **KNOWN), read("interested") | agrees(SAID_BACK["need"])], [first, ASK]
+    )
+    await w.hear(f"{NEED}. {TOLD}")
+    w.pool.second = agrees("That is what we mean") | {"facts": {}}
+    await w.hear("That is what we mean.")
+    assert memory.entry(w.store, "work", "case-northwind", "confirmed need") == SAID_BACK["need"]
+
+
+@pytest.mark.req("DISC-01")
+async def test_a_need_read_as_vague_gets_a_second_look(folder):  # noqa: F811
+    w = world(folder, [vague(NEED, **KNOWN)], [says("Would [[time:1]] suit you?")])
+    w.pool.second = {"facts": {"need": NEED}}
+    await w.hear(f"{TOLD} {NEED}.")
+    assert json.loads(w.case["facts"])["need"] == NEED
     assert memory.entry(w.store, "work", "case-northwind", "vague need") is None

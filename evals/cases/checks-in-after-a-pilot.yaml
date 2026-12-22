@@ -12,6 +12,7 @@ steps:
   - approve
   - days: 5
   - approve
+  - days: 4
   - say: "Mostly. The list is right now, but the prices still flicker when I turn the phone."
   - approve
 expect:

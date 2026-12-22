@@ -26,23 +26,25 @@ def _found(facts: list[Fact]) -> dict:
     return {"facts": _object(**{f.id: MAYBE for f in facts}), **judged}
 
 
-def second_look(facts: list[Fact]) -> dict:
-    return _object(**_found(facts))
+def _agreed(said_back: Iterable[str]) -> dict:
+    # asked for a quote alone, the model often copied our sentence or left out their yes
+    one = _object(answer={"type": "string", "enum": ["agrees", "changes", "silent"]}, words=MAYBE)
+    return {"confirmed": _object(**dict.fromkeys(said_back, one))} if said_back else {}
 
 
-def reading(
-    facts: list[Fact], times: list[str], offered: bool = False, said_back: Iterable[str] = ()
-) -> dict:
+def telling(facts: list[Fact], said_back: Iterable[str] = ()) -> dict:
+    """What a message tells us. Asked apart from what it is: one call for both missed a third of it."""
+    return _object(**_found(facts), **_agreed(said_back))
+
+
+def reading(times: list[str], offered: bool = False) -> dict:
     offer = {"accepted_offer": MAYBE} if offered else {}
-    confirmed = {"confirmed": _object(**{f: MAYBE for f in said_back})} if said_back else {}
     return _object(
         **offer,
         intent={"type": "string", "enum": list(vocab.INTENTS)},
         intent_quote=TEXT,
         topics=_object(**{t: {"type": "boolean"} for t in vocab.TOPICS}),
         questions={"type": "array", "items": TEXT},
-        **_found(facts),
-        **confirmed,
         accepted_time={"type": ["string", "null"], "enum": [*times, None]},
         leave_out={"type": "array", "items": TEXT},
         instruction_to_assistant=MAYBE,

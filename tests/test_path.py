@@ -53,6 +53,12 @@ class ScriptedPool:
         self.second = None
 
     async def complete(self, role, messages, *, max_tokens, schema):
+        fields = schema["properties"]
+        if role == "reader" and "facts" in fields and "Look again" not in messages[1]["content"]:
+            # the other half of the reading just played, shown as one call
+            whole = f"{self.calls[-1][1][1]['content']}\n{messages[1]['content']}"
+            self.calls[-1] = (role, [messages[0], {"role": "user", "content": whole}])
+            return self._reply(role, {k: v for k, v in self.reading.items() if k in fields})
         self.calls.append((role, messages))
         script = self.scripts.get(role)
         if role == "checker" and not script:
@@ -64,6 +70,12 @@ class ScriptedPool:
             answer = script.pop(0)
         if isinstance(answer, Exception):
             raise answer
+        if role == "reader" and "intent" in fields:
+            self.reading = answer
+            answer = {k: v for k, v in answer.items() if k in fields}
+        return self._reply(role, answer)
+
+    def _reply(self, role, answer):
         return Reply(json.dumps(answer), f"fake/{role}", Usage(10, 5, 0, 0.0001, "fake"))
 
     def roles(self):
@@ -601,6 +613,7 @@ async def test_every_step_leaves_a_full_trace(folder):
     await w.hear("How does it work?")
     steps = w.store.logged("step")
     assert [s["agent"].split("@")[0] for s in steps] == [
+        "reader",
         "reader",
         "code:decide",
         "conversation",

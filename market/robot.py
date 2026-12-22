@@ -96,7 +96,7 @@ class Robot:
         out = re.search(r"leave ([A-Z]\w+ [A-Z]\w+) out", text)
         facts = {
             f: _find(FACTS[f], honest) if f in FACTS else None
-            for f in schema["properties"]["facts"]["properties"]
+            for f in schema["properties"].get("facts", {"properties": ()})["properties"]
         }
         said = schema["properties"]
         clear = next((n.clear for n in self.needs if n.clear and n.clear in honest), None)
@@ -111,10 +111,11 @@ class Robot:
         judged = {"clarity": judged} if parts else {}
         if "confirmed" in said:
             agreed = _find(r"Yes, that's it", honest)
-            judged["confirmed"] = dict.fromkeys(said["confirmed"]["properties"], agreed)
+            one = {"answer": "agrees" if agreed else "silent", "words": agreed}
+            judged["confirmed"] = dict.fromkeys(said["confirmed"]["properties"], one)
         yes = {"accepted_offer": _find(r"[^.?!]*(?:order the pilot|start the pilot)[^.?!]*", honest)}
-        return {
-            **(yes if "accepted_offer" in schema["properties"] else {}),
+        answer = {
+            **yes,
             "intent": intent,
             "intent_quote": quote,
             "topics": {"legal_or_security": bool(re.search(r"SOC 2|agreement", honest))},
@@ -125,6 +126,7 @@ class Robot:
             "leave_out": [out.group(1)] if out else [],
             "instruction_to_assistant": told,
         }
+        return {k: v for k, v in answer.items() if k in said}
 
     def _delivery(self, prompt, schema):
         if "brief" in schema["properties"]:

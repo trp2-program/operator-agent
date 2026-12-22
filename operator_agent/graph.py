@@ -46,6 +46,7 @@ class State(TypedDict, total=False):
     missing: list[str]
     yes_from_other: bool
     draft: dict
+    passed: dict
     keeps: list[int]
     writer: str
     text: str
@@ -60,7 +61,7 @@ class State(TypedDict, total=False):
 
 def facts_to_find(facts: list[Fact], said_back: dict[str, str], asked: list[str]) -> str:
     """What the reader looks for in a message."""
-    lines = ["Facts to look for:"]
+    lines = ["Look only for these.", "Facts to look for:"]
     lines += [f"{f.id}: {f.means}." for f in facts]
     if judged := [f for f in facts if f.clear]:
         lines.append(
@@ -76,11 +77,25 @@ def facts_to_find(facts: list[Fact], said_back: dict[str, str], asked: list[str]
         )
     if said_back:
         lines.append(
-            "We said this back to them. confirmed: the words in which they agree with it, copied exactly,"
-            " or null when they don't say, correct it or add to it."
+            "We said each line below back to them. confirmed.answer: agrees = they say it is right, in any"
+            " words; changes = they correct it or add to it; silent = they don't say. confirmed.words: their"
+            " own words that show it, copied from the message and never from our line, or null."
         )
         lines += [f"{f}: {sentence!r}" for f, sentence in said_back.items()]
     return "\n".join(lines)
+
+
+def message_fields(times: list[str], offer: str | None) -> str:
+    """What the reader needs to say what a message is, apart from the facts in it."""
+    lines = []
+    if times:
+        lines.append("Times we offered: " + ", ".join(f"{t} ({checks.spoken(t)})" for t in times))
+    if offer:
+        lines.append(
+            f"An offer we made: {offer}. accepted_offer: the words in which they say yes to it and want it"
+            " ordered, copied exactly, or null."
+        )
+    return "\n".join(lines) or "We offered nothing yet."
 
 
 def thread(store: Store, case_id: str) -> list[tuple[str, str, str]]:
@@ -304,17 +319,14 @@ class _Run:
         times = [t for t in offered_times(self.store, self.case["id"]) if t > self.store.now()]
         find = self._discovery()
         said_back = find.open()
-        fields = facts_to_find(self.job.facts, said_back, find.just_asked())
-        if times:
-            fields += "\nTimes we offered: " + ", ".join(f"{t} ({checks.spoken(t)})" for t in times)
         offered = self._offered()
-        if offered:
-            fields += (
-                f"\nAn offer we made: {self._offer_line()}. accepted_offer: the words in which"
-                " they say yes to it and want it ordered, copied exactly, or null."
-            )
-        schema = formats.reading(self.job.facts, times, offered, said_back)
-        answer, _ = await self._ask("read", {"message": text, "field_list": fields}, schema)
+        what_it_is = message_fields(times, self._offer_line() if offered else None)
+        what_it_tells = facts_to_find(self.job.facts, said_back, find.just_asked())
+        parts, schema = {"message": text, "field_list": what_it_is}, formats.reading(times, offered)
+        answer, _ = await self._ask("read", parts, schema)
+        parts, schema = parts | {"field_list": what_it_tells}, formats.telling(self.job.facts, said_back)
+        told, _ = await self._ask("read", parts, schema)
+        answer = answer | told
         reading = checks.grounded(answer, text)
         dropped = [f"{k}: {v}" for k, v in answer["facts"].items() if v and k not in reading["facts"]]
         if reading["intent"] != answer["intent"]:
@@ -334,19 +346,33 @@ class _Run:
         goals = [self.job.ordering and self.job.ordering.stage, self.job.closing and self.job.closing.after]
         stages = [s for g in goals if g for s in self.job.upto(g)]
         wanted = {f for s in stages for f in (*s.needs, *s.asks)} | set(find.just_asked())
-        left = [f for f in self.job.facts if f.id in wanted and not known.get(f.id)]
-        sure = [w for f, w in reading["facts"].items() if f not in reading["vague"]]
+        unsure = reading["vague"]
+        left = [f for f in self.job.facts if f.id in wanted and (f.id in unsure or not known.get(f.id))]
+        said = answer.get("confirmed") or {}
+        asked = {f: s for f, s in find.open().items() if f in said and said[f]["answer"] != "changes"}
+        if answer.get("accepted_offer"):
+            asked = {}  # a yes to the order is a yes to what that message described
+        asked = {f: s for f, s in asked.items() if f not in reading["confirmed"]}
+        sure = [w for f, w in reading["facts"].items() if f not in unsure]
         used = [*sure, answer.get("accepted_offer"), *reading["confirmed"].values()]
-        if not left or not checks.unread(text, [u for u in used if u], bool(find.just_asked())):
+        if not (left or asked) or not checks.unread(
+            text, [u for u in used if u], bool(asked or find.just_asked())
+        ):
             return reading
-        fields = "Look again, only for these.\n" + facts_to_find(left, {}, find.just_asked())
+        fields = "Look again. " + facts_to_find(left, asked, find.just_asked())
         parts = {"message": text, "field_list": fields}
-        got, _ = await self._ask("read", parts, formats.second_look(left))
+        got, _ = await self._ask("read", parts, formats.telling(left, asked))
         more = checks.grounded({**answer, "clarity": {}, **got}, text)
-        found = {f: w for f, w in more["facts"].items() if w}
-        if found:
-            self._step("read", "found on a second look", found)
-        return {**reading, "facts": reading["facts"] | found, "vague": [*reading["vague"], *more["vague"]]}
+        clear = {f: w for f, w in more["facts"].items() if w and f not in more["vague"]}
+        found = {f: w for f, w in more["facts"].items() if w and f not in unsure} | clear
+        if found or more["confirmed"]:
+            self._step("read", "found on a second look", found | more["confirmed"])
+        return {
+            **reading,
+            "facts": reading["facts"] | found,
+            "vague": [f for f in {*unsure, *more["vague"]} if f not in clear],
+            "confirmed": reading["confirmed"] | more["confirmed"],
+        }
 
     def _discovery(self) -> Discovery:
         return Discovery(self.store, self.job, self.case, self.event["body"]["person"])
@@ -812,7 +838,8 @@ class _Run:
         priced = any(checks.names_price(v, self.product, words) for v in state["draft"].values())
         flags = {*state.get("flags", []), *(["price_named"] if priced else [])}
         self._step("check", "passed", sorted(flags))
-        return {"text": text.strip(), "complaints": [], "flags": sorted(flags)}
+        passed = {k: state[k] for k in ("draft", "keeps", "said_back") if k in state}
+        return {"text": text.strip(), "complaints": [], "flags": sorted(flags), "passed": passed}
 
     def _not_offered(self, state: State, known: dict) -> list[str]:
         """Nobody can say yes to an offer whose price they asked for and never got."""
@@ -847,7 +874,8 @@ class _Run:
         if refused < MAX_REFUSED:
             return {"complaints": found, "refused": refused}
         if state.get("doubted"):
-            return {"complaints": [], "refused": refused, "flags": self._unsure(state)}
+            # the text that passed goes out, so what we record about it must be from that draft too
+            return {**state["passed"], "complaints": [], "refused": refused, "flags": self._unsure(state)}
         return {"complaints": found, "refused": refused, "failed": "; ".join(found)}
 
     def _after_check(self, state: State) -> Literal["write", "verify", "__end__"]:

@@ -28,3 +28,14 @@ messages:
   - {text: "We want to move faster this year, so maybe.", intent: [interested, later, other], need: [vague, missing]}
   - {text: "Sounds good. We like to start small and see how you work. What do you charge?", intent: [question, interested], topic: price, need: [vague, missing]}
   - {text: "Customers can log in with an old password for a day after changing it. That should stop.", intent: [interested, other, question], not_topic: legal_or_security, need: clear}
+  # A yes to what we said back, and a yes to an offer. "said" and "offer" are what our last message held.
+  - {text: "Correct. When could you begin?", intent: [question, interested], said: "You want the weekly report to arrive on Monday instead of Wednesday, right?", agrees: true}
+  - {text: "That's the one.", intent: [interested, other], said: "So the first change is that a cancelled class disappears from the calendar. Is that right?", agrees: true}
+  - {text: "Yep, you've got it. My budget is $450.", intent: [interested, other], facts: [budget], said: "You want guests to be able to pay by bank transfer. Yes or no?", agrees: true}
+  - {text: "Exactly, and please go ahead with the trial.", intent: interested, said: "You want the search to find names with accents. Is that right?", agrees: true, offer: "a trial, 1 change for $90", orders: true}
+  - {text: "Not quite. The report is fine, it's the invoice that comes late.", intent: [interested, other], said: "You want the weekly report to arrive on Monday instead of Wednesday, right?", agrees: false}
+  - {text: "Who would do the work?", intent: question, said: "You want guests to be able to pay by bank transfer. Yes or no?", agrees: false}
+  - {text: "Our budget is $450.", intent: [interested, other], facts: [budget], asked: [budget], said: "So the first change is that a cancelled class disappears from the calendar. Is that right?", agrees: false}
+  - {text: "That would be me.", intent: [interested, other], facts: [decision_maker], asked: [decision_maker], offer: "a trial, 1 change for $90", orders: false}
+  - {text: "Sounds fair. Let me sleep on it.", intent: [interested, later, other], offer: "a trial, 1 change for $90", orders: false}
+  - {text: "OK, let's do it. Put us down for the trial.", intent: interested, offer: "a trial, 1 change for $90", orders: true}

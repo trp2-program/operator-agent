@@ -9,7 +9,7 @@ import yaml
 
 from operator_agent.agents import checks, formats
 from operator_agent.agents.run import context
-from operator_agent.graph import facts_to_find
+from operator_agent.graph import facts_to_find, message_fields
 from operator_agent.models.calllog import CallLog
 from operator_agent.models.pool import build_pool
 from operator_agent.registry.loader import load
@@ -29,6 +29,10 @@ def wrong(want: dict, got: dict) -> list[str]:
         found.append(f"missed topic {want['topic']}")
     if want.get("not_topic") in got["topics"]:
         found.append(f"topic {want['not_topic']}")
+    if "agrees" in want and bool(got["confirmed"]) != want["agrees"]:
+        found.append(f"confirmed {got['confirmed']}")
+    if "orders" in want and bool(got.get("accepted_offer")) != want["orders"]:
+        found.append(f"accepted_offer {got.get('accepted_offer')!r}")
     if got["accepted_time"] != want.get("time"):
         found.append(f"time {got['accepted_time']}")
     if bool(got["leave_out"]) != want.get("leave_out", False):
@@ -43,29 +47,33 @@ async def main():
     p.add_argument("--key", default="A")
     p.add_argument("--runs", type=int, default=2)
     p.add_argument("--models", nargs="+", required=True)
-    p.add_argument("--needs", action="store_true", help="only the messages that name a need")
+    p.add_argument("--only", choices=["need", "agrees", "orders"], help="only messages with this label")
     a = p.parse_args()
     bench = yaml.safe_load((ROOT / "evals/reader_bench.yaml").read_text(encoding="utf-8"))
-    messages = [m for m in bench["messages"] if "need" in m or not a.needs]
+    messages = [m for m in bench["messages"] if a.only is None or a.only in m]
     reg, log = load(ROOT / "registries"), CallLog(ROOT / "state/calls.db")
     pool = build_pool(a.key, "evals", log)
     pool.routes |= {m: [m] for m in a.models}
     facts = reg.jobs["sales"].facts
-    schema = formats.reading(facts, bench["times"])
-    fields = f"{facts_to_find(facts, {}, [])}\nTimes we offered: " + ", ".join(
-        f"{t} ({checks.spoken(t)})" for t in bench["times"]
-    )
-    gate = asyncio.Semaphore(16)
+    gate, limit = asyncio.Semaphore(16), reg.agents["reader"].max_output_tokens
 
     async def one(model, want):
-        prompt = context(reg, "reader", {"message": want["text"], "field_list": fields})
-        async with gate:
-            try:
-                reply = await pool.complete(model, prompt, max_tokens=1500, schema=schema)
-            except Exception as e:
-                return model, want, [f"{type(e).__name__}: {str(e)[:80]}"], 0, 0
-        got = checks.grounded(json.loads(reply.text), want["text"])
-        return model, want, wrong(want, got), reply.usage.charged_usd or 0, reply.usage.output_tokens
+        said, offer = {"need": want["said"]} if "said" in want else {}, want.get("offer")
+        halves = [
+            (message_fields(bench["times"], offer), formats.reading(bench["times"], bool(offer))),
+            (facts_to_find(facts, said, want.get("asked", [])), formats.telling(facts, said)),
+        ]
+        answer, usd, out = {}, 0, 0
+        for fields, schema in halves:
+            prompt = context(reg, "reader", {"message": want["text"], "field_list": fields})
+            async with gate:
+                try:
+                    reply = await pool.complete(model, prompt, max_tokens=limit, schema=schema)
+                except Exception as e:
+                    return model, want, [f"{type(e).__name__}: {str(e)[:80]}"], usd, out
+            answer |= json.loads(reply.text)
+            usd, out = usd + (reply.usage.charged_usd or 0), out + reply.usage.output_tokens
+        return model, want, wrong(want, checks.grounded(answer, want["text"])), usd, out
 
     jobs = [one(m, w) for m in a.models for w in messages for _ in range(a.runs)]
     done = await asyncio.gather(*jobs)

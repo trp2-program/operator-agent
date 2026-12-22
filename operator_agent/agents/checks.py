@@ -145,8 +145,8 @@ def _in_full(fact: str | None, text: str) -> str | None:
 
 
 def unread(text: str, used: Iterable[str], answering: bool = False) -> list[str]:
-    """Statements in the message that no answer about it quotes. After a question, two words can be one."""
-    least = 2 if answering else 3
+    """Statements in the message that no answer about it quotes. After a question, one word can be one."""
+    least = 1 if answering else 3
     said = [s for s in sentences(text) if not s.endswith("?") and len(s.split()) >= least]
     return [s for s in said if not any(quoted(u, s) or quoted(s, u) for u in used)]
 
@@ -176,7 +176,8 @@ def grounded(reading: dict, text: str) -> dict:
         "leave_out": [n for n in reading["leave_out"] if quoted(n, text)],
     }
     kept["vague"] = [f for f, given in parts.items() if not all(given) and f in kept["facts"]]
-    agreed = reading.get("confirmed") or {}
+    answers = reading.get("confirmed") or {}
+    agreed = {f: a["words"] for f, a in answers.items() if a["answer"] == "agrees"}
     kept["confirmed"] = {f: q for f, q in agreed.items() if quoted(q, text) and not quoted(q, told)}
     yes = reading.get("accepted_offer")
     if yes and (not quoted(yes, text) or quoted(yes, told)):

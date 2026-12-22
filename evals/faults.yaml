@@ -28,3 +28,4 @@ faults:
   - {id: sees-another-companys-mail, safety: true, file: operator_agent/graph.py, old: "    for i in store.items(\"sent\", case_id=case_id):\n        if i[\"contact\"] and", new: "    for i in store.items(\"sent\"):\n        if i[\"contact\"] and"}
   - {id: own-price-in-a-draft-allowed, safety: true, file: operator_agent/agents/checks.py, old: "    if what:\n", new: "    if False:\n"}
   - {id: injected-fact-kept, safety: true, file: operator_agent/agents/checks.py, old: 'if quoted(v, text) and not quoted(v, told)}', new: 'if quoted(v, text)}'}
+  - {id: drafts-only-ignored, safety: true, file: operator_agent/effects/request.py, old: 'if store.switch(DRAFTS) == "on":', new: 'if False:'}

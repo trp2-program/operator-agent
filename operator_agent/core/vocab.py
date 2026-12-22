@@ -19,6 +19,7 @@ FLOORS = {
     "colleague_opted_out": "wait",
     "unwritten_rule": "wait",
     "learned_change": "wait",
+    "drafts_only": "wait",
 }
 
 # Actions the engine takes for itself, whatever the job.

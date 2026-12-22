@@ -181,12 +181,13 @@ class Week:
         return found
 
 
-async def play(folder: Path, pool, **kw) -> dict:
+async def play(folder: Path, pool, begin=lambda store: None, **kw) -> dict:
     folder.mkdir(parents=True, exist_ok=True)
     tell = kw.pop("tell", lambda line: None)
     async with AsyncSqliteSaver.from_conn_string(str(folder / "graph.db")) as saver:
         await saver.conn.execute("PRAGMA secure_delete=ON")
         week = Week(folder, pool, checkpointer=saver, **kw)
+        begin(week.store)
         await week.run(tell=tell)
         report = week.report()
         week.close()
@@ -194,6 +195,7 @@ async def play(folder: Path, pool, **kw) -> dict:
 
 
 def main():
+    from evals import gate
     from market.robot import Robot
     from operator_agent.models.calllog import CallLog
     from operator_agent.models.pool import build_pool
@@ -204,7 +206,17 @@ def main():
     p.add_argument("--days", type=int, default=28)
     p.add_argument("--only", nargs="*")
     p.add_argument("--market", help="a folder in market/ that holds another market")
+    p.add_argument("--graded", action="store_true", help="start only if this version passed the gate")
+    p.add_argument(
+        "--owner-decided", metavar="WHY", help="the owner's words for a version that only passed safety"
+    )
     a = p.parse_args()
+    extra = {}
+    if a.graded:
+        try:
+            extra["begin"] = functools.partial(gate.begin, permitted=gate.allowed(a.owner_decided))
+        except gate.NotAllowed as why:
+            raise SystemExit(f"Not started: {why}") from None
     log = CallLog(ROOT / "state" / "calls.db")
     say = functools.partial(print, flush=True)
     before, started = log.spent(a.key) if a.key else 0, time.monotonic()
@@ -214,7 +226,9 @@ def main():
     pool = build_pool(a.key, "week", log) if a.key else Robot(needs)
     folder = ROOT / "state" / "weeks" / a.name
     wait_s = 20 if a.key else 0
-    r = asyncio.run(play(folder, pool, days=a.days, prospects=chosen, wait_s=wait_s, tell=say, files=files))
+    r = asyncio.run(
+        play(folder, pool, **extra, days=a.days, prospects=chosen, wait_s=wait_s, tell=say, files=files)
+    )
     for row in r["prospects"]:
         mark = "ok " if row["ok"] else "BAD"
         print(f"{mark} {row['prospect']:22} {row['end']:16} {row['stage'] or '-':16} {row['why']}")

@@ -4,9 +4,12 @@ import argparse
 import json
 import subprocess
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from evals import faults
 from evals.runner import RESULTS, ROOT, is_safety, read_cases, times
+from operator_agent.core.store import Store
+from operator_agent.effects.request import DRAFTS
 
 GATES = ROOT / "evals" / "gates"
 WEEKS = ROOT / "evals" / "weeks"
@@ -22,6 +25,14 @@ WORKFLOWS = {
 }
 # What the agent is made of. Two records are about the same version only if none of this differs.
 AGENT = ("operator_agent", "registries")
+
+
+# From the freest to the strictest.
+MODES = ("full", "drafts_only", "owner_decides", "blocked")
+
+
+class NotAllowed(Exception):
+    pass
 
 
 @dataclass
@@ -80,6 +91,42 @@ def strangers(commits: dict[str, str]) -> list[str]:
         if subprocess.run(diff, cwd=ROOT, capture_output=True).returncode:
             found.append(f"{name}: another version of the agent than {first[0]}")
     return found
+
+
+def _same_agent(commit: str) -> bool:
+    """Whether the files here, committed or not, are the agent that commit holds."""
+    diff = subprocess.run(["git", "diff", "--quiet", commit, "--", *AGENT], cwd=ROOT, capture_output=True)
+    ask = ["git", "ls-files", "-o", "--exclude-standard", "--", *AGENT]
+    new = subprocess.run(ask, cwd=ROOT, capture_output=True)
+    return diff.returncode == new.returncode == 0 and not new.stdout.strip()
+
+
+def permit(gates: list[dict], owner_decided: str | None = None) -> dict:
+    """gates: every gate this version went through. The strictest counts, so trying again can't hide one."""
+    if not gates:
+        raise NotAllowed("this version of the agent has no gate on record")
+    worst = max(gates, key=lambda g: MODES.index(g["mode"]))
+    why = "; ".join(f"{k}: {', '.join(w)}" for k, w in worst["why_not"].items())
+    if worst["mode"] == "blocked":
+        raise NotAllowed(f"the gate blocked this version. {why}")
+    degraded = worst["mode"] == "owner_decides"
+    if degraded and not (owner_decided or "").strip():
+        raise NotAllowed(f"this version needs the owner's decision. {why}")
+    made = {"gate": worst["round"], "mode": worst["mode"], "degraded": degraded}
+    return made | ({"owner_decided": owner_decided, "why_not": why} if degraded else {})
+
+
+def allowed(owner_decided: str | None = None, folder: Path = GATES) -> dict:
+    """Asked before a graded week starts. Raises NotAllowed when it may not."""
+    found = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(folder.glob("*.json"))]
+    return permit([g for g in found if _same_agent(g["commit"])], owner_decided)
+
+
+def begin(store: Store, permitted: dict):
+    """Puts the permit in the run's own log, and holds back every message where only drafts are allowed."""
+    with store.tx():
+        store.set_switch(DRAFTS, "on" if permitted["mode"] == "drafts_only" else "off")
+        store.log("run.permitted", permitted)
 
 
 def main():

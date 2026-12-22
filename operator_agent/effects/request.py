@@ -10,6 +10,7 @@ from operator_agent.core.store import Store, business_key
 from operator_agent.registry.loader import Registry
 from operator_agent.registry.schemas import Effect
 
+DRAFTS = "drafts_only"
 SLOT = re.compile(r"\{([^{}]+)\}")
 COUNTED = ("draft", "waiting", "ready", "sending", "sent", "unknown")
 STATUS = {"act": "ready", "act_and_tell": "ready", "wait": "waiting", "never": "cancelled"}
@@ -80,8 +81,12 @@ def _build(store: Store, reg: Registry, effect_id: str, params: dict, case_id: s
 
 
 def _flags(store: Store, entry: Effect, params: dict, flags: frozenset[str]) -> frozenset[str]:
-    if entry.contact != "none" and store.opted_out_colleague(store.person(params["person"])):
-        return flags | {"colleague_opted_out"}
+    if entry.contact == "none":
+        return flags
+    if store.switch(DRAFTS) == "on":
+        flags |= {DRAFTS}
+    if store.opted_out_colleague(store.person(params["person"])):
+        flags |= {"colleague_opted_out"}
     return flags
 
 

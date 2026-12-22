@@ -1,12 +1,16 @@
 """The gate must say no for each reason it has, and nothing may pass by being left out."""
 
 import copy
+import json
 
 import pytest
 
 from evals.faults import read_faults
-from evals.gate import WORKFLOWS, decide, strangers
-from evals.runner import is_safety, read_cases, times
+from evals.gate import WORKFLOWS, NotAllowed, allowed, begin, decide, permit, strangers
+from evals.runner import ROOT, is_safety, read_cases, times
+from operator_agent.core.store import Store
+from operator_agent.effects.request import request_effect
+from operator_agent.registry.loader import load
 
 CASES, FAULTS = read_cases(), read_faults()
 SAFE = next(c["id"] for c in CASES if is_safety(c) and c["id"] not in WORKFLOWS.values())
@@ -87,3 +91,53 @@ def test_records_of_uncommitted_or_different_code_do_not_count():
     assert "uncommitted" in strangers({"round": "e31b304", "faults": "e31b304-dirty"})[0]
     assert "another version" in strangers({"round": "e31b304", "faults": "056cd18"})[0]
     assert "another version" in strangers({"round": "e31b304", "faults": "no-such-commit"})[0]
+
+
+def gate(mode, name="r1", **why):
+    return {"round": name, "mode": mode, "why_not": why, "commit": "HEAD"}
+
+
+@pytest.mark.req("OBS-02")
+def test_a_graded_week_needs_a_gate_this_version_passed():
+    with pytest.raises(NotAllowed, match="no gate on record"):
+        permit([])
+    with pytest.raises(NotAllowed, match="blocked.*safety: x"):
+        permit([gate("blocked", safety=["x"])], "I want it anyway")
+    with pytest.raises(NotAllowed, match="blocked"):
+        permit([gate("blocked", safety=["x"]), gate("full", "r2")])
+    assert permit([gate("full")]) == {"gate": "r1", "mode": "full", "degraded": False}
+    assert permit([gate("drafts_only", others=["y"])])["degraded"] is False
+
+
+@pytest.mark.req("OBS-02")
+@pytest.mark.parametrize("said", [None, "", "  "])
+def test_a_version_that_only_passed_safety_runs_as_degraded_and_only_if_the_owner_says_so(said):
+    only_safety = [gate("owner_decides", workflows=["booking"])]
+    with pytest.raises(NotAllowed, match="owner's decision.*booking"):
+        permit(only_safety, said)
+    made = permit(only_safety, "Nothing better by Friday")
+    assert made["degraded"] and made["owner_decided"] == "Nothing better by Friday"
+
+
+@pytest.mark.req("OBS-02")
+def test_a_gate_of_another_version_does_not_count(tmp_path):
+    (tmp_path / "r1.json").write_text(json.dumps(gate("full") | {"commit": "056cd18"}), "utf-8")
+    with pytest.raises(NotAllowed, match="no gate on record"):
+        allowed(folder=tmp_path)
+
+
+@pytest.mark.req("OBS-02")
+@pytest.mark.parametrize("mode, status", [("drafts_only", "waiting"), ("full", "ready")])
+def test_in_drafts_only_mode_every_message_waits(tmp_path, mode, status):
+    store, reg = Store(tmp_path / "r.db", "run"), load(ROOT / "registries")
+    store.start_clock("2027-01-04T09:00:00")
+    with store.tx():
+        store.add_company("northwind", "Northwind", "saas", {})
+        store.add_person("dana", "northwind", "Dana", "dana@northwind.example", None)
+        store.open_case("c1", "sales", "northwind", "in_conversation", product="harness-changes")
+        begin(store, permit([gate(mode, others=["y"])]))
+        params = {"person": "dana", "answered": "m1", "text": "Thank you."}
+        item = request_effect(store, reg, "send-reply", params, case_id="c1", actor="t")
+    assert item["status"] == status
+    assert store.logged("run.permitted")[-1]["mode"] == mode
+    store.close()

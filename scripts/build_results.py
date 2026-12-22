@@ -42,6 +42,9 @@ def sales_weeks(recs: list[dict]) -> list[str]:
         link, score = f"[{r['name']}](evals/weeks/{r['name']}.json)", f"{r['right']} of {r['of']}"
         counts = (r["messages_sent"], r["messages_received"], r["calls_booked"], r["pilots_ordered"])
         out.append(row(link, r["commit"], score, len(r["wrong"]), *counts, f"${r['charged_usd']:.4f}"))
+    for r in (r for r in recs if r.get("permit", {}).get("degraded")):
+        out += ["", f"**{r['name']} was a degraded run**, on a version that only passed safety."]
+        out += [f"The owner decided: {r['permit']['owner_decided']}"]
     last = recs[-1]
     ends = ", ".join(f"{n} {e.replace('_', ' ')}" for e, n in last["ends"].items())
     out += ["", f"**{last['name']}** ended with {ends}."]

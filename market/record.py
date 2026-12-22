@@ -52,6 +52,10 @@ def record(folder: Path, commit: str, key: str) -> dict:
         "usd": {k: round(v, 6) for k, v in sorted(cost.items())},
         "charged_usd": round(sum(cost.values()), 6),
     }
+    if permits := store.logged("run.permitted"):
+        made["permit"] = {
+            k: permits[-1][k] for k in ("gate", "mode", "degraded", "owner_decided") if k in permits[-1]
+        }
     if needs := report.get("needs"):
         made["needs"] = {"of": len(needs)} | {
             k: sum(n[k] for n in needs) for k in ("clear", "kept", "confirmed", "questions")

@@ -296,3 +296,30 @@ async def test_work_waits_out_an_outage_and_the_owner_hears_once(folder, store):
     await beat.tick()
     assert mail(folder) == ["Hello."]
     assert sum("not answering" in n["text"] for n in beat.connectors["owner"].all()) == 1
+
+
+@pytest.mark.req("WAKE-03")
+async def test_every_trigger_starts_the_job_that_wants_it_and_the_trace_leads_back_to_it(folder):
+    path = folder / "registries/jobs/sales.yaml"
+    job = yaml.safe_load(path.read_text(encoding="utf-8"))
+    quiet = {**job, "id": "quiet", "triggers": ["case.new"]}
+    (folder / "registries/jobs/quiet.yaml").write_text(yaml.safe_dump(quiet), encoding="utf-8")
+    store, woken = open_store(folder), []
+    store.open_case("q1", "quiet", "northwind", "new", "harness-changes")
+
+    async def handler(store, reg, event):
+        woken.append((event["kind"], event["body"].get("case") or event["body"]["job"], event["source_id"]))
+
+    engine = Engine(store, lambda: load(folder / "registries"), {}, handler, holder="t")
+    kinds = ("message.in", "case.new", "owner.decision", "order.status", "follow_up.due", "plan.due")
+    for kind in kinds:
+        for case, job_id in (("c1", "sales"), ("q1", "quiet")):
+            body = {"job": job_id} if kind == "plan.due" else {"case": case}
+            store.record_event(f"{kind}-{job_id}", kind, body)
+    await engine.tick()
+    assert {(k, who) for k, who, _ in woken} == {
+        *((k, "c1") for k in kinds[:-1]),
+        ("plan.due", "sales"),
+        ("case.new", "q1"),
+    }
+    assert all(store.event_from(source)["kind"] == kind for kind, _, source in woken)

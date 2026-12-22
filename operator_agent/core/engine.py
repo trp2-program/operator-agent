@@ -16,6 +16,7 @@ from operator_agent.interview import wake_interviews
 from operator_agent.pilots import watch
 from operator_agent.planning import wake_plans
 from operator_agent.registry.loader import Registry, RegistryError
+from operator_agent.reports import daily, weekly
 
 LEASE = "engine"
 MAX_ATTEMPTS = 3
@@ -143,6 +144,8 @@ class Engine:
             wake_plans(self.store, self.reg)
             await watch(self.store, self.reg, self.connectors)
             self._late_promises()
+            weekly(self.store, self.reg)
+            daily(self.store, self.reg)
             if clean := getattr(self.handler, "clean", None):
                 await clean(self.store)
             tried: set[int] = set()

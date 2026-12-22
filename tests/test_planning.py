@@ -61,7 +61,7 @@ async def test_the_lead_researches_plans_and_forecasts_before_the_campaign(tmp_p
     store, engine = world(tmp_path, Robot())
     await engine.tick()
     [f] = forecasts(store)
-    assert f["author"] == "lead" and (f["expected_replies"], f["expected_wins"]) == (5, 2)
+    assert f["author"] == "lead" and (f["expected_replies"], f["expected_wins"]) == (9, 3)
     chosen = json.loads(f["companies"])
     assert len(chosen) == 10 and {c for c in NAMES if int(c[3:]) % 2} <= set(chosen)
     opened = store.db.execute("SELECT subject, stage FROM cases").fetchall()
@@ -105,7 +105,8 @@ async def test_each_agent_sees_only_its_recipe_and_the_lead_no_prospect_text(tmp
     assert len({s["context"][0]["content"] for a in seen for s in seen[a][:1]}) == len(seen)
     assert "zebra" in json.dumps([s["context"] for s in seen["reader"]])
     assert "zebra" not in json.dumps([s["context"] for s in seen["lead"]])
-    assert {t for s in seen["lead"] for t in s["tools"]} == {"start_research", "propose_plan"}
+    tools = {"start_research", "propose_plan", "propose_change"}
+    assert {t for s in seen["lead"] for t in s["tools"]} == tools <= set(REG.agents["lead"].tools)
 
 
 @pytest.mark.req("LEARN-01")

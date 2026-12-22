@@ -1,0 +1,18 @@
+id: adjust-playbook
+version: 1
+summary: Change how one kind of message is written, after a missed forecast
+action: learned_change
+params:
+  job: {type: string}
+  target: {type: string}
+  change: {type: text}
+  why: {type: text}
+  missed: {type: string}
+connector: pipeline
+operation: write
+request: {job: "{job}", target: "{target}", change: "{change}", why: "{why}", missed: "{missed}"}
+key: [job, missed]
+tier: wait
+# The owner takes it back with: operator-agent drop-change
+undo: none
+emits: {ok: change.applied, failed: change.not_applied, unknown: change.unknown}

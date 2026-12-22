@@ -5,6 +5,7 @@ import json
 from collections import Counter
 from collections.abc import Callable
 
+from operator_agent import learning
 from operator_agent.agents import checks, formats
 from operator_agent.agents.run import run_agent
 from operator_agent.core import memory
@@ -129,6 +130,10 @@ class _Desk:
         self.open = [c["id"] for c in candidates(store, job)]
         self.size = min(job.planning.batch, len(self.open))
         self.plan: dict | None = None
+        last = last_forecast(store, job.id)
+        short = learning.missed(last)
+        self.missed = last if short and not learning.proposed(store, last["id"]) else None
+        self.change: tuple[str, str, str] | None = None
         self.outage: Outage | None = None
 
     async def start_research(self, company_ids: list[str]) -> str:
@@ -167,6 +172,17 @@ class _Desk:
         }
         return "recorded, you are done"
 
+    async def propose_change(self, target: str, change: str, why: str) -> str:
+        """Propose one change after a forecast that was missed. target: first_message, follow_up or reply.
+        change: one short instruction for whoever writes those messages. The owner decides on it."""
+        if refused := learning.refuse(target, change):
+            return f"refused: {refused}"
+        self.change = (target, change, why)
+        return "recorded for the owner"
+
+    def tools(self) -> list:
+        return [self.start_research, self.propose_plan, *([self.propose_change] if self.missed else [])]
+
     def by_code(self) -> dict:
         last = last_forecast(self.store, self.job.id)
         replies = last["actual_replies"] if last and last["actual_replies"] is not None else self.size // 2
@@ -202,6 +218,13 @@ def _parts(store: Store, reg: Registry, job: Job, desk: _Desk) -> dict[str, str]
             f"Last batch: expected {f['expected_replies']} replies and {f['expected_wins']} calls,"
             f" got {f['actual_replies']} and {f['actual_wins']}."
         )
+    if desk.missed:
+        batch = [f"{job.id}:{c}" for c in json.loads(f["companies"])]
+        ends = Counter((c["end_state"] or c["stage"]) for c in rows if c["id"] in batch)
+        said += f" That is a miss. The batch now: {', '.join(f'{n} {k}' for k, n in ends.most_common())}."
+        said += " Before the plan, call propose_change once."
+    if made := learning.active(store, job.id):
+        said += " Changes in use: " + " ".join(f"{c['target']}: {c['change']}" for c in made)
     return {
         "case_lines": "Started:\n"
         + ("\n".join(lines) or "none")
@@ -230,9 +253,7 @@ async def plan(path, store: Store, reg: Registry, event: dict) -> Callable[[], N
         return lambda: None
     parts = _parts(store, reg, job, desk)
     try:
-        await run_deep(
-            path.pool, store, reg, "lead", parts, [desk.start_research, desk.propose_plan], trigger=trigger
-        )
+        await run_deep(path.pool, store, reg, "lead", parts, desk.tools(), trigger=trigger)
     except Outage:
         raise
     except Exception as e:
@@ -244,7 +265,28 @@ async def plan(path, store: Store, reg: Registry, event: dict) -> Callable[[], N
         )
     chosen = desk.plan or desk.by_code()
     await desk.start_research(chosen["companies"])
-    return lambda: _write(store, reg, job, event, chosen, "lead" if desk.plan else "code")
+
+    def write():
+        if desk.missed:
+            _propose(store, reg, job, desk)
+        _write(store, reg, job, event, chosen, "lead" if desk.plan else "code")
+
+    return write
+
+
+def _propose(store: Store, reg: Registry, job: Job, desk: _Desk):
+    """Every miss brings one proposal to the owner, the lead's or a standard one."""
+    f = desk.missed
+    target, change = learning.DEFAULTS[learning.missed(f)]
+    why = "The lead proposed nothing, so this is the standard first step."
+    if desk.change:
+        target, change, why = desk.change
+    result = (
+        f"Expected {f['expected_replies']} replies and {f['expected_wins']} wins,"
+        f" got {f['actual_replies']} and {f['actual_wins']}. {why}"
+    )
+    by = "lead" if desk.change else "code"
+    learning.propose(store, reg, job.id, f, target, change, result, by)
 
 
 def _write(store: Store, reg: Registry, job: Job, event: dict, chosen: dict, author: str):
@@ -254,6 +296,7 @@ def _write(store: Store, reg: Registry, job: Job, event: dict, chosen: dict, aut
         (store.run, job.id, event["id"], author, json.dumps(chosen["companies"]))
         + (chosen["replies"], chosen["wins"], chosen["why"], store.now()),
     )
+    learning.use(store, job.id, event["id"])
     if author == "code":
         notify(store, reg, f"plan {event['id']}", f"{chosen['why']} The trace says why the lead stopped.")
     for company in chosen["companies"]:

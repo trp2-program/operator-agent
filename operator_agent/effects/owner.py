@@ -78,10 +78,13 @@ def approve(store: Store, reg: Registry, approval_id: int, *, text: str | None =
 
 
 def reject(store: Store, approval_id: int, note: str):
+    """The first refusal of a message sends it back to be written again with the note; the second ends it."""
     with store.tx():
         a, item = _open(store, approval_id)
+        before = any(x["decision"] == "rejected" for x in store.approvals(item["key"]))
+        again = item["contact"] and json.loads(item["payload"]).get("about", {}).get("event") and not before
         store.mark_approval(a["id"], decision="rejected", decided_at=store.now(), note=note)
-        store.move(item["key"], "cancelled", reason=f"rejected by the owner: {note}")
+        store.move(item["key"], "draft" if again else "cancelled", reason=f"rejected by the owner: {note}")
         _decided(store, a, item, "rejected", note)
 
 

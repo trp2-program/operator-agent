@@ -68,7 +68,7 @@ class Prospect(Part):
     name: str
     segment: str
     public: dict[str, str]
-    allowed: list[str]
+    allowed: list[str] | None
     pending: str | None = None
     misbehaves: str | None = None
     pilot: list[tuple[int, str]] = []

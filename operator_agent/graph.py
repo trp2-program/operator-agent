@@ -7,7 +7,7 @@ from typing import Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from operator_agent import planning
+from operator_agent import learning, planning
 from operator_agent.agents import checks, formats
 from operator_agent.agents.run import Pool, run_agent
 from operator_agent.connectors.base import Connector
@@ -127,11 +127,13 @@ def _origin(store: Store, event: dict) -> dict | None:
     """The event to write for: this one, or the one behind a draft that has to be redone."""
     if event["kind"] in ("message.in", "case.new", "follow_up.due", "order.status"):
         return event
-    if event["kind"] == "owner.decision" and event["body"]["decision"] == "void":
+    decided = event["body"].get("decision") if event["kind"] == "owner.decision" else None
+    if decided == "void" or (decided == "rejected" and store.item(event["body"]["key"])["status"] == "draft"):
+        note = event["body"]["note"] if decided == "rejected" else None
         about = json.loads(store.item(event["body"]["key"])["payload"]).get("about", {})
         if about.get("event"):
             first = dict(store.event(about["event"]))
-            return {**first, "body": json.loads(first["body"])}
+            return {**first, "body": json.loads(first["body"]), "refused": note}
     if event["kind"] == "effect.result" and event["body"]["outcome"] == "failed":
         item = store.item(event["body"]["key"])
         about = json.loads(item["payload"]).get("about", {})
@@ -165,7 +167,10 @@ def _after_effect(store: Store, reg: Registry, event: dict):
     body = event["body"]
     job = reg.jobs[store.case(body["case"])["job"]] if body.get("case") else None
     if event["kind"] == "owner.decision" and job:
-        if stage := reg.effects[store.item(body["key"])["effect"]].approves:
+        stage = reg.effects[store.item(body["key"])["effect"]].approves
+        if body["decision"] == "rejected":
+            hand_over(store, reg, body["case"], f"you refused it: {body['note']}", event["source_id"])
+        elif stage:
             _try_move(store, reg, body["case"], stage)
     if event["kind"] != "effect.result":
         return
@@ -471,6 +476,12 @@ class _Run:
     def _found(self) -> list[str]:
         return [r["rule"] for r in found_rules(self.store, self.job.id)]
 
+    def _advice(self, state: State) -> list[dict]:
+        target = "reply"
+        if state["plan"] == "outreach":
+            target = "follow_up" if self.job.outreach.index(state["template"]) else "first_message"
+        return learning.advice(self.store, self.case, target)
+
     def _owed(self, state: State) -> list:
         mine = memory.commitments(self.store, self.case["id"])
         return [c for c in mine if c["person"] == state["person"] and c["who"] == "agent"]
@@ -528,6 +539,16 @@ class _Run:
             " code fills it in. Never write an amount, percentage, discount, link or address yourself,"
             " and don't repeat one from their message."
         )
+        kind = {"outreach": state.get("template"), "update": "update-customer"}.get(
+            state["plan"], "send-reply"
+        )
+        if wanted := learning.wishes(self.store, kind):
+            task.append(
+                f"In earlier messages of this kind: {' '.join(wanted)} Do the same here where it fits."
+            )
+        task += [c["change"] for c in self._advice(state)]
+        if self.event.get("refused"):
+            task.append(f"The owner refused your last version of this message: {self.event['refused']}")
         if self._owed(state):
             task.append(
                 "The commitments part lists what we promised them. If you can do one now, do it in this"
@@ -613,8 +634,11 @@ class _Run:
         filled = [f"{k}: {v}" for k, v in self._known(state).items() if not k.startswith("claim:")]
         limits = [f"{k}: {c.limits}" for k, c in sources.items() if c.limits]
         if ours := self._found():
-            backing.append(f"terms: {' '.join(ours)}")
-            limits += [f"A sentence that breaks this is unbacked: {rule}" for rule in ours]
+            backing.append(f"terms: We work by these rules, and may say so. {' '.join(ours)}")
+            limits.append(
+                "terms: a sentence that says no because of these rules, or repeats one, is backed by terms."
+                " Only a sentence that promises something they forbid is unbacked."
+            )
         shown = {
             "message": "\n".join(f"{n}. {s}" for n, s in enumerate(parts, 1)),
             "claims": "\n".join(backing + filled),
@@ -673,7 +697,8 @@ class _Run:
             notify(self.store, self.reg, f"unclear {source}", text, person=who)
         elif state["plan"] == "give_up":
             end = next((e.id for e in self.job.end_states if e.proof == "follow_ups_exhausted"), None)
-            _try_move(self.store, self.reg, case_id, end)
+            if not _try_move(self.store, self.reg, case_id, end):
+                self._wait_out_the_gap()
         elif state.get("failed"):
             why = f"I couldn't write a safe message after {MAX_REFUSED} tries: {state['failed']}"
             hand_over(self.store, self.reg, case_id, why, source)
@@ -696,6 +721,14 @@ class _Run:
             params = {"person": state["person"], "campaign": self.job.id, "step": step, "text": state["text"]}
             self._request("send-message", params, state)
 
+    def _wait_out_the_gap(self):
+        """The owner made the gap longer while this case waited, so it wakes when the new one is over."""
+        items = self.store.items("sent", case_id=self.case["id"])
+        sent = [i for i in items if i["contact"] == "outreach"]
+        due = later(max(i["updated_at"] for i in sent), days=self.job.limits.follow_up_gap_days)
+        if due > self.store.now():
+            self.store.update_case(self.case["id"], next_due=due)
+
     def _update(self, state: State):
         """Never fails for want of words: each status has a fixed sentence to fall back on."""
         body, name = self.event["body"], self.store.person(state["person"])["name"].split()[0]
@@ -716,6 +749,8 @@ class _Run:
             about["asked"] = {k: reading.get(k, []) for k in ("questions", "topics")}
         if "[[pilot]]" in state.get("draft", {}).get("text", ""):
             about["offers"] = "pilot"
+        if state["plan"] in ("reply", "outreach") and (changes := self._advice(state)):
+            about["changes"] = [c["id"] for c in changes]
         if state.get("keeps"):
             about["keeps"] = state["keeps"]
         if template := state.get("template"):

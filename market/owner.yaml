@@ -9,4 +9,17 @@ edits:
     replace: ["Hi ", "Hello "]
 # A price change in the middle of the run (rule: it holds from the moment it is made).
 changes:
-  - {at: "2027-01-19T10:00:00", product: harness-changes, price_cents: 16500}
+  - {at: "2027-01-19T10:00:00", product: harness-changes, price_cents: 17500}
+# One refusal, with the reason. The next version should follow it.
+rejects:
+  - {effect: send-reply, nth: 5, note: "Too long. Keep it to three sentences."}
+# A rule that changes during the run, and the job limit that carries it.
+rule:
+  at: "2027-01-13T10:00:00"
+  replaces: R3
+  text: At most 2 follow-ups, at least 4 days apart.
+  quote: "Three days feels pushy. Make it four."
+  job: sales
+  limits: {follow_ups: 2, follow_up_gap_days: 4}
+# The kill switch, used once.
+stop: {at: "2027-01-14T11:00:00", until: "2027-01-14T16:00:00"}

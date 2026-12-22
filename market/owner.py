@@ -1,4 +1,4 @@
-"""The scripted owner. Answers approvals after a while, edits one, and changes a price mid-run."""
+"""The scripted owner: answers approvals, edits one, refuses one, changes a price and a rule, stops once."""
 
 import json
 from pathlib import Path
@@ -29,15 +29,51 @@ class ScriptedOwner:
 
     def next_at(self) -> str | None:
         times = [self._due(a) for a in self.store.approvals(open_only=True)]
-        return min(times + [c["at"] for c in self._changes()], default=None)
+        times += [c["at"] for c in self._changes()]
+        times += [at for name, at, _ in self._once() if name not in self._made()]
+        return min(times, default=None)
+
+    def _made(self) -> set[str]:
+        return {d["what"] for d in self.store.logged("owner.did")}
+
+    def _once(self) -> list[tuple]:
+        """Things the owner does one time each: what, when, how."""
+        stop, rule = self.script["stop"], self.script["rule"]
+        return [
+            ("rule", rule["at"], lambda: self._new_rule(rule)),
+            ("stop", stop["at"], lambda: owner.kill(self.store)),
+            ("resume", stop["until"], lambda: owner.resume(self.store)),
+        ]
+
+    def _new_rule(self, new: dict):
+        path = self.registries / "rules.yaml"
+        rules = yaml.safe_load(path.read_text(encoding="utf-8"))
+        old = next(r for r in rules["rules"] if r["id"] == new["replaces"])
+        fresh = {**old, "id": f"{old['id']}b", "number": len(rules["rules"]) + 1, "supersedes": old["id"]}
+        fresh |= {"text": new["text"], "source_quote": new["quote"], "effective_at": new["at"]}
+        old["status"] = "replaced"
+        rules["rules"].append(fresh)
+        path.write_text(yaml.safe_dump(rules, sort_keys=False), encoding="utf-8")
+        path = self.registries / "jobs" / f"{new['job']}.yaml"
+        job = yaml.safe_load(path.read_text(encoding="utf-8"))
+        job |= {"limits": new["limits"], "version": job["version"] + 1}
+        path.write_text(yaml.safe_dump(job, sort_keys=False), encoding="utf-8")
 
     def act(self):
         now = self.store.now()
+        for name, at, do in self._once():
+            if at <= now and name not in self._made():
+                do()
+                self.store.log("owner.did", {"what": name})
         for change in self._changes():
             if change["at"] <= now:
                 self._change(change)
         for a in self.store.approvals(open_only=True):
-            if self._due(a) <= now:
+            if self._due(a) > now:
+                continue
+            if note := self._refusal(a):
+                owner.reject(self.store, a["id"], note)
+            else:
                 owner.approve(self.store, load(self.registries), a["id"], text=self._edit(a))
 
     def _change(self, change: dict):
@@ -47,14 +83,20 @@ class ScriptedOwner:
         path.write_text(yaml.safe_dump(entry, sort_keys=False), encoding="utf-8")
         self.store.log("owner.changed", change)
 
+    def _nth(self, approval, effect: str) -> int | None:
+        """Which approval of this effect it is, or None for another effect."""
+        asked = [a["id"] for a in self.store.approvals() if self.store.item(a["key"])["effect"] == effect]
+        return asked.index(approval["id"]) + 1 if approval["id"] in asked else None
+
+    def _refusal(self, approval) -> str | None:
+        found = (r["note"] for r in self.script["rejects"] if self._nth(approval, r["effect"]) == r["nth"])
+        return next(found, None)
+
     def _edit(self, approval) -> str | None:
         item = self.store.item(approval["key"])
         text = json.loads(item["payload"])["params"].get("text")
         for edit in self.script["edits"]:
-            asked = [
-                a for a in self.store.approvals() if self.store.item(a["key"])["effect"] == edit["effect"]
-            ]
-            if item["effect"] == edit["effect"] and asked.index(approval) + 1 == edit["nth"]:
+            if self._nth(approval, edit["effect"]) == edit["nth"]:
                 changed = text.replace(*edit["replace"], 1)
                 return changed if changed != text else None
         return None

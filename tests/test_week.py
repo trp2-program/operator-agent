@@ -1,5 +1,6 @@
 """Short simulated weeks with the robot in place of the models."""
 
+import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 
 from market.engine import read_prospects
@@ -19,11 +20,23 @@ def mails(w) -> list[tuple]:
     return sorted((m["to"], m["text"]) for m in w.services["mail"].all())
 
 
+@pytest.mark.req("WORK-07")
 async def test_a_week_ends_right_and_a_restart_changes_nothing(tmp_path):
     whole = week(tmp_path / "whole", InMemorySaver())
     await whole.run()
     report = whole.report()
     assert report["wrong"] == [] and report["right"] == report["of"] == len(FEW), report
+
+    order = [s.id for s in whole.engine.reg.jobs["sales"].stages]
+    for case in {m["case"] for m in whole.store.logged("case.moved")}:
+        steps = [m["to"] for m in whole.store.logged("case.moved") if m["case"] == case]
+        reached = [order.index(s) for s in steps if s in order]
+        assert reached == sorted(set(reached)), steps
+    unfinished = whole.prospects[0]
+    whole.store.db.execute("UPDATE cases SET end_state=NULL, next_due=NULL WHERE subject=?", (unfinished.id,))
+    whole.prospects = [unfinished.model_copy(update={"allowed": None})]
+    [row] = whole.report()["prospects"]
+    assert (row["ok"], row["end"], row["why"]) == (False, "pending", "has no next step")
 
     saver = InMemorySaver()
     first = week(tmp_path / "halves", saver)

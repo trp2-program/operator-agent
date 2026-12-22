@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
+from operator_agent import learning, reports
 from operator_agent.core import forget, memory
 from operator_agent.core.rules import drop_rule
 from operator_agent.core.store import Store
@@ -17,7 +18,7 @@ def show(store: Store):
     for a in store.approvals(open_only=True):
         item = store.item(a["key"])
         why = ", ".join(json.loads(a["flags"])).replace("_", " ")
-        who = item["person"] or item["case_id"]
+        who = item["person"] or item["case_id"] or "the job"
         print(f"[{a['id']}] {item['effect']} for {who}, asked {a['asked_at']} ({why})")
         payload = json.loads(item["payload"])
         for name, value in (payload["derived"] | payload["request"]).items():
@@ -50,6 +51,10 @@ def parser() -> argparse.ArgumentParser:
         c.add_argument(name)
     sub.add_parser("rules", help="list the unwritten rules your people told me")
     sub.add_parser("drop-rule", help="stop following one of them").add_argument("id", type=int)
+    sub.add_parser("goal", help="the measure against the goal, as of now")
+    sub.add_parser("brief", help="show the last daily brief")
+    sub.add_parser("changes", help="list what was learned from missed forecasts")
+    sub.add_parser("drop-change", help="stop using one of them").add_argument("id", type=int)
     c = sub.add_parser("settle", help="say what became of a send nobody could confirm")
     c.add_argument("key")
     c.add_argument("outcome", choices=["sent", "not-sent"])
@@ -104,6 +109,23 @@ def main(argv: list[str] | None = None):
         case "drop-rule":
             if not drop_rule(store, a.id):
                 raise SystemExit(f"No active rule {a.id}.")
+            print("Dropped.")
+        case "goal":
+            for goal in load(Path(a.registries)).owner.goals:
+                print(
+                    reports.goal_report(store, goal, store.now())[1]
+                    if reports.started(store)
+                    else "Not started."
+                )
+        case "brief":
+            print(store.logged("brief")[-1]["text"] if store.logged("brief") else "No day has ended yet.")
+        case "changes":
+            for job in load(Path(a.registries)).jobs:
+                for c in learning.active(store, job):
+                    print(f"[{c['id']}] {c['target']}: {c['change']} (forecast {c['missed']}: {c['why']})")
+        case "drop-change":
+            if not learning.drop(store, a.id):
+                raise SystemExit(f"No change {a.id}.")
             print("Dropped.")
         case "settle":
             owner.settle(store, a.key, a.outcome == "sent")

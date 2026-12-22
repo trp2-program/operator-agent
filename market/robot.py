@@ -56,7 +56,7 @@ class Robot:
         if messages[-1]["role"] == "tool":
             fits = dict(re.findall(r"^(\S+): (\d+) yes", last, re.M))
             best = sorted(waiting, key=lambda c: -int(fits.get(c, 0)))[:size]
-            forecast = {"expected_replies": size // 2, "expected_calls": size // 5}
+            forecast = {"expected_replies": size - 1, "expected_calls": size // 3}
             name, args = "propose_plan", {"company_ids": best, **forecast, "why": "Best fit first."}
         call = {"id": f"call-{len(self.calls)}", "type": "function"}
         call["function"] = {"name": name, "arguments": json.dumps(args)}

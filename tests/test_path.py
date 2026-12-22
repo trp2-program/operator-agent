@@ -581,3 +581,23 @@ def test_saying_no_to_a_discount_is_not_an_offer_but_a_number_is():
         "No. A discount is fine.",
     ):
         assert checks.problems(wrong, known), wrong
+
+
+async def test_a_gap_the_owner_makes_longer_moves_the_end_of_a_waiting_case(folder):
+    pool = ScriptedPool(conversation=[{"opening": "You release weekly."}, {"nudge": "About my note."}])
+    w = World(folder, pool)
+    await w.start()
+    for day in ("04", "07", "10"):
+        w.store.advance(f"2027-01-{day}T12:00:00")
+        await w.engine.tick()
+        await w.approve_all()
+    assert len(w.mail()) == 3
+    path = folder / "registries/jobs/sales.yaml"
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.replace("follow_up_gap_days: 3", "follow_up_gap_days: 4"), encoding="utf-8")
+    w.store.advance("2027-01-13T12:00:00")
+    await w.engine.tick()
+    assert w.case["end_state"] is None and w.case["next_due"] == "2027-01-14T12:00:00"
+    w.store.advance("2027-01-14T12:00:00")
+    await w.engine.tick()
+    assert w.case["end_state"] == "no_reply"

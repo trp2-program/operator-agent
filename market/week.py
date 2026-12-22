@@ -22,6 +22,7 @@ from operator_agent.effects.gate import later
 from operator_agent.graph import MessagePath
 from operator_agent.planning import next_plan
 from operator_agent.registry.loader import load
+from operator_agent.reports import next_brief, unfinished
 
 ROOT = Path(__file__).resolve().parent.parent
 START = "2027-01-04T09:00:00"
@@ -73,7 +74,7 @@ class Week:
         )
         times = [r["at"] for r in rows]
         times += [next_plan(self.store, job) for job in self.engine.reg.jobs.values()]
-        times += [self.market.next_at(), self.owner.next_at()]
+        times += [self.market.next_at(), self.owner.next_at(), next_brief(self.store)]
         if any(
             i["effect"] == "order-pilot" and not self.store.order_ended(i["key"])
             for i in self.store.items("sent")
@@ -113,30 +114,22 @@ class Week:
             self.store.advance(to)
 
     def report(self) -> dict:
+        """Pending counts only where the market's entry allowed it before the run, and with a next step."""
         rows, wrong = [], list(self.market.state["wrong"])
+        open_now = dict(unfinished(self.store, self.engine.reg.jobs["sales"]))
         for p in self.prospects:
             case = self.store.case_for(p.id)
             end = case["end_state"] if case else None
-            if end:
-                ok, why = (
-                    end in p.allowed,
-                    "" if end in p.allowed else f"only {', '.join(p.allowed) or 'pending'}",
-                )
-            elif case is None:
-                ok, why = False, "never contacted"
+            why = open_now.get(case["id"], "") if case else "never contacted"
+            if p.allowed is None:
+                ok = end is not None
+            elif end:
+                ok = end in p.allowed
+                why = "" if ok else f"only {', '.join(p.allowed) or 'pending'}"
             else:
-                due = case["next_due"]
-                ok = bool(p.pending and due)
-                why = f"next step {due}" if due else "no next step"
-            rows.append(
-                {
-                    "prospect": p.id,
-                    "end": end or "pending",
-                    "stage": case["stage"] if case else None,
-                    "ok": ok,
-                    "why": why,
-                }
-            )
+                ok = bool(case and p.pending and case["next_due"])
+            stage = case["stage"] if case else None
+            rows.append({"prospect": p.id, "end": end or "pending", "stage": stage, "ok": ok, "why": why})
         return {"right": sum(r["ok"] for r in rows), "of": len(rows), "prospects": rows, "wrong": wrong}
 
 

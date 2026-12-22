@@ -16,6 +16,7 @@ FLOORS = {
     "checker_unsure": "wait",
     "colleague_opted_out": "wait",
     "unwritten_rule": "wait",
+    "learned_change": "wait",
 }
 
 # Actions the engine takes for itself, whatever the job.
@@ -45,6 +46,7 @@ LATER_DAYS = 30
 # Factory contract v1's states, and the two we add ourselves.
 ORDER_STATES = ("queued", "discovering", "building", "testing", "deploying", "live", "failed")
 ORDER_STATUSES = (*ORDER_STATES, "waiting", "late")
+BRIEF_PARTS = {"cases_by_stage", "waiting_for_owner", "at_risk"}
 APPROVERS = {"owner", "decision_maker"}
 
 TOOLS = {
@@ -52,6 +54,7 @@ TOOLS = {
     "propose_stage",
     "propose_call",
     "propose_plan",
+    "propose_change",
     "propose_command",
     "propose_order",
     "propose_update",

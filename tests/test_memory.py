@@ -143,7 +143,7 @@ async def test_what_the_owner_has_to_do_and_a_late_promise_reach_the_owner_once(
     for day in ("09", "10", "11"):
         w.store.advance(f"2027-01-{day}T09:00:00")
         await w.engine.tick()
-    assert sum("is late" in t for t in w.told()) == 1
+    assert sum("A promise to dana is late" in t for t in w.told()) == 1
     assert len(memory.commitments(w.store, status="broken")) == 1
 
 

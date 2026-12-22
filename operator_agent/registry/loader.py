@@ -176,6 +176,8 @@ def _check_flow(job: Job, effects: dict[str, Effect], templates: set[str], reaso
             reasons.append(f"{where}: moves on unknown event {event}")
         if to not in stages | {e.id for e in job.end_states}:
             reasons.append(f"{where}: moves to unknown stage {to}")
+    if extra := set(job.brief) - vocab.BRIEF_PARTS:
+        reasons.append(f"{where}: the brief has no part {', '.join(sorted(extra))}")
     actions = {e.action for e in effects.values()}
     for topic in job.interview:
         if topic.action and topic.action not in actions:

@@ -143,6 +143,9 @@ def ask_owner(store: Store, reg: Registry, item, flags: list[str]) -> int:
     n = store.ask_approval(item, flags)
     why = ", ".join(f.replace("_", " ") for f in flags)
     text = f"{item['effect']} is waiting for your approval ({why})."
+    params = json.loads(item["payload"])["params"]
+    if "change" in params:
+        text += f" {params['target'].replace('_', ' ')}: {params['change']} {params['why']}"
     if rules := json.loads(item["payload"]).get("about", {}).get("rules"):
         text += f" {' '.join(rules)} Approve it only if that is met."
     notify(store, reg, f"approval {n}", text)

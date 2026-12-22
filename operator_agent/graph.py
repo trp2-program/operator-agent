@@ -1,7 +1,6 @@
 """The path of one event: read, decide, draft, check, then hand code a list of things to write."""
 
 import json
-import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Literal, TypedDict
@@ -636,7 +635,9 @@ class _Run:
         company = self.store.company(self.case["subject"])
         name = self.reg.owner.name
         backing.append(
-            f"owner: {name} owns this product, decides on prices, takes the calls and answers the rest."
+            f"owner: {name} owns this product, decides on prices, takes the calls, and answers legal,"
+            " security and contract questions and whatever we can't. A pilot starts with a clear yes from the"
+            f" person who decides at the customer, and then {name}'s approval."
         )
         backing.append(f"company: {company['name']}, {company['facts']} {self._facts(state)}")
         if state["plan"] in ("order", "update"):
@@ -669,11 +670,12 @@ class _Run:
         return {"complaints": [f"no approved claim backs: {s}" for s in doubts], "doubted": doubted}
 
     def _fixed_text(self, state: State) -> set[str]:
-        """The owner's own template sentences without a placeholder, which no writer can change."""
+        """What a template says around its gaps, which no writer can change. A price is still checked."""
         if state["plan"] != "outreach":
             return set()
-        text = self.reg.templates[state["template"]].text
-        return {s for s in checks.sentences(text) if not re.search(r"\[\[|\{", s)}
+        values, text = self._values(state), self.reg.templates[state["template"]].text
+        filled = checks.SLOT.sub(lambda m: values.get(m.group(1), "\n"), text)
+        return {s for s in checks.sentences(filled) if not checks.TOKEN.search(s)}
 
     def _unsure(self, state: State) -> list[str]:
         """The last draft that passed the code checks goes to the owner, who decides."""

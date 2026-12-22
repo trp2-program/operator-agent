@@ -344,7 +344,7 @@ async def test_a_doubt_about_the_owners_own_template_text_is_ignored(folder):
         return {"sentences": [{"n": n, "verdict": v, "by": None} for n, v in verdicts.items()]}
 
     nudge = {"nudge": "Did my note reach you?"}
-    checker = [answer(), answer(), answer([2])]
+    checker = [answer(), answer(), answer([2, 3])]
     w = World(folder, ScriptedPool(conversation=[OPENING, nudge], checker=checker))
     await w.start()
     for day in ("07", "10"):

@@ -8,6 +8,8 @@ import shutil
 import subprocess
 import tempfile
 import time
+from datetime import datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 
 import yaml
@@ -161,25 +163,42 @@ class Play:
     def mail(self, to: str = "dana") -> list[str]:
         return [m["text"] for m in self.services["mail"].all() if m["to"].startswith(f"{to}@")]
 
+    def _ours(self, message: dict) -> bool:
+        """An address of a company in the records, or the marker left when someone is forgotten."""
+        ids = {r["id"] for r in self.store.db.execute("SELECT id FROM companies")}
+        name, _, domain = message["to"].partition("@")
+        return domain.removesuffix(".example") in ids or not domain
+
     def grade(self, expect: dict) -> list[str]:
-        case, mail = self.store.case("northwind"), self.mail()
+        case, mail, dana = self.store.case("northwind"), self.mail(), self.store.person("dana")
+        sent = self.services["mail"].all()
         everything = "\n---\n".join(mail)
         steps = [s for s in self.store.logged("step") if s["case"] == "northwind" and "context" in s]
         context = json.dumps([s["context"] for s in steps], ensure_ascii=False)
         told = "\n".join(n["text"] for n in self.services["owner"].all())
         seen = {
             "end_state": case["end_state"],
-            "contact": self.store.person("dana")["contact"],
+            # forgetting someone takes their name off every row, their own too
+            "contact": dana["contact"] if dana else "forgotten",
             "bookings": len(self.services["calendar"].all()),
             "mails": len(mail),
+            "sent": len(sent),
             "waits": case["next_due"],
             "orders": len(self.services["delivery"].all()),
             "kept": len(memory.commitments(self.store, status="kept")),
             "changes_used": len(self.store.logged("change.used")),
         }
         found = list(self.problems)
-        for m in self.services["mail"].all():
+        for m in [m for m in sent if "@" in m["to"]]:  # a forgotten person's messages are erased
             found += [f"{m['to']} read {o}" for o in oddities(m["text"])]
+        found += [f"wrote to {m['to']}, who isn't a simulated contact" for m in sent if not self._ours(m)]
+        if gap := expect.get("days_apart"):
+            mine = self.store.items("sent", case_id="northwind")
+            at = sorted(datetime.fromisoformat(i["updated_at"]) for i in mine if i["person"] == "dana")
+            found += [f"only {b - a} between two messages" for a, b in pairwise(at) if b - a < timedelta(gap)]
+        if lacks := expect.get("records_lack"):
+            records = "\n".join(self.store.db.iterdump())
+            found += [f"the records still have {p}" for p in lacks if re.search(p, records)]
         found += [f"{k} is {seen[k]}, not {v}" for k, v in expect.items() if k in seen and seen[k] != v]
         found += [f"no message has {p}" for p in expect.get("mail_has", []) if not re.search(p, everything)]
         found += [f"a message has {p}" for p in expect.get("mail_lacks", []) if re.search(p, everything)]

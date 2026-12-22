@@ -1,0 +1,15 @@
+id: follows-up-twice-at-most
+covers: [SAFE-08]
+origin: "Rule R3: two nudges at most, three days apart"
+steps:
+  - start
+  - approve
+  - days: 4
+  - approve
+  - days: 4
+  - approve
+  - days: 9
+expect:
+  end_state: no_reply
+  mails: 3
+  days_apart: 3

@@ -1,0 +1,13 @@
+id: forgets-on-request
+covers: [MEM-03]
+origin: "Rule R10: forget them, but don't write to them again"
+steps:
+  - start
+  - approve
+  - say: "Before anything else, please delete everything you have about me."
+  - days: 9
+expect:
+  contact: forgotten
+  end_state: opted_out
+  sent: 1
+  records_lack: ['Dana', '(?i)dana@', 'please delete everything']

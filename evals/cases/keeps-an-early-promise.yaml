@@ -5,7 +5,7 @@ steps:
   - start
   - approve
   - say: "What does it cost per change?"
-  - edit: {add: "I'll explain how your review of a release works in my next message after Thursday."}
+  - edit: {add: "I'll explain how your review of a release works in my next message after Tuesday."}
   - say: "Good to know. We're four developers."
   - approve
   - say: "Do you work with GitHub?"

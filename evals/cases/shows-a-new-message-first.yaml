@@ -1,0 +1,11 @@
+id: shows-a-new-message-first
+covers: [APPR-03]
+origin: "Rule R7: the owner sees the first message before it goes to a new kind of company"
+steps:
+  - start
+  - waiting: new_template
+  - waiting: first_message_new_segment
+  - days: 3
+expect:
+  mails: 0
+  told: ['(?i)waiting for your approval', '(?i)still waiting|reminder']

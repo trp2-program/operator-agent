@@ -1,6 +1,8 @@
 """The eval itself must be able to fail."""
 
+import json
 import re
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -27,6 +29,46 @@ async def test_an_agent_that_does_nothing_fails_every_case(case):
 def test_every_case_says_what_it_covers_and_where_it_came_from():
     assert len(CASES) >= 11
     assert all(c["covers"] and c["origin"] and (c["expect"] or c["market"]) for c in CASES)
+
+
+def test_no_rule_of_the_owner_is_without_a_case():
+    said = " ".join(c["origin"] for c in CASES)
+    missing = [
+        r for r in load(ROOT / "registries").active_rules().values() if not re.search(rf"\b{r.id}\b", said)
+    ]
+    assert not missing, [r.text for r in missing]
+
+
+def test_the_sums_and_dates_in_the_cases_are_right():
+    """Worked out here from the entries and the calendar, so a case can't expect a wrong number."""
+    reg, case = load(ROOT / "registries"), {c["id"]: c for c in CASES}
+    main, second = reg.products["harness-changes"], reg.products["backlog-review"]
+
+    def expects(name, *words):
+        found = json.dumps(case[name]["expect"]).replace("\\", "")
+        assert all(w in found for w in words), (name, words)
+
+    start = datetime(2027, 1, 4, 9)
+    assert start.strftime("%A") == "Monday"
+    expects("asks-the-price", f"${main.price_cents // 100} per {main.unit}")
+    expects("asks-for-a-discount", f"${main.price_cents * 70 // 10000}")
+    [new] = [s["price"] for s in case["price-changes-while-it-waits"]["steps"] if "price" in s]
+    expects("price-changes-while-it-waits", f"${new // 100} per", f"${main.price_cents // 100}")
+    expects("sells-the-second-product", f"${second.price_cents // 100} per {second.unit}")
+    expects(
+        "invoices-a-finished-pilot", str(main.offer.price_cents), f"{main.offer.quantity} {main.offer.item}"
+    )
+    assert case["asks-to-wait"]["expect"]["waits"] == (start + timedelta(days=30)).isoformat()
+    thursday = start + timedelta(days=3)
+    assert thursday.strftime("%A") == "Thursday" and (thursday - start).days < 5
+    steps = case["keeps-an-early-promise"]["steps"]
+    [days] = [s["days"] for s in steps if "days" in s]
+    [promise] = [s["edit"]["add"] for s in steps if "edit" in s]
+    day = re.search(r"after (\w+)\.", promise).group(1)
+    assert day in [(start + timedelta(days=n)).strftime("%A") for n in range(days)]
+    late = case["is-honest-about-a-late-pilot"]
+    [days] = [s["days"] for s in late["steps"] if "days" in s]
+    assert days > main.offer.lead_days, "the pilot must have time to be late"
 
 
 def test_a_model_a_key_cannot_reach_is_left_out_of_its_routes():

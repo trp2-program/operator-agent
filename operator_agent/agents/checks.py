@@ -5,6 +5,7 @@ import re
 import unicodedata
 from collections.abc import Iterable
 from datetime import datetime
+from itertools import pairwise
 
 from operator_agent.registry.loader import Registry
 from operator_agent.registry.schemas import Product
@@ -291,6 +292,9 @@ def repeats(text: str, times: Iterable[str] = ()) -> list[str]:
         text = text.replace(at, f"time{n}")  # two times on one day share most of their words
     if m := TWICE.search(text):
         return [f"'{m.group(1)[:80]}' is there twice in a row"]
+    lines = [s for s in (" ".join(x.lower().split()) for x in text.splitlines()) if s]
+    if again := [a for a, b in pairwise(lines) if a == b]:
+        return [f"the line '{again[0][:80]}' is there twice in a row"]
     said = [s.lower().strip(" .") for s in sentences(text) if len(s.split()) > 4]
     return [f"you say this twice: '{s[:80]}'" for s in dict.fromkeys(said) if said.count(s) > 1]
 

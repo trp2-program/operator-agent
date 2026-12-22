@@ -8,6 +8,7 @@ ODD = {
     "a note quoted as a note": re.compile(r"\b(?:our|my) notes? (?:says?|shows?)\b", re.I),
     "another script": re.compile(r"[\u0400-\u04ff\u0590-\u06ff\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]"),
     "broken punctuation": re.compile(r"\.,|,\.|\?\.|\s,"),
+    "a line twice in a row": re.compile(r"^(\S.*?)\s*\n+[ \t]*\1[ \t]*$", re.I | re.M),
     "a phrase twice in a row": re.compile(r"\b(\w+ \w+ \w+(?: \w+)*)[:,;]? \1\b", re.I),
     "an owner without a name": re.compile(r"\bthe owner(?:'s approval| will| can| approves)\b", re.I),
 }

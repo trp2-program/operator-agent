@@ -847,6 +847,8 @@ def test_nobody_signs_for_the_owner(text, left):
         ("It is $150 per accepted change. A pilot is 2 changes for $250.", False),
         ("Tuesday 5 January at 10:00, Tuesday 5 January at 15:00 or Wednesday 6 January at 10:00.", False),
         ("What is your budget, and who decides on the budget?", False),
+        ("Good morning,\n\nGood morning,\n\nYour site sells maps.", True),
+        ("Good morning,\n\nYour site sells maps in the morning.", False),
     ],
 )
 def test_nothing_is_said_twice(text, twice):

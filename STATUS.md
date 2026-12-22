@@ -10,7 +10,6 @@
 ## Next actions
 1. **You:** review the world and scenarios on Sim Hours, then submit the interim before Wed 23 Dec, 23:00. Five scenarios are admitted, none submitted, five submissions left.
 2. M3b is built: second product, invoice effect and pilot check-in from entries only, skills, discovery, owner chat. Left: the measured runs, then M4.
-   **You:** accept the new wording of the five claims. Until then the agent makes none of them (F20).
 3. The operator tools' input shapes aren't published. An endpoint is registered (relay, key in `.env` as `SIMHOURS_RELAY_KEY`). `uv run --env-file .env python -m scripts.record_contract` records the inputs while **Check contract** runs. You stopped this on 22 Dec, so it only runs when you ask.
 4. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1), so gpt-oss-120b checks claims on key A. Only OpenRouter support can say why.
 5. Keep checking Sim Hours for a practice scenario that uses the operator contract.
@@ -44,3 +43,4 @@
   1. `market.week --market unclear --days 14`, twice, as `unclear-after-8` and `unclear-after-9`, then `market.record` and `scripts/build_results.py` (DISC-04).
   2. `evals.runner --name m3b-3 --runs 3`. If `invoices-a-finished-pilot` passes 3 of 3, `python -m evals.passed send-invoice m3b-3` takes the invoice out of dry run.
   3. Then M4, starting with pass@k beside pass^k.
+- 22 Dec: you accepted the new wording of the five claims. They are kept as history (`kept_as`), so the agent may use them again.

@@ -1,7 +1,9 @@
 # Each claim cites the Week 2 harness at the commit that is on GitHub (D34).
+# The harness has changed since these were measured, so the owner keeps them as history (accepted 22 Dec 2026).
 claims:
   - id: halden-scores
-    text: The harness took one returns business from order to close four times, scoring 78, 62, 91 and 98 out of 100 on Sim Hours.
+    text: Between 16 and 19 December 2026, the harness took one returns business from order to close four times, scoring 78, 62, 91 and 98 out of 100 on Sim Hours.
+    kept_as: Between 16 and 19 December 2026
     evidence:
       - {file: results/scores.json, commit: 29660f5}
       - {file: RESULTS.md, commit: 29660f5}
@@ -10,7 +12,8 @@ claims:
     measured: "2026-12-19"
     limits: The 98 was a later test run; only two kinds of client have been rehearsed.
   - id: change-live-time
-    text: In its two best runs, a requested change was live 155 and 214 seconds after work on it began.
+    text: In its two best runs up to its 19 December version, a requested change was live 155 and 214 seconds after work on it began.
+    kept_as: up to its 19 December version
     evidence:
       - {file: RESULTS.md, commit: 29660f5}
     tested: "0889ab5"
@@ -18,25 +21,31 @@ claims:
     measured: "2026-12-19"
     limits: Requests that arrive during a change wait for it; the longest recorded wait was 467 seconds.
   - id: build-cost
-    text: Building one product cost between $0.06 and $0.15 in model calls, a released change included.
+    text: Up to its 19 December version, building one product for a returns business cost between $0.06 and $0.15 in model calls, a released change included.
+    kept_as: Up to its 19 December version
     evidence:
       - {file: RESULTS.md, commit: 29660f5}
     tested: "0889ab5"
     depends: [harness/]
     measured: "2026-12-19"
+    limits: Products for a second client cost between $0.08 and $0.28.
   - id: release-commits
-    text: Every release commit is made by the harness's own GitHub App and names its issue and run.
+    text: Every release commit up to 20 December was made by the harness's own GitHub App and names its issue and run.
+    kept_as: up to 20 December
     evidence:
       - {file: RELEASES.md, commit: 29660f5}
       - {file: ledger/, commit: 29660f5}
     tested: f6f8e0a
     depends: [harness/repos/, harness/stages/pipeline.py]
-    measured: "2026-12-19"
+    measured: "2026-12-20"
   - id: planted-bugs
-    text: Its checks caught 4 of 10 planted bugs in one release and 6 of 10 in the next.
+    text: In its 19 December version, its checks caught 4 of 10 and then 6 of 10 planted bugs for one client, and 0 of 10 for another.
+    kept_as: In its 19 December version
     evidence:
+      - {file: RESULTS.md, commit: 29660f5}
       - {file: checks/halden-trail-54ec77/, commit: 29660f5}
+      - {file: checks/larkspur-pantry-a72042/, commit: 29660f5}
     tested: "0889ab5"
     depends: [harness/build/, harness/verify/]
     measured: "2026-12-19"
-    limits: In another client's run the checks caught 0 of 10, so the checks miss many bugs.
+    limits: The checks miss many bugs. Of eight releases measured for the other client, seven caught none and one caught 1 of 10.

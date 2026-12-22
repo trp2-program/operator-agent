@@ -1,5 +1,6 @@
 """The engine knows how to run a job, and nothing about the business it runs it for."""
 
+import itertools
 import re
 
 import pytest
@@ -58,3 +59,11 @@ def test_the_market_accepts_a_word_its_reader_used_first():
     assert oddities("Your gift registry can change.") and oddities("Борщ stays.")
     assert not oddities("Your gift registry can change.", "Our registry is slow.")
     assert not oddities("Борщ stays.", "Please keep борщ.")
+
+
+def test_offered_times_that_share_words_are_no_repetition():
+    days = ["2027-01-08T10:00:00", "2027-01-11T10:00:00", "2027-01-11T15:00:00", "2027-01-12T10:00:00"]
+    for three in itertools.permutations(days, 3):
+        said = [checks.spoken(t) for t in three]
+        assert checks.repeats(f"Would one of these suit you: {', '.join(said)}?", said) == []
+    assert checks.repeats(f"It works on {said[0]}. It costs $150 it costs $150.", said)

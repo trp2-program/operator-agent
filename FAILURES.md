@@ -167,3 +167,10 @@ What broke, the fix, the proof, the lesson.
 **Cause:** our own change that day. The order text had gained a line starting with "Ordered:", and the checker gave that as its source's name, which code didn't know. The rewrite also never showed the writer its last draft, so it started over.
 **Fix:** each source is one line with one name. A doubted update or brief is sent in the entry's own words. A doubted reply is rewritten from the last draft, changing only what was doubted.
 **Proof:** `test_the_checker_sees_one_name_per_source`, `test_a_doubted_update_still_tells_the_status_in_the_entrys_own_words`.
+
+## F23. Our own check refused our own offered times (22 Dec 2026)
+
+**Broke:** in a free run with the robot, four customers who were ready for a call were handed to the owner. Every draft that offered "Friday 8 January at 10:00, Monday 11 January at 10:00, Monday 11 January at 15:00" was refused as saying something twice in a row.
+**Cause:** the repetition check looks for a run of words that repeats, and two times on one day share most of their words. Whether it happened depended only on which times were free.
+**Fix:** times that code filled in don't count as repetition.
+**Proof:** `test_offered_times_that_share_words_are_no_repetition`, over every order of four times.

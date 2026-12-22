@@ -644,7 +644,8 @@ class _Run:
         if state["plan"] == "outreach":
             values = {**self._values(state), **parts}
             text = checks.SLOT.sub(lambda m: values[m.group(1)], self.reg.templates[state["template"]].text)
-        if found := checks.repeats(text):
+        times = [v for k, v in known.items() if k.startswith("time:")]
+        if found := checks.repeats(text, times):
             return self._refuse(state, found)
         priced = any(checks.names_price(v, self.product, words) for v in state["draft"].values())
         flags = {*state.get("flags", []), *(["price_named"] if priced else [])}

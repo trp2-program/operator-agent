@@ -213,8 +213,10 @@ def by_name(text: str, owner: str) -> str:
 TWICE = re.compile(r"(?<!\S)(\S+(?:\s+\S+){2,}?)[.:;,]?\s+\1(?!\w)", re.I)
 
 
-def repeats(text: str) -> list[str]:
+def repeats(text: str, times: Iterable[str] = ()) -> list[str]:
     """The same words twice in a row, or one sentence said twice, once the gaps are filled."""
+    for n, at in enumerate(times):
+        text = text.replace(at, f"time{n}")  # two times on one day share most of their words
     if m := TWICE.search(text):
         return [f"'{m.group(1)[:80]}' is there twice in a row"]
     said = [s.lower().strip(" .") for s in sentences(text) if len(s.split()) > 4]

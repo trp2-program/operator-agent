@@ -331,3 +331,22 @@ async def test_the_second_look_shows_only_what_is_still_unread(folder):  # noqa:
     [again] = [m[1]["content"] for r, m in w.pool.calls if r == "reader" and "Look again" in m[1]["content"]]
     assert f"<message>\n{NEED}.\n</message>" in again
     assert json.loads(w.case["facts"])["need"] == NEED
+
+
+@pytest.mark.req("DISC-01")
+@pytest.mark.parametrize(
+    ("says_it", "ordered", "said_back"),
+    [("specific", True, True), ("specific", False, False), ("general", True, False)],
+)
+async def test_whoever_answers_and_orders_is_not_asked_the_same_again(folder, says_it, ordered, said_back):  # noqa: F811
+    words = "Refunds never show up for the evening shift"
+    clarity = {"clarity": {"need": {"says": says_it, "words": words, "part": "refund list", "change": None}}}
+    second = read("interested", need=words) | clarity | ({"accepted_offer": YES} if ordered else {})
+    asks = OFFER | {"text": OFFER["text"] + " What would you change first?"}
+    w = world(folder, [read(**KNOWN), second], [asks, says("Is that right?") if said_back else ASK])
+    await w.hear(f"What is the pilot? {TOLD}")
+    await w.approve_all()
+    await w.hear(f"{words}. {YES}.")
+    last = tasks(w)[-1]
+    assert ("still vague" not in last) is said_back
+    assert orders(w) == [], "nothing is ordered before they agree to what we understood"

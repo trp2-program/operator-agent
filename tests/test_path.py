@@ -849,6 +849,8 @@ def test_nobody_signs_for_the_owner(text, left):
         ("What is your budget, and who decides on the budget?", False),
         ("Good morning,\n\nGood morning,\n\nYour site sells maps.", True),
         ("Good morning,\n\nYour site sells maps in the morning.", False),
+        ("Contracts are answered by Kim Osei Kim Osei.", True),
+        ("Step by step we get there, step after step.", False),
     ],
 )
 def test_nothing_is_said_twice(text, twice):

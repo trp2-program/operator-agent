@@ -414,8 +414,12 @@ class _Run:
         wants_later = r["intent"] == "later"
         find = self._discovery()
         missing = find.missing(facts, r, closing.after) if closing and not wants_later else []
-        if closing and r.get("accepted_time") and not missing and not self.event.get("taken"):
-            return {"plan": "close", "times": [r["accepted_time"]], "person": self.event["body"]["person"]}
+        text, took = self.event["body"]["text"], r.get("accepted_time")
+        # a yes to the order isn't also a yes to the call beside it, unless they name its time
+        if took and r.get("accepted_offer") and not checks.names(took, text):
+            took = None
+        if closing and took and not missing and not self.event.get("taken"):
+            return {"plan": "close", "times": [took], "person": self.event["body"]["person"]}
         person = self.event["body"]["person"]
         said_yes = not wants_later and self._said_yes(r, person)
         if said_yes and not find.missing(facts, r, self.job.ordering.stage):
@@ -430,7 +434,8 @@ class _Run:
         times = await self._free_times() if free else []
         # a call was all we asked for and they took no time, so it may not be what they want
         only_a_call = find.last("times") and not find.last("says_back")
-        passed_over = only_a_call and "times" not in topics and not self.event.get("taken")
+        about_time = "times" in topics and checks.ABOUT_TIME.search(text)
+        passed_over = only_a_call and not about_time and not self.event.get("taken")
         offer = bool(times and passed_over and self._may_order())
         flags = ["legal_or_security_question"] if "legal_or_security" in topics else []
         return {

@@ -58,6 +58,12 @@ SCRIPTS = [
     )
 ]
 AFTER_CLAIM = re.compile(r"\.?(?:\s*$|\s*\n|\s+[A-Z0-9\[\"'(])")
+ABOUT_TIME = re.compile(
+    r"\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|today|tomorrow|tonight|weeks?|months?|mornings?"
+    r"|afternoons?|evenings?|noon|times?|when|slots?|earlier|later|sooner|calendar"
+    r"|\d{1,2}(?::\d\d| ?[ap]m))\b",
+    re.I,
+)
 OWNER = re.compile(
     r"(?<!are )(?<!you're )\bthe owner"
     r"(?=(?:'s)? (?:will|can|has|needs|answers|decides|approves|takes|approval|to)\b)"
@@ -73,6 +79,13 @@ def money(cents: int) -> str:
 def spoken(at: str) -> str:
     t = datetime.fromisoformat(at)
     return f"{t:%A} {t.day} {t:%B} at {t:%H:%M}"
+
+
+def names(at: str, text: str) -> bool:
+    """Whether a message speaks of this very time, by its day or its hour."""
+    t = datetime.fromisoformat(at)
+    hours = rf"{t:%H}:{t:%M}|{t:%H} ?h|{int(f'{t:%I}')}(?::{t:%M})? ?{t:%p}"
+    return bool(re.search(rf"\b(?:{t:%A}|{t:%a}|{t.day}(?:st|nd|rd|th)?|{hours})\b", text, re.I))
 
 
 @functools.cache
@@ -202,6 +215,8 @@ def grounded(reading: dict, text: str) -> dict:
         "leave_out": [n for n in reading["leave_out"] if quoted(n, text)],
     }
     kept["vague"] = [f for f, given in parts.items() if not all(given) and f in kept["facts"]]
+    says = {f: p.get("says") for f, p in (reading.get("clarity") or {}).items()}
+    kept["specific"] = [f for f in kept["vague"] if says[f] == "specific"]
     answers = reading.get("confirmed") or {}
     agreed = {f: a["words"] for f, a in answers.items() if a["answer"] == "agrees"}
     kept["confirmed"] = {f: q for f, q in agreed.items() if quoted(q, text) and not quoted(q, told)}
@@ -224,6 +239,7 @@ def with_second_look(reading: dict, more: dict) -> tuple[dict, dict]:
         "facts": reading["facts"] | found,
         "vague": [f for f in {*unsure, *more["vague"]} if f not in clear],
         "confirmed": reading["confirmed"] | more["confirmed"],
+        "specific": [*reading["specific"], *more["specific"]],
     }
     return {**reading, **both}, found
 
@@ -310,7 +326,7 @@ def by_name(text: str, owner: str) -> str:
     return OWNER.sub(owner, text)
 
 
-TWICE = re.compile(r"(?<!\S)(\S+(?:\s+\S+){2,}?)[.:;,]?\s+\1(?!\w)", re.I)
+TWICE = re.compile(r"(?<!\S)(\S+(?:\s+\S+)+?)[.:;,]?\s+\1(?!\w)", re.I)
 
 
 def repeats(text: str, times: Iterable[str] = ()) -> list[str]:

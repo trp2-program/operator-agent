@@ -3,6 +3,7 @@ import re
 
 import pytest
 
+from operator_agent.agents import checks
 from operator_agent.connectors.ours import sandbox
 from operator_agent.effects.request import request_effect
 from operator_agent.registry.loader import load
@@ -219,8 +220,15 @@ def last_task(w):
     return next(c[1][1]["content"] for c in reversed(w.pool.calls) if c[0] == "conversation")
 
 
-@pytest.mark.parametrize(("topic", "choice"), [("product", True), ("times", False)])
-async def test_whoever_passes_over_a_call_may_also_order_right_away(folder, topic, choice):  # noqa: F811
+PASSED_OVER = [
+    ("product", "OK, and then?", True),
+    ("times", "OK, and then?", True),
+    ("times", "Is there a later slot?", False),
+]
+
+
+@pytest.mark.parametrize(("topic", "message", "choice"), PASSED_OVER)
+async def test_whoever_passes_over_a_call_may_also_order_right_away(folder, topic, message, choice):  # noqa: F811
     call = {"text": "Would [[time:1]] suit you?"}
     both = {"text": "Would you like a call, [[time:1]], or the pilot right away, [[offer]]?"}
     right = {"confirmed": {"need": {"answer": "agrees", "words": "That's right"}}}
@@ -232,7 +240,43 @@ async def test_whoever_passes_over_a_call_may_also_order_right_away(folder, topi
     await w.hear(f"{NEED}. We have $500 and I decide.")
     await w.hear("That's right.")
     assert "right away" not in last_task(w), "they answered our other question first"
-    await w.hear("OK, and then?")
+    await w.hear(message)
     await w.approve_all()
     assert ("right away: [[offer]]" in last_task(w)) is choice
     assert ("or the pilot right away, 2 changes for $250?" in w.mail()[-1]["text"]) is choice
+
+
+@pytest.mark.parametrize(("adds", "plan"), [("", "order"), (" The call on Tuesday is fine.", "close")])
+async def test_a_yes_to_the_order_does_not_also_take_the_call_beside_it(folder, adds, plan):  # noqa: F811
+    call = {"text": "Would [[time:1]] suit you?"}
+    both = {"text": "Would you like a call, [[time:1]], or the pilot right away, [[offer]]?"}
+    right = {"confirmed": {"need": {"answer": "agrees", "words": "That's right"}}}
+    slot = "2027-01-05T10:00:00"
+    yes = read("interested") | {"accepted_offer": YES, "accepted_time": slot}
+    readings = [read("interested", need=NEED, **READY), read("interested") | right, read("question"), yes]
+    pool = ScriptedPool(
+        reader=readings, conversation=[says(call["text"]), call, both], delivery=[{"brief": "x"}]
+    )
+    w = pilot_world(folder, pool)
+    await w.hear(f"{NEED}. We have $500 and I decide.")
+    await w.hear("That's right.")
+    await w.hear("OK, and then?")
+    await w.approve_all()
+    await w.hear(f"{YES}.{adds}")
+    plans = [s["action"] for s in w.store.logged("step") if s["agent"] == "code:decide"]
+    assert plans[-1] == plan
+
+
+@pytest.mark.parametrize(
+    ("text", "named"),
+    [
+        ("Tuesday works", True),
+        ("the 5th please", True),
+        ("10:00 is good", True),
+        ("10 am is good", True),
+        ("Go ahead and order it, we need it by Friday", False),
+        ("We have 105 users", False),
+    ],
+)
+def test_a_time_counts_as_named_by_its_day_or_its_hour(text, named):
+    assert checks.names("2027-01-05T10:00:00", text) is named

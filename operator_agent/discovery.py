@@ -63,7 +63,10 @@ class Discovery:
         """Splits what the reader found into clear, vague and confirmed."""
         reading = self._one_use(reading)
         facts, open_now = dict(reading["facts"]), self.open()
-        vague = {f: facts.pop(f) for f in reading.get("vague", []) if f in facts}
+        # we asked, they answered and ordered: saying it back is better than asking once more
+        settled = set(reading.get("specific", [])) & set(self.just_asked())
+        settled = settled if reading.get("accepted_offer") else set()
+        vague = {f: facts.pop(f) for f in reading.get("vague", []) if f in facts and f not in settled}
         vague = {f: w for f, w in vague.items() if not self.words(f)}
         yes = {f for f, q in (reading.get("confirmed") or {}).items() if q}
         if reading.get("accepted_offer"):

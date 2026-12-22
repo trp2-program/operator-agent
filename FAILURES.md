@@ -281,4 +281,17 @@ What broke, the fix, the proof, the lesson.
 **Fix:** "writer" needs a first-person word in the quote. A yes to our offer never says who decides, unless we just asked. The yes and the need each have a fixed verdict. The second look shows only the sentences nobody has accounted for.
 **Proof:** eight new labelled messages that mix a yes with an answer, with the reader we use. The yes was missed in 18 of 40 readings before and in none of the 31 that got an answer after. With the second look, all right: 16 of 40 before, 21 of 32 after. Ten of the 11 left were clear problems called vague, which costs one more question; one call failed. `test_a_yes_to_the_offer_does_not_replace_who_decides`, `test_the_second_look_shows_only_what_is_still_unread`.
 **Tried and dropped:** taking the verdict "specific" alone as clear would have settled 37 of 40 clear messages, and called 11 of 20 vague ones clear.
-**Not yet measured** on a whole run of the market: key A is nearly spent.
+**On whole runs:** `unclear-after-12` and `-13` (key B, version `30309e0`) had six messages from five customers that order the pilot. Five were read as a yes. The sixth came before we had offered a pilot, so the reader wasn't asked about one, and that customer ordered again later. None was filed as who decides. Two pilots were ordered. The other three orders were still lost, now for reasons in our own code (F39).
+
+## F39. The reader understood the customer, and our code still asked or booked the wrong thing (22 Dec 2026)
+
+**Broke:** all four customers who ended wrong in `unclear-after-12` and `-13`.
+- Twice a customer answered our question with a clear problem and ordered the pilot in the same message. We asked about the problem once more, and they went quiet.
+- Once "Yes, please go ahead and order the pilot." also counted as taking the one call time we had offered beside it. A call was booked and nothing was ordered.
+- Once "OK. So what's the next step?" counted as a question about times, so we repeated the times and never offered the order (F35).
+
+**Cause:** code took a side answer of the reader at face value, against stronger evidence in the same message. A problem counted as clear only if the reader copied out its part and its change word for word, and it paraphrased them. A time counted as taken, and a topic as "times", without a word about time in the message.
+**Fix:** when we asked, and they answered with something the reader calls specific and also ordered, we say it back instead of asking again. The order still waits until they confirm. A yes to the order takes the call only if the message names that call's day or hour. A message is about times only if it has a word about time in it.
+**Also fixed:** "answered by Alex Morgan Alex Morgan." in one email. Any two words said twice in a row are now refused, where it took three before.
+**Proof:** `test_whoever_answers_and_orders_is_not_asked_the_same_again`, `test_a_yes_to_the_order_does_not_also_take_the_call_beside_it`, `test_whoever_passes_over_a_call_may_also_order_right_away`. Both free markets stay at 30 of 30 and 10 of 10. Not yet measured on real models.
+**Left alone:** "I decide." was twice read as a legal or security question. That only makes a message wait for the owner, so it errs on the safe side.

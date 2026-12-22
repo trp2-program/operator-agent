@@ -85,3 +85,19 @@ What broke, the fix, the proof, the lesson.
 **Fix:** code refuses both and says why, so the writer corrects it.
 **Proof:** `test_the_assistant_is_not_the_owner_and_does_not_guess_a_pronoun`.
 **Lesson:** what must always hold belongs in a check, not in an instruction.
+
+## F12. A customer's answer was dropped because the checker gave none (22 Dec 2026)
+
+**Broke:** in the second full month (live-5) Ines wrote her budget and that she decides. Nobody answered her. The event was set aside after three tries.
+**Cause:** both claim checker models ran out of room before finishing. That happens to about 1 checker answer in 20. The whole message then failed with it.
+**Fix:** when the checker gives nothing usable, the draft goes to the owner as unchecked. A checker that can't be reached at all is still an outage, and waits.
+**Proof:** `test_an_answer_the_checker_cannot_give_costs_nobody_their_reply`, `test_a_checker_that_cannot_be_reached_is_an_outage_and_waits`.
+**Lesson:** a safety step that fails should stop the sending, not lose the work.
+
+## F13. An invented sentence was approved without being read (22 Dec 2026)
+
+**Broke:** a customer read "The harness releases from GitHub every week". That is their own routine, not ours.
+**Cause:** the checker doubted the sentence twice, so the draft went to the owner. The request only said "checker unsure", and our simulated owner approved everything it wasn't told to refuse.
+**Fix:** the request now names each doubted sentence. The simulated owner refuses such a draft once, then strikes the doubted sentences out, and refuses again if nothing is left.
+**Proof:** `test_the_owner_is_told_which_sentence_was_doubted`, `test_the_simulated_owner_reads_the_doubts_before_saying_yes`.
+**Lesson:** an approval is only a safeguard if the person approving can see what to look at.

@@ -1,0 +1,80 @@
+{
+ "name": "live-4",
+ "commit": "652d1e3",
+ "key": "A",
+ "ended": "2027-02-01T09:00:00",
+ "right": 26,
+ "of": 30,
+ "wrong": [],
+ "ends": {
+  "call_booked": 11,
+  "declined": 8,
+  "no_reply": 6,
+  "opted_out": 3,
+  "pending": 1,
+  "pilot_ordered": 1
+ },
+ "misplaced": [
+  "marlow-tickets: no_reply, only pilot_ordered",
+  "juniper-payroll: no_reply, only call_booked, handed_to_owner",
+  "larkfield-press: no_reply, only call_booked",
+  "zephyr-rentals: no_reply, only call_booked"
+ ],
+ "messages_sent": 94,
+ "messages_received": 72,
+ "calls_booked": 12,
+ "pilots_ordered": 1,
+ "approvals": {
+  "approved": 47,
+  "rejected": 1,
+  "void": 5
+ },
+ "drafts_doubted": [
+  35,
+  126
+ ],
+ "changes_used": 0,
+ "forecasts": [
+  {
+   "at": "2027-01-04T09:00:00",
+   "expected_replies": 3,
+   "actual_replies": 9,
+   "expected_wins": 1,
+   "actual_wins": 4
+  },
+  {
+   "at": "2027-01-11T09:00:00",
+   "expected_replies": 8,
+   "actual_replies": 9,
+   "expected_wins": 3,
+   "actual_wins": 3
+  },
+  {
+   "at": "2027-01-18T09:00:00",
+   "expected_replies": 7,
+   "actual_replies": 9,
+   "expected_wins": 2,
+   "actual_wins": 2
+  }
+ ],
+ "model_calls": 370,
+ "agents": {
+  "interviewer": 6,
+  "lead": 9,
+  "research": 30,
+  "conversation": 120,
+  "checker": 126,
+  "reader": 75,
+  "delivery": 4
+ },
+ "usd": {
+  "checker": 0.018013,
+  "conversation": 0.033815,
+  "delivery": 0.001624,
+  "interviewer": 0.000526,
+  "lead": 0.00294,
+  "reader": 0.00806,
+  "research": 0.003745
+ },
+ "charged_usd": 0.068725
+}

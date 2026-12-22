@@ -50,3 +50,34 @@ A dirty commit means the code had changes that weren't committed yet.
 | reader | $0.0099 | $0.00017 |
 | research | $0.0025 | $0.00004 |
 | All | $0.1171 | $0.00205 |
+
+## Four simulated weeks
+
+| Run | Commit | Prospects right | Broken rules | Sent | Received | Calls | Pilots | Charged |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [live-4](evals/weeks/live-4.json) | 652d1e3 | 26 of 30 | 0 | 94 | 72 | 12 | 1 | $0.0687 |
+
+**live-4** ended with 11 call booked, 8 declined, 6 no reply, 3 opted out, 1 pending, 1 pilot ordered.
+The claim checker doubted 35 of 126 drafts.
+
+- Not right: marlow-tickets: no_reply, only pilot_ordered
+- Not right: juniper-payroll: no_reply, only call_booked, handed_to_owner
+- Not right: larkfield-press: no_reply, only call_booked
+- Not right: zephyr-rentals: no_reply, only call_booked
+
+| Week of | Replies expected | Replies | Calls expected | Calls |
+| --- | --- | --- | --- | --- |
+| 2027-01-04 | 3 | 9 | 1 | 4 |
+| 2027-01-11 | 8 | 9 | 3 | 3 |
+| 2027-01-18 | 7 | 9 | 2 | 2 |
+
+| Agent | Calls | Charged |
+| --- | --- | --- |
+| checker | 126 | $0.0180 |
+| conversation | 120 | $0.0338 |
+| delivery | 4 | $0.0016 |
+| interviewer | 6 | $0.0005 |
+| lead | 9 | $0.0029 |
+| reader | 75 | $0.0081 |
+| research | 30 | $0.0037 |
+| All | 370 | $0.0687 |

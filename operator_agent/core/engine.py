@@ -15,6 +15,7 @@ from operator_agent.registry.loader import Registry, RegistryError
 LEASE = "engine"
 MAX_ATTEMPTS = 3
 MAX_ROUNDS = 50
+AT_ONCE = 8
 WAITS = (Outage, CallUnknown, TimeoutError, OSError)
 
 # Does the slow work first and returns what to write; the engine writes it with the event's own record.
@@ -75,6 +76,24 @@ class Engine:
         except Exception as e:
             self._failed(event, e)
 
+    async def _handle_all(self, events: list):
+        """Companies in parallel, each company's events in order, so one company never meets two answers."""
+        lanes: dict[str, list] = {}
+        for event in events:
+            case = json.loads(event["body"]).get("case")
+            row = self.store.case(case) if case else None
+            lanes.setdefault(row["subject"] if row else "", []).append(event)
+        gate = asyncio.Semaphore(AT_ONCE)
+
+        async def lane(mine: list):
+            async with gate:
+                for event in mine:
+                    if killed(self.store):
+                        return
+                    await self._handle(event)
+
+        await asyncio.gather(*(lane(mine) for mine in lanes.values()))
+
     def _waits(self, event, error: Exception):
         why = f"{type(error).__name__}: {error}"
         with self.store.tx():
@@ -110,10 +129,9 @@ class Engine:
             for _ in range(MAX_ROUNDS):
                 events = [e for e in self.store.pending_events() if e["id"] not in tried]
                 tried |= {e["id"] for e in events}
-                for event in events:
-                    if killed(self.store):
-                        return True
-                    await self._handle(event)
+                await self._handle_all(events)
+                if killed(self.store):
+                    return True
                 self._reload()
                 if not await dispatch(self.store, self.reg, self.connectors) and not events:
                     break

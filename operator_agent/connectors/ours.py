@@ -41,6 +41,8 @@ class SandboxService:
 
 class Calendar(SandboxService):
     HOURS = (10, 15)
+    NOTICE = timedelta(hours=24)
+    DAYS = 5
 
     async def call(self, operation: str, request: dict, key: str) -> dict:
         if self._find(key) is None and request["slot"] in self._taken():
@@ -50,12 +52,14 @@ class Calendar(SandboxService):
     async def read(self, operation: str, ref: str) -> dict | None:
         if operation != "slots":
             return await super().read(operation, ref)
-        slots, day = [], datetime.fromisoformat(ref)
-        while len(slots) < 4:
+        asked = datetime.fromisoformat(ref)
+        slots, day = [], asked
+        while len(slots) < self.DAYS * len(self.HOURS):
             day += timedelta(days=1)
             if day.weekday() < 5:
-                slots += [day.replace(hour=h, minute=0, second=0).isoformat() for h in self.HOURS]
-        return {"slots": [s for s in slots if s not in self._taken()]}
+                slots += [day.replace(hour=h, minute=0, second=0) for h in self.HOURS]
+        free = [s.isoformat() for s in slots if s >= asked + self.NOTICE]
+        return {"slots": [s for s in free if s not in self._taken()]}
 
     def _taken(self) -> set[str]:
         return {b["slot"] for b in self.all()}

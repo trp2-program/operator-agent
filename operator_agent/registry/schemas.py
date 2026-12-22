@@ -89,6 +89,7 @@ class EndState(Entry):
     id: str
     proof: str
     final: bool = True
+    reopens: bool = False
 
 
 class Closing(Entry):

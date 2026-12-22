@@ -92,6 +92,17 @@ def move_case(store: Store, reg: Registry, case_id: str, to: str, *, actor: str)
         store.log("case.moved", {"case": case_id, "from": case["stage"], "to": to, "actor": actor})
 
 
+def reopen(store: Store, reg: Registry, case_id: str, source: str) -> bool:
+    """Someone we had given up on wrote back. Only an end state whose entry says so can be undone."""
+    case = store.case(case_id)
+    ends = {e.id: e for e in reg.jobs[case["job"]].end_states}
+    if not case["end_state"] or not ends[case["end_state"]].reopens:
+        return False
+    store.update_case(case_id, end_state=None, proof=None)
+    store.log("case.reopened", {"case": case_id, "from": case["end_state"], "source": source})
+    return True
+
+
 def hand_over(store: Store, reg: Registry, case_id: str, why: str, source: str):
     """The owner takes the case, with the reason. A case that already ended keeps its end."""
     with store.tx():

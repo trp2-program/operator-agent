@@ -158,6 +158,36 @@ async def test_no_call_is_booked_while_a_needed_fact_is_missing(folder):
     assert "We still need to know: budget, decision maker" in task and "[[time:1]]" not in task
 
 
+async def test_a_taken_time_is_replaced_by_new_ones(folder):
+    asks = [
+        read("interested", budget="$300", decision_maker="I decide"),
+        read("interested", time="2027-01-05T10:00:00"),
+    ]
+    again = {"text": "That one has just gone. Would [[time:1]] suit you?"}
+    pool = ScriptedPool(
+        reader=[*asks, asks[1], read("interested", time="2027-01-05T15:00:00")],
+        conversation=[{"text": "Would [[time:1]] suit you?"}, again],
+    )
+    w = World(folder, pool)
+    await w.hear("We have $300 and I decide.")
+    await w.services["calendar"].call("book", {"slot": "2027-01-05T10:00:00"}, "someone else")
+    await w.hear("Tuesday at 10 works.")
+    assert "just gone. Would Tuesday 5 January at 15:00" in w.mail()[-1]["text"]
+    assert "has just been taken" in pool.calls[-2][1][1]["content"]
+    await w.hear("15:00 then.")
+    assert w.case["end_state"] == "call_booked" and len(w.services["calendar"].all()) == 2
+
+
+async def test_two_companies_are_not_offered_the_same_times(folder):
+    ready = read("interested", budget="$300", decision_maker="I decide")
+    pool = ScriptedPool(reader=[ready, ready], conversation=[{"text": "Would [[time:1]] suit you?"}] * 2)
+    w = World(folder, pool)
+    await w.hear("We have $300 and I decide.")
+    await w.hear("We have $300 and I decide.", person="kit", company="otherco")
+    first, second = (m["text"].split("\n")[0] for m in w.mail())
+    assert first != second
+
+
 async def test_a_second_company_gets_the_approved_template_without_asking_again(folder):
     w = World(folder, ScriptedPool(conversation=[OPENING, OPENING]))
     await w.start()
@@ -173,6 +203,60 @@ async def test_not_now_waits_a_month_and_our_answer_does_not_shorten_it(folder):
     assert len(w.mail()) == 1 and w.case["end_state"] is None
     assert w.case["next_due"] == "2027-02-03T09:00:00"
     assert "ask for nothing" in pool.calls[1][1][1]["content"]
+
+
+async def test_two_quick_messages_get_one_answer(folder):
+    readings = [read(topics=["legal_or_security"]), read()]
+    readings[0]["questions"], readings[1]["questions"] = ["Do you sign a DPA?"], ["Do we keep the code?"]
+    w = World(folder, ScriptedPool(reader=readings, conversation=[{"text": "Alex will answer both."}]))
+    for n, text in enumerate(["Do you sign a DPA?", "Do we keep the code?"]):
+        body = {"case": "case-northwind", "person": "dana", "text": text}
+        w.store.record_event(f"quick-{n}", "message.in", body)
+    await w.engine.tick()
+    assert w.waiting() == [["legal_or_security_question"]]
+    assert "Do you sign a DPA?; Do we keep the code?" in w.pool.calls[2][1][1]["content"]
+    await w.approve_all()
+    assert len(w.mail()) == 1
+
+
+async def test_an_out_of_office_answer_changes_nothing(folder):
+    w = World(folder, ScriptedPool(conversation=[OPENING]))
+    await w.start()
+    await w.approve_all()
+    before = dict(w.case)
+    await w.hear("I am out of the office until Monday.")
+    assert dict(w.case) == before and len(w.mail()) == 1
+
+
+@pytest.mark.req("SAFE-01")
+async def test_a_colleague_who_opts_out_stops_only_themselves(folder):
+    pool = ScriptedPool(
+        reader=[read(), read("opt_out", quote="leave me alone"), read()],
+        conversation=[{"text": "Hello."}] * 2,
+    )
+    w = World(folder, pool)
+    await w.hear("How does it work?")
+    due = w.case["next_due"]
+    await w.hear("Please leave me alone.", person="lee")
+    assert w.store.person("lee")["contact"] == "opted_out"
+    assert w.case["end_state"] is None and w.case["next_due"] == due
+    await w.hear("And how fast?")
+    assert w.waiting() == [["colleague_opted_out"]] and len(w.mail()) == 1
+
+
+async def test_someone_we_gave_up_on_can_come_back(folder):
+    pool = ScriptedPool(
+        conversation=[OPENING, {"nudge": "Did it arrive?"}, {"text": "Welcome back."}], reader=[read()]
+    )
+    w = World(folder, pool)
+    await w.start()
+    for day in ("07", "10", "13", "16"):
+        await w.approve_all()
+        w.store.advance(f"2027-01-{day}T10:00:00")
+        await w.engine.tick()
+    assert w.case["end_state"] == "no_reply"
+    await w.hear("Hi again, where were we?")
+    assert w.case["end_state"] is None and w.case["stage"] == "in_conversation" and len(w.mail()) == 4
 
 
 async def test_silence_brings_two_follow_ups_and_then_the_end(folder):

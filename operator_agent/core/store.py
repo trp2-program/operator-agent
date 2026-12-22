@@ -207,7 +207,9 @@ class Store:
                     (key, self.run, effect, case_id, json.dumps(payload), hashed, json.dumps(versions), tier)
                     + (status, person, contact, now, now),
                 )
-            elif old["status"] == "draft" or (old["status"] == "waiting" and old["payload_hash"] != hashed):
+            elif old["status"] in ("draft", "failed") or (
+                old["status"] == "waiting" and old["payload_hash"] != hashed
+            ):
                 self.db.execute(
                     "UPDATE outbox SET payload=?, payload_hash=?, versions=?, tier=?, status=?, reason=NULL,"
                     " due_at=NULL, updated_at=? WHERE key=?",

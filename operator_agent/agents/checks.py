@@ -26,6 +26,7 @@ STOP = re.compile(
     r"|\b(?:do not|don't) (?:email|contact|write to) (?:me|us)\b",
     re.I | re.M,
 )
+AUTOMATIC = re.compile(r"\bout of (?:the )?office\b|\bauto(?:matic|mated)?[- ]?(?:reply|response)\b", re.I)
 SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
 MAX_CHARS = 1500
 

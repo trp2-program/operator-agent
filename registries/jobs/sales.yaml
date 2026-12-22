@@ -21,7 +21,7 @@ end_states:
   - {id: opted_out, proof: opt_out}
   - {id: handed_to_owner, proof: handover}
   - {id: pilot_ordered, proof: order, final: false}
-  - {id: no_reply, proof: follow_ups_exhausted}
+  - {id: no_reply, proof: follow_ups_exhausted, reopens: true}
 agents: [reader, conversation, research, lead, delivery, checker]
 permissions:
   reply_from_approved_claims: act

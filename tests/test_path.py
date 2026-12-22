@@ -388,6 +388,9 @@ async def test_a_draft_fixed_on_the_retry_goes_out(folder):
     [
         [],
         [{"n": 1, "verdict": "backed", "by": "claim:made-up"}],
+        [{"n": 1, "verdict": "backed", "by": "halden-scores, made-up"}],
+        [{"n": 1, "verdict": "backed", "by": "claim"}],
+        [{"n": 1, "verdict": "backed", "by": ""}],
         [{"n": 1, "verdict": "backed", "by": None}],
         [{"n": 1, "verdict": "not_a_claim", "by": None}, {"n": 1, "verdict": "unbacked", "by": None}],
     ],
@@ -396,6 +399,13 @@ def test_a_checker_that_skips_or_invents_a_source_clears_nothing(answer):
     assert checks.unbacked(["It never fails."], {"sentences": answer}, {"claim:halden-scores"}) == [
         "It never fails."
     ]
+
+
+@pytest.mark.parametrize("by", ["price, product", "time:1,time:2", "time", "price and claim:halden-scores"])
+def test_a_sentence_may_rest_on_several_listed_sources(by):
+    listed = {"claim:halden-scores", "price", "product", "time:1", "time:2"}
+    answer = {"sentences": [{"n": 1, "verdict": "backed", "by": by}]}
+    assert checks.unbacked(["Two things at once."], answer, listed) == []
 
 
 # instructions inside messages

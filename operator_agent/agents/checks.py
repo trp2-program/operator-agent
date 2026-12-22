@@ -183,11 +183,21 @@ def sentences(text: str) -> list[str]:
 
 def unbacked(parts: list[str], answer: dict, sources: set[str]) -> list[str]:
     """Sentences the checker didn't clear. A skipped sentence or an unknown source counts as unbacked."""
-    known = sources | {s.removeprefix("claim:") for s in sources}
+    known = (
+        sources
+        | {s.removeprefix("claim:") for s in sources}
+        | {"time" for s in sources if s.startswith("time:")}
+    )
+
+    def named(by: str | None) -> bool:
+        """A sentence can rest on several sources. Each has to be one we listed."""
+        ids = [i.strip(" []") for i in re.split(r",|;|\band\b|\+", by or "")]
+        return all(i in known for i in ids)
+
     cleared = {
         v["n"]
         for v in answer["sentences"]
-        if v["verdict"] == "not_a_claim" or (v["verdict"] == "backed" and v["by"] in known)
+        if v["verdict"] == "not_a_claim" or (v["verdict"] == "backed" and named(v["by"]))
     }
     doubted = {v["n"] for v in answer["sentences"] if v["verdict"] == "unbacked"}
     return [s for n, s in enumerate(parts, 1) if n not in cleared or n in doubted]

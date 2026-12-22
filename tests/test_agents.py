@@ -171,7 +171,8 @@ def test_no_job_leaves_out_reading_or_checking(root, safety, moment):
 
 @pytest.mark.req("AGENT-04")
 def test_no_engine_code_names_an_agent():
-    named = {s for s in _engine_strings() if s in load(ROOT / "registries").agents}
+    agents = load(ROOT / "registries").agents
+    named = {s for s in _engine_strings() if s in agents}
     # the delivery service, and who made a plan: the lead or code
     assert named == {"delivery", "lead"}
 

@@ -115,7 +115,8 @@ def quoted(quote: str | None, text: str) -> bool:
     """Whether the words are really in the message, whatever the spacing, case or outer punctuation."""
 
     def plain(s: str) -> str:
-        return " ".join(_ascii(s).lower().split()).strip(" .,;:!?\"'")
+        # a label's colon is often left out: "team: 4" is quoted as "team 4"
+        return " ".join(re.sub(r":(?=\s)", "", _ascii(s)).lower().split()).strip(" .,;:!?\"'")
 
     pieces = [p for p in map(plain, re.split(r"\.{3}|\u2026", quote or "")) if p]
     return bool(pieces) and all(len(p) > 1 and p in plain(text) for p in pieces)

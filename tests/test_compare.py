@@ -1,6 +1,9 @@
 import json
 
+import pytest
+
 from evals import compare, runner
+from operator_agent.agents import checks
 from operator_agent.claims import Git, loader
 from operator_agent.models.transport import Reply, Usage
 from scripts import build_results
@@ -77,3 +80,17 @@ def test_the_results_page_shows_both_ways_and_what_they_support():
     text = "\n".join(build_results.comparisons([rec]))
     assert "| one | 1 of 2 | 1 of 1 | 1,200 | 30 | $0.5000 | 9 s |" in text
     assert "| two | 2 of 4 | 2 of 2 | 2,400 | 60 | $1.0000 | 9 s |" in text and "One is enough." in text
+
+
+@pytest.mark.parametrize(
+    ("quote", "real"),
+    [
+        ("seats 12 per boat", True),
+        ("seats: 12 per boat", True),
+        ("seats 14 per boat", False),
+        ("opens at 1000", False),
+        ("boats seats 12", False),
+    ],
+)
+def test_a_quote_may_leave_out_a_labels_colon_and_nothing_else(quote, real):
+    assert checks.quoted(quote, "seats: 12 per boat\nopens at 10:00") is real

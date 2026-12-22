@@ -179,13 +179,12 @@ def main():
     spec = read(a.which)
     spec["runs"] = a.runs or spec["runs"]
     log = CallLog(ROOT / "state" / "calls.db")
-    before = log.spent(a.key)
     describe = ["git", "describe", "--always", "--dirty"]
     commit = subprocess.run(describe, cwd=ROOT, capture_output=True, text=True).stdout.strip()
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         results = asyncio.run(KINDS[a.which](spec, build_pool(a.key, "evals", log), Path(folder)))
     record = {k: spec[k] for k in ("id", "covers", "question", "runs")} | {"commit": commit, "key": a.key}
-    record |= {"charged_usd": round(log.spent(a.key) - before, 6), "results": results}
+    record |= {"charged_usd": round(sum(r["usd"] for r in results), 6), "results": results}
     folder = ROOT / "state" / "evals" if a.draft else RESULTS
     folder.mkdir(parents=True, exist_ok=True)
     text = json.dumps(record, indent=1, ensure_ascii=False) + "\n"

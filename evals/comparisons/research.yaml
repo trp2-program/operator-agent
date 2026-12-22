@@ -1,7 +1,8 @@
 id: research
 covers: [AGENT-02]
 question: Should each company be researched on its own, or all of them in one context?
-runs: 3
+# three runs were asked for; one odd run among three says too little, and these cost a tenth of a cent
+runs: 10
 companies: 10
 arms:
   one company at a time: {each: research}

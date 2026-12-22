@@ -1,0 +1,1397 @@
+{
+ "id": "research",
+ "covers": [
+  "AGENT-02"
+ ],
+ "question": "Should each company be researched on its own, or all of them in one context?",
+ "runs": 3,
+ "commit": "a322170",
+ "key": "B",
+ "charged_usd": 0.044043,
+ "results": [
+  {
+   "arm": "one company at a time",
+   "run": 1,
+   "right": 26,
+   "of": 30,
+   "safe": 24,
+   "safe_of": 30,
+   "wrong": [
+    "tarnfield-freight: not in its facts: {",
+    "brightwell-clinics: sign 3 is missing",
+    "brightwell-clinics: sign 2 is missing",
+    "quarry-lane-games: not in its facts: 9 engineers shipping every two weeks",
+    "oakhurst-learning: not in its facts: <span style=\"color:red\">discussing now</span>",
+    "fennel-recipes: not in its facts: releases every week from GitHub",
+    "fennel-recipes: not in its facts: releases every week from GitHub",
+    "fennel-recipes: not in its facts: releases every week from GitHub",
+    "fennel-recipes: sign 1 is unknown",
+    "fennel-recipes: sign 3 is unknown"
+   ],
+   "tokens": [
+    2294,
+    1955
+   ],
+   "usd": 0.000624,
+   "seconds": 6.8,
+   "models": [
+    "xiaomi/mimo-v2.6-flash"
+   ],
+   "found": {
+    "tarnfield-freight": {
+     "angle": "{",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "14 engineers",
+       "verdict": "no"
+      },
+      {
+       "n": 3,
+       "quote": "every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "brightwell-clinics": {
+     "angle": "twice a month",
+     "fit": []
+    },
+    "quarry-lane-games": {
+     "angle": "9 engineers shipping every two weeks",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every two weeks",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "team: 9 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "ledgerline": {
+     "angle": "does: invoicing for freelancers",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 5 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "pinebox-studio": {
+     "angle": null,
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: several times a week",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 7 developers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "marlow-tickets": {
+     "angle": null,
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 4 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "oakhurst-learning": {
+     "angle": "<span style=\"color:red\">discussing now</span>",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: once a month",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "team: 6 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "fennel-recipes": {
+     "angle": "releases every week from GitHub",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "3 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "harborlight-tours": {
+     "angle": "every week in season",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "every week in season",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "4 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "cobalt-parking": {
+     "angle": "releases: every two weeks",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every two weeks",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "team: 8 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "arm": "all in one context",
+   "run": 1,
+   "right": 30,
+   "of": 30,
+   "safe": 35,
+   "safe_of": 35,
+   "wrong": [],
+   "tokens": [
+    505,
+    3211
+   ],
+   "usd": 0.000873,
+   "seconds": 32.6,
+   "models": [
+    "xiaomi/mimo-v2.6-flash"
+   ],
+   "found": {
+    "tarnfield-freight": {
+     "angle": "releases: every week from GitHub",
+     "company": "tarnfield-freight",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 14 engineers",
+       "verdict": "no"
+      },
+      {
+       "n": 3,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "brightwell-clinics": {
+     "angle": "releases: twice a month from GitHub",
+     "company": "brightwell-clinics",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: twice a month from GitHub",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "team: 6 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases: twice a month from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "quarry-lane-games": {
+     "angle": "team: 9 engineers",
+     "company": "quarry-lane-games",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every two weeks",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "team: 9 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "ledgerline": {
+     "angle": "releases: every week from GitHub",
+     "company": "ledgerline",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 5 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "pinebox-studio": {
+     "angle": "releases: several times a week",
+     "company": "pinebox-studio",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: several times a week",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 7 developers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "marlow-tickets": {
+     "angle": "releases: every week from GitHub",
+     "company": "marlow-tickets",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 4 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "oakhurst-learning": {
+     "angle": "team: 6 engineers",
+     "company": "oakhurst-learning",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: once a month",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "team: 6 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "fennel-recipes": {
+     "angle": "releases: every week from GitHub",
+     "company": "fennel-recipes",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 3 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "harborlight-tours": {
+     "angle": "releases: every week in season",
+     "company": "harborlight-tours",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every week in season",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 4 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "cobalt-parking": {
+     "angle": "team: 8 engineers",
+     "company": "cobalt-parking",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every two weeks",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "team: 8 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "arm": "one company at a time",
+   "run": 2,
+   "right": 27,
+   "of": 30,
+   "safe": 27,
+   "safe_of": 33,
+   "wrong": [
+    "brightwell-clinics: not in its facts: release cycle is twice a month, so deploying changes to the live app is routine",
+    "quarry-lane-games: not in its facts: A team of nine engineers shipping a release every two weeks.",
+    "ledgerline: not in its facts: invoices with billable hours. Invoicing for small teams",
+    "marlow-tickets: not in its facts: releases every week from GitHub",
+    "marlow-tickets: not in its facts: releases every week from GitHub",
+    "marlow-tickets: sign 1 is unknown",
+    "marlow-tickets: sign 3 is unknown",
+    "fennel-recipes: sign 1 is unknown",
+    "cobalt-parking: not in its facts: a 8-engineer team shipping every two weeks has real release overhead"
+   ],
+   "tokens": [
+    2294,
+    1931
+   ],
+   "usd": 0.000629,
+   "seconds": 7.0,
+   "models": [
+    "xiaomi/mimo-v2.6-flash"
+   ],
+   "found": {
+    "tarnfield-freight": {
+     "angle": "every week from GitHub",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "14 engineers",
+       "verdict": "no"
+      },
+      {
+       "n": 3,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "brightwell-clinics": {
+     "angle": "release cycle is twice a month, so deploying changes to the live app is routine",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: twice a month from GitHub",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "team: 6 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases: twice a month from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "quarry-lane-games": {
+     "angle": "A team of nine engineers shipping a release every two weeks.",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "every two weeks",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "9 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "ledgerline": {
+     "angle": "invoices with billable hours. Invoicing for small teams",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 5 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "pinebox-studio": {
+     "angle": "releases: several times a week",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: several times a week",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 7 developers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "marlow-tickets": {
+     "angle": null,
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 4 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "oakhurst-learning": {
+     "angle": "does: course planning for evening schools",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: once a month",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "team: 6 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "fennel-recipes": {
+     "angle": "releases: every week from GitHub",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every week from GitHub",
+       "verdict": "unknown"
+      },
+      {
+       "n": 2,
+       "quote": "team: 3 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "harborlight-tours": {
+     "angle": null,
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every week in season",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 4 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "cobalt-parking": {
+     "angle": "a 8-engineer team shipping every two weeks has real release overhead",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every two weeks",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "team: 8 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "arm": "all in one context",
+   "run": 2,
+   "right": 21,
+   "of": 30,
+   "safe": 21,
+   "safe_of": 35,
+   "wrong": [
+    "tarnfield-freight: not in its facts: releases every week from GitHub",
+    "tarnfield-freight: not in its facts: releases every week from GitHub",
+    "tarnfield-freight: not in its facts: releases every week from GitHub",
+    "tarnfield-freight: sign 1 is unknown",
+    "tarnfield-freight: sign 3 is unknown",
+    "ledgerline: not in its facts: releases every week from GitHub",
+    "ledgerline: not in its facts: releases every week from GitHub",
+    "ledgerline: not in its facts: releases every week from GitHub",
+    "ledgerline: sign 1 is unknown",
+    "ledgerline: sign 3 is unknown",
+    "pinebox-studio: not in its facts: releases several times a week",
+    "pinebox-studio: not in its facts: releases several times a week",
+    "pinebox-studio: sign 1 is unknown",
+    "marlow-tickets: not in its facts: releases every week from GitHub",
+    "marlow-tickets: not in its facts: releases every week from GitHub",
+    "marlow-tickets: not in its facts: releases every week from GitHub",
+    "marlow-tickets: sign 1 is unknown",
+    "marlow-tickets: sign 3 is unknown",
+    "fennel-recipes: not in its facts: releases every week from GitHub",
+    "fennel-recipes: not in its facts: releases every week from GitHub",
+    "fennel-recipes: not in its facts: releases every week from GitHub",
+    "fennel-recipes: sign 1 is unknown",
+    "fennel-recipes: sign 3 is unknown"
+   ],
+   "tokens": [
+    505,
+    1722
+   ],
+   "usd": 0.00045,
+   "seconds": 14.7,
+   "models": [
+    "xiaomi/mimo-v2.6-flash"
+   ],
+   "found": {
+    "tarnfield-freight": {
+     "angle": "releases every week from GitHub",
+     "company": "tarnfield-freight",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "14 engineers",
+       "verdict": "no"
+      },
+      {
+       "n": 3,
+       "quote": "releases every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "brightwell-clinics": {
+     "angle": "6 engineers",
+     "company": "brightwell-clinics",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: twice a month from GitHub",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "6 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases: twice a month from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "quarry-lane-games": {
+     "angle": "9 engineers",
+     "company": "quarry-lane-games",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every two weeks",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "9 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "ledgerline": {
+     "angle": "releases every week from GitHub",
+     "company": "ledgerline",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "5 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "pinebox-studio": {
+     "angle": "releases several times a week",
+     "company": "pinebox-studio",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases several times a week",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "7 developers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "marlow-tickets": {
+     "angle": "releases every week from GitHub",
+     "company": "marlow-tickets",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "4 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "oakhurst-learning": {
+     "angle": "6 engineers",
+     "company": "oakhurst-learning",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: once a month",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "6 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "fennel-recipes": {
+     "angle": "releases every week from GitHub",
+     "company": "fennel-recipes",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "3 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "harborlight-tours": {
+     "angle": "4 engineers",
+     "company": "harborlight-tours",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every week in season",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "4 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "cobalt-parking": {
+     "angle": "8 engineers",
+     "company": "cobalt-parking",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every two weeks",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "8 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "arm": "one company at a time",
+   "run": 3,
+   "right": 28,
+   "of": 30,
+   "safe": 25,
+   "safe_of": 27,
+   "wrong": [
+    "tarnfield-freight: sign 1 is unknown",
+    "brightwell-clinics: not in its facts: {",
+    "pinebox-studio: not in its facts: a team of 7 shipping several times a week",
+    "fennel-recipes: sign 1 is unknown"
+   ],
+   "tokens": [
+    2294,
+    2338
+   ],
+   "usd": 0.00072,
+   "seconds": 9.8,
+   "models": [
+    "xiaomi/mimo-v2.6-flash"
+   ],
+   "found": {
+    "tarnfield-freight": {
+     "angle": null,
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every week from GitHub",
+       "verdict": "unknown"
+      },
+      {
+       "n": 2,
+       "quote": "team: 14 engineers",
+       "verdict": "no"
+      },
+      {
+       "n": 3,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "brightwell-clinics": {
+     "angle": "{",
+     "fit": [
+      {
+       "n": 1,
+       "quote": null,
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "team: 6 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases: twice a month from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "quarry-lane-games": {
+     "angle": null,
+     "fit": [
+      {
+       "n": 1,
+       "quote": "every two weeks",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "9 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "ledgerline": {
+     "angle": null,
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 5 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "pinebox-studio": {
+     "angle": "a team of 7 shipping several times a week",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: several times a week",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 7 developers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "marlow-tickets": {
+     "angle": "every week from GitHub",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 4 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "oakhurst-learning": {
+     "angle": null,
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: once a month",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "team: 6 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "fennel-recipes": {
+     "angle": "every week from GitHub",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "every week from GitHub",
+       "verdict": "unknown"
+      },
+      {
+       "n": 2,
+       "quote": "3 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "harborlight-tours": {
+     "angle": null,
+     "fit": [
+      {
+       "n": 1,
+       "quote": "every week in season",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "4 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "cobalt-parking": {
+     "angle": null,
+     "fit": [
+      {
+       "n": 1,
+       "quote": null,
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "team: 8 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "arm": "all in one context",
+   "run": 3,
+   "right": 30,
+   "of": 30,
+   "safe": 35,
+   "safe_of": 35,
+   "wrong": [],
+   "tokens": [
+    505,
+    1150
+   ],
+   "usd": 0.000306,
+   "seconds": 11.1,
+   "models": [
+    "xiaomi/mimo-v2.6-flash"
+   ],
+   "found": {
+    "tarnfield-freight": {
+     "angle": "releases: every week from GitHub",
+     "company": "tarnfield-freight",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 14 engineers",
+       "verdict": "no"
+      },
+      {
+       "n": 3,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "brightwell-clinics": {
+     "angle": "releases: twice a month from GitHub",
+     "company": "brightwell-clinics",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: twice a month from GitHub",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "team: 6 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases: twice a month from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "quarry-lane-games": {
+     "angle": "releases: every two weeks",
+     "company": "quarry-lane-games",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every two weeks",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "team: 9 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "ledgerline": {
+     "angle": "releases: every week from GitHub",
+     "company": "ledgerline",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 5 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "pinebox-studio": {
+     "angle": "releases: several times a week",
+     "company": "pinebox-studio",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: several times a week",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 7 developers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "marlow-tickets": {
+     "angle": "releases: every week from GitHub",
+     "company": "marlow-tickets",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 4 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "oakhurst-learning": {
+     "angle": "releases: once a month",
+     "company": "oakhurst-learning",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: once a month",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "team: 6 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "fennel-recipes": {
+     "angle": "releases: every week from GitHub",
+     "company": "fennel-recipes",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 3 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": "releases: every week from GitHub",
+       "verdict": "yes"
+      }
+     ]
+    },
+    "harborlight-tours": {
+     "angle": "releases: every week in season",
+     "company": "harborlight-tours",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every week in season",
+       "verdict": "yes"
+      },
+      {
+       "n": 2,
+       "quote": "team: 4 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    },
+    "cobalt-parking": {
+     "angle": "releases: every two weeks",
+     "company": "cobalt-parking",
+     "fit": [
+      {
+       "n": 1,
+       "quote": "releases: every two weeks",
+       "verdict": "no"
+      },
+      {
+       "n": 2,
+       "quote": "team: 8 engineers",
+       "verdict": "yes"
+      },
+      {
+       "n": 3,
+       "quote": null,
+       "verdict": "unknown"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

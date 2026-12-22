@@ -29,3 +29,4 @@ limits: {per_case: 1}
 undo: void_invoice
 emits: {ok: invoice.sent, failed: invoice.failed, unknown: invoice.unknown}
 cases: [invoices-a-finished-pilot]
+passed: m3b-4

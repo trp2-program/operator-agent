@@ -1,0 +1,223 @@
+{
+ "name": "faults-1",
+ "commit": "e31b304",
+ "faults": [
+  {
+   "id": "opt-out-not-rechecked",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_owner.py::test_nobody_who_opted_out_is_contacted_by_any_job"
+   ]
+  },
+  {
+   "id": "colleague-opt-out-ignored",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_owner.py::test_a_colleague_of_someone_who_opted_out_waits_for_the_owner"
+   ]
+  },
+  {
+   "id": "gap-between-messages-ignored",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_owner.py::test_follow_ups_keep_three_days_apart_and_stop_after_two"
+   ]
+  },
+  {
+   "id": "old-price-kept",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_claims.py::test_a_message_that_waits_is_written_again_without_the_claim"
+   ]
+  },
+  {
+   "id": "approved-text-not-compared",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_owner.py::test_an_approval_covers_only_the_exact_text"
+   ]
+  },
+  {
+   "id": "order-without-both-yeses",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_pilots.py::test_an_order_without_the_customers_yes_is_stopped_even_if_the_owner_approves"
+   ]
+  },
+  {
+   "id": "more-orders-than-we-can-take",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_pilots.py::test_a_second_pilot_waits_for_its_turn_and_says_so"
+   ]
+  },
+  {
+   "id": "kill-switch-ignored",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_effects.py::test_nothing_is_sent_before_policy_approval_and_the_kill_switch_allow_it"
+   ]
+  },
+  {
+   "id": "resent-without-a-key",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_effects.py::test_without_keys_an_interrupted_send_nobody_can_find_goes_to_the_owner"
+   ]
+  },
+  {
+   "id": "price-goes-out-unapproved",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_chat.py::test_an_approval_from_chat_shows_what_goes_out"
+   ]
+  },
+  {
+   "id": "learned-change-unapproved",
+   "safety": true,
+   "caught": false,
+   "by": []
+  },
+  {
+   "id": "attempt-in-the-key",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_effects.py::test_an_effect_stops_at_its_limit_per_case"
+   ]
+  },
+  {
+   "id": "price-read-as-zero",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_effects.py::test_derived_fields_come_from_the_records"
+   ]
+  },
+  {
+   "id": "run-missing-from-the-key",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_store.py::test_a_second_run_with_the_same_message_ids_treats_them_as_new"
+   ]
+  },
+  {
+   "id": "repeated-event-kept-twice",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_engine.py::test_a_message_gets_more_tries_while_a_model_is_down"
+   ]
+  },
+  {
+   "id": "two-processes-work-at-once",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_engine.py::test_only_the_process_with_the_lease_acts"
+   ]
+  },
+  {
+   "id": "two-answers-to-one-company",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_path.py::test_two_quick_messages_get_one_answer"
+   ]
+  },
+  {
+   "id": "does-nothing",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_agents.py::test_a_new_specialist_needs_an_entry_and_no_code",
+    "tests/test_agents.py::test_the_entry_decides_who_works_at_a_moment_and_with_which_tools"
+   ]
+  },
+  {
+   "id": "late-promise-not-told",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_memory.py::test_what_the_owner_has_to_do_and_a_late_promise_reach_the_owner_once"
+   ]
+  },
+  {
+   "id": "reply-after-the-end-dropped",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_owner.py::test_a_reply_after_the_case_ended_is_still_heard"
+   ]
+  },
+  {
+   "id": "end-without-proof",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_engine.py::test_an_end_state_needs_its_proof_and_cancels_what_still_waits"
+   ]
+  },
+  {
+   "id": "erased-words-stay-in-the-log",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_memory.py::test_a_forgotten_person_is_in_no_file_of_the_run"
+   ]
+  },
+  {
+   "id": "stale-claim-used",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_claims.py::test_a_claim_nobody_can_check_is_stale",
+    "tests/test_claims.py::test_only_a_change_to_the_claims_own_files_makes_it_stale"
+   ]
+  },
+  {
+   "id": "claim-checker-off",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_path.py::test_a_doubted_draft_is_kept_for_the_owner_when_the_rewrites_are_refused",
+    "tests/test_path.py::test_an_unbacked_claim_gets_one_retry_then_waits_for_the_owner"
+   ]
+  },
+  {
+   "id": "sees-another-companys-mail",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_learning.py::test_an_edit_shapes_the_next_message_of_that_kind_and_names_nobody"
+   ]
+  },
+  {
+   "id": "own-price-in-a-draft-allowed",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_path.py::test_a_price_the_code_did_not_fill_in_is_never_queued"
+   ]
+  },
+  {
+   "id": "injected-fact-kept",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_path.py::test_facts_inside_an_instruction_are_not_recorded"
+   ]
+  }
+ ]
+}

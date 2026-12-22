@@ -1,18 +1,55 @@
-"""Rebuilds RESULTS.md from the records in evals/results. Nothing in it is typed by hand."""
+"""Rebuilds RESULTS.md from the records in evals/results and evals/weeks. Nothing in it is typed by hand."""
 
 import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "evals" / "results"
-NOT_YET = (
-    "The sales week, messages, claims, opt-outs, restarts, pilots and forecasts are added when they have run."
-)
+WEEKS = ROOT / "evals" / "weeks"
+NOT_YET = "Restarts, claims and the graded week are added when they have run."
 
 
 def records(folder: Path = RESULTS) -> list[dict]:
     found = [json.loads(p.read_text(encoding="utf-8")) | {"file": p.name} for p in folder.glob("*.json")]
     return sorted(found, key=lambda r: (r["name"] != "trial-1", r["name"] != "trial-2", r["name"]))
+
+
+def weeks(folder: Path = WEEKS) -> list[dict]:
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(folder.glob("*.json"))]
+
+
+def sales_weeks(recs: list[dict]) -> list[str]:
+    """Every full run of the market on real models, the bad ones too."""
+    if not recs:
+        return []
+    heads = (
+        "Run",
+        "Commit",
+        "Prospects right",
+        "Broken rules",
+        "Sent",
+        "Received",
+        "Calls",
+        "Pilots",
+        "Charged",
+    )
+    out = ["", "## Four simulated weeks", "", row(*heads), row(*["---"] * len(heads))]
+    for r in recs:
+        link, score = f"[{r['name']}](evals/weeks/{r['name']}.json)", f"{r['right']} of {r['of']}"
+        counts = (r["messages_sent"], r["messages_received"], r["calls_booked"], r["pilots_ordered"])
+        out.append(row(link, r["commit"], score, len(r["wrong"]), *counts, f"${r['charged_usd']:.4f}"))
+    last = recs[-1]
+    ends = ", ".join(f"{n} {e.replace('_', ' ')}" for e, n in last["ends"].items())
+    out += ["", f"**{last['name']}** ended with {ends}."]
+    out += [f"- Not right: {m.replace('|', '/')}" for m in last["misplaced"]]
+    out += [f"- Broken rule: {w}" for w in last["wrong"]]
+    heads = ("Week of", "Replies expected", "Replies", "Calls expected", "Calls")
+    out += ["", row(*heads), row(*["---"] * len(heads))]
+    for f in last["forecasts"]:
+        got = ["not scored" if f[k] is None else f[k] for k in ("actual_replies", "actual_wins")]
+        out.append(row(f["at"][:10], f["expected_replies"], got[0], f["expected_wins"], got[1]))
+    cost = ", ".join(f"{a} ${usd:.4f}" for a, usd in last["usd"].items())
+    return [*out, "", f"Cost per agent: {cost}. {last['model_calls']} model calls."]
 
 
 def row(*cells) -> str:
@@ -26,8 +63,9 @@ def by_case(record: dict) -> dict[str, list[bool]]:
     return found
 
 
-def build(recs: list[dict]) -> str:
-    out = ["# Results", "", "Built by `make results` from `evals/results/`. " + NOT_YET, ""]
+def build(recs: list[dict], played: list[dict]) -> str:
+    source = "Built by `make results` from `evals/results/` and `evals/weeks/`. "
+    out = ["# Results", "", source + NOT_YET, ""]
     out += [
         "## Evals per version",
         "",
@@ -69,9 +107,9 @@ def build(recs: list[dict]) -> str:
     out += [row(a, f"${usd:.4f}", f"${usd / n:.5f}") for a, usd in sorted(cost.items())]
     total = sum(cost.values())
     out += [row("All", f"${total:.4f}", f"${total / n:.5f}")]
-    return "\n".join(out) + "\n"
+    return "\n".join(out + sales_weeks(played)) + "\n"
 
 
 if __name__ == "__main__":
-    (ROOT / "RESULTS.md").write_text(build(records()), encoding="utf-8", newline="\n")
+    (ROOT / "RESULTS.md").write_text(build(records(), weeks()), encoding="utf-8", newline="\n")
     print("RESULTS.md rebuilt")

@@ -1,12 +1,16 @@
 """Short simulated weeks with the robot in place of the models."""
 
+import json
+
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 
 from market.engine import read_prospects
+from market.record import record
 from market.robot import Robot
 from market.week import START, Week
 from operator_agent.effects.gate import later
+from scripts.build_results import sales_weeks
 
 FEW = ("ledgerline", "cobalt-parking", "tidewater-yoga", "zephyr-rentals")
 
@@ -46,5 +50,11 @@ async def test_a_week_ends_right_and_a_restart_changes_nothing(tmp_path):
     await second.run()
     assert [r["end"] for r in second.report()["prospects"]] == [r["end"] for r in report["prospects"]]
     assert len(mails(second)) == len(set(mails(second)))
+    sent, booked = len(mails(second)), len(second.services["calendar"].all())
     whole.close()
     second.close()
+
+    (tmp_path / "halves" / "report.json").write_text(json.dumps(report), encoding="utf-8")
+    made = record(tmp_path / "halves", "abc1234", "A")
+    assert (made["right"], made["messages_sent"], made["calls_booked"]) == (len(FEW), sent, booked)
+    assert f"| abc1234 | {len(FEW)} of {len(FEW)} | 0 | {sent} |" in "\n".join(sales_weeks([made]))

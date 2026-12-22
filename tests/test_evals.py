@@ -4,7 +4,7 @@ import pytest
 
 from evals.runner import play, read_cases
 from operator_agent.models.pool import NoModel, build_pool
-from scripts.build_results import ROOT, build, records
+from scripts.build_results import ROOT, build, records, weeks
 
 CASES = read_cases()
 
@@ -32,4 +32,4 @@ def test_a_model_a_key_cannot_reach_is_left_out_of_its_routes():
 
 
 def test_results_are_rebuilt_from_the_records():
-    assert (ROOT / "RESULTS.md").read_text(encoding="utf-8") == build(records())
+    assert (ROOT / "RESULTS.md").read_text(encoding="utf-8") == build(records(), weeks())

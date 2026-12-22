@@ -1,6 +1,6 @@
 # Results
 
-Built by `make results` from `evals/results/`. The sales week, messages, claims, opt-outs, restarts, pilots and forecasts are added when they have run.
+Built by `make results` from `evals/results/` and `evals/weeks/`. Restarts, claims and the graded week are added when they have run.
 
 ## Evals per version
 

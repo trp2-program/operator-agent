@@ -210,3 +210,29 @@ async def test_what_we_note_about_a_message_comes_from_the_draft_that_goes_out(f
     [item] = w.store.items("waiting")
     payload = json.loads(item["payload"])
     assert "It never fails" in payload["params"]["text"] and payload["about"].get("offers") == "pilot"
+
+
+READY = {"budget": "$500", "decision_maker": "I decide"}
+
+
+def last_task(w):
+    return next(c[1][1]["content"] for c in reversed(w.pool.calls) if c[0] == "conversation")
+
+
+@pytest.mark.parametrize(("topic", "choice"), [("product", True), ("times", False)])
+async def test_whoever_passes_over_a_call_may_also_order_right_away(folder, topic, choice):  # noqa: F811
+    call = {"text": "Would [[time:1]] suit you?"}
+    both = {"text": "Would you like a call, [[time:1]], or the pilot right away, [[offer]]?"}
+    right = {"confirmed": {"need": {"answer": "agrees", "words": "That's right"}}}
+    readings = [read("interested", need=NEED, **READY), read("interested") | right]
+    pool = ScriptedPool(
+        reader=[*readings, read("question", (topic,))], conversation=[says(call["text"]), call, call, both]
+    )
+    w = pilot_world(folder, pool)
+    await w.hear(f"{NEED}. We have $500 and I decide.")
+    await w.hear("That's right.")
+    assert "right away" not in last_task(w), "they answered our other question first"
+    await w.hear("OK, and then?")
+    await w.approve_all()
+    assert ("right away: [[offer]]" in last_task(w)) is choice
+    assert ("or the pilot right away, 2 changes for $250?" in w.mail()[-1]["text"]) is choice

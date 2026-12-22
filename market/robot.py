@@ -163,8 +163,10 @@ class Robot:
         back = re.findall(r"They told us [^:]*: (['\"])(.*?)\1\. Say back.*?says_back\.(\w+)", task, re.S)
         says_back = {f: f"Did I get this right: {words.strip('. ')}?" for _, words, f in back}
         say += says_back.values()
-        if m := re.search(r"at these times: (.*)\.", task):
-            say.append(f"Would one of these times suit you: {m.group(1)}?")
+        if "right away: [[offer]]" in task and "A pilot is [[offer]]." not in say:
+            say.append("Or shall we order the pilot right away, [[offer]]?")
+        if m := re.search(r"at these times: ((?:\[\[time:\d\]\](?:, )?)+)", task):
+            say.append(f"Would one of these times suit you: {m.group(1).rstrip(', ')}?")
         return {"text": "\n".join(say)} | ({"says_back": says_back} if says_back else {})
 
     def _checker(self, prompt, schema):

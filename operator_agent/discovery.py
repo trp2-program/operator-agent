@@ -51,6 +51,10 @@ class Discovery:
                 found[f] = last["as"]
         return found
 
+    def last(self, what: str):
+        """What our last message to them carried."""
+        return self.sent[-1].get(what) if self.sent else None
+
     def just_asked(self) -> list[str]:
         """What our last message to them asked for. An answer such as "I do" means nothing without it."""
         return self.sent[-1].get("asks", []) if self.sent else []

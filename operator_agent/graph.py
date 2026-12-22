@@ -40,6 +40,7 @@ class State(TypedDict, total=False):
     person: str
     template: str
     times: list[str]
+    offer: bool
     asks: list[str]
     say_back: dict[str, str]
     said_back: dict[str, dict]
@@ -426,12 +427,17 @@ class _Run:
         if step.stuck:
             return {"plan": "stuck", "missing": step.stuck}
         free = closing and not missing and not step.asks and not wants_later and not said_yes
-        times = await self._free_times() if free else []
         topics = {t for j in self._joined() for t in j["topics"]} | set(r["topics"])
+        times = await self._free_times() if free else []
+        # a call was all we asked for and they took no time, so it may not be what they want
+        only_a_call = find.last("times") and not find.last("says_back")
+        passed_over = only_a_call and "times" not in topics and not self.event.get("taken")
+        offer = bool(times and passed_over and self._may_order())
         flags = ["legal_or_security_question"] if "legal_or_security" in topics else []
         return {
             "plan": "reply",
             "times": times,
+            "offer": offer,
             "asks": step.asks,
             "say_back": step.say_back,
             "flags": flags,
@@ -439,16 +445,20 @@ class _Run:
             "yes_from_other": said_yes and not step.asks and not step.say_back,
         }
 
-    def _offered(self) -> bool:
-        """Whether something was offered to them and nothing is ordered yet."""
+    def _open_items(self) -> list:
+        return self.store.items("ready", "waiting", "sending", "sent", "unknown", case_id=self.case["id"])
+
+    def _may_order(self) -> bool:
         ends = {e.id: e for e in self.job.end_states}
         over = self.case["end_state"] and ends[self.case["end_state"]].final
         if over or not self.job.ordering or not (self.product and self.product.offer):
             return False
-        items = self.store.items("ready", "waiting", "sending", "sent", "unknown", case_id=self.case["id"])
-        if any(i["effect"] == self.job.ordering.effect for i in items):
-            return False
-        return any(json.loads(i["payload"]).get("about", {}).get("offers") for i in items)
+        return not any(i["effect"] == self.job.ordering.effect for i in self._open_items())
+
+    def _offered(self) -> bool:
+        """Whether something was offered to them and nothing is ordered yet."""
+        abouts = (json.loads(i["payload"]).get("about", {}) for i in self._open_items())
+        return self._may_order() and any(a.get("offers") for a in abouts)
 
     def _offer_line(self) -> str:
         return f"a {self.product.offer.name}, {self._known({})['offer']}"
@@ -717,9 +727,18 @@ class _Run:
             if self.event.get("taken"):
                 task.append("The time they chose has just been taken. Say so before you offer new ones.")
             if state.get("times") and not state.get("asks"):
-                offer = ", ".join(f"[[time:{n}]]" for n in range(1, len(state["times"]) + 1))
+                slots = ", ".join(f"[[time:{n}]]" for n in range(1, len(state["times"]) + 1))
                 what = self.job.closing.what.format(owner=self.reg.owner.name)
-                task.append(f"Offer {what} at these times: {offer}.")
+                if state.get("offer"):
+                    name = self.product.offer.name
+                    task.append(
+                        f"They didn't take a time. Let them choose, in one question: {what} at these times:"
+                        f" {slots}, or ordering the {name} right away: [[offer]]."
+                    )
+                else:
+                    task.append(
+                        f"Offer {what} at these times: {slots}. Ask for no other yes in this message."
+                    )
         task.append(
             "Write a price, a result about the product or a time to meet only as its [[placeholder]];"
             " code fills it in. Never write an amount, percentage, lower price, link or address yourself,"
@@ -858,9 +877,11 @@ class _Run:
         """Nobody can say yes to an offer whose price they asked for and never got."""
         r, name = state["reading"], self.product.offer.name if "offer" in known else ""
         asked = "\n".join([*r.get("questions", []), *(q for j in self._joined() for q in j["questions"])])
-        if not name or "price" not in r["topics"] or not re.search(rf"\b{re.escape(name)}\b", asked, re.I):
-            return []
         if "[[offer]]" in state["draft"]["text"]:
+            return []
+        if state.get("offer"):
+            return [f"they can also order the {name} right away, so offer that too, with [[offer]]"]
+        if not name or "price" not in r["topics"] or not re.search(rf"\b{re.escape(name)}\b", asked, re.I):
             return []
         return [f"they asked what the {name} costs, so say it with [[offer]]"]
 

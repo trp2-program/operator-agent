@@ -253,8 +253,9 @@ What broke, the fix, the proof, the lesson.
 **Fix:** the test uses an action that every entry lets go, so only the engine's rule can stop it.
 **Proof:** the fault is caught when planted again. The full set is run again on the version we freeze.
 
-## F35. Open: customers who want to start small are offered a call instead (22 Dec 2026)
+## F35. Customers who wanted to start small were only offered a call (22 Dec 2026)
 
 **Broke:** in both unclear runs, customers who asked what a small start costs, and then gave their budget and said they decide, never got a pilot (`oakhurst-fleet`, `larkmoor-tools`).
-**Cause:** once a customer qualifies, one message asks two things: a yes to the pilot, and which time suits for a call. "OK. So what's the next step?" answers neither, and the next message asks both again.
-**Fix:** none yet. The likely one is a single next step per message, chosen by what they asked for.
+**Cause:** once a customer qualified, every message offered call times, and the writer added "a plain yes to the pilot" by itself. "OK. So what's the next step?" answers neither, and the next message asked both again.
+**Fix:** the first next step is a call, and nothing else is asked. When a call was all we asked for and they took no time, the next message gives one choice: the call, or ordering the first small order right away. My first version offered the pilot as soon as it had been priced. The free market showed that this pushed away people who wanted a call (26 of 30 instead of 30).
+**Proof:** `test_whoever_passes_over_a_call_may_also_order_right_away`, and both free markets at 30 of 30 and 10 of 10. The runs on real models are in `RESULTS.md`.

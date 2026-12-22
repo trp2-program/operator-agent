@@ -6,7 +6,9 @@ subject: company and product
 facts:
   - id: need
     means: what goes wrong with their backlog
-    clear: names what happens when they plan, quote or build from their tickets
+    clear:
+      work: what they do from their backlog when it goes wrong, such as planning, quoting or building
+      trouble: what happens then
     ask: what goes wrong today when they plan or build from their backlog
     confirm: true
   - {id: backlog_size, kind: amount, means: how many items wait in their backlog}

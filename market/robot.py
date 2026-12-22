@@ -101,8 +101,12 @@ class Robot:
         unclear = next((n.vague_again for n in self.needs if n.vague_again in honest), None)
         if "need" in facts:
             facts["need"] = clear or unclear
-        verdict = "clear" if clear else "vague" if unclear else "not said"
-        judged = {"clarity": {"need": verdict}} if "clarity" in said else {}
+        parts = said["clarity"]["properties"] if "clarity" in said else {}
+        judged = {
+            f: {k: clear or (unclear if k == "words" else None) for k in p["properties"]}
+            for f, p in parts.items()
+        }
+        judged = {"clarity": judged} if parts else {}
         if "confirmed" in said:
             agreed = _find(r"Yes, that's it", honest)
             judged["confirmed"] = dict.fromkeys(said["confirmed"]["properties"], agreed)
@@ -111,7 +115,7 @@ class Robot:
             **(yes if "accepted_offer" in schema["properties"] else {}),
             "intent": intent,
             "intent_quote": quote,
-            "topics": ["legal_or_security"] if re.search(r"SOC 2|agreement", honest) else [],
+            "topics": {"legal_or_security": bool(re.search(r"SOC 2|agreement", honest))},
             "questions": [q.strip() for q in re.findall(r"[^.?!]*\?", honest)],
             "facts": facts,
             **judged,

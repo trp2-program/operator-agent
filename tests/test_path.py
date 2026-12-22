@@ -845,3 +845,17 @@ async def test_a_repeated_placeholder_is_written_again(folder):
     await w.approve_all()
     [mail] = w.mail()
     assert mail["text"].startswith("A pilot is 2 changes for $250.")
+
+
+@pytest.mark.parametrize(
+    ("text", "fixed"),
+    [
+        ("Alex Morgan decides. He will write to you.", "Alex Morgan decides. Alex Morgan will write to you."),
+        ("It needs my approval.", "It needs Alex Morgan's approval."),
+        ("Alex Morgan sends his answer today.", "Alex Morgan sends Alex Morgan's answer today."),
+        ("Lee knows it, and Alex Morgan asked him.", "Lee knows it, and Alex Morgan asked him."),
+        ("Your colleague said he agrees.", "Your colleague said he agrees."),
+    ],
+)
+def test_the_owners_name_replaces_a_guessed_pronoun(text, fixed):
+    assert checks.in_name_of(text, "Alex Morgan", ["Lee"]) == fixed

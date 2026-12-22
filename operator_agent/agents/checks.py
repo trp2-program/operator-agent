@@ -147,15 +147,26 @@ def _in_full(fact: str | None, text: str) -> str | None:
 def grounded(reading: dict, text: str) -> dict:
     """Keeps only what the message says, and no fact from words that try to direct the assistant."""
     told = reading["instruction_to_assistant"] or ""
-    reading = {**reading, "facts": {k: _in_full(v, text) for k, v in reading["facts"].items()}}
+    facts = {k: _in_full(v, text) for k, v in reading["facts"].items()}
+    judged = {
+        f: {k: q if quoted(q, text) else _reworded(q or "", text) for k, q in p.items()}
+        for f, p in (reading.get("clarity") or {}).items()
+    }
+    parts = {f: [q for k, q in p.items() if k != "words"] for f, p in judged.items()}
+    for f, given in parts.items():
+        if all(given) and not quoted(facts.get(f), text):
+            facts[f] = " ... ".join(s for s in sentences(text) if any(quoted(q, s) for q in given)) or None
+        elif not facts.get(f):
+            facts[f] = next((q for q in judged[f].values() if q), None)
+    topics = reading["topics"]
+    topics = [t for t, yes in topics.items() if yes] if isinstance(topics, dict) else topics
+    reading = {**reading, "facts": facts, "topics": topics}
     kept = {
         **reading,
         "facts": {k: v for k, v in reading["facts"].items() if quoted(v, text) and not quoted(v, told)},
         "leave_out": [n for n in reading["leave_out"] if quoted(n, text)],
     }
-    kept["vague"] = [
-        f for f, v in (reading.get("clarity") or {}).items() if v == "vague" and f in kept["facts"]
-    ]
+    kept["vague"] = [f for f, given in parts.items() if not all(given) and f in kept["facts"]]
     agreed = reading.get("confirmed") or {}
     kept["confirmed"] = {f: q for f, q in agreed.items() if quoted(q, text) and not quoted(q, told)}
     yes = reading.get("accepted_offer")
@@ -212,6 +223,20 @@ def oversteps(gap: str, template: str) -> list[str]:
     if any(s in gap for s in around) or len(gap.split()) > MAX_GAP_WORDS:
         return ["write only the missing part; the rest of the message is already there"]
     return []
+
+
+def in_name_of(text: str, owner: str, others: Iterable[str] = ()) -> str:
+    """Puts the owner's name where a draft guessed a pronoun or spoke as the owner."""
+    text = re.sub(r"\b[Mm]y approval\b", f"{owner}'s approval", text)
+    said, first = re.split(r"(?<=[.!?])(\s+)|(\n+)", text), owner.split()[0]
+    said, before = [s for s in said if s], ""
+    for n, s in enumerate(said):
+        near = before + s
+        if re.search(rf"\b{re.escape(first)}\b", near) and not any(o in near for o in others):
+            s = re.sub(r"\b(?:his|her)\b(?= [a-z])", f"{owner}'s", s, flags=re.I)
+            said[n] = re.sub(r"\b(?:he|she|him|himself|herself)\b", owner, s, flags=re.I)
+        before = s if s.strip() else before
+    return "".join(said)
 
 
 def speaks_as(text: str, owner: str) -> list[str]:

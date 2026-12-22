@@ -155,14 +155,15 @@ class Ordering(Entry):
 class Fact(Entry):
     """Something to find out. kind: how two people's answers are compared.
 
-    clear: what a clear answer holds; anything less is vague. ask: how to ask for it. narrow: what to ask
-    when the answer was vague. confirm: it counts only after we said it back and they agreed.
+    clear: the parts a clear answer has, each with what it means; without all of them it is vague.
+    ask: how to ask for it. narrow: what to ask when the answer was vague.
+    confirm: it counts only after we said it back and they agreed.
     """
 
     id: str
     means: str
     kind: Literal["amount", "person", "words"] = "words"
-    clear: str | None = None
+    clear: dict[str, str] = {}
     ask: str | None = None
     narrow: str = (
         "Ask one concrete question about it that they can answer in a few words, such as which of two"

@@ -27,6 +27,8 @@ def wrong(want: dict, got: dict) -> list[str]:
         found += [f"need {said}, not {need}"] if said not in need else []
     if "topic" in want and want["topic"] not in got["topics"]:
         found.append(f"missed topic {want['topic']}")
+    if want.get("not_topic") in got["topics"]:
+        found.append(f"topic {want['not_topic']}")
     if got["accepted_time"] != want.get("time"):
         found.append(f"time {got['accepted_time']}")
     if bool(got["leave_out"]) != want.get("leave_out", False):

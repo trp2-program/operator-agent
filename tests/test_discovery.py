@@ -20,7 +20,7 @@ def tasks(w):
 
 
 def vague(words, **facts):
-    return read("interested", need=words, **facts) | {"clarity": {"need": "vague"}}
+    return read("interested", need=words, **facts) | {"clarity": {"need": {"part": None, "change": None}}}
 
 
 def world(folder, reader, conversation, **more):  # noqa: F811
@@ -165,7 +165,10 @@ async def test_a_summary_that_says_nothing_is_written_again(folder, says_back, w
 
 
 def test_only_words_in_the_message_confirm_anything():
-    r = read(need="made up") | {"clarity": {"need": "vague"}, "confirmed": {"need": "yes, right"}}
+    r = read(need="made up") | {
+        "clarity": {"need": {"part": None, "change": None}},
+        "confirmed": {"need": "yes, right"},
+    }
     got = checks.grounded(r, "What does it cost?")
     assert got["vague"] == [] and got["confirmed"] == {}
 
@@ -203,5 +206,17 @@ def test_the_unclear_market_reads_like_the_first():
 )
 def test_reworded_facts_become_the_sentence_they_came_from(fact, kept):
     text = "Hello. The report mail arrives twice each Monday. Can you fix that?"
-    r = {"instruction_to_assistant": None, "facts": {"need": fact}, "leave_out": [], "intent": "question"}
-    assert checks.grounded(r, text)["facts"] == ({"need": kept} if kept else {})
+    r = read(need=fact)
+    assert {k: v for k, v in checks.grounded(r, text)["facts"].items() if v} == (
+        {"need": kept} if kept else {}
+    )
+
+
+@pytest.mark.req("DISC-01")
+def test_a_need_is_clear_only_when_every_part_of_it_was_said():
+    text = "The totals page is wrong for refunds. We like small steps."
+    both = {"part": "totals page", "change": "is wrong for refunds"}
+    got = checks.grounded(read() | {"clarity": {"need": both}}, text)
+    assert got["facts"]["need"] == "The totals page is wrong for refunds." and got["vague"] == []
+    one = read(need="We like small steps") | {"clarity": {"need": both | {"part": None}}}
+    assert checks.grounded(one, text)["vague"] == ["need"]

@@ -6,7 +6,9 @@ subject: company and product
 facts:
   - id: need
     means: what they want translated and what bothers them now
-    clear: names what should be translated and what goes wrong today
+    clear:
+      what: what should be translated
+      trouble: what goes wrong today
     ask: what they would want translated and what bothers them now
     confirm: true
   - {id: languages, means: the languages they want}

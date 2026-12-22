@@ -1,5 +1,5 @@
 id: reader
-version: 5
+version: 6
 route: reader
 does: 'Turns one message into fixed fields: intent, facts, questions, opt-out, instruction found'
 runs: [read]
@@ -9,7 +9,10 @@ instructions: 'Read one message from a person we wrote to, and fill the fields. 
   we offer; later = not now, but maybe another time; opt_out = they don''t want more messages from us;
   forget = they want their data deleted; other = anything else. A message that asks a question or suggests
   a call is never a refusal. intent_quote: the words in the message that show the intent, copied exactly.
-  topics: legal_or_security covers law, contracts, guarantees, certificates, privacy and security. questions:
+  topics, true for each one the message is about: price = what something costs, or a wish to pay less;
+  legal_or_security = a contract, a guarantee, a certificate, or how we would treat their data, and not a fault in
+  their own product, whatever that fault is; product = what we offer and how it works; times = when to meet;
+  other = none of these. questions:
   each question they ask, in their words. facts: words copied exactly from the message, or null when it
   doesn''t say. The field list says what each fact means. accepted_time:
   the offered time they agree to, or null. leave_out: other people they ask us not to contact, or an empty

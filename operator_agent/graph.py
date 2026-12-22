@@ -61,13 +61,14 @@ class State(TypedDict, total=False):
 def facts_to_find(facts: list[Fact], said_back: dict[str, str], asked: list[str]) -> str:
     """What the reader looks for in a message."""
     lines = ["Facts to look for:"]
-    lines += [f"{f.id}: {f.means}." + (f" Clear when it {f.clear}." if f.clear else "") for f in facts]
-    if judged := [f.id for f in facts if f.clear]:
+    lines += [f"{f.id}: {f.means}." for f in facts]
+    if judged := [f for f in facts if f.clear]:
         lines.append(
-            f'clarity, for {", ".join(judged)}: clear when their words meet every part of its "Clear when",'
-            " even in passing; vague when a wish, a complaint or an opinion touches it and a part is still"
-            " open; not said when nothing touches it. Clear or vague, copy their words into facts."
+            "clarity, for each line below: the words in the message that give it, copied exactly, or null."
         )
+        for f in judged:
+            lines.append(f"{f.id}.words: a wish, complaint or opinion about {f.means}, however unclear.")
+            lines += [f"{f.id}.{p}: {what}. A feeling alone doesn't give it." for p, what in f.clear.items()]
     if asked:
         lines.append(
             f"Our last message asked them for: {', '.join(asked)}. A short answer to that counts, such as"
@@ -688,10 +689,25 @@ class _Run:
         else:
             schema = formats.reply(owed, state.get("say_back", {}))
         answer, model = await self._ask(moment, self._parts(state), schema)
+        answer = self._owner_named(answer, state["person"])
         keeps = [n for n in answer.pop("keeps", []) if n in owed]
         words, says = state.get("say_back", {}), answer.pop("says_back", {})
         said = {f: {"words": words[f], "as": s} for f, s in says.items() if f in words}
         return {"draft": answer, "drafts": drafts, "writer": model, "keeps": keeps, "said_back": said}
+
+    def _owner_named(self, answer: dict, person: str) -> dict:
+        rows = self.store.db.execute(
+            "SELECT name FROM people WHERE run=? AND company=? AND id<>?",
+            (self.store.run, self.case["subject"], person),
+        )
+        others = [r["name"].split()[0] for r in rows]
+
+        def fix(v):
+            if isinstance(v, dict):
+                return {k: fix(x) for k, x in v.items()}
+            return checks.in_name_of(v, self.reg.owner.name, others) if isinstance(v, str) else v
+
+        return fix(answer)
 
     def _plainly(self, state: State) -> str:
         """An order or its status in the entries' own words: always true, and it leaves nothing out."""

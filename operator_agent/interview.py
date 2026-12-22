@@ -2,6 +2,7 @@
 one follow-up to whoever knows best."""
 
 import asyncio
+import re
 from collections.abc import Callable
 from typing import Protocol
 
@@ -77,7 +78,7 @@ async def interview(path, store: Store, reg: Registry, event: dict) -> Callable[
         said = [(r["who"], question, r["answer"]) for r in rows]
         answer = await find(said, more=True)
         again = answer.get("follow_up")
-        if more := await follow_up(topic, question, again):
+        if more := await follow_up(topic, question, again, said):
             said.append(more)
             answer = await find(said, more=False)
         for r in answer["rules"]:
@@ -100,7 +101,13 @@ async def interview(path, store: Store, reg: Registry, event: dict) -> Callable[
         answer, _ = await run_agent(path.pool, store, reg, asks, "interview", parts, schema, trigger=trigger)
         return answer
 
-    async def follow_up(topic, question: str, wanted: dict | None):
+    def named_by(who: str, said: list[tuple[str, str, str]]) -> dict | None:
+        """Whoever hints at a rule and names a colleague has told us who knows it."""
+        words = " ".join(a for w, _, a in said if w == who)
+        named = [p for p in people if p["id"] != who and p["name"].split()[0] in re.findall(r"\w+", words)]
+        return named[0] if len(named) == 1 else None
+
+    async def follow_up(topic, question: str, wanted: dict | None, said: list):
         """At most one per topic. After a restart the one already asked counts, however it was worded."""
         kept = f"{topic.id}, asked again"
         row = store.db.execute(
@@ -110,7 +117,7 @@ async def interview(path, store: Store, reg: Registry, event: dict) -> Callable[
             text = " ".join((wanted or {}).get("question", "").split())[:FOLLOW_UP_MAX]
             if not text.endswith("?") or text == question:
                 return None
-            person = next(p for p in people if p["id"] == wanted["who"])
+            person = named_by(wanted["who"], said) or next(p for p in people if p["id"] == wanted["who"])
             await _ask(staff, store, job, person, kept, text)
             row = _answer(store, job, person["id"], text)
         return (row["who"], row["question"], row["answer"]) if row["answer"] else None

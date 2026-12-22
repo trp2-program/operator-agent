@@ -6,7 +6,9 @@ subject: company and product
 facts:
   - id: need
     means: what they want changed in their app
-    clear: names a part of the app and what goes wrong there or should be different
+    clear:
+      part: the one thing in the app it is about, such as a page, a step, a message or a rule, and not the whole app
+      change: what goes wrong there, or what should be different there
     ask: what they would want changed first in their app
     narrow: >-
       Ask one concrete question that helps them name it, such as which screen or step it is about, or which of two

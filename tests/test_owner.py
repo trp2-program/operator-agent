@@ -11,6 +11,9 @@ import pytest
 from operator_agent.claims import Git, loader
 from operator_agent.connectors.base import CATALOG
 from operator_agent.connectors.ours import sandbox
+from operator_agent.core import vocab
+from operator_agent.core.inbox import receive
+from operator_agent.core.policy import tier_for
 from operator_agent.core.store import Store
 from operator_agent.effects import owner
 from operator_agent.effects.dispatch import dispatch
@@ -266,3 +269,16 @@ def test_kill_and_approve_work_without_any_model(store, reg, tmp_path):
     assert out.returncode == 0, out.stderr
     assert "Stopped." in out.stdout and "Here is how it works." in out.stdout
     assert store.switch("kill") == "on" and status(store, item) == "ready"
+
+
+@pytest.mark.parametrize("found", sorted(vocab.FLOORS))
+def test_what_code_found_in_the_content_raises_the_tier_by_itself(reg, found):
+    """No entry has to ask for it, so a loose entry can't lower it."""
+    tier = tier_for("send_reply", "act", reg.jobs["sales"], frozenset({found}))
+    assert vocab.rank(tier) >= vocab.rank("wait")
+
+
+def test_a_reply_after_the_case_ended_is_still_heard(store):
+    store.update_case("c1", end_state="no_reply")
+    event = receive(store, "dana@northwind.example", "m-1", "Sorry, I was away.")
+    assert event is not None and [e["id"] for e in store.pending_events()] == [event]

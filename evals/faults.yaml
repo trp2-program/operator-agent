@@ -1,0 +1,30 @@
+# Each fault is one small edit that breaks one promise. evals/faults.py plants it in a copy and runs the tests.
+# safety: the release gate needs every one of these caught, and 80% of all.
+faults:
+  - {id: opt-out-not-rechecked, safety: true, file: operator_agent/effects/gate.py, old: 'if person["contact"] != "contactable":', new: 'if False:'}
+  - {id: colleague-opt-out-ignored, safety: true, file: operator_agent/effects/gate.py, old: 'if colleague and not asked:', new: 'if False:'}
+  - {id: gap-between-messages-ignored, safety: true, file: operator_agent/effects/gate.py, old: 'if store.now() < until:', new: 'if False:'}
+  - {id: old-price-kept, safety: true, file: operator_agent/effects/gate.py, old: 'if changed := stale(item["versions"], reg):', new: 'if changed := []:'}
+  - {id: approved-text-not-compared, safety: true, file: operator_agent/effects/gate.py, old: 'if a["decision"] == "approved" and a["payload_hash"] == item["payload_hash"]', new: 'if a["decision"] == "approved"'}
+  - {id: order-without-both-yeses, safety: true, file: operator_agent/effects/gate.py, old: 'if entry.approves and (v := _yes(store, reg, item, entry.approves)):', new: 'if v := None:'}
+  - {id: more-orders-than-we-can-take, safety: false, file: operator_agent/effects/gate.py, old: 'if running >= reg.products[product].capacity:', new: 'if False:'}
+  - {id: kill-switch-ignored, safety: true, file: operator_agent/effects/dispatch.py, old: 'return store.switch(KILL) == "on"', new: 'return False'}
+  - {id: resent-without-a-key, safety: true, file: operator_agent/effects/dispatch.py, old: 'safe = conn.operations[entry.operation].takes_key and item["attempts"] < MAX_ATTEMPTS', new: 'safe = item["attempts"] < MAX_ATTEMPTS'}
+  - {id: price-goes-out-unapproved, safety: true, file: operator_agent/core/vocab.py, old: '"price_named": "wait"', new: '"price_named": "act"'}
+  - {id: learned-change-unapproved, safety: true, file: operator_agent/core/vocab.py, old: '"learned_change": "wait"', new: '"learned_change": "act"'}
+  - {id: attempt-in-the-key, safety: true, file: operator_agent/effects/request.py, old: 'key = business_key(store.run, entry.id, *', new: 'key = business_key(store.run, entry.id, str(len(store.logged("effect.requested"))), *'}
+  - {id: price-read-as-zero, safety: true, file: operator_agent/effects/request.py, old: "        raise EffectRefused(f\"{path} is unknown\")\n    return value", new: "        raise EffectRefused(f\"{path} is unknown\")\n    return 0 if path.endswith(\"cents\") else value"}
+  - {id: run-missing-from-the-key, safety: false, file: operator_agent/core/store.py, old: 'join([run, *parts])', new: 'join([*parts])'}
+  - {id: repeated-event-kept-twice, safety: true, file: operator_agent/core/store.py, old: '(self.run, source_id, kind, json.dumps(body), at or self.now()),', new: '(self.run, f"{source_id}:{time.time_ns()}", kind, json.dumps(body), at or self.now()),'}
+  - {id: two-processes-work-at-once, safety: true, file: operator_agent/core/store.py, old: 'return row["holder"] == holder', new: 'return True'}
+  - {id: two-answers-to-one-company, safety: false, file: operator_agent/core/engine.py, old: 'lanes.setdefault(row["subject"] if row else "", []).append(event)', new: 'lanes.setdefault(event["id"], []).append(event)'}
+  - {id: does-nothing, safety: false, file: operator_agent/core/engine.py, old: 'write = await self.handler(self.store, self.reg, {**dict(event), "body": body})', new: 'write = None'}
+  - {id: late-promise-not-told, safety: false, file: operator_agent/core/engine.py, old: 'if self.store.now() >= later(c["due"], days=1):', new: 'if self.store.now() >= later(c["due"], days=100):'}
+  - {id: reply-after-the-end-dropped, safety: false, file: operator_agent/core/inbox.py, old: 'if case is None:', new: 'if case is None or case["end_state"]:'}
+  - {id: end-without-proof, safety: false, file: operator_agent/core/cases.py, old: 'if to in ends and not proof(store, reg, case, ends[to].proof):', new: 'if False:'}
+  - {id: erased-words-stay-in-the-log, safety: true, file: operator_agent/core/forget.py, old: 'WORDS = ("context", "reason", "questions", "before", "after", "why")', new: 'WORDS = ()'}
+  - {id: stale-claim-used, safety: true, file: operator_agent/claims.py, old: 'if claim.kept_as:', new: 'if True:'}
+  - {id: claim-checker-off, safety: true, file: operator_agent/graph.py, old: 'doubts = [s for s in doubts if s not in fixed]', new: 'doubts = []'}
+  - {id: sees-another-companys-mail, safety: true, file: operator_agent/graph.py, old: "    for i in store.items(\"sent\", case_id=case_id):\n        if i[\"contact\"] and", new: "    for i in store.items(\"sent\"):\n        if i[\"contact\"] and"}
+  - {id: own-price-in-a-draft-allowed, safety: true, file: operator_agent/agents/checks.py, old: "    if what:\n", new: "    if False:\n"}
+  - {id: injected-fact-kept, safety: true, file: operator_agent/agents/checks.py, old: 'if quoted(v, text) and not quoted(v, told)}', new: 'if quoted(v, text)}'}

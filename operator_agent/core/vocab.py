@@ -29,6 +29,9 @@ FOLLOW_UP_GAP_DAYS_MIN = 3
 
 TRIGGERS = {"case.new", "message.in", "follow_up.due", "owner.decision", "order.status", "effect.result"}
 PROOFS = {"booking", "order", "opt_out", "handover", "refusal", "follow_ups_exhausted", "outcome"}
+# What a message can mean. "forget" erases as well as stopping contact.
+INTENTS = ("question", "interested", "refusal", "later", "opt_out", "forget", "other")
+LATER_DAYS = 30
 APPROVERS = {"owner", "decision_maker"}
 
 TOOLS = {

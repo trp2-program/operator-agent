@@ -177,9 +177,11 @@ async def test_an_event_that_keeps_failing_is_set_aside_and_reported(folder, sto
     assert "set aside" in beat.connectors["owner"].all()[0]["text"]
 
 
-async def test_an_event_that_fails_once_is_tried_again(folder, store):
+async def test_an_event_that_fails_is_tried_again_at_the_next_heartbeat(folder, store):
     beat = engine(folder, Work("Hello.", fail=1), store)
     store.record_event("msg-1", "message.in", {"case": "c1"})
+    await beat.tick()
+    assert mail(folder) == []
     await beat.tick()
     assert len(mail(folder)) == 1
 

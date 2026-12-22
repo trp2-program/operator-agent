@@ -19,9 +19,7 @@ def _sent(store: Store, reg: Registry, case, connector: str) -> str | None:
 
 
 def _opt_out(store: Store, reg: Registry, case) -> str | None:
-    stopped = {
-        s["person"]: s["source"] for s in store.logged("contact.stopped") if s["status"] == "opted_out"
-    }
+    stopped = {s["person"]: s["source"] for s in store.logged("contact.stopped") if s["status"] != "excluded"}
     return next((src for p, src in stopped.items() if store.person(p)["company"] == case["subject"]), None)
 
 

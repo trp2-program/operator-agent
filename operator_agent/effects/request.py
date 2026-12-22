@@ -92,13 +92,15 @@ def request_effect(
     case_id: str | None,
     actor: str,
     flags: frozenset[str] = frozenset(),
+    about: dict | None = None,
 ) -> sqlite3.Row:
-    """Writes one outbox item, inside the caller's transaction if there is one."""
+    """Writes one outbox item, inside the caller's transaction. about: our own notes, never sent."""
     seen = {"effect": effect_id, "case": case_id, "actor": actor}
     try:
         with store.tx():
             entry, job, key, payload = _build(store, reg, effect_id, params, case_id)
             flags = _flags(store, entry, params, flags)
+            payload["about"] = about or {}
             tier = tier_for(entry.action, entry.tier, job, flags)
             before = store.item(key)
             item = store.enqueue(

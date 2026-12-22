@@ -1,0 +1,10 @@
+id: sales-follow-up-2
+version: 1
+job: sales
+step: last follow-up
+segment: small-software-team
+status: draft
+text: |-
+  Hi {first_name},
+
+  This is my last note about this. If small changes to your app ever pile up, {owner} is happy to talk.

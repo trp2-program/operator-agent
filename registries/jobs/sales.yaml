@@ -10,7 +10,7 @@ stages:
   - {id: researched}
   - {id: contacted}
   - {id: in_conversation}
-  - {id: qualified, needs: [budget, decision_maker]}
+  - {id: qualified, needs: [budget, decision_maker], auto: true}
   - {id: call_booked}
   - {id: pilot_approved, approvals: [decision_maker, owner]}
   - {id: pilot_ordered}
@@ -29,4 +29,14 @@ permissions:
   book_call: act_and_tell
   hand_over: act_and_tell
 limits: {follow_ups: 2, follow_up_gap_days: 3}
+moves:
+  message.sent: contacted
+  message.in: in_conversation
+  call.booked: call_booked
+  order.placed: pilot_ordered
+  intent.refusal: declined
+  intent.opt_out: opted_out
+  intent.forget: opted_out
+closing: {effect: book-call, after: qualified}
+outreach: [sales-first-touch, sales-follow-up-1, sales-follow-up-2]
 brief: [cases_by_stage, waiting_for_owner, at_risk]

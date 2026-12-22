@@ -82,12 +82,20 @@ class Stage(Entry):
     id: str
     needs: list[str] = []
     approvals: list[str] = []
+    auto: bool = False
 
 
 class EndState(Entry):
     id: str
     proof: str
     final: bool = True
+
+
+class Closing(Entry):
+    """The effect a case works toward, and the stage it must have reached first."""
+
+    effect: str
+    after: str
 
 
 class JobLimits(Entry):
@@ -109,6 +117,9 @@ class Job(Entry):
     skills: list[str] = []
     permissions: dict[str, Tier] = {}
     limits: JobLimits = JobLimits()
+    moves: dict[str, str] = {}
+    closing: Closing | None = None
+    outreach: list[str] = []
     brief: list[str] = []
 
 

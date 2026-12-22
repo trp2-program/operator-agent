@@ -164,6 +164,26 @@ def _check_job(job: Job, agents: dict, skills: dict, reasons):
         reasons.append(f"{where}: follow-ups at least {vocab.FOLLOW_UP_GAP_DAYS_MIN} days apart")
 
 
+def _check_flow(job: Job, effects: dict[str, Effect], templates: set[str], reasons):
+    where = f"job {job.id}"
+    stages = {s.id for s in job.stages}
+    events = {getattr(e.emits, k) for e in effects.values() for k in ("ok", "failed", "unknown")}
+    events |= vocab.TRIGGERS | {f"intent.{i}" for i in vocab.INTENTS}
+    for event, to in job.moves.items():
+        if event not in events:
+            reasons.append(f"{where}: moves on unknown event {event}")
+        if to not in stages | {e.id for e in job.end_states}:
+            reasons.append(f"{where}: moves to unknown stage {to}")
+    if job.closing and job.closing.effect not in effects:
+        reasons.append(f"{where}: closes with unknown effect {job.closing.effect}")
+    if job.closing and job.closing.after not in stages:
+        reasons.append(f"{where}: closes after unknown stage {job.closing.after}")
+    for t in set(job.outreach) - templates:
+        reasons.append(f"{where}: unknown template {t}")
+    if len(job.outreach) > job.limits.follow_ups + 1:
+        reasons.append(f"{where}: more outreach templates than it may send")
+
+
 def _check_effect(e: Effect, allowed_hosts: list[str], reasons):
     where = f"effect {e.id}"
     op = CATALOG.get(e.connector, {}).get(e.operation)
@@ -241,6 +261,8 @@ def load(root: Path, *, skills_dir: Path | None = None, routes: set[str] | None 
     jobs = {j.id: j for j in jobs_l}
     for job in jobs_l:
         _check_job(job, agents, skills, reasons)
+    for job in jobs_l:
+        _check_flow(job, {e.id: e for e in effects_l}, {t.id for t in templates_l}, reasons)
     for t in templates_l:
         if t.job not in jobs:
             reasons.append(f"template {t.id}: unknown job {t.job}")

@@ -2,9 +2,10 @@
 
 import json
 import sqlite3
+from datetime import datetime, timedelta
 from pathlib import Path
 
-from operator_agent.connectors.base import CATALOG, Op
+from operator_agent.connectors.base import CATALOG, CallFailed, Op
 
 
 class SandboxService:
@@ -38,5 +39,27 @@ class SandboxService:
         return [json.loads(r[0]) for r in rows]
 
 
+class Calendar(SandboxService):
+    HOURS = (10, 15)
+
+    async def call(self, operation: str, request: dict, key: str) -> dict:
+        if self._find(key) is None and request["slot"] in self._taken():
+            raise CallFailed(f"{request['slot']} is taken")
+        return await super().call(operation, request, key)
+
+    async def read(self, operation: str, ref: str) -> dict | None:
+        if operation != "slots":
+            return await super().read(operation, ref)
+        slots, day = [], datetime.fromisoformat(ref)
+        while len(slots) < 4:
+            day += timedelta(days=1)
+            if day.weekday() < 5:
+                slots += [day.replace(hour=h, minute=0, second=0).isoformat() for h in self.HOURS]
+        return {"slots": [s for s in slots if s not in self._taken()]}
+
+    def _taken(self) -> set[str]:
+        return {b["slot"] for b in self.all()}
+
+
 def sandbox(path: Path | str) -> dict[str, SandboxService]:
-    return {name: SandboxService(path, name) for name in CATALOG}
+    return {name: (Calendar if name == "calendar" else SandboxService)(path, name) for name in CATALOG}

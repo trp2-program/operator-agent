@@ -2,10 +2,14 @@ id: checker
 version: 1
 route: checker
 does: Marks each sentence as backed, not a claim, or unbacked
-instructions: For each sentence, say backed (name the claim id), not a claim, or unbacked. When unsure, say unbacked.
+instructions: 'For each numbered sentence, decide: backed, when a listed source states it, and name that
+  source''s id in ''by''; not_a_claim, for greetings, questions, offers of a call, thanks, and remarks
+  about the reader''s own company; unbacked, for anything about our product, results, prices or terms
+  that no source states, or that goes further than its source or limits. When unsure, say unbacked. Return
+  every sentence number once.'
 tools: []
 context:
 - message
 - claims
 - limits
-max_output_tokens: 600
+max_output_tokens: 2000

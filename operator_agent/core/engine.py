@@ -66,6 +66,8 @@ class Engine:
                 if write:
                     write()
                 self.store.finish_event(event["id"])
+            if after := getattr(self.handler, "after", None):
+                await after(self.store, event["id"])
         except Exception as e:
             self._failed(event, e)
 
@@ -93,8 +95,10 @@ class Engine:
             await recover(self.store, self.reg, self.connectors)
             remind(self.store, self.reg)
             self._wake_due()
+            tried: set[int] = set()
             for _ in range(MAX_ROUNDS):
-                events = self.store.pending_events()
+                events = [e for e in self.store.pending_events() if e["id"] not in tried]
+                tried |= {e["id"] for e in events}
                 for event in events:
                     if killed(self.store):
                         return True

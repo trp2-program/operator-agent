@@ -1,14 +1,14 @@
 id: sales-first-touch
 version: 1
 job: sales
-step: first
+step: first message
 segment: small-software-team
 status: draft
-text: |
+text: |-
   Hi {first_name},
 
   {opening}
 
-  {offer}
+  {product_summary} You review each release before it goes live, and you don't pay for a change you reject.
 
-  {disclosure}
+  Would a short call with {owner} be useful?

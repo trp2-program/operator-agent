@@ -30,6 +30,9 @@ CREATE TABLE IF NOT EXISTS switches (name TEXT PRIMARY KEY, value TEXT NOT NULL,
 CREATE TABLE IF NOT EXISTS people (
   id TEXT NOT NULL, run TEXT NOT NULL, company TEXT NOT NULL, name TEXT NOT NULL, address TEXT NOT NULL,
   role TEXT, segment TEXT, contact TEXT NOT NULL DEFAULT 'contactable', PRIMARY KEY (run, id));
+CREATE TABLE IF NOT EXISTS companies (
+  id TEXT NOT NULL, run TEXT NOT NULL, name TEXT NOT NULL, segment TEXT, facts TEXT NOT NULL,
+  PRIMARY KEY (run, id));
 CREATE TABLE IF NOT EXISTS approvals (
   id INTEGER PRIMARY KEY, run TEXT NOT NULL, key TEXT NOT NULL, payload_hash TEXT NOT NULL,
   versions TEXT NOT NULL, flags TEXT NOT NULL, asked_at TEXT NOT NULL, reminded_at TEXT,
@@ -271,7 +274,37 @@ class Store:
         row = self.db.execute("SELECT value FROM switches WHERE name=?", (name,)).fetchone()
         return row["value"] if row else None
 
-    # people
+    # companies and people
+    def add_company(self, cid: str, name: str, segment: str, facts: dict):
+        self.db.execute(
+            "INSERT OR IGNORE INTO companies (id, run, name, segment, facts) VALUES (?, ?, ?, ?, ?)",
+            (cid, self.run, name, segment, json.dumps(facts)),
+        )
+
+    def company(self, cid: str) -> sqlite3.Row | None:
+        return self.db.execute("SELECT * FROM companies WHERE run=? AND id=?", (self.run, cid)).fetchone()
+
+    def person_at(self, address: str) -> sqlite3.Row | None:
+        return self.db.execute(
+            "SELECT * FROM people WHERE run=? AND lower(address)=lower(?)", (self.run, address)
+        ).fetchone()
+
+    def case_for(self, company: str) -> sqlite3.Row | None:
+        """The company's open case, else its latest."""
+        return self.db.execute(
+            "SELECT * FROM cases WHERE run=? AND subject=? ORDER BY end_state IS NOT NULL, id DESC",
+            (self.run, company),
+        ).fetchone()
+
+    def event(self, event_id: int) -> sqlite3.Row:
+        return self.db.execute("SELECT * FROM events WHERE id=?", (event_id,)).fetchone()
+
+    def events_for(self, case_id: str, kind: str) -> list[sqlite3.Row]:
+        return self.db.execute(
+            "SELECT * FROM events WHERE run=? AND kind=? AND json_extract(body, '$.case')=? ORDER BY at, id",
+            (self.run, kind, case_id),
+        ).fetchall()
+
     def add_person(self, pid: str, company: str, name: str, address: str, role=None, segment=None):
         self.db.execute(
             "INSERT OR IGNORE INTO people (id, run, company, name, address, role, segment)"
@@ -284,7 +317,8 @@ class Store:
 
     def opted_out_colleague(self, person: sqlite3.Row) -> str | None:
         row = self.db.execute(
-            "SELECT id FROM people WHERE run=? AND company=? AND id<>? AND contact='opted_out'",
+            "SELECT id FROM people WHERE run=? AND company=? AND id<>?"
+            " AND contact IN ('opted_out', 'forgotten')",
             (self.run, person["company"], person["id"]),
         ).fetchone()
         return row["id"] if row else None

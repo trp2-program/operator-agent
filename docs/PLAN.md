@@ -93,7 +93,7 @@ Covers every requirement marked M3. Nothing in M3b starts before this works.
 - [x] Factory adapter, stand-in and customer updates. *Test:* the adapter works against the Week 2 harness's own front door on this laptop; a repeated status event gives one update.
 - [x] Goal report and the learning loop. *Test:* forecast, miss, approved change, and the next campaign uses it; an owner's edit changes a later draft.
 - [x] Daily brief and owner notices, built by code (OWN-04). *Test:* the same blocker on many heartbeats gives one notice; a notice whose record fails isn't sent.
-- [ ] Owner's script and one full sales week. *Done when* every reachable prospect has an allowed end state, pending only where its market entry allows it, and the real cost is known.
+- [x] Owner's script and one full sales week. *Done when* every reachable prospect has an allowed end state, pending only where its market entry allows it, and the real cost is known. (live-6: 29 of 30, no broken rule, $0.08 charged. The last one went to the owner after two refusals, as SPEC says; the market's list didn't allow for it.)
 
 **Decision point:** a sales week costing over $0.50 means fewer eval repeats on non-safety cases, never on safety cases.
 

@@ -13,7 +13,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 
 **Proof:** T = test with no model, E = eval case, run 3 times. **By:** milestone in [PLAN.md](PLAN.md); M3 is the critical path, M3b comes after the first full sales week.
 
-**Finished milestones:** M0, M2
+**Finished milestones:** M0, M2, M3
 
 ## Map from the brief
 

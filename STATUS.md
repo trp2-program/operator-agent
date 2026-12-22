@@ -2,17 +2,17 @@
 
 - **Type:** build
 - **Deadlines (EAT):** Interim Wed 23 Dec 2026, 23:00 · Market week opens Fri 25 Dec, 09:00 · Finals Sat 26 Dec, 23:00
-- **Phase:** 4. Implementation. M0 and M2 finished; M1 (interim world) waits for your review and submission; M3 is next
+- **Phase:** 4. Implementation. M0, M2 and M3 finished; M1 (interim world) waits for your review and submission; M3b (generality) is under way
 - **Gates:** G1 ☑ (21 Dec) G2 ☑ (21 Dec) G3 ☐
 - **Skills available:** callable: requirements-check, grill-session, model-selection, claude-api, code-review, simplify, security-review, humanizer, docx, pdf, dataviz, interview-prep, mattpocock-skills (tdd, diagnosing-bugs, prototype, domain-modeling); manual-only: none needed
 - **Outputs by phase:** see [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
 
 ## Next actions
-1. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1). Its provider and author lists are empty, so the account itself is probably blocked; only OpenRouter support can say. Until then gpt-oss-120b checks claims on key A.
-2. The simulated evidence of the five scenarios has not been seen: drafts can't be played, and `world_simulate` takes no faults on built-in parts. Read Sim Hours' feedback after the first submission.
-3. You review the world and scenarios, then submit (first submission Tuesday night).
-4. The operator contract is published (22 Dec): `operator` 1.0.0 with `describe`, `start_session`, `deliver`, `status`, `stop`. Get its input shapes (Sim Hours pages, or the facilitators), then build the adapter. No practice scenario uses it yet, so keep checking for one.
-5. Start M3. Look first at drafts refused twice: they are three of the baseline's four failures (E3).
+1. **You:** review the world and scenarios on Sim Hours, then submit the interim before Wed 23 Dec, 23:00. Five scenarios are admitted, none submitted, five submissions left.
+2. M3b in PLAN's order: move sales logic out of the engine, stale claims, agents from entries, discovery, then the second product.
+3. The operator tools' input shapes aren't published. An endpoint is registered (relay, key in `.env` as `SIMHOURS_RELAY_KEY`). `uv run --env-file .env python -m scripts.record_contract` records the inputs while **Check contract** runs. You stopped this on 22 Dec, so it only runs when you ask.
+4. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1), so gpt-oss-120b checks claims on key A. Only OpenRouter support can say why.
+5. Keep checking Sim Hours for a practice scenario that uses the operator contract.
 6. Before any push: decide whether the scenarios' `sealed.yaml` and `rubric.yaml` may be public.
 
 ## Log
@@ -31,3 +31,7 @@
 - 22 Dec: persistence patterns added (D54): proof per end state, one heartbeat with a lease, notices sent once, crash-safe memory merges (WORK-08, WAKE-04, OWN-04, MEM-07). Nothing built.
 - 22 Dec: M2 finished. Registries, store, effects, approvals, heartbeat, end states and the message graph are built. Baseline on ten cases, three runs each: 26 of 30, $0.0368 (E3, `RESULTS.md`). $0.08 of key A's $2.50 is spent.
 - 22 Dec: Sim Hours lists the operator contract. Sim Hours calls us: it opens a session with a brief, a goal and tokens for the world's MCP doors, delivers virtual-time events that may repeat, asks for status, and can send stop. That fits our events, virtual clock and kill switch. Project page still green: 5 scenarios admitted, 0 submitted, 5 submissions left.
+- 22 Dec: five ideas and the stale-claim check planned as D55 to D59: discovery, pass@k beside pass^k, claims tied to the tested commit, agents run from entries, and fixes that name a general cause.
+- 22 Dec: M3 finished after three full months on real models: 26, 27 and 29 of 30, no real rule broken (live-5's one was the market's false alarm, F14). A month costs $0.07 to $0.08. Key A has spent $0.88 of $2.50. Reading the messages found faults the score didn't show (F10 to F19).
+- 22 Dec: Sim Hours' contract pages read (SPEC section 7). The relay needs no public address. Week 2's graded runs were scored pass@k, the best of several; how Week 3 is scored isn't listed yet.
+- 22 Dec: M3b started with the held-out market (`market/heldout/`), written before the engine changes.

@@ -20,7 +20,7 @@ These rows are from key B. The switch from DeepSeek to MiMo also worked. 13 call
 
 **Key A:** all 12 calls were refused at no charge. It has a $2.50 lifetime limit and $8.89 of older spending. Key B has a $3 weekly limit with all of it left.
 
-**Key A again, limit raised:** five of the six models pass both calls, and the switch from DeepSeek to MiMo works. Claude Haiku 5.5 is refused both times with "403, violation of provider Terms Of Service", while the same prompts pass on key B. The cause is unknown and the call is not repeated. The whole run, both keys, cost $0.0012.
+**Key A again, limit raised:** five of the six models pass both calls, and the switch from DeepSeek to MiMo works. Claude Haiku 5.5 is refused both times with "403, violation of provider Terms Of Service", while the same prompts pass on key B. The account's allowed and ignored provider and author lists are empty (checked 22 Dec), so those settings are not the cause. An account-level block is likely but not confirmed, and the call is not repeated. The whole run, both keys, cost $0.0012.
 
 **Result:** with price ceilings the charge matches the list price, so Week 2's fivefold gap is gone. Three models think at length before a one-line answer (600 to 700 tokens), so output is most of their cost.
 **Decision:** keep the routes, Haiku included. The estimates stand until a real sales week is measured. Try less reasoning on short tasks in M2.

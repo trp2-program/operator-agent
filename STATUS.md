@@ -8,7 +8,7 @@
 - **Outputs by phase:** see [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
 
 ## Next actions
-1. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1). The account's owner checks OpenRouter for a notice; until then gpt-oss-120b checks claims on key A.
+1. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1). Its provider and author lists are empty, so the account itself is probably blocked; only OpenRouter support can say. Until then gpt-oss-120b checks claims on key A.
 2. The simulated evidence of the five scenarios has not been seen: drafts can't be played, and `world_simulate` takes no faults on built-in parts. Read Sim Hours' feedback after the first submission.
 3. You review the world and scenarios, then submit (first submission Tuesday night).
 4. The operator contract is published (22 Dec): `operator` 1.0.0 with `describe`, `start_session`, `deliver`, `status`, `stop`. Get its input shapes (Sim Hours pages, or the facilitators), then build the adapter. No practice scenario uses it yet, so keep checking for one.

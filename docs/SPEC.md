@@ -256,6 +256,8 @@ Agents are registry entries that jobs share. The table shows them in the sales j
 
 **A message's path (a LangGraph graph):** record event → read → decide allowed moves (code) → draft → fill prices and claims (code) → code checks → claim checker → policy tier → approval if needed → recheck → send → record.
 
+**The reader is asked twice**, once for what a message is (intent, topics, times, a yes to our offer) and once for what it tells us (facts, confirmations). One call for both missed too much (F26). When a sentence is still unaccounted for and a fact is still missing, it looks once more, only for that.
+
 **What the reader reports is checked too.** It quotes the words that show the intent, and code drops any fact, name or refusal the message doesn't contain, and any fact found inside an instruction to the assistant. If it reports an opt-out or a deletion request without matching words, nobody is answered, the follow-ups stop, and the owner is told.
 
 **What the customer reads is checked twice.** Code refuses a draft that shows how it was made or that writes more than its gap in the template (SAFE-11). A word such as "registry" or another script is refused only when the customer and our entries never used it (SAFE-12). The evals and the market then look at every sent message with patterns of their own, so a hole in the product's check doesn't hide itself.
@@ -314,6 +316,7 @@ What the customer wants changed was kept only if they happened to say it. Now th
 - **The job entry lists what to find out.** For each fact it can say what a clear answer holds (`clear`), how to ask (`ask`), what to ask when the answer was vague (`narrow`) and whether it must be confirmed (`confirm`). A stage lists what it can't do without (`needs`) and what we would like to know first (`asks`).
 - **The reader marks a fact as vague** when its words don't meet `clear`. A vague fact isn't known. Code keeps the words, and the reply asks one concrete question about them.
 - **Code picks the questions** (`discovery.py`): at most two at once, three times for one fact and eight in all for one person, as the entry sets it. A question somebody passed over is asked again only when we can't go on without the answer. At the limit the owner takes over.
+- **One quote answers one thing.** Words that answer the question we just asked don't also count as an order, a confirmation or a need (F27).
 - **A clear need is said back** in one sentence of our own, which code checks against the customer's words. It counts as confirmed when they agree, or when they order what that message described. If they correct it or add to it, we say it back again.
 - **No order without a confirmed need.** Code adds the confirmed sentence and the customer's own words to the delivery brief, whatever the writer made of it.
 - **Two colleagues may want different things.** That is no dispute: the first need stays, and the other is kept beside it.

@@ -9,7 +9,7 @@
 
 ## Next actions
 1. **You:** review the world and scenarios on Sim Hours, then submit the interim before Wed 23 Dec, 23:00. Five scenarios are admitted, none submitted, five submissions left.
-2. M3b in PLAN's order: agents from entries, discovery, then the second product. Sales logic is out of the engine and stale claims are blocked.
+2. M3b is built: second product, invoice effect and pilot check-in from entries only, skills, discovery, owner chat. Left: the measured runs, then M4.
    **You:** accept the new wording of the five claims. Until then the agent makes none of them (F20).
 3. The operator tools' input shapes aren't published. An endpoint is registered (relay, key in `.env` as `SIMHOURS_RELAY_KEY`). `uv run --env-file .env python -m scripts.record_contract` records the inputs while **Check contract** runs. You stopped this on 22 Dec, so it only runs when you ask.
 4. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1), so gpt-oss-120b checks claims on key A. Only OpenRouter support can say why.
@@ -37,3 +37,10 @@
 - 22 Dec: Sim Hours' contract pages read (SPEC section 7). The relay needs no public address. Week 2's graded runs were scored pass@k, the best of several; how Week 3 is scored isn't listed yet.
 - 22 Dec: M3b started with the held-out market (`market/heldout/`), written before the engine changes.
 - 22 Dec: sales wording and rules moved from the engine into the entries (JOB-09, SAFE-12), and the stale-claim check built (CLAIM-01 to CLAIM-04). It blocked all five of our claims (F20).
+- 22 Dec: M3b built. From entries only, each in its own commit: a second product (`1fce746`), an invoice effect (`06a7e1e`) and a second job, the pilot check-in (`ccdd6b5`). Engine work: agents from entries, skills, discovery, follow-ups between jobs, an HTTP connector with dry runs, and `chat`.
+- 22 Dec: the unclear market found faults the free robot couldn't (F26 to F28). The reader now gets two narrow calls per message.
+- 22 Dec: held-out market: a search across the folder printed four of its customers' sentences by accident. They weren't used for any change. Searches now leave that folder out.
+- 22 Dec, 18:06: paused at your request. Two measured runs were stopped minutes after they started, and nothing from them counts. To resume, start both again on key A ($1.84 of $2.50 spent):
+  1. `market.week --market unclear --days 14`, twice, as `unclear-after-8` and `unclear-after-9`, then `market.record` and `scripts/build_results.py` (DISC-04).
+  2. `evals.runner --name m3b-3 --runs 3`. If `invoices-a-finished-pilot` passes 3 of 3, `python -m evals.passed send-invoice m3b-3` takes the invoice out of dry run.
+  3. Then M4, starting with pass@k beside pass^k.

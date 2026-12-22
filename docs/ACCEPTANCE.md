@@ -45,9 +45,9 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 
 | Id | Status | Reason if dropped |
 |---|---|---|
-| OWN-02 | planned | |
-| EFF-06 | planned | |
-| JOB-04 | planned | |
+| OWN-02 | built | |
+| EFF-06 | built | |
+| JOB-04 | built | |
 
 ## Safety
 

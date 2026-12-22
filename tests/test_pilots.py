@@ -1,3 +1,4 @@
+import json
 import re
 
 import pytest
@@ -197,3 +198,15 @@ async def test_who_asks_what_the_offer_costs_is_told_its_price(folder):  # noqa:
     await w.hear("What does the pilot cost?")
     assert len(w.pool.calls) >= 3 and "they asked what the pilot costs" in str(w.store.logged("step"))
     assert "2 changes for $250" in str([i["payload"] for i in w.store.items("waiting", "sent")])
+
+
+@pytest.mark.req("PILOT-03")
+async def test_what_we_note_about_a_message_comes_from_the_draft_that_goes_out(folder):  # noqa: F811
+    asks = read(topics=["price"]) | {"questions": ["What does the pilot cost?"]}
+    drafts = [{"text": "A pilot is [[offer]]. It never fails."}, *[{"text": "It is [[price]]."}] * 3]
+    doubt = {"sentences": [{"n": n, "verdict": "unbacked", "by": None} for n in (1, 2)]}
+    w = pilot_world(folder, ScriptedPool(reader=[asks], conversation=drafts, checker=[doubt]))
+    await w.hear("What does the pilot cost?")
+    [item] = w.store.items("waiting")
+    payload = json.loads(item["payload"])
+    assert "It never fails" in payload["params"]["text"] and payload["about"].get("offers") == "pilot"

@@ -188,3 +188,39 @@ What broke, the fix, the proof, the lesson.
 **Cause:** the reader copied only "I", and code replaced it with the first sentence that holds that word.
 **Fix:** code keeps every sentence that holds it.
 **Proof:** the new case in `tests/test_path.py` with two such sentences.
+
+## F26. A customer's clear "yes" was often not heard (22 Dec 2026)
+
+**Broke:** customers who confirmed what they wanted were asked again, or their order never went out. In two draft eval rounds the reader's confirmation was usable in 4 of 12 readings. It was empty, or it quoted our sentence instead of theirs.
+**Cause:** one call asked the reader for intent, topics, times, facts and confirmations together. The same model asked only for facts and confirmations got 94 of 102 test messages right. Free lists and bare quotes had failed the same way earlier that day, with repeated or empty entries.
+**Fix:** two calls per message, a fixed place and a fixed verdict for every answer, and one more look when a sentence is unaccounted for and a fact is missing. The test messages are new and no eval case uses them.
+**Proof:** `evals/reader_bench.py` (labels `agrees` and `orders`), `test_a_yes_the_first_reading_misquotes_is_found_on_a_second_look`. The four cases it broke then passed 12 of 12.
+**Limits:** the main reading alone still misses some. A miss costs the customer one more question, never a wrong order.
+
+## F27. A pilot was ordered for somebody who hadn't asked for one (22 Dec 2026)
+
+**Broke:** in both runs of the unclear market at `f88cf64`, a customer who wanted a call got a pilot order.
+**Cause:** we asked who signs off, and they answered "I can approve that." The reader filed those words as the answer, as a yes to our offer and as a confirmation. The owner's approval was the last guard, and the market's owner says yes.
+**Fix:** words that answer the question we just asked count for nothing else.
+**Proof:** `test_an_answer_to_our_question_is_not_also_an_order_or_a_yes`.
+
+## F28. The records described a draft that was never sent (22 Dec 2026)
+
+**Broke:** a message named the pilot's price, but the agent didn't know it had made an offer, so the customer's yes was ignored.
+**Cause:** when a rewrite is refused, the earlier draft that passed goes out. What we noted about the message came from the refused one.
+**Fix:** the draft, its promises and its summary are kept together with the text that passed.
+**Proof:** `test_what_we_note_about_a_message_comes_from_the_draft_that_goes_out`.
+
+## F29. Three prospects were never written to (22 Dec 2026)
+
+**Broke:** in a free run with the robot, three of 30 prospects had no case at all, and the printed report crashed on them.
+**Cause:** our own change that day. Each job now names the kinds of company it is for, and sales left out `digital-agency`.
+**Fix:** the kind was added. A company no job is for is now reported to the owner once per kind.
+**Proof:** `test_the_owner_hears_once_of_companies_that_no_job_is_for`, `test_every_company_of_our_market_has_a_job`.
+
+## F30. The chat could have broken the kill switch (22 Dec 2026)
+
+**Broke:** nothing outside a test. With the owner chat added, every command loaded the model code, so a fault there would have stopped `kill` and `approve` too.
+**Cause:** the chat was imported at the top of the command line.
+**Fix:** only `chat` loads it.
+**Proof:** the existing OWN-03 test caught it.

@@ -242,7 +242,8 @@ Agents are registry entries that jobs share. The table shows them in the sales j
 
 | Role | First choice | Fallback |
 |---|---|---|
-| Conversation, lead, research, delivery | DeepSeek V4.1 Flash | MiMo v2.6 Flash |
+| Conversation, lead, delivery | DeepSeek V4.1 Flash | MiMo v2.6 Flash |
+| Research | MiMo v2.6 Flash (E4) | gpt-oss-120b |
 | Reader, interviewer | gpt-oss-120b | GLM 5.3 Flash |
 | Claim checker | Claude Haiku 5.5 | gpt-oss-120b, then GLM 5.3 Flash |
 | Words for simulated prospects | Qwen4 35B-A3B | A fixed template |

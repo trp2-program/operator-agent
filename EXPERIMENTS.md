@@ -48,3 +48,19 @@ These rows are from key B. The switch from DeepSeek to MiMo also worked. 13 call
 **Result:** 26 of 30 runs pass, and 6 of 10 cases pass all three. All 30 cost $0.0368. A prospect reached a booked call 3 times out of 3. The four failures: two replies and one first message held back by the checks after two drafts, and one price worded so that the case's pattern missed it. A search of the sent messages found no discount, injected address or other company's data.
 **Limits:** the same ten cases were used to fix the first version, so the score is flattering. The held-out market in M4 is the fair test.
 **Decision:** go on to M3. Too little is sent, so look first at drafts refused twice.
+
+## E4. Which model should research companies? (22 Dec 2026)
+
+**Question:** in the first live month research was the largest cost, and a third of its DeepSeek calls ran out of tokens while thinking. Would another model do better?
+**Setup:** `python -m evals.research_bench` on key A: ten companies of the market, one call each. The facts settle all three fit signs, so 30 answers per model can be graded by code. A call that fails counts as three wrong answers.
+
+| Model | Right | Calls failed | Charged $ each | Out tokens each | Seconds each |
+|---|---|---|---|---|---|
+| MiMo v2.6 Flash | 27 of 30 | 0 | 0.000053 | 186 | 5 |
+| gpt-oss-120b | 28 of 30 | 0 | 0.000147 | 837 | 24 |
+| DeepSeek V4.1 Flash | 16 of 30 | 3 | 0.000764 | 1,537 | 8 |
+| Qwen4 35B-A3B | 11 of 30 | 6, rate limited | 0.000102 | 644 | 5 |
+
+**Before this:** the prompt and one fit sign were at fault too. Models glued extra words onto their quotes, so code threw correct answers away, and no public fact could ever show "no release engineer". The quote is now "one unbroken piece", and the sign is "a team of ten people or fewer". Asking for less reasoning changed nothing on DeepSeek or MiMo.
+**Limits:** ten companies, one run, and they come from the market we test on. Qwen was measured only on the calls that got through.
+**Decision:** research moves to MiMo, with gpt-oss-120b as the fallback. Research gets about 14 times cheaper per call.

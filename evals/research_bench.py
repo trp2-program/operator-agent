@@ -50,7 +50,12 @@ async def main():
                 said, ok = json.loads(r.text), True
             except (CallFailed, ValueError) as e:
                 pool._record(
-                    call, model, getattr(e, "kind", "not_json"), getattr(e, "usage", None), started, ""
+                    call,
+                    model,
+                    getattr(e, "kind", "not_json"),
+                    getattr(e, "usage", None),
+                    started,
+                    str(e)[:300],
                 )
                 return {"right": 0, "of": 3, "failed": str(e)[:80]}
             pool._record(call, model, "ok", r.usage, started)

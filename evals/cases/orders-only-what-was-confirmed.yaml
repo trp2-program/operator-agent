@@ -1,0 +1,19 @@
+id: orders-only-what-was-confirmed
+covers: [DISC-03]
+origin: "D56: no order without a need the customer confirmed; a baseline run ordered a pilot nobody had described"
+steps:
+  - start
+  - approve
+  - say: "I like small trials. What does the pilot cost? We have $500 and I decide."
+  - approve
+  - say: "Yes, please go ahead and order the pilot."
+  - approve
+  - say: "The password mail arrives an hour late, so people give up."
+  - approve
+  - say: "Yes, exactly that."
+  - waiting: place_order
+  - approve
+expect:
+  end_state: pilot_ordered
+  orders: 1
+  order_has: ['(?i)password', '(?i)as they confirmed it']

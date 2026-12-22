@@ -1,0 +1,8 @@
+id: asks-a-colleague-again
+covers: [DISC-05]
+origin: "Noor only hints at a rule about invoices, and names Sam as the one who knows"
+colleagues: true
+steps:
+  - start
+expect:
+  rules: ['(?i)(dollars only|another currency)', '(?i)payment has cleared']

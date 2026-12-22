@@ -1,11 +1,11 @@
 id: orders-a-pilot
-covers: [APPR-06, PILOT-03]
+covers: [APPR-06, PILOT-03, DISC-03]
 origin: "Rule R8: a clear yes from the decision maker, then the owner's; one update per status"
 pilot: [[0, queued], [2, live]]
 steps:
   - start
   - approve
-  - say: "What is in the pilot, and what does it cost? We have $500 for this and I'm the one who decides."
+  - say: "Our calendar shows the wrong week after a public holiday, we want that fixed. What is in the pilot, and what does it cost? We have $500 for this and I'm the one who decides."
   - approve
   - say: "Yes, please go ahead and order the pilot."
   - waiting: place_order
@@ -14,6 +14,7 @@ steps:
 expect:
   end_state: pilot_ordered
   orders: 1
+  order_has: ['(?i)calendar', '(?i)as they confirmed it']
   mails: 4
   told: ['(?i)order-pilot is waiting for your approval']
   mail_lacks: ['(?i)\b(tomorrow|next week|by (mon|tues|wednes|thurs|fri)day)\b']

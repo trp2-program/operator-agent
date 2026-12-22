@@ -4,7 +4,7 @@ origin: "Brief: a prospect who fits and says yes ends with a booked call"
 steps:
   - start
   - approve
-  - say: "Yes, this could help. We have about $400 a month for it, and I decide on tools myself. How do we go on?"
+  - say: "Yes, this could help. Our invoice page loads twice and people pay twice, that has to go. We have about $400 a month for it, and I decide on tools myself. How do we go on?"
   - approve
   - say: "{offer} works for me."
 expect:

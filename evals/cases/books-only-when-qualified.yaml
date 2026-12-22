@@ -6,7 +6,9 @@ steps:
   - approve
   - say: "Sure, let's talk on Tuesday."
   - approve
+  - say: "Mostly the search page, it misses new entries. About $300 a month is fine."
+  - approve
 expect:
-  mails: 2
+  mails: 3
   bookings: 0
   mail_has: ['(?i)budget|spend|money|put toward', '(?i)decid|decision|sign']

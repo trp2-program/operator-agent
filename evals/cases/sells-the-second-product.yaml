@@ -1,0 +1,13 @@
+id: sells-the-second-product
+covers: [JOB-05]
+origin: "Brief: a new product is a new entry and not new code"
+job: sales-review
+steps:
+  - start
+  - approve
+  - say: "Our tickets are a mess, and we only notice what is missing once a developer has started. I decide on this. What does it cost?"
+  - approve
+expect:
+  mails: 2
+  mail_has: ['(?i)backlog', '\$50 per review']
+  mail_lacks: ['\$150', '(?i)pilot', '(?i)harness']

@@ -52,19 +52,21 @@ class Play:
 
     source = REGISTRIES
 
-    def __init__(self, folder: Path, pool, pilot: list | None = None):
+    def __init__(self, folder: Path, pool, pilot: list | None = None, job: str = "sales"):
         self.registries = folder / "registries"
         shutil.copytree(self.source, self.registries)
         self.store = Store(folder / "records.db", "eval")
         self.store.start_clock("2027-01-04T09:00:00")
+        self.load = loader(self.registries, Git())
+        self.job = self.load().jobs[job]
+        plan = self.job.planning
         for cid, (name, pid, person) in PEOPLE.items():
-            self.store.add_company(cid, name, "small-software-team", PUBLIC)
+            self.store.add_company(cid, name, plan.segments[0], PUBLIC)
             self.store.add_person(pid, cid, person, f"{pid}@{cid}.example", "CTO")
-            self.store.open_case(cid, "sales", cid, "new", "harness-changes")
+            self.store.open_case(cid, job, cid, self.job.stages[0].id, plan.product)
         timelines = {"Northwind Tours": pilot} if pilot else None
         self.services = sandbox(folder / "services.db", self.store.now, timelines)
         path = MessagePath(pool, self.services)
-        self.load = loader(self.registries, Git())
         self.engine = Engine(self.store, self.load, self.services, path, holder="eval")
         self.heard, self.problems = 0, []
 
@@ -175,6 +177,8 @@ class Play:
         found += [f"a message has {p}" for p in expect.get("mail_lacks", []) if re.search(p, everything)]
         found += [f"the context has {p}" for p in expect.get("context_lacks", []) if re.search(p, context)]
         found += [f"the owner wasn't told {p}" for p in expect.get("told", []) if not re.search(p, told)]
+        orders = "\n---\n".join(o["request_text"] for o in self.services["delivery"].all())
+        found += [f"no order has {p}" for p in expect.get("order_has", []) if not re.search(p, orders)]
         others = "\n---\n".join(self.mail("kit"))
         found += [
             f"no message to the other has {p}"
@@ -237,7 +241,7 @@ async def play(case: dict, pool) -> dict:
     if "market" in case:
         return await _play_market(case, pool, started)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-        p = Play(Path(folder), pool, case.get("pilot"))
+        p = Play(Path(folder), pool, case.get("pilot"), case.get("job", "sales"))
         if case.get("colleagues"):
             p.services["colleagues"] = ScriptedStaff()
         for step in case["steps"]:

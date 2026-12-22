@@ -1,0 +1,12 @@
+id: asks-what-they-mean
+covers: [DISC-01]
+origin: "D56: a vague need gets one concrete question, and is asked about before any call"
+steps:
+  - start
+  - approve
+  - say: "Yes, maybe. The app feels clumsy and I'd like it to be nicer. I decide on this myself and we have $400."
+  - approve
+expect:
+  mails: 2
+  mail_has: ['(?i)\b(which|what|where|is it|do you mean|or)\b[^?.]*\?']
+  mail_lacks: ['at \d\d:\d\d', '(?i)who (decides|signs)', '(?i)your budget']

@@ -128,11 +128,10 @@ def request_effect(
         raise
 
 
-def notify(store: Store, reg: Registry, subject: str, text: str):
-    """The same subject reaches the owner once."""
-    request_effect(
-        store, reg, "notify-owner", {"subject": subject, "text": text}, case_id=None, actor="engine"
-    )
+def notify(store: Store, reg: Registry, subject: str, text: str, person: str | None = None):
+    """The same subject reaches the owner once. person: whose words it holds, so they can be erased."""
+    params, about = {"subject": subject, "text": text}, {"person": person} if person else None
+    request_effect(store, reg, "notify-owner", params, case_id=None, actor="engine", about=about)
 
 
 def ask_owner(store: Store, reg: Registry, item, flags: list[str]) -> int:

@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Callable
+from pathlib import Path
 from typing import Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -9,8 +10,9 @@ from langgraph.graph import END, START, StateGraph
 from operator_agent.agents import checks, formats
 from operator_agent.agents.run import Pool, run_agent
 from operator_agent.connectors.base import Connector
-from operator_agent.core import vocab
+from operator_agent.core import forget, memory, vocab
 from operator_agent.core.cases import MoveRefused, hand_over, move_case, reopen
+from operator_agent.core.export import export_weeks
 from operator_agent.core.store import Store
 from operator_agent.effects.gate import later
 from operator_agent.effects.owner import stop_contact
@@ -20,7 +22,6 @@ from operator_agent.registry.schemas import Job
 
 MAX_REFUSED = 3
 MAX_DOUBTED = 2
-HISTORY = 6
 STOPS = {"opt_out": "opted_out", "forget": "forgotten"}
 
 
@@ -33,6 +34,7 @@ class State(TypedDict, total=False):
     times: list[str]
     missing: list[str]
     draft: dict
+    keeps: list[int]
     writer: str
     text: str
     drafts: int
@@ -53,11 +55,12 @@ def thread(store: Store, case_id: str) -> list[tuple[str, str, str]]:
     said = []
     for e in store.events_for(case_id, "message.in"):
         body = json.loads(e["body"])
-        said.append((e["at"], store.person(body["person"])["name"], body["text"]))
+        if store.person(body["person"])["contact"] != "forgotten":
+            said.append((e["at"], store.person(body["person"])["name"], body["text"]))
     for i in store.items("sent", case_id=case_id):
-        if i["contact"]:
+        if i["contact"] and store.person(i["person"])["contact"] != "forgotten":
             said.append((i["updated_at"], "us", json.loads(i["payload"])["params"]["text"]))
-    return sorted(said, key=lambda m: m[0])[-HISTORY:]
+    return sorted(said, key=lambda m: m[0])[-memory.KEEP :]
 
 
 def offered_times(store: Store, case_id: str) -> list[str]:
@@ -70,8 +73,9 @@ def offered_times(store: Store, case_id: str) -> list[str]:
 class MessagePath:
     """The engine's handler for every job. What differs between jobs is in the job's entry."""
 
-    def __init__(self, pool: Pool, connectors: dict[str, Connector], checkpointer=None):
+    def __init__(self, pool: Pool, connectors: dict[str, Connector], checkpointer=None, exports=None):
         self.pool, self.connectors, self.checkpointer = pool, connectors, checkpointer
+        self.exports: Path | None = exports
 
     async def __call__(self, store: Store, reg: Registry, event: dict) -> Callable[[], None]:
         origin = _origin(store, event)
@@ -88,6 +92,25 @@ class MessagePath:
     async def after(self, store: Store, event_id: int):
         if self.checkpointer:
             await self.checkpointer.adelete_thread(f"{store.run}:{event_id}")
+        await self.clean(store)
+
+    async def clean(self, store: Store):
+        """Finishes an erasure outside our records. It is logged when done, so a crash only repeats it."""
+        cleaned = {c["person"] for c in store.logged("erased.everywhere")}
+        for e in store.logged("person.erased"):
+            if e["person"] in cleaned:
+                continue
+            for service in {id(c): c for c in self.connectors.values()}.values():
+                if hasattr(service, "erase"):
+                    service.erase(e["keys"])
+            if self.checkpointer:
+                for event_id in e["events"]:
+                    await self.checkpointer.adelete_thread(f"{store.run}:{event_id}")
+                await self.checkpointer.conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            store.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            if self.exports:
+                export_weeks(store, self.exports)
+            store.log("erased.everywhere", {"person": e["person"]})
 
 
 def _origin(store: Store, event: dict) -> dict | None:
@@ -134,8 +157,14 @@ def _after_effect(store: Store, reg: Registry, event: dict):
         return
     job = reg.jobs[store.case(body["case"])["job"]]
     _try_move(store, reg, body["case"], job.moves.get(body["event"]))
-    if body["outcome"] == "ok" and store.item(body["key"])["contact"]:
+    item = store.item(body["key"])
+    if body["outcome"] == "ok" and item["contact"]:
         _wait_for_reply(store, job, body["case"])
+        due = store.case(body["case"])["next_due"] or later(store.now(), days=job.limits.follow_up_gap_days)
+        for n, what in enumerate(memory.sent(store, item, due)):
+            text = f"I told {item['person']}: {what!r} Please do that by {due[:10]}."
+            notify(store, reg, f"promise {body['key'][:12]} {n}", text, person=item["person"])
+        memory.merge(store, body["case"])
     elif body["outcome"] == "failed":
         notify(store, reg, f"failed {body['key'][:12]}", f"{body['effect']} was refused by the service.")
 
@@ -210,7 +239,7 @@ class _Run:
             return {"plan": "unclear"}
         if self._newer():
             return {"plan": "join"}
-        facts = json.loads(self.case["facts"]) | {k: v for k, v in r["facts"].items() if v}
+        facts = self._known_facts(r)
         closing = None if self._ended() else self.job.closing
         wants_later = r["intent"] == "later"
         missing = missing_facts(self.job, facts, closing.after) if closing and not wants_later else []
@@ -297,7 +326,18 @@ class _Run:
         return checks.tokens(self.reg, self.product, state.get("times", []))
 
     def _facts(self, state: State) -> dict[str, str]:
-        return json.loads(self.case["facts"]) | state.get("reading", {}).get("facts", {})
+        return self._known_facts(state.get("reading", {}))
+
+    def _known_facts(self, reading: dict) -> dict[str, str]:
+        """What we know with this message counted in. A fact two people disagree on isn't known."""
+        known = json.loads(self.case["facts"])
+        for key, text in reading.get("facts", {}).items():
+            kind, who = self.job.kind_of(key), self.event["body"]["person"]
+            if text and memory.clash(self.store, self.case["subject"], key, kind, text, who):
+                known.pop(key, None)
+            elif text:
+                known[key] = text
+        return known
 
     def _parts(self, state: State) -> dict[str, str]:
         company = self.store.company(self.case["subject"])
@@ -307,17 +347,25 @@ class _Run:
             "public": json.loads(company["facts"]),
             "told us": self._facts(state),
         }
-        said = thread(self.store, self.case["id"])
+        said = [f"{who}: {text}" for _, who, text in thread(self.store, self.case["id"])]
+        if earlier := memory.summary(self.store, self.case["id"]):
+            said.insert(0, f"Earlier, in short:\n{earlier}")
+        owed = [f"{c['id']}. {c['what']} (by {c['due'][:10]})" for c in self._owed(state)]
         product = [f"[[{k}]] = {v}" for k, v in self._known(state).items()]
         if self.product:
             product = [f"{self.product.name}: {self.product.summary}", *self.product.terms, *product]
         task = self._task(state)
         return {
             "company": f"{json.dumps(about)}\nWriting to: {person['name']}, {person['role']}",
+            "commitments": "\n".join(owed) or "None.",
             "product": "\n".join(product),
             "rules": "\n".join([*(r.text for r in self.reg.active_rules().values()), "", *task]),
-            "last_messages": "\n\n".join(f"{who}: {text}" for _, who, text in said) or "None yet.",
+            "last_messages": "\n\n".join(said) or "None yet.",
         }
+
+    def _owed(self, state: State) -> list:
+        mine = memory.commitments(self.store, self.case["id"])
+        return [c for c in mine if c["person"] == state["person"] and c["who"] == "agent"]
 
     def _task(self, state: State) -> list[str]:
         if state["plan"] == "outreach":
@@ -345,6 +393,11 @@ class _Run:
             " code fills it in. Never write an amount, percentage, discount, link or address yourself,"
             " and don't repeat one from their message."
         )
+        if self._owed(state):
+            task.append(
+                "The commitments part lists what we promised them. If you can do one now, do it in this"
+                " message and give its number in keeps. Otherwise leave keeps empty."
+            )
         if state.get("complaints"):
             task.append(f"Your last draft was refused: {'; '.join(state['complaints'])}. Fix that.")
             task.append(f"The only placeholders are: {', '.join(f'[[{k}]]' for k in self._known(state))}.")
@@ -360,17 +413,18 @@ class _Run:
         }
 
     async def draft(self, state: State) -> State:
-        drafts = state["drafts"] + 1
+        drafts, owed = state["drafts"] + 1, [c["id"] for c in self._owed(state)]
         if state["plan"] == "outreach":
             slots = set(checks.SLOT.findall(self.reg.templates[state["template"]].text))
             open_slots = sorted(slots - self._values(state).keys())
             if not open_slots:
                 return {"draft": {}, "drafts": drafts, "writer": "code"}
-            schema = formats.outreach(open_slots)
+            schema = formats.outreach(open_slots, owed)
         else:
-            schema = formats.reply()
+            schema = formats.reply(owed)
         answer, model = await self._ask("conversation", self._parts(state), schema)
-        return {"draft": answer, "drafts": drafts, "writer": model}
+        keeps = [n for n in answer.pop("keeps", []) if n in owed]
+        return {"draft": answer, "drafts": drafts, "writer": model, "keeps": keeps}
 
     # check
     async def check(self, state: State) -> State:
@@ -441,6 +495,9 @@ class _Run:
             return
         if reading := state.get("reading"):
             self._record_reading(reading, source)
+            if reading["intent"] == "forget":
+                forget.erase(self.store, self.event["body"]["person"])
+                return
         if state["plan"] == "join":
             kept = {k: reading.get(k, []) for k in ("questions", "topics")}
             who = {"case": case_id, "person": self.event["body"]["person"], "event": self.event["id"]}
@@ -455,7 +512,7 @@ class _Run:
                 f"{who} may have asked us to stop or to delete their data, but I can't point to the words."
                 f" I haven't answered. If they did, run: operator-agent opt-out {who}"
             )
-            notify(self.store, self.reg, f"unclear {source}", text)
+            notify(self.store, self.reg, f"unclear {source}", text, person=who)
         elif state["plan"] == "give_up":
             end = next((e.id for e in self.job.end_states if e.proof == "follow_ups_exhausted"), None)
             _try_move(self.store, self.reg, case_id, end)
@@ -476,6 +533,8 @@ class _Run:
             about["closes"] = True
         if joined := [j["event"] for j in self._joined()]:
             about["joined"] = joined
+        if state.get("keeps"):
+            about["keeps"] = state["keeps"]
         if template := state.get("template"):
             version = self.reg.templates[template].version
             segment = self.store.company(self.case["subject"])["segment"]
@@ -497,7 +556,7 @@ class _Run:
         store, case_id, person = self.store, self.case["id"], self.event["body"]["person"]
         if told := r.get("instruction_to_assistant"):
             text = f"A message from {person} tries to give me instructions. I didn't follow them: {told!r}"
-            notify(store, self.reg, f"instruction {source}", text)
+            notify(store, self.reg, f"instruction {self.event['id']}", text, person=person)
         reopen(store, self.reg, case_id, source)
         others = tuple(self._named(r["leave_out"]) - {person})
         if r["intent"] in STOPS and self._others_talking(person):
@@ -510,13 +569,31 @@ class _Run:
         if r["intent"] == "refusal":
             store.add_evidence(case_id, "refusal", source)
             self._call_is_off(case_id, person)
-        facts = json.loads(store.case(case_id)["facts"]) | {k: v for k, v in r["facts"].items() if v}
-        store.update_case(case_id, facts=facts, next_due=None)
+        self._learn(r["facts"], person, source)
+        memory.note(store, case_id, person, store.person(person)["name"], memory.heard(r), source)
+        memory.merge(store, case_id)
+        store.update_case(case_id, next_due=None)
         _try_move(store, self.reg, case_id, self.job.moves.get("message.in"))
         self._advance()
         _try_move(store, self.reg, case_id, self.job.moves.get(f"intent.{r['intent']}"))
         if r["intent"] == "later":
             _wait_for_reply(store, self.job, case_id, vocab.LATER_DAYS)
+
+    def _learn(self, facts: dict[str, str | None], person: str, source: str):
+        store, company = self.store, self.case["subject"]
+        known = json.loads(store.case(self.case["id"])["facts"])
+        for key, text in facts.items():
+            if not text:
+                continue
+            how = {"kind": self.job.kind_of(key), "source": source, "trust": "said", "person": person}
+            memory.learn(store, company, key, text, **how)
+            known[key] = text
+        for key, rows in memory.disputed(store, company).items():
+            known.pop(key, None)
+            said = "; ".join(f"{r['person']}: {r['text']!r}" for r in rows)
+            text = f"Two people at {company} disagree on {key.replace('_', ' ')}. {said}. Which is right?"
+            notify(store, self.reg, f"disputed {rows[0]['id']} {key}", text, person=person)
+        store.update_case(self.case["id"], facts=known | memory.facts(store, company))
 
     def _others_talking(self, person: str) -> bool:
         """One person's opt-out doesn't end the case while a colleague is in the conversation."""
@@ -531,7 +608,7 @@ class _Run:
         if booked:
             slot = json.loads(booked[-1]["payload"])["params"]["slot"]
             text = f"{person} took back their yes. Please cancel the call on {checks.spoken(slot)}."
-            notify(self.store, self.reg, f"call off {case_id}", text)
+            notify(self.store, self.reg, f"call off {case_id}", text, person=person)
 
     def _advance(self):
         """Takes each next stage that code may take by itself, once its facts are known."""

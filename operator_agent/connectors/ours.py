@@ -1,11 +1,11 @@
 """Our sandbox services (mail, calendar, delivery) in their own SQLite file. Nothing is real."""
 
 import json
-import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from operator_agent.connectors.base import CATALOG, CallFailed, Op
+from operator_agent.core.store import connect
 
 
 class SandboxService:
@@ -14,7 +14,7 @@ class SandboxService:
     def __init__(self, path: Path | str, service: str):
         self.service = service
         self.operations: dict[str, Op] = CATALOG[service]
-        self.db = sqlite3.connect(str(path), isolation_level=None, timeout=10)
+        self.db = connect(path)
         self.db.execute(
             "CREATE TABLE IF NOT EXISTS done (id INTEGER PRIMARY KEY, service TEXT, operation TEXT, key TEXT,"
             " request TEXT, UNIQUE (service, key))"
@@ -33,6 +33,17 @@ class SandboxService:
     def _find(self, key: str) -> dict | None:
         row = self.db.execute("SELECT id FROM done WHERE service=? AND key=?", (self.service, key)).fetchone()
         return {"id": f"{self.service}-{row[0]}"} if row else None
+
+    def erase(self, keys: list[str]):
+        """Blanks what was sent under these keys. The rows stay, so nothing is sent again."""
+        for key in keys:
+            row = self.db.execute(
+                "SELECT id, request FROM done WHERE service=? AND key=?", (self.service, key)
+            ).fetchone()
+            if row:
+                kept = {k: v if k == "slot" else "[erased on request]" for k, v in json.loads(row[1]).items()}
+                self.db.execute("UPDATE done SET request=? WHERE id=?", (json.dumps(kept), row[0]))
+        self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
 
     def all(self) -> list[dict]:
         rows = self.db.execute("SELECT request FROM done WHERE service=? ORDER BY id", (self.service,))

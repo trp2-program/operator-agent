@@ -40,6 +40,17 @@ CREATE TABLE IF NOT EXISTS approvals (
 CREATE TABLE IF NOT EXISTS evidence (
   id INTEGER PRIMARY KEY, case_id TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, at TEXT NOT NULL,
   UNIQUE (case_id, kind, ref));
+CREATE TABLE IF NOT EXISTS memory (
+  id INTEGER PRIMARY KEY, run TEXT NOT NULL, scope TEXT NOT NULL, subject TEXT NOT NULL, key TEXT NOT NULL,
+  text TEXT NOT NULL, source TEXT NOT NULL, trust TEXT NOT NULL, person TEXT, at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'current', replaced_by INTEGER);
+CREATE TABLE IF NOT EXISTS commitments (
+  id INTEGER PRIMARY KEY, run TEXT NOT NULL, case_id TEXT NOT NULL, person TEXT NOT NULL, who TEXT NOT NULL,
+  what TEXT NOT NULL, due TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open', closed_by TEXT, UNIQUE (case_id, source, what));
+CREATE TABLE IF NOT EXISTS notes (
+  id INTEGER PRIMARY KEY, run TEXT NOT NULL, case_id TEXT NOT NULL, person TEXT, who TEXT NOT NULL,
+  text TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL, merged INTEGER, UNIQUE (case_id, source));
 CREATE TABLE IF NOT EXISTS log (
   id INTEGER PRIMARY KEY, run TEXT NOT NULL, at TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL);
 """
@@ -57,6 +68,21 @@ TRANSITIONS = {
 OPEN = ("draft", "waiting", "ready", "unknown", "failed")
 
 
+class Disk:
+    """FULL survives a power cut. Tests turn it off; killing a process loses nothing either way."""
+
+    sync = "FULL"
+
+
+def connect(path: Path | str) -> sqlite3.Connection:
+    db = sqlite3.connect(str(path), isolation_level=None, timeout=10)
+    db.row_factory = sqlite3.Row
+    db.execute("PRAGMA journal_mode=WAL")
+    db.execute(f"PRAGMA synchronous={Disk.sync}")
+    db.execute("PRAGMA secure_delete=ON")
+    return db
+
+
 class BadTransition(Exception):
     pass
 
@@ -69,6 +95,11 @@ def business_key(run: str, *parts: str) -> str:
     return hashlib.sha256("\x1f".join([run, *parts]).encode()).hexdigest()
 
 
+def hashed(address: str) -> str:
+    """How someone who asked to be forgotten is still recognised, without keeping the address."""
+    return "sha256:" + hashlib.sha256(address.strip().lower().encode()).hexdigest()
+
+
 def digest(payload: dict) -> str:
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
@@ -76,9 +107,7 @@ def digest(payload: dict) -> str:
 class Store:
     def __init__(self, path: Path | str, run: str):
         self.path, self.run = str(path), run
-        self.db = sqlite3.connect(self.path, isolation_level=None, timeout=10)
-        self.db.row_factory = sqlite3.Row
-        self.db.execute("PRAGMA journal_mode=WAL")
+        self.db = connect(path)
         self.db.executescript(SCHEMA)
         self._depth = 0
 
@@ -291,7 +320,8 @@ class Store:
 
     def person_at(self, address: str) -> sqlite3.Row | None:
         return self.db.execute(
-            "SELECT * FROM people WHERE run=? AND lower(address)=lower(?)", (self.run, address)
+            "SELECT * FROM people WHERE run=? AND (lower(address)=lower(?) OR address=?)",
+            (self.run, address, hashed(address)),
         ).fetchone()
 
     def case_for(self, company: str) -> sqlite3.Row | None:
@@ -310,7 +340,15 @@ class Store:
             (self.run, kind, case_id),
         ).fetchall()
 
+    def events_for_case(self, case_id: str) -> list[sqlite3.Row]:
+        return self.db.execute(
+            "SELECT * FROM events WHERE run=? AND json_extract(body, '$.case')=? ORDER BY id",
+            (self.run, case_id),
+        ).fetchall()
+
     def add_person(self, pid: str, company: str, name: str, address: str, role=None, segment=None):
+        if self.person_at(address):
+            return
         self.db.execute(
             "INSERT OR IGNORE INTO people (id, run, company, name, address, role, segment)"
             " VALUES (?, ?, ?, ?, ?, ?, ?)",

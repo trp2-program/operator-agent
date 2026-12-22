@@ -14,6 +14,8 @@ from market.engine import Market, Prospect, read_prospects
 from market.owner import ScriptedOwner
 from operator_agent.connectors.ours import sandbox
 from operator_agent.core.engine import Engine
+from operator_agent.core.export import export_weeks
+from operator_agent.core.inbox import receive
 from operator_agent.core.store import Store
 from operator_agent.effects.gate import later
 from operator_agent.graph import MessagePath
@@ -45,7 +47,7 @@ class Week:
         self.services = sandbox(folder / "services.db")
         self.market = Market(self.prospects, folder / "market.json", seed)
         self.owner = ScriptedOwner(self.store, self.registries)
-        path = MessagePath(pool, self.services, checkpointer)
+        path = MessagePath(pool, self.services, checkpointer, exports=folder / "exports")
         self.engine = Engine(self.store, lambda: load(self.registries), self.services, path, holder="week")
         with self.store.tx():
             for p in self.prospects:
@@ -89,9 +91,7 @@ class Week:
         """Everything that is due by now: new cases, answers from the market, the owner, then a heartbeat."""
         self._open_cases()
         for q in self.market.due(self.store.now()):
-            person = self.store.person_at(q["who"])
-            body = {"case": person["company"], "person": person["id"], "text": q["text"]}
-            self.store.record_event(f"mail:{q['id']}", "message.in", body, at=q["at"])
+            receive(self.store, q["who"], f"mail:{q['id']}", q["text"], at=q["at"])
             self.market.delivered(q["id"])
         self.owner.act()
         await self.engine.tick()
@@ -113,6 +113,7 @@ class Week:
             if to is None or to > end:
                 self.store.advance(max(end, self.store.now()))
                 await self.step()
+                export_weeks(self.store, self.folder / "exports")
                 return
             self.store.advance(to)
 
@@ -148,6 +149,7 @@ async def play(folder: Path, pool, **kw) -> dict:
     folder.mkdir(parents=True, exist_ok=True)
     tell = kw.pop("tell", lambda line: None)
     async with AsyncSqliteSaver.from_conn_string(str(folder / "graph.db")) as saver:
+        await saver.conn.execute("PRAGMA secure_delete=ON")
         week = Week(folder, pool, checkpointer=saver, **kw)
         await week.run(tell=tell)
         report = week.report()

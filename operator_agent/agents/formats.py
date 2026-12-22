@@ -31,12 +31,17 @@ def reading(facts: list[str], times: list[str]) -> dict:
     )
 
 
-def reply() -> dict:
-    return _object(text=TEXT)
+def _keeps(open_promises: list[int]) -> dict:
+    numbers = {"type": "array", "items": {"type": "integer", "enum": open_promises}}
+    return {"keeps": numbers} if open_promises else {}
 
 
-def outreach(slots: list[str]) -> dict:
-    return _object(**{s: TEXT for s in slots})
+def reply(open_promises: list[int]) -> dict:
+    return _object(text=TEXT, **_keeps(open_promises))
+
+
+def outreach(slots: list[str], open_promises: list[int]) -> dict:
+    return _object(**{s: TEXT for s in slots}, **_keeps(open_promises))
 
 
 def verdicts() -> dict:

@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Tier = Literal["act", "act_and_tell", "wait", "never"]
 Status = Literal["draft", "live", "paused", "retired"]
@@ -111,6 +111,7 @@ class Job(Entry):
     goal: str
     subject: str
     facts: list[str] = []
+    fact_kinds: dict[str, Literal["amount", "person", "words"]] = {}
     triggers: list[str] = Field(min_length=1)
     stages: list[Stage] = Field(min_length=1)
     end_states: list[EndState] = Field(min_length=1)
@@ -122,6 +123,15 @@ class Job(Entry):
     closing: Closing | None = None
     outreach: list[str] = []
     brief: list[str] = []
+
+    def kind_of(self, fact: str) -> str:
+        return self.fact_kinds.get(fact, "words")
+
+    @model_validator(mode="after")
+    def _kinds_are_facts(self):
+        if extra := self.fact_kinds.keys() - set(self.facts):
+            raise ValueError(f"fact_kinds names {', '.join(sorted(extra))}, which is not in facts")
+        return self
 
 
 class Agent(Entry):

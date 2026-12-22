@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
+from operator_agent.core import forget, memory
 from operator_agent.core.store import Store
 from operator_agent.effects import owner
 from operator_agent.registry.loader import load
@@ -38,6 +39,11 @@ def parser() -> argparse.ArgumentParser:
         if name == "reject":
             c.add_argument("note")
     sub.add_parser("opt-out", help="never write to this person again").add_argument("person")
+    sub.add_parser("forget", help="erase a person's content and never write again").add_argument("person")
+    sub.add_parser("memory", help="show what is remembered about a company").add_argument("company")
+    c = sub.add_parser("correct", help="replace a fact about a company")
+    for name in ("company", "fact", "text"):
+        c.add_argument(name)
     c = sub.add_parser("settle", help="say what became of a send nobody could confirm")
     c.add_argument("key")
     c.add_argument("outcome", choices=["sent", "not-sent"])
@@ -72,6 +78,20 @@ def main(argv: list[str] | None = None):
                 raise SystemExit(f"No person {a.person}.")
             owner.stop_contact(store, a.person, "opted_out", "owner")
             print("Noted. Nobody writes to them again.")
+        case "forget":
+            if store.person(a.person) is None:
+                raise SystemExit(f"No person {a.person}.")
+            owner.stop_contact(store, a.person, "forgotten", "owner")
+            forget.erase(store, a.person)
+            print("Erased from the records. Sent mail, traces and exports follow at the next heartbeat.")
+        case "memory":
+            for r in memory.entries(store, "prospect", a.company, "current", "disputed"):
+                print(
+                    f"{r['key']}: {r['text']}  ({r['status']}, {r['trust']}, {r['source']}, {r['at'][:10]})"
+                )
+        case "correct":
+            memory.correct(store, a.company, a.fact, a.text)
+            print("Corrected. Later work uses it.")
         case "settle":
             owner.settle(store, a.key, a.outcome == "sent")
             print("Noted.")

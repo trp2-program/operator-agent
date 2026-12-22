@@ -6,8 +6,10 @@ from collections.abc import Awaitable, Callable
 
 from operator_agent.connectors.base import CallUnknown, Connector
 from operator_agent.core.errors import Outage
+from operator_agent.core.memory import close_commitment, commitments
 from operator_agent.core.store import Store, digest
 from operator_agent.effects.dispatch import dispatch, killed, recover
+from operator_agent.effects.gate import later
 from operator_agent.effects.owner import remind
 from operator_agent.effects.request import notify
 from operator_agent.registry.loader import Registry, RegistryError
@@ -52,6 +54,15 @@ class Engine:
                 body = {"case": case["id"], "due": case["next_due"]}
                 self.store.record_event(f"due:{case['id']}:{case['next_due']}", "follow_up.due", body)
                 self.store.update_case(case["id"], next_due=None)
+
+    def _late_promises(self):
+        """A promise a day past its time is broken, and the owner hears it once."""
+        for c in commitments(self.store):
+            if self.store.now() >= later(c["due"], days=1):
+                with self.store.tx():
+                    close_commitment(self.store, c["id"], "broken", "the clock")
+                    text = f"A promise to {c['person']} is late: {c['what']!r} (due {c['due'][:10]})."
+                    notify(self.store, self.reg, f"late promise {c['id']}", text, person=c["person"])
 
     def _wanted(self, kind: str, body: dict) -> bool:
         case = self.store.case(body["case"]) if body.get("case") else None
@@ -125,6 +136,9 @@ class Engine:
             await recover(self.store, self.reg, self.connectors)
             remind(self.store, self.reg)
             self._wake_due()
+            self._late_promises()
+            if clean := getattr(self.handler, "clean", None):
+                await clean(self.store)
             tried: set[int] = set()
             for _ in range(MAX_ROUNDS):
                 events = [e for e in self.store.pending_events() if e["id"] not in tried]

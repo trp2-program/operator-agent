@@ -46,6 +46,7 @@ def record(folder: Path, commit: str, key: str) -> dict:
         "changes_used": len(store.logged("change.used")),
         "forecasts": [dict(f) for f in forecasts],
         "model_calls": len(steps),
+        "agents": dict(Counter(s["agent"].split("@")[0] for s in steps)),
         "usd": {k: round(v, 6) for k, v in sorted(cost.items())},
         "charged_usd": round(sum(cost.values()), 6),
     }

@@ -48,8 +48,9 @@ def sales_weeks(recs: list[dict]) -> list[str]:
     for f in last["forecasts"]:
         got = ["not scored" if f[k] is None else f[k] for k in ("actual_replies", "actual_wins")]
         out.append(row(f["at"][:10], f["expected_replies"], got[0], f["expected_wins"], got[1]))
-    cost = ", ".join(f"{a} ${usd:.4f}" for a, usd in last["usd"].items())
-    return [*out, "", f"Cost per agent: {cost}. {last['model_calls']} model calls."]
+    out += ["", row("Agent", "Calls", "Charged"), row(*["---"] * 3)]
+    out += [row(a, n, f"${last['usd'][a]:.4f}") for a, n in sorted(last["agents"].items())]
+    return [*out, row("All", last["model_calls"], f"${last['charged_usd']:.4f}")]
 
 
 def row(*cells) -> str:

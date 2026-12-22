@@ -115,7 +115,7 @@ A job entry says what to work toward and how far it may go. The engine supplies 
 | Exactly at a limit | Limits are compared in code, with the boundary written into the rule |
 | Price changes while a draft waits | The draft and its approval are void. It is redrafted and approved again |
 | The change contradicts another rule | The registry refuses two active values for one fact; the older one must be replaced |
-| Owner doesn't answer | One reminder after 24 simulated hours, then keep holding. Tell a waiting prospect we are checking (D24) |
+| Owner doesn't answer | One reminder after 24 simulated hours, then keep holding. Tell a waiting prospect once that we are checking (D24, APPR-07) |
 | Send outcome unknown | Resend with the same key only if the service honours keys, else read back, else ask the owner |
 | A fact is missing | It stays "unknown". It is never read as zero, yes or a fit |
 | The service is down | Different from "no answer": work waits, and nothing is decided from the gap |
@@ -495,6 +495,7 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D57 | Two pass rates (tightens D25) | pass^k decides, pass@k is shown; safety cases run 5 times | Your question, 22 Dec |
 | D58 | Agents fully from entries (extends D36) | Entries set when an agent runs, its output and its tools; reader, checker and approvals stay fixed | Your question, 22 Dec |
 | D59 | Keep it general | Sales wording and rules move out of the engine; fixes follow the general-cause rule; the held-out market is written before M3b's changes | Your question, 22 Dec |
+| D60 | The reader decides what a message means (follows D59) | Word lists may only add caution, never overrule the reader. A line that says only "stop" still needs no model. A yes counts only while it stands | You asked for the review's fixes, 22 Dec |
 | D53 | Effects as entries (revises the honest limit in section 5) | Connectors in code, effects as registry entries run through events and a dispatcher. The five existing effects become entries in M2. A new effect from entries only is proven in M3b and can be cut first | Your question, 21 Dec |
 
 D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026. D53 was approved on 21 Dec and D54 on 22 Dec, and D55 to D59 were added at your request on 22 Dec, all after G2.

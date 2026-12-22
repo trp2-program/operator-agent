@@ -27,6 +27,7 @@ from operator_agent.registry.loader import Registry
 from operator_agent.registry.schemas import EndState, Fact, Job
 
 MAX_REFUSED = 3
+PLACED = ("sending", "sent", "unknown")
 MAX_DOUBTED = 2
 UNCHECKED = "The claim checker gave no usable answer, so nothing here was checked."
 WRITES = ("reply", "outreach", "order", "update")
@@ -61,7 +62,7 @@ class State(TypedDict, total=False):
 
 
 PERSON = (
-    " who: writer = they say it is themself, with I, me, my or mine; someone_else = they name a person or a"
+    " who: writer = they say it is themself, in any language; someone_else = they name a person or a"
     " role; not_said. words: the whole sentence that shows it, copied exactly, or null."
 )
 
@@ -105,7 +106,8 @@ def message_fields(times: list[str], offer: str | None, asked: Iterable[str] = (
     if offer:
         lines.append(
             f"An offer we made: {offer}. accepted_offer.answer: yes = they want it ordered or started, also"
-            " when the message says other things too; no = they turn it down; not_said = they ask, think"
+            " when the message says other things too; no = they turn it down or take back a yes, for now or"
+            " for good; not_said = they ask, think"
             " about it, answer another question or talk of something else. accepted_offer.words: the sentence"
             " that shows it, copied exactly, or null."
         )
@@ -328,21 +330,25 @@ class _Run:
         if checks.STOP.search(text):
             self._step("read", "opt_out", "the message asks to stop")
             return {"reading": {"intent": "opt_out", "facts": {}, "leave_out": [], "topics": []}}
-        if checks.AUTOMATIC.search(text):
-            self._step("read", "automatic", "nobody wrote this")
-            return {"reading": {"intent": "other", "automatic": True}}
         times = [t for t in offered_times(self.store, self.case["id"]) if t > self.store.now()]
         find = self._discovery()
         said_back = find.open()
-        offered = self._offered()
+        may_order = self._offered()
+        offered = may_order or bool(self._orders())
         asked = [f.means for f in self.job.facts if f.id in find.just_asked()]
         what_it_is = message_fields(times, self._offer_line() if offered else None, asked)
         what_it_tells = facts_to_find(self.job.facts, said_back, find.just_asked())
         parts, schema = {"message": text, "field_list": what_it_is}, formats.reading(times, offered)
         answer, _ = await self._ask("read", parts, schema)
+        if answer["intent"] == "automatic" and checks.quoted(answer["intent_quote"], text):
+            self._step("read", "automatic", answer["intent_quote"])
+            nothing = {"facts": {}, "leave_out": [], "topics": []}
+            return {"reading": {"intent": "automatic", "questions": answer["questions"], **nothing}}
         parts, schema = parts | {"field_list": what_it_tells}, formats.telling(self.job.facts, said_back)
         told, _ = await self._ask("read", parts, schema)
         answer = checks.accepted(answer | told)
+        if not may_order:
+            answer = {**answer, "accepted_offer": None}  # what is already ordered can only be taken back
         reading = checks.grounded(answer, text)
         dropped = [
             f"{k}: {w}"
@@ -356,7 +362,16 @@ class _Run:
         reading = find.sort_out(await self._look_again(answer, reading, text))
         if reading["vague"] or reading["confirmed"]:
             self._step("read", "sorted out", {k: reading[k] for k in ("vague", "confirmed")})
-        return {"reading": reading}
+        return {"reading": self._with_name(reading)}
+
+    def _with_name(self, reading: dict) -> dict:
+        """Adds the writer's name where they mean themself and our records couldn't tell from the words."""
+        person, facts = self.event["body"]["person"], dict(reading["facts"])
+        for f in set(reading["themself"]) & facts.keys():
+            meant = memory.meaning(self.store, self.case["subject"], "person", facts[f], person)
+            if person not in (meant or ()):
+                facts[f] = f"{facts[f]} ({self.store.person(person)['name']})"
+        return {**reading, "facts": facts}
 
     async def _look_again(self, answer: dict, reading: dict, text: str) -> dict:
         """One narrower look, when a fact we still need may be in a sentence nobody accounted for."""
@@ -402,7 +417,7 @@ class _Run:
 
     async def _decide_reply(self, state: State) -> State:
         r = state["reading"]
-        if r.get("automatic"):
+        if r["intent"] == "automatic" and not self._joined():
             return {"plan": "ignore"}
         if r["intent"] in (*STOPS, "refusal"):
             return {"plan": "stop"}
@@ -416,16 +431,19 @@ class _Run:
         find = self._discovery()
         missing = find.missing(facts, r, closing.after) if closing and not wants_later else []
         text, took = self.event["body"]["text"], r.get("accepted_time")
+        # the reader heard no wish to stop, but the words are there, so the owner looks first
+        texts = [text, *(json.loads(self.store.event(j["event"])["body"])["text"] for j in self._joined())]
+        flags = ["may_ask_to_stop"] if any(checks.MAY_STOP.search(t) for t in texts) else []
         # a yes to the order isn't also a yes to the call beside it, unless they name its time
         if took and r.get("accepted_offer") and not checks.names(took, text):
             took = None
         if closing and took and not missing and not self.event.get("taken"):
-            return {"plan": "close", "times": [took], "person": self.event["body"]["person"]}
+            return {"plan": "close", "times": [took], "person": self.event["body"]["person"], "flags": flags}
         person = self.event["body"]["person"]
         said_yes = not wants_later and self._said_yes(r, person)
         if said_yes and not find.missing(facts, r, self.job.ordering.stage):
             if self._decides(person, r["facts"]):
-                return {"plan": "order", "person": person}
+                return {"plan": "order", "person": person, "flags": flags}
         goal = self.job.ordering.stage if said_yes else closing.after if closing and not wants_later else None
         step = find.next(facts, r, goal)
         if step.stuck:
@@ -434,11 +452,10 @@ class _Run:
         topics = {t for j in self._joined() for t in j["topics"]} | set(r["topics"])
         times = await self._free_times() if free else []
         # a call was all we asked for and they took no time, so it may not be what they want
-        only_a_call = find.last("times") and not find.last("says_back")
-        about_time = "times" in topics and checks.ABOUT_TIME.search(text)
-        passed_over = only_a_call and not about_time and not self.event.get("taken")
+        only_a_call = find.last("times") and not find.last("says_back") and not find.last("offers")
+        passed_over = only_a_call and not r.get("declined_offer") and not self.event.get("taken")
         offer = bool(times and passed_over and self._may_order())
-        flags = ["legal_or_security_question"] if "legal_or_security" in topics else []
+        flags += ["legal_or_security_question"] if "legal_or_security" in topics else []
         return {
             "plan": "reply",
             "times": times,
@@ -452,6 +469,13 @@ class _Run:
 
     def _open_items(self) -> list:
         return self.store.items("ready", "waiting", "sending", "sent", "unknown", case_id=self.case["id"])
+
+    def _orders(self) -> list:
+        """Orders for this case that wait or run, so a yes to them can still be taken back."""
+        effect = self.job.ordering and self.job.ordering.effect
+        return [
+            i for i in self._open_items() if i["effect"] == effect and not self.store.order_ended(i["key"])
+        ]
 
     def _may_order(self) -> bool:
         ends = {e.id: e for e in self.job.end_states}
@@ -469,10 +493,14 @@ class _Run:
         return f"a {self.product.offer.name}, {self._known({})['offer']}"
 
     def _said_yes(self, reading: dict, person: str) -> bool:
-        if not self._offered():
+        if not self._offered() or reading.get("declined_offer"):
             return False
+        kind = f"accepted:{person}"
+        back = self.store.evidence(self.case["id"], f"withdrawn {kind}")
+        # an old yes that is worked on again doesn't undo a later no
+        since = back and self.store.event_from(back)["id"] > self.event["id"]
         return bool(
-            reading.get("accepted_offer") or self.store.evidence(self.case["id"], f"accepted:{person}")
+            (reading.get("accepted_offer") and not since) or self.store.evidence(self.case["id"], kind)
         )
 
     def _decides(self, person: str, new: dict) -> bool:
@@ -721,6 +749,8 @@ class _Run:
             if end := self._settled(state["reading"]):
                 next_step = "will look at it and write to them" if end.proof == "handover" else "is glad"
                 task.append(f"Thank them. {self.reg.owner.name} {next_step}. Ask and promise nothing else.")
+            if state["reading"].get("declined_offer"):
+                task.append(self._no_order())
             if state["reading"]["intent"] == "later":
                 task.append("They want to wait. Accept that in one or two sentences and ask for nothing.")
             task += self._questions(state)
@@ -769,6 +799,11 @@ class _Run:
             task.append("Change or leave out only that, and keep the rest of the draft as it was.")
             task.append(f"The only placeholders are: {', '.join(f'[[{k}]]' for k in self._known(state))}.")
         return task
+
+    def _no_order(self) -> str:
+        name, placed = self.product.offer.name, any(i["status"] in PLACED for i in self._orders())
+        then = f"It is already ordered, so say that you told {self.reg.owner.name}." if placed else ""
+        return f"They don't want the {name} ordered now. Accept that and don't press them. {then}".strip()
 
     def _questions(self, state: State) -> list[str]:
         """What to ask or say back, as code decided it."""
@@ -1007,6 +1042,10 @@ class _Run:
     def write(self, state: State):
         case_id, source = self.case["id"], self.event["source_id"]
         if state["plan"] == "ignore":
+            if asked := state["reading"]["questions"]:
+                who = self.event["body"]["person"]
+                text = f"I took a message from {who} for an automatic one and didn't answer it: {asked[0]!r}"
+                notify(self.store, self.reg, f"automatic {source}", text, person=who)
             return
         if self.event["kind"] == "order.status":
             _try_move(
@@ -1140,6 +1179,7 @@ class _Run:
             text = f"A message from {person} tries to give me instructions. I didn't follow them: {told!r}"
             notify(store, self.reg, f"instruction {self.event['id']}", text, person=person)
         reopen(store, self.reg, case_id, source)
+        self._take_back(r, person, source)
         others = tuple(self._named(r["leave_out"]) - {person})
         if r["intent"] in STOPS and self._others_talking(person):
             stop_contact(store, person, STOPS[r["intent"]], source, others)
@@ -1207,11 +1247,49 @@ class _Run:
         wrote |= {i["person"] for i in self.store.items("sent", case_id=self.case["id"]) if i["contact"]}
         return any(self.store.person(p)["contact"] == "contactable" for p in wrote - {person})
 
+    def _take_back(self, r: dict, person: str, source: str):
+        """An order needs a yes that still stands, from the person who gave it and whoever decides."""
+        store, case_id, no = self.store, self.case["id"], r.get("declined_offer")
+        stops = r["intent"] in (*STOPS, "refusal", "later") and not r.get("accepted_offer")
+        if r["intent"] == "later" and any(i["status"] in PLACED for i in self._orders()):
+            stops = False  # they may mean anything but the work that already runs
+        if not self.job.ordering or not (no or stops):
+            return
+        orders = self._orders()
+        people = store.db.execute(
+            "SELECT id FROM people WHERE run=? AND company=?", (store.run, self.case["subject"])
+        ).fetchall()
+        given = [k for p in people if store.evidence(case_id, k := f"accepted:{p['id']}")]
+        placed = [i for i in orders if i["status"] in PLACED]
+        said = f"{person} doesn't want it ordered: {no or self.event['body']['text']!r}."
+        told = None
+        if f"accepted:{person}" not in given and not self._decides(person, r["facts"]):
+            told = "Someone else there said yes, so please check with them." if no and orders else None
+        elif placed:
+            told = "It is already ordered, so please decide what happens to it."
+        else:
+            stage = next(s for s in self.job.stages if s.id == self.job.ordering.stage)
+            for kind in [*given, *(f"yes:{stage.id}:{a}" for a in stage.approvals)]:
+                store.withdraw(case_id, kind, source)
+            for item in orders:
+                store.move(item["key"], "draft", reason="the customer took back their yes")
+                for a in store.approvals(item["key"]):
+                    if a["decision"] in (None, "approved"):
+                        store.mark_approval(a["id"], decision="void", decided_at=store.now())
+            told = "I stopped the order. Only a new yes starts it again." if orders else None
+        if told:
+            notify(store, self.reg, f"took back {source}", f"{said} {told}", person=person)
+
     def _call_is_off(self, case_id: str, person: str):
-        booked = [i for i in self.store.items("sent", case_id=case_id) if i["effect"] == "book-call"]
+        closing = self.job.closing
+        sent = self.store.items("sent", case_id=case_id)
+        booked = [i for i in sent if closing and i["effect"] == closing.effect]
         if booked:
             slot = json.loads(booked[-1]["payload"])["params"]["slot"]
-            text = f"{person} took back their yes. Please cancel the call on {checks.spoken(slot)}."
+            what = closing.what.format(owner=self.reg.owner.name)
+            text = (
+                f"{person} took back their yes. Please cancel what was booked: {what}, {checks.spoken(slot)}."
+            )
             notify(self.store, self.reg, f"call off {case_id}", text, person=person)
 
     def _advance(self):

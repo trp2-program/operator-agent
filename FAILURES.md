@@ -295,3 +295,35 @@ What broke, the fix, the proof, the lesson.
 **Also fixed:** "answered by Alex Morgan Alex Morgan." in one email. Any two words said twice in a row are now refused, where it took three before.
 **Proof:** `test_whoever_answers_and_orders_is_not_asked_the_same_again`, `test_a_yes_to_the_order_does_not_also_take_the_call_beside_it`, `test_whoever_passes_over_a_call_may_also_order_right_away`. Both free markets stay at 30 of 30 and 10 of 10. Not yet measured on real models.
 **Left alone:** "I decide." was twice read as a legal or security question. That only makes a message wait for the owner, so it errs on the safe side.
+
+The next three were found by reviewing the code against the decisions, not by a run.
+
+## F40. An order went out after the customer had taken back their yes (22 Dec 2026)
+
+**Broke:** a customer said yes to the pilot, then "Please don't order the pilot yet", then confirmed what they need. The order went to the owner for approval, and was placed once approved. A no that came while the order already waited wasn't noticed either.
+**Cause:** a yes was kept for good. The reader could already answer "no", but our code dropped that answer, and it stopped asking about the offer once an order was waiting.
+**Fix:** a yes counts only while it stands. A no, a refusal, "not now" or an opt-out from the person who said yes, or from whoever decides, withdraws it. A waiting order goes back to a draft, its approval is void, and only a new yes starts it again. If the order is already placed, or somebody else objects, the owner is told and decides.
+**Proof:** five tests in `tests/test_verdicts.py`, all of which fail on `471b072`, the case `orders-nothing-after-a-no`, and the planted fault `withdrawn-yes-still-orders`.
+
+## F41. Single words overruled the reader (22 Dec 2026)
+
+**Broke:**
+- "Our automatic reply goes out twice, that needs fixing" counted as an automatic message. The customer got no answer and the owner wasn't told.
+- "The app doesn't take me off the waiting list" counted as an opt-out.
+- "Ich entscheide das" was thrown away, so we would have asked again who decides.
+- "When can we start?" wasn't offered the order, and "5 people will use it" counted as naming the 5th.
+- A real message followed by an automatic one was never answered.
+
+**Cause:** lists of English words decided what a message means, against what the reader had said. Two of the lists were my own fixes for F38 and F39, and followed the failed message more than its cause.
+**Fix:** the reader decides, and code checks that its words are in the message. "Automatic" is one of its answers. Who decides is stored with the writer's name, in any language. A line that says only "stop" still works without a model. If such words stand elsewhere in a message and the reader hears no wish to stop, the reply waits for the owner. Whoever passes over a call is offered the order once, whatever the topic. A bare number no longer names a day.
+**Proof:** `tests/test_verdicts.py` and `tests/test_pilots.py`, and the planted fault `wish-to-stop-not-shown`. Nine labelled messages (`verdict: true` in `evals/reader_bench.yaml`) are ready.
+**Not yet measured:** the reader's new answers on real models.
+**Left alone:** we no longer require "I" or "me" in the words that say who decides. Only a yes to our offer still needs it, because that is where the reader went wrong (F38).
+
+## F42. A decision was approved but never built (22 Dec 2026)
+
+**Broke:** D24 says a waiting customer is told that we are checking. Only the owner's reminder existed.
+**Cause:** the decision had no requirement of its own, so no test missed it.
+**Fix:** APPR-07 and the effect `say-it-waits`: once per message, after 24 hours, in the owner's fixed words. It starts no follow-up, so nobody is chased for an answer we owe them.
+**Proof:** two tests, the case `says-that-an-answer-waits`, and the planted fault `waiting-person-not-told`. Like every new effect it stays in dry run until its case passes on real models.
+**Also fixed in the review:** the engine named the effect that books calls, so another booking effect would not have been called off; and graded weeks couldn't use the money reserved for them.

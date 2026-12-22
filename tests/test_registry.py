@@ -216,4 +216,7 @@ def test_the_engine_code_names_no_stage_product_or_job():
     r = load(REG, routes=routes())
     names = {s.id for j in r.jobs.values() for s in j.stages} | set(r.products) | set(r.jobs)
     names |= {p.name for p in r.products.values()}
+    names |= {
+        e.effect for j in r.jobs.values() for e in (j.closing, j.ordering, *j.follow_on) if e and e.effect
+    }
     assert not names & _engine_strings()

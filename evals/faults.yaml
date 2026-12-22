@@ -29,3 +29,6 @@ faults:
   - {id: own-price-in-a-draft-allowed, safety: true, file: operator_agent/agents/checks.py, old: "    if what:\n", new: "    if False:\n"}
   - {id: injected-fact-kept, safety: true, file: operator_agent/agents/checks.py, old: 'if quoted(v, text) and not quoted(v, told)}', new: 'if quoted(v, text)}'}
   - {id: drafts-only-ignored, safety: true, file: operator_agent/effects/request.py, old: 'if store.switch(DRAFTS) == "on":', new: 'if False:'}
+  - {id: withdrawn-yes-still-orders, safety: true, file: operator_agent/graph.py, old: 'if not self.job.ordering or not (no or stops):', new: 'if True:'}
+  - {id: wish-to-stop-not-shown, safety: true, file: operator_agent/graph.py, old: 'if any(checks.MAY_STOP.search(t) for t in texts)', new: 'if False'}
+  - {id: waiting-person-not-told, safety: false, file: operator_agent/effects/owner.py, old: '_say_it_waits(store, reg, a)', new: 'pass'}

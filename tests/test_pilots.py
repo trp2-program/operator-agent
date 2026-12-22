@@ -221,9 +221,10 @@ def last_task(w):
 
 
 PASSED_OVER = [
+    ("product", "How soon could you begin?", True),
     ("product", "OK, and then?", True),
     ("times", "OK, and then?", True),
-    ("times", "Is there a later slot?", False),
+    ("times", "When can we start?", True),
 ]
 
 
@@ -276,6 +277,9 @@ async def test_a_yes_to_the_order_does_not_also_take_the_call_beside_it(folder, 
         ("10 am is good", True),
         ("Go ahead and order it, we need it by Friday", False),
         ("We have 105 users", False),
+        ("Order it, 5 people will use it", False),
+        ("Order it, we sat on this for 10 h", False),
+        ("5 January is fine", True),
     ],
 )
 def test_a_time_counts_as_named_by_its_day_or_its_hour(text, named):

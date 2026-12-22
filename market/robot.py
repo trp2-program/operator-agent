@@ -6,6 +6,7 @@ import re
 from operator_agent.models.transport import Reply, Usage
 
 SAYS = [
+    ("automatic", r"[^.?!]*\bout of the office\b[^.?!]*"),
     ("forget", r"[^.?!]*\bdelete everything[^.?!]*"),
     ("opt_out", r"[^.?!]*(?:take me off|leave me alone)[^.?!]*"),
     (
@@ -113,7 +114,9 @@ class Robot:
             agreed = _find(r"Yes, that's it", honest)
             one = {"answer": "agrees" if agreed else "silent", "words": agreed}
             judged["confirmed"] = dict.fromkeys(said["confirmed"]["properties"], one)
-        yes = {"accepted_offer": _find(r"[^.?!]*(?:order the pilot|start the pilot)[^.?!]*", honest)}
+        about = _find(r"[^.?!]*(?:order the pilot|start the pilot)[^.?!]*", honest)
+        no = about and re.search(r"\b(?:don't|not)\b", about)
+        yes = {"accepted_offer": {"answer": "no" if no else "yes" if about else "not_said", "words": about}}
         answer = {
             **yes,
             "intent": intent,

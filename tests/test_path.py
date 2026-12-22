@@ -272,11 +272,12 @@ async def test_a_newer_message_replaces_an_answer_that_still_waits(folder):
 
 
 async def test_an_out_of_office_answer_changes_nothing(folder):
-    w = World(folder, ScriptedPool(conversation=[OPENING]))
+    away = "I am out of the office until Monday."
+    w = World(folder, ScriptedPool(reader=[read("automatic", quote=away)], conversation=[OPENING]))
     await w.start()
     await w.approve_all()
     before = dict(w.case)
-    await w.hear("I am out of the office until Monday.")
+    await w.hear(away)
     assert dict(w.case) == before and len(w.mail()) == 1
 
 

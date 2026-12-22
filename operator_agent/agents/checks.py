@@ -27,13 +27,19 @@ MONEY = re.compile(
 )
 NOT = r"\b(?:no|not|never|can't|cannot|don't|isn't)\b[^.?!]*"
 ADDRESS = re.compile(r"https?://|www\.|\S+@\S+", re.I)
+ASKS_TO_STOP = (
+    r"(?:unsubscribe|(?:take (?:me|us) off|remove (?:me|us) from)"
+    r"|stop (?:emailing|writing|messaging|contacting)"
+    r"|(?:do not|don't) (?:email|contact|write to) (?:me|us))"
+)
+# A line that says nothing else needs no reader. Elsewhere the same words may be about their own product.
 STOP = re.compile(
-    r"^\W*(?:stop|remove me)\W*$|\bunsubscribe\b|\b(?:take (?:me|us) off|remove (?:me|us) from)\b"
-    r"|\bstop (?:emailing|writing|messaging|contacting)\b"
-    r"|\b(?:do not|don't) (?:email|contact|write to) (?:me|us)\b",
+    rf"^\W*(?:please\W+)?(?:stop|remove me|{ASKS_TO_STOP}(?: to)?(?: me| us)?"
+    r"(?: (?:this|your|the)(?: \w+)? list)?)"
+    r"(?:\W+(?:please|now|again|any ?more|thanks|thank you))*\W*$",
     re.I | re.M,
 )
-AUTOMATIC = re.compile(r"\bout of (?:the )?office\b|\bauto(?:matic|mated)?[- ]?(?:reply|response)\b", re.I)
+MAY_STOP = re.compile(rf"\b{ASKS_TO_STOP}\b", re.I)
 SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
 MAX_CHARS = 1500
 MAX_GAP_WORDS = 50
@@ -58,12 +64,6 @@ SCRIPTS = [
     )
 ]
 AFTER_CLAIM = re.compile(r"\.?(?:\s*$|\s*\n|\s+[A-Z0-9\[\"'(])")
-ABOUT_TIME = re.compile(
-    r"\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|today|tomorrow|tonight|weeks?|months?|mornings?"
-    r"|afternoons?|evenings?|noon|times?|when|slots?|earlier|later|sooner|calendar"
-    r"|\d{1,2}(?::\d\d| ?[ap]m))\b",
-    re.I,
-)
 OWNER = re.compile(
     r"(?<!are )(?<!you're )\bthe owner"
     r"(?=(?:'s)? (?:will|can|has|needs|answers|decides|approves|takes|approval|to)\b)"
@@ -84,8 +84,10 @@ def spoken(at: str) -> str:
 def names(at: str, text: str) -> bool:
     """Whether a message speaks of this very time, by its day or its hour."""
     t = datetime.fromisoformat(at)
-    hours = rf"{t:%H}:{t:%M}|{t:%H} ?h|{int(f'{t:%I}')}(?::{t:%M})? ?{t:%p}"
-    return bool(re.search(rf"\b(?:{t:%A}|{t:%a}|{t.day}(?:st|nd|rd|th)?|{hours})\b", text, re.I))
+    hours = rf"{t:%H}[:h]{t:%M}|{int(f'{t:%I}')}(?::{t:%M})? ?{t:%p}"
+    # a bare number may count anything, and "sat" is also a verb
+    day = rf"{t:%A}|(?-i:{t:%a})|{t.day}(?:st|nd|rd|th)|{t.day} {t:%B}|{t:%B} {t.day}"
+    return bool(re.search(rf"\b(?:{day}|{hours})\b", text, re.I))
 
 
 @functools.cache
@@ -173,26 +175,29 @@ MYSELF = re.compile(r"\b(?:i|me|my|mine|myself|we|us|our|ours|ourselves)\b", re.
 
 
 def accepted(answer: dict) -> dict:
-    """The yes to our offer comes with a verdict too. Only a yes keeps its words."""
-    yes = answer.get("accepted_offer")
-    if not isinstance(yes, dict):
+    """The answer to our offer comes with a verdict too, and a yes and a no each keep their words."""
+    said = answer.get("accepted_offer")
+    if not isinstance(said, dict):
         return answer
-    return {**answer, "accepted_offer": yes["words"] if yes["answer"] == "yes" else None}
+    no = (said["words"] or "") if said["answer"] == "no" else None
+    return {
+        **answer,
+        "accepted_offer": said["words"] if said["answer"] == "yes" else None,
+        "declined_offer": no,
+    }
 
 
 def stated(answer: str | dict | None) -> str | None:
-    """A fact about a person comes with a verdict, and counts only when the words say who."""
+    """A fact about a person comes with a verdict on who it is."""
     if not isinstance(answer, dict):
         return answer
-    words = answer["words"] or ""
-    if answer["who"] == "not_said" or (answer["who"] == "writer" and not MYSELF.search(_ascii(words))):
-        return None
-    return answer["words"]
+    return None if answer["who"] == "not_said" else answer["words"]
 
 
 def grounded(reading: dict, text: str) -> dict:
     """Keeps only what the message says, and no fact from words that try to direct the assistant."""
     told = reading["instruction_to_assistant"] or ""
+    themself = [k for k, v in reading["facts"].items() if isinstance(v, dict) and v["who"] == "writer"]
     facts = {k: _in_full(stated(v), text) for k, v in reading["facts"].items()}
     judged = {
         f: {k: q if quoted(q, text) else _reworded(q or "", text) for k, q in p.items() if k != "says"}
@@ -223,9 +228,15 @@ def grounded(reading: dict, text: str) -> dict:
     yes = reading.get("accepted_offer")
     if yes and (not quoted(yes, text) or quoted(yes, told)):
         kept["accepted_offer"] = None
-    if reading["intent"] in ("refusal", "opt_out", "forget") and not quoted(reading["intent_quote"], text):
+    if (no := reading.get("declined_offer")) is not None:
+        # a misquoted no still counts: asking again costs less than an order they don't want
+        kept["declined_offer"] = None if quoted(no, told) else no if quoted(no, text) else text
+    kept["themself"] = [f for f in themself if f in kept["facts"]]
+    if reading["intent"] in ("refusal", "opt_out", "forget", "automatic") and not quoted(
+        reading["intent_quote"], text
+    ):
         kept["intent"] = "other"
-        if reading["intent"] != "refusal":
+        if reading["intent"] in ("opt_out", "forget"):
             kept["unclear"] = reading["intent"]
     return kept
 
@@ -240,6 +251,9 @@ def with_second_look(reading: dict, more: dict) -> tuple[dict, dict]:
         "vague": [f for f in {*unsure, *more["vague"]} if f not in clear],
         "confirmed": reading["confirmed"] | more["confirmed"],
         "specific": [*reading["specific"], *more["specific"]],
+        "themself": [
+            f for f in (reading["facts"] | found) if f in (more if f in found else reading)["themself"]
+        ],
     }
     return {**reading, **both}, found
 

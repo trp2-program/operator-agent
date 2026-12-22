@@ -219,11 +219,16 @@ class Store:
         )
 
     def evidence(self, case_id: str, kind: str) -> str | None:
-        """The latest record of that kind, by its reference."""
+        """The latest record of that kind, by its reference, unless it was withdrawn since."""
         row = self.db.execute(
-            "SELECT ref FROM evidence WHERE case_id=? AND kind=? ORDER BY id DESC", (case_id, kind)
+            "SELECT kind, ref FROM evidence WHERE case_id=? AND kind IN (?, ?) ORDER BY id DESC",
+            (case_id, kind, f"withdrawn {kind}"),
         ).fetchone()
-        return row["ref"] if row else None
+        return row["ref"] if row and row["kind"] == kind else None
+
+    def withdraw(self, case_id: str, kind: str, ref: str):
+        """Both records stay, so it shows what was said and when it was taken back."""
+        self.add_evidence(case_id, f"withdrawn {kind}", ref)
 
     # outbox
     def enqueue(

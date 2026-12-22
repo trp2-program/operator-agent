@@ -293,16 +293,15 @@ async def test_a_need_read_as_vague_gets_a_second_look(folder):  # noqa: F811
 GO = "Yes, please go ahead with it"
 
 
-def test_a_yes_without_me_in_it_names_nobody():
-    person = {"who": "writer", "words": GO}
-    assert checks.stated(person) is None
-    assert checks.stated(person | {"words": "It's my call"}) == "It's my call"
+def test_who_decides_counts_by_the_readers_verdict():
+    assert checks.stated({"who": "not_said", "words": GO}) is None
+    assert checks.stated({"who": "writer", "words": "It's my call"}) == "It's my call"
     assert checks.stated({"who": "someone_else", "words": "Lee decides"}) == "Lee decides"
 
 
 @pytest.mark.parametrize(("answer", "words"), [("yes", GO), ("no", None), ("not_said", None)])
 def test_only_the_verdict_yes_is_a_yes(answer, words):
-    assert checks.accepted({"accepted_offer": {"answer": answer, "words": GO}}) == {"accepted_offer": words}
+    assert checks.accepted({"accepted_offer": {"answer": answer, "words": GO}})["accepted_offer"] == words
 
 
 @pytest.mark.req("DISC-03")

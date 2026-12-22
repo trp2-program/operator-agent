@@ -20,6 +20,7 @@ FLOORS = {
     "unwritten_rule": "wait",
     "learned_change": "wait",
     "drafts_only": "wait",
+    "may_ask_to_stop": "wait",
 }
 
 # Actions the engine takes for itself, whatever the job.
@@ -30,7 +31,7 @@ CONTENT_VERSIONS = ("products", "rules", "claims")
 
 REMIND_AFTER_HOURS = 24
 # While one of these holds a message back, nothing else goes to that person either.
-SILENT = {"drafts_only", "colleague_opted_out"}
+SILENT = {"drafts_only", "colleague_opted_out", "may_ask_to_stop"}
 FOLLOW_UPS_MAX = 2
 FOLLOW_UP_GAP_DAYS_MIN = 3
 
@@ -47,7 +48,7 @@ TRIGGERS = {
 PROOFS = {"booking", "order", "opt_out", "handover", "refusal", "follow_ups_exhausted", "outcome"}
 # What a message can mean. "forget" erases as well as stopping contact.
 TOPICS = ("price", "legal_or_security", "product", "times", "other")
-INTENTS = ("question", "interested", "refusal", "later", "opt_out", "forget", "other")
+INTENTS = ("question", "interested", "refusal", "later", "opt_out", "forget", "automatic", "other")
 LATER_DAYS = 30
 # Factory contract v1's states, and the two we add ourselves.
 ORDER_STATES = ("queued", "discovering", "building", "testing", "deploying", "live", "failed")

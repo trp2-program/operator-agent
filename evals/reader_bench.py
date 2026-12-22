@@ -34,6 +34,8 @@ def wrong(want: dict, got: dict) -> list[str]:
         found.append(f"confirmed {got['confirmed']}")
     if "orders" in want and bool(got.get("accepted_offer")) != want["orders"]:
         found.append(f"accepted_offer {got.get('accepted_offer')!r}")
+    if "declines" in want and bool(got.get("declined_offer")) != want["declines"]:
+        found.append(f"declined_offer {got.get('declined_offer')!r}")
     if got["accepted_time"] != want.get("time"):
         found.append(f"time {got['accepted_time']}")
     if bool(got["leave_out"]) != want.get("leave_out", False):
@@ -50,7 +52,7 @@ async def main():
     p.add_argument("--models", nargs="+", required=True)
     p.add_argument(
         "--only",
-        choices=["need", "agrees", "orders", "person", "instruction", "mixed"],
+        choices=["need", "agrees", "orders", "person", "instruction", "mixed", "verdict"],
         help="only messages with this label",
     )
     p.add_argument("--second", action="store_true", help="add the second look at whatever is still unread")

@@ -4,7 +4,7 @@ import json
 from collections import Counter
 from typing import NamedTuple
 
-from operator_agent.agents.checks import quoted
+from operator_agent.agents.checks import MYSELF, quoted
 from operator_agent.core import memory
 from operator_agent.core.store import Store
 from operator_agent.registry.schemas import Job
@@ -91,6 +91,10 @@ class Discovery:
         people = {f.id for f in self.job.facts if f.kind == "person" and f.id not in self.just_asked()}
         yes = reading.get("accepted_offer") or ""
         facts = {f: w for f, w in reading["facts"].items() if f not in people or not quoted(w, yes)}
+        for f in reading.get("themself", []):
+            w = facts.get(f) or ""
+            if (quoted(w, yes) or quoted(yes, w)) and not MYSELF.search(w):
+                facts.pop(f, None)
         return {
             **reading,
             "facts": {f: w for f, w in facts.items() if f not in judged or not used(w)},

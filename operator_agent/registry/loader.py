@@ -202,6 +202,8 @@ def _check_job(job: Job, agents: dict, skills: dict, reasons):
     for stage in job.stages:
         for f in set(stage.needs) - facts.keys():
             reasons.append(f"{where}: stage {stage.id} needs unknown fact {f}")
+        for f in set(stage.asks) - facts.keys():
+            reasons.append(f"{where}: stage {stage.id} asks for unknown fact {f}")
         for a in set(stage.approvals) - people - {"owner"}:
             reasons.append(f"{where}: stage {stage.id} needs approval from unknown {a}")
     for end in job.end_states:

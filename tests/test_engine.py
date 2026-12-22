@@ -206,7 +206,9 @@ def test_a_stage_waits_for_the_facts_it_needs(store, reg):
 
 @pytest.mark.req("JOB-06")
 def test_a_stage_waits_for_the_approvals_it_needs(store, reg):
-    store.update_case("c1", facts={"budget": "$500", "decision_maker": "Dana"}, stage="qualified")
+    store.update_case(
+        "c1", facts={"need": "Search", "budget": "$500", "decision_maker": "Dana"}, stage="qualified"
+    )
     store.add_evidence("c1", "yes:pilot_approved:owner", "approval-1")
     with pytest.raises(MoveRefused, match="needs a yes from decision_maker"):
         move_case(store, reg, "c1", "pilot_approved", actor="conversation")
@@ -232,7 +234,7 @@ async def finish(store, reg, folder, effect, params):
     "end", ["call_booked", "declined", "opted_out", "handed_to_owner", "pilot_ordered", "no_reply"]
 )
 async def test_an_end_state_needs_its_proof_and_cancels_what_still_waits(store, reg, folder, end):
-    qualified = {"budget": "$500", "decision_maker": "Dana"}
+    qualified = {"need": "Search", "budget": "$500", "decision_maker": "Dana"}
     store.update_case("c1", facts=qualified, stage="qualified")
     for who in ("owner", "decision_maker"):
         store.add_evidence("c1", f"yes:pilot_approved:{who}", "msg-3")

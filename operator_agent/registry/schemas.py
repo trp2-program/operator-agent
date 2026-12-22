@@ -117,6 +117,7 @@ class Product(Entry):
 class Stage(Entry):
     id: str
     needs: list[str] = []
+    asks: list[str] = []
     approvals: list[str] = []
     auto: bool = False
 
@@ -152,11 +153,30 @@ class Ordering(Entry):
 
 
 class Fact(Entry):
-    """Something to find out. kind: how two people's answers are compared."""
+    """Something to find out. kind: how two people's answers are compared.
+
+    clear: what a clear answer holds; anything less is vague. ask: how to ask for it. narrow: what to ask
+    when the answer was vague. confirm: it counts only after we said it back and they agreed.
+    """
 
     id: str
     means: str
     kind: Literal["amount", "person", "words"] = "words"
+    clear: str | None = None
+    ask: str | None = None
+    narrow: str = (
+        "Ask one concrete question about it that they can answer in a few words, such as which of two"
+        " likely meanings is right"
+    )
+    confirm: bool = False
+
+
+class Asking(Entry):
+    """How much we ask one person: at once in a message, for each fact, and in all."""
+
+    at_once: int = Field(2, ge=1, le=2)
+    each: int = Field(3, ge=1, le=4)
+    questions: int = Field(8, ge=1, le=12)
 
 
 class Topic(Entry):
@@ -184,6 +204,7 @@ class Job(Entry):
     goal: str
     subject: str
     facts: list[Fact] = []
+    discovery: Asking = Asking()
     triggers: list[str] = Field(min_length=1)
     stages: list[Stage] = Field(min_length=1)
     end_states: list[EndState] = Field(min_length=1)
@@ -201,6 +222,9 @@ class Job(Entry):
 
     def fact(self, fact_id: str) -> Fact:
         return next(f for f in self.facts if f.id == fact_id)
+
+    def upto(self, stage_id: str) -> list[Stage]:
+        return self.stages[: [s.id for s in self.stages].index(stage_id) + 1]
 
     def signs(self, stage_id: str) -> str | None:
         """The fact that says who at the customer must approve this stage."""

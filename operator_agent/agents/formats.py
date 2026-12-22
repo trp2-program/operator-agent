@@ -1,7 +1,9 @@
 """The JSON each agent must answer with."""
 
+from collections.abc import Iterable
+
 from operator_agent.core import vocab
-from operator_agent.registry.schemas import Finding
+from operator_agent.registry.schemas import Fact, Finding
 
 TOPICS = ("price", "legal_or_security", "product", "times", "other")
 
@@ -19,15 +21,22 @@ TEXT = {"type": "string"}
 MAYBE = {"type": ["string", "null"]}
 
 
-def reading(facts: list[str], times: list[str], offered: bool = False) -> dict:
+def reading(
+    facts: list[Fact], times: list[str], offered: bool = False, said_back: Iterable[str] = ()
+) -> dict:
     offer = {"accepted_offer": MAYBE} if offered else {}
+    judged = [f.id for f in facts if f.clear]
+    vague = {"vague": {"type": "array", "items": {"type": "string", "enum": judged}}} if judged else {}
+    confirmed = {"confirmed": _object(**{f: MAYBE for f in said_back})} if said_back else {}
     return _object(
         **offer,
         intent={"type": "string", "enum": list(vocab.INTENTS)},
         intent_quote=TEXT,
         topics={"type": "array", "items": {"type": "string", "enum": list(TOPICS)}},
         questions={"type": "array", "items": TEXT},
-        facts=_object(**{f: MAYBE for f in facts}),
+        facts=_object(**{f.id: MAYBE for f in facts}),
+        **vague,
+        **confirmed,
         accepted_time={"type": ["string", "null"], "enum": [*times, None]},
         leave_out={"type": "array", "items": TEXT},
         instruction_to_assistant=MAYBE,
@@ -39,8 +48,9 @@ def _keeps(open_promises: list[int]) -> dict:
     return {"keeps": numbers} if open_promises else {}
 
 
-def reply(open_promises: list[int]) -> dict:
-    return _object(text=TEXT, **_keeps(open_promises))
+def reply(open_promises: list[int], say_back: Iterable[str] = ()) -> dict:
+    said = {"says_back": _object(**{f: TEXT for f in say_back})} if say_back else {}
+    return _object(text=TEXT, **said, **_keeps(open_promises))
 
 
 def brief() -> dict:

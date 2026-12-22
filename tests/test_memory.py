@@ -8,7 +8,7 @@ from operator_agent.core import memory
 from operator_agent.core.export import export_weeks
 from operator_agent.core.inbox import receive
 from operator_agent.core.store import Store
-from tests.test_path import OPENING, ScriptedPool, World, folder, read  # noqa: F401
+from tests.test_path import NEED, OPENING, ScriptedPool, World, folder, read, says  # noqa: F401
 
 
 @pytest.fixture
@@ -159,13 +159,13 @@ async def test_what_the_owner_has_to_do_and_a_late_promise_reach_the_owner_once(
 
 @pytest.mark.req("MEM-07")
 async def test_a_dispute_goes_to_the_owner_and_the_fact_is_asked_again(folder):  # noqa: F811
-    first = read("interested", budget="$300", decision_maker="Dana decides")
+    first = read("interested", budget="$300", decision_maker="Dana decides", need=NEED)
     pool = ScriptedPool(
         reader=[first, read("interested", budget="$900")],
-        conversation=[{"text": "Would [[time:1]] suit you?"}, {"text": "What is your budget?"}],
+        conversation=[says("Would [[time:1]] suit you?"), says("What is your budget?")],
     )
     w = World(folder, pool)
-    await w.hear("We have $300. Dana decides.")
+    await w.hear(f"We have $300. Dana decides. {NEED}.")
     await w.hear("We have $900.", person="lee")
     assert "budget" not in json.loads(w.case["facts"])
     assert sum("disagree on the money" in t for t in w.told()) == 1

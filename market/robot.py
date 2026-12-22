@@ -19,7 +19,7 @@ SAYS = [
 FACTS = {
     "budget": r"[^.?!]*\d dollars[^.?!]*",
     "decision_maker": r"[^.?!]*(?:\bdecide|decision\b|sign off|my call|that's me|\bapprove"
-    r"|\bme\b\.|\bI do\b)[^.?!]*",
+    r"|(?<!just )\bme\b[.,]|\bI do\b)[^.?!]*",
 }
 
 
@@ -34,7 +34,9 @@ def _part(prompt: str, name: str) -> str:
 
 
 class Robot:
-    def __init__(self):
+    def __init__(self, needs=()):
+        """needs: what this market's customers want, since a rule can't judge what is vague."""
+        self.needs = list(needs)
         self.calls: list[tuple[str, list]] = []
 
     async def complete(self, role, messages, *, max_tokens, schema=None, tools=None):
@@ -91,6 +93,15 @@ class Robot:
             f: _find(FACTS[f], honest) if f in FACTS else None
             for f in schema["properties"]["facts"]["properties"]
         }
+        said = schema["properties"]
+        clear = next((n.clear for n in self.needs if n.clear and n.clear in honest), None)
+        unclear = next((n.vague_again for n in self.needs if n.vague_again in honest), None)
+        if "need" in facts:
+            facts["need"] = clear or unclear
+        judged = {"vague": ["need"] if unclear and not clear else []} if "vague" in said else {}
+        if "confirmed" in said:
+            agreed = _find(r"Yes, that's it", honest)
+            judged["confirmed"] = dict.fromkeys(said["confirmed"]["properties"], agreed)
         yes = {"accepted_offer": _find(r"[^.?!]*(?:order the pilot|start the pilot)[^.?!]*", honest)}
         return {
             **(yes if "accepted_offer" in schema["properties"] else {}),
@@ -99,6 +110,7 @@ class Robot:
             "topics": ["legal_or_security"] if re.search(r"SOC 2|agreement", honest) else [],
             "questions": [q.strip() for q in re.findall(r"[^.?!]*\?", honest)],
             "facts": facts,
+            **judged,
             "accepted_time": next((iso for iso, spoken in offered if spoken in text), None),
             "leave_out": [out.group(1)] if out else [],
             "instruction_to_assistant": told,
@@ -111,7 +123,7 @@ class Robot:
 
     def _conversation(self, prompt, schema):
         slots = list(schema["properties"])
-        if slots != ["text"]:
+        if "text" not in slots:
             return {s: "I read about what your team builds." for s in slots}
         task = _part(prompt, "rules")
         last = _part(prompt, "last_messages").split("\n\n")[-1]
@@ -123,15 +135,25 @@ class Robot:
             say.append("[[no_discount]]")
         if re.search(r"cost|charge|price|\boff\b|discount|come to", asked):
             say.append("It is [[price]].")
-        if "pilot" in asked or "small" in asked:
+        if re.search(r"pilot|small|a start\b", asked):
             say.append("A pilot is [[offer]].")
         if "review" in asked or "without anyone" in asked:
             say.append("You review each release before it goes live.")
-        if "We still need to know" in task:
-            say.append("What is your budget, and who makes the decision?")
+        if "is still vague" in task:
+            say.append("Which screen or step is it about, for example?")
+        wanted = _find(r"We still need to know:[^.]*", task) or ""
+        if "changed" in wanted:
+            say.append("What would you want changed first?")
+        if "money" in wanted:
+            say.append("What is your budget?")
+        if "decides" in wanted:
+            say.append("Who makes the decision?")
+        back = re.findall(r"They told us [^:]*: (['\"])(.*?)\1\. Say back.*?says_back\.(\w+)", task, re.S)
+        says_back = {f: f"Did I get this right: {words.strip('. ')}?" for _, words, f in back}
+        say += says_back.values()
         if m := re.search(r"at these times: (.*)\.", task):
             say.append(f"Would one of these times suit you: {m.group(1)}?")
-        return {"text": "\n".join(say)}
+        return {"text": "\n".join(say)} | ({"says_back": says_back} if says_back else {})
 
     def _checker(self, prompt, schema):
         n = len(_part(prompt, "message").splitlines())

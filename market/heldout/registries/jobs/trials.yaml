@@ -4,7 +4,11 @@ status: live
 goal: Set up first meetings with independent restaurants, then trials
 subject: company and product
 facts:
-  - {id: need, means: what they want translated and what bothers them now}
+  - id: need
+    means: what they want translated and what bothers them now
+    clear: names what should be translated and what goes wrong today
+    ask: what they would want translated and what bothers them now
+    confirm: true
   - {id: languages, means: the languages they want}
   - {id: pages, kind: amount, means: how many pages}
   - {id: spend, kind: amount, means: the money they have set aside}
@@ -16,9 +20,9 @@ stages:
   - {id: studied}
   - {id: written_to}
   - {id: talking}
-  - {id: ready, needs: [spend, approver], auto: true}
+  - {id: ready, needs: [spend, approver], asks: [need], auto: true}
   - {id: meeting_set}
-  - {id: trial_agreed, approvals: [approver, owner]}
+  - {id: trial_agreed, needs: [need], approvals: [approver, owner]}
   - {id: trial_placed}
   - {id: done}
 end_states:

@@ -223,6 +223,12 @@ class Market:
         )
         if s["done"] == "yes" and hear(mail["text"])["times"]:
             s["done"] = None
+        if s["done"] == "yes" and person.need and not waiting:
+            # somebody who said yes to a pilot still answers what we need to know for it
+            if say := self._tell(person, s, hear(mail["text"], self.hears), mail["text"]):
+                self._queue(address, self._when(address, person, now), " ".join(say))
+                s["replies"] += 1
+            return
         if s["done"] or waiting or s["replies"] >= MAX_REPLIES:
             return
         at = self._when(address, person, now)
@@ -268,12 +274,7 @@ class Market:
             if p.objection.then == "leave":
                 s["done"] = "declined"
                 return say
-        if p.need and (answer := self._need(p.need, s, heard, text)):
-            say.append(answer)
-        for fact, words in p.told.items():
-            if heard[fact] and fact not in s["told"]:
-                s["told"].append(fact)
-                say.append(words)
+        say += self._tell(p, s, heard, text)
         if s["asked"] < len(p.questions):
             say.append(p.questions[s["asked"]])
             s["asked"] += 1
@@ -289,6 +290,16 @@ class Market:
             s["nudged"] = True
             say.append("OK. So what's the next step?")
         return [" ".join(say)] if say else []
+
+    def _tell(self, p: Person, s: dict, heard: dict, text: str) -> list[str]:
+        """What we asked them for: their need, and each fact once."""
+        answer = self._need(p.need, s, heard, text) if p.need else None
+        say = [answer] if answer else []
+        for fact, words in p.told.items():
+            if heard[fact] and fact not in s["told"]:
+                s["told"].append(fact)
+                say.append(words)
+        return say
 
     def _need(self, need: Need, s: dict, heard: dict, text: str) -> str | None:
         """A concrete question gets the clear answer, a general one a vague answer, a summary a yes."""

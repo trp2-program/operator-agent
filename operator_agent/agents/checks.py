@@ -134,6 +134,9 @@ def grounded(reading: dict, text: str) -> dict:
         "facts": {k: v for k, v in reading["facts"].items() if quoted(v, text) and not quoted(v, told)},
         "leave_out": [n for n in reading["leave_out"] if quoted(n, text)],
     }
+    kept["vague"] = [f for f in reading.get("vague", []) if f in kept["facts"]]
+    agreed = reading.get("confirmed") or {}
+    kept["confirmed"] = {f: q for f, q in agreed.items() if quoted(q, text) and not quoted(q, told)}
     yes = reading.get("accepted_offer")
     if yes and (not quoted(yes, text) or quoted(yes, told)):
         kept["accepted_offer"] = None
@@ -221,6 +224,15 @@ def repeats(text: str, times: Iterable[str] = ()) -> list[str]:
         return [f"'{m.group(1)[:80]}' is there twice in a row"]
     said = [s.lower().strip(" .") for s in sentences(text) if len(s.split()) > 4]
     return [f"you say this twice: '{s[:80]}'" for s in dict.fromkeys(said) if said.count(s) > 1]
+
+
+def echoes(sentence: str, words: str) -> bool:
+    """Whether a sentence that says something back shares any telling word with what was said."""
+
+    def telling(s: str) -> set[str]:
+        return {w[:5] for w in re.findall(r"[^\W\d_]{4,}|\d+", _ascii(s).lower())} - {"that", "with", "they"}
+
+    return bool(telling(sentence) & telling(words))
 
 
 def unsigned(text: str, owner: str) -> str:

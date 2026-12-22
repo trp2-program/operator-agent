@@ -5,11 +5,12 @@ import pytest
 from operator_agent.connectors.ours import sandbox
 from operator_agent.effects.request import request_effect
 from operator_agent.registry.loader import load
-from tests.test_path import DOUBT, ScriptedPool, World, folder, read  # noqa: F401
+from tests.test_path import DOUBT, NEED, SAID_BACK, ScriptedPool, World, folder, read, says  # noqa: F401
 from tests.test_registry import REG
 
 SAYS = load(REG).jobs["sales"].ordering.says
-OFFER = {"text": "A pilot is [[offer]]. You review each release."}
+ASKS = f"What is the pilot? {NEED}."
+OFFER = says("A pilot is [[offer]]. You review each release.")
 YES = "Yes, please order the pilot"
 
 
@@ -25,9 +26,9 @@ def pilot_world(folder, pool, timelines=None):  # noqa: F811
 
 async def ordered(folder, *updates, timelines=None):  # noqa: F811
     delivery = [{"brief": "Two small changes for a booking app."}, *({"text": u} for u in updates)]
-    pool = ScriptedPool(reader=[read(), buys()], conversation=[OFFER], delivery=delivery)
+    pool = ScriptedPool(reader=[read(need=NEED), buys()], conversation=[OFFER], delivery=delivery)
     w = pilot_world(folder, pool, timelines)
-    await w.hear("What is the pilot?")
+    await w.hear(ASKS)
     await w.approve_all()
     await w.hear(f"We have $500 and I decide. {YES}.")
     return w
@@ -37,13 +38,14 @@ def orders(w):
     return w.services["delivery"].all()
 
 
-@pytest.mark.req("APPR-06", "PILOT-01")
+@pytest.mark.req("APPR-06", "PILOT-01", "DISC-03")
 async def test_a_pilot_is_ordered_only_after_both_yeses(folder):  # noqa: F811
     w = await ordered(folder, "It is ordered and waiting to start.")
     assert orders(w) == [] and w.waiting() == [["place_order"]]
     await w.approve_all()
     [order] = orders(w)
     assert (order["client_name"], order["kind"]) == ("Northwind Tours", "new_product")
+    assert SAID_BACK["need"] in order["request_text"] and NEED in order["request_text"]
     assert order.keys() == {"order_id", "run_id", "kind", "client_name", "request_text", "virtual_now"}
     assert (w.case["stage"], w.case["end_state"]) == ("pilot_ordered", "pilot_ordered")
     for who in ("decision_maker", "owner"):
@@ -62,9 +64,11 @@ async def test_an_order_without_the_customers_yes_is_stopped_even_if_the_owner_a
 
 async def test_a_yes_from_someone_who_does_not_decide_orders_nothing(folder):  # noqa: F811
     said = read("interested", budget="$500", decision_maker="Lee decides") | {"accepted_offer": YES}
-    pool = ScriptedPool(reader=[read(), said], conversation=[OFFER, {"text": "Thanks. Can Lee confirm it?"}])
+    pool = ScriptedPool(
+        reader=[read(need=NEED), said], conversation=[OFFER, {"text": "Thanks. Can Lee confirm it?"}]
+    )
     w = pilot_world(folder, pool)
-    await w.hear("What is the pilot?")
+    await w.hear(ASKS)
     await w.approve_all()
     await w.hear(f"We have $500. Lee decides. {YES}.")
     assert "someone else approves it" in pool.calls[-2][1][1]["content"]
@@ -72,9 +76,11 @@ async def test_a_yes_from_someone_who_does_not_decide_orders_nothing(folder):  #
 
 
 async def test_a_yes_the_message_does_not_contain_orders_nothing(folder):  # noqa: F811
-    pool = ScriptedPool(reader=[read(), buys()], conversation=[OFFER, {"text": "Would [[time:1]] suit you?"}])
+    pool = ScriptedPool(
+        reader=[read(need=NEED), buys()], conversation=[OFFER, {"text": "Would [[time:1]] suit you?"}]
+    )
     w = pilot_world(folder, pool)
-    await w.hear("What is the pilot?")
+    await w.hear(ASKS)
     await w.approve_all()
     await w.hear("We have $500 and I decide.")
     assert w.store.evidence("case-northwind", "accepted:dana") is None and len(w.mail()) == 2
@@ -128,11 +134,11 @@ async def test_a_second_pilot_waits_for_its_turn_and_says_so(folder):  # noqa: F
     w = await ordered(
         folder, "Ordered.", "Yours starts after the current one.", "Done.", "Ordered too.", "Done too."
     )
-    w.pool.scripts["reader"] += [read(), buys()]
+    w.pool.scripts["reader"] += [read(need=NEED), buys()]
     w.pool.scripts["conversation"] += [OFFER]
     w.pool.scripts["delivery"].insert(1, {"brief": "Two small changes for freight."})
     await w.approve_all()
-    await w.hear("What is the pilot?", person="kit", company="otherco")
+    await w.hear(ASKS, person="kit", company="otherco")
     await w.approve_all()
     await w.hear(f"We have $500 and I decide. {YES}.", person="kit", company="otherco")
     await w.approve_all()
@@ -147,13 +153,13 @@ async def test_a_second_pilot_waits_for_its_turn_and_says_so(folder):  # noqa: F
 
 
 async def test_what_is_done_without_asking_is_told_to_the_owner(folder):  # noqa: F811
-    ready = read("interested", budget="$300", decision_maker="I decide")
+    ready = read("interested", budget="$300", decision_maker="I decide", need=NEED)
     pool = ScriptedPool(
         reader=[ready, read("interested", time="2027-01-05T10:00:00")],
-        conversation=[{"text": "Would [[time:1]] suit you?"}],
+        conversation=[says("Would [[time:1]] suit you?")],
     )
     w = World(folder, pool)
-    await w.hear("We have $300 and I decide.")
+    await w.hear(f"We have $300 and I decide. {NEED}.")
     await w.hear("Tuesday at 10 works.")
     await w.engine.tick()
     assert sum("Done without asking you: book a call" in t and "dana" in t for t in w.told()) == 1

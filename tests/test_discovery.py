@@ -1,0 +1,190 @@
+import json
+
+import pytest
+import yaml
+
+from operator_agent.agents import checks
+from operator_agent.core import memory
+from operator_agent.registry.loader import RegistryError, load
+from tests.test_agents import change, root  # noqa: F401
+from tests.test_path import NEED, SAID_BACK, ScriptedPool, World, folder, read, says  # noqa: F401
+from tests.test_pilots import OFFER, YES, buys, orders, pilot_world
+
+KNOWN = {"budget": "$500", "decision_maker": "I decide"}
+TOLD = "We have $500 and I decide."
+ASK = {"text": "Which screen is it about?"}
+
+
+def tasks(w):
+    return [m[1]["content"] for r, m in w.pool.calls if r == "conversation"]
+
+
+def vague(words, **facts):
+    return read("interested", need=words, **facts) | {"vague": ["need"]}
+
+
+def world(folder, reader, conversation, **more):  # noqa: F811
+    return pilot_world(folder, ScriptedPool(reader=reader, conversation=conversation, **more))
+
+
+@pytest.mark.req("DISC-01")
+async def test_a_vague_need_is_kept_as_vague_and_asked_about(folder):  # noqa: F811
+    w = world(folder, [vague("it should be better", **KNOWN)], [ASK])
+    await w.hear(f"{TOLD} Overall it should be better.")
+    assert "need" not in json.loads(w.case["facts"])
+    assert memory.entry(w.store, "work", "case-northwind", "vague need") == "it should be better"
+    [task] = tasks(w)
+    assert "still vague: 'it should be better'. Ask one concrete question" in task
+    assert "Ask nothing else" in task and "[[time:1]]" not in task
+
+
+@pytest.mark.req("DISC-01")
+async def test_a_clear_need_is_said_back_with_the_times_and_then_confirmed(folder):  # noqa: F811
+    yes = read("interested") | {"confirmed": {"need": "Yes, that's it"}}
+    w = world(
+        folder,
+        [vague("it should be better", **KNOWN), read(need=NEED), yes],
+        [ASK, says("Would [[time:1]] suit you?"), {"text": "Good. Would [[time:1]] suit you?"}],
+    )
+    await w.hear(f"{TOLD} Overall it should be better.")
+    await w.hear(f"{NEED}.")
+    assert f"changed in their app: '{NEED}'" in tasks(w)[1] and "[[time:1]]" in tasks(w)[1]
+    assert memory.entry(w.store, "work", "case-northwind", "vague need") is None
+    await w.hear("Yes, that's it.")
+    reader = [m[1]["content"] for r, m in w.pool.calls if r == "reader"]
+    assert SAID_BACK["need"] in reader[2] and SAID_BACK["need"] not in reader[1]
+    assert memory.entry(w.store, "work", "case-northwind", "confirmed need") == SAID_BACK["need"]
+    assert "Say back" not in tasks(w)[2] and "vague" not in tasks(w)[2]
+
+
+@pytest.mark.req("DISC-02")
+async def test_at_most_two_questions_and_none_whose_answer_is_clear(folder):  # noqa: F811
+    first, second = read("interested"), read("interested", budget="$500")
+    third = read("interested", decision_maker="I decide")
+    say = [{"text": "What would you change first, and what is your budget?"}, {"text": "Who decides?"}]
+    w = world(folder, [first, second, third], [*say, {"text": "Would [[time:1]] suit you?"}])
+    await w.hear("Sounds good.")
+    assert "in their app; the money they can spend on this. Ask" in tasks(w)[0]
+    await w.hear("We have $500.")
+    assert "We still need to know: who decides or signs off on this. Ask" in tasks(w)[1]
+    await w.hear("I decide.")
+    # they passed over the question about the need, and a call doesn't depend on it
+    assert "We still need to know" not in tasks(w)[2] and "[[time:1]]" in tasks(w)[2]
+
+
+@pytest.mark.req("DISC-02")
+async def test_at_the_limit_the_owner_takes_over(folder):  # noqa: F811
+    limit = 3
+    n = limit + 1
+    w = world(
+        folder,
+        [read("interested", decision_maker="I decide"), *[read() for _ in range(n)]],
+        [{"text": "What is your budget?"}] * n,
+    )
+    await w.hear("I decide.")
+    for i in range(limit):
+        await w.hear(f"And question {i}, do you work on weekends?")
+    assert len(tasks(w)) == limit, "asked as often as the entry allows, then no more"
+    assert w.case["end_state"] == "handed_to_owner"
+    assert any("still don't know this: the money they can spend" in t for t in w.told())
+
+
+async def test_a_question_the_writer_left_out_comes_up_again(folder):  # noqa: F811
+    w = world(folder, [read(**KNOWN)] * 2, [{"text": "Thank you."}, ASK])
+    await w.hear(TOLD)
+    await w.hear(TOLD)
+    assert all("what they would want changed first" in t for t in tasks(w))
+
+
+@pytest.mark.req("DISC-03")
+async def test_a_yes_without_a_known_need_orders_nothing_until_it_is_confirmed(folder):  # noqa: F811
+    offer = {"text": "A pilot is [[offer]]. What would you change first?"}
+    confirms = read("interested") | {"confirmed": {"need": "Exactly"}}
+    w = world(
+        folder,
+        [read(**KNOWN), buys(), read(need=NEED), confirms],
+        [offer, ASK, says("Thanks.")],
+        delivery=[{"brief": "Two small changes."}],
+    )
+    await w.hear(f"What is the pilot? {TOLD}")
+    await w.approve_all()
+    await w.hear(f"{TOLD} {YES}.")
+    assert w.waiting() == [] and "what they would want changed first" in tasks(w)[1]
+    await w.hear(f"{NEED}.")
+    assert w.waiting() == [] and "Say back" in tasks(w)[2]
+    await w.hear("Exactly.")
+    assert w.waiting() == [["place_order"]]
+    await w.approve_all()
+    [order] = orders(w)
+    assert f'as they confirmed it: "{SAID_BACK["need"]}" Their words: "{NEED}"' in order["request_text"]
+
+
+@pytest.mark.req("DISC-03")
+async def test_a_need_that_changes_with_the_yes_is_confirmed_again(folder):  # noqa: F811
+    other = "Make it the login page instead"
+    again = {
+        "text": "So the login page comes first?",
+        "says_back": {"need": "So the login page comes first?"},
+    }
+    w = world(folder, [read(need=NEED), buys(need=other)], [OFFER, again])
+    await w.hear(f"What is the pilot? {NEED}.")
+    await w.approve_all()
+    await w.hear(f"{TOLD} {other}. {YES}.")
+    assert w.waiting() == [] and other in tasks(w)[1]
+
+
+async def test_what_a_colleague_wants_is_no_dispute(folder):  # noqa: F811
+    w = world(
+        folder,
+        [read(need=NEED, **KNOWN), read(need="I'd rather have dark mode")],
+        [
+            says("Would [[time:1]] suit you?"),
+            {"text": "Dark mode, right?", "says_back": {"need": "Dark mode, right?"}},
+        ],
+    )
+    await w.hear(f"{TOLD} {NEED}.")
+    await w.hear("I'd rather have dark mode.", person="lee")
+    assert json.loads(w.case["facts"])["need"] == NEED
+    assert not any("disagree" in t for t in w.told())
+
+
+@pytest.mark.parametrize(
+    ("says_back", "why"),
+    [
+        ({"need": "Something I never wrote?"}, "must be a sentence copied from your text"),
+        ({"need": "Shall we go on?"}, "doesn't name what they told us"),
+    ],
+)
+async def test_a_summary_that_says_nothing_is_written_again(folder, says_back, why):  # noqa: F811
+    bad = {"text": "Thanks. Shall we go on?", "says_back": says_back}
+    w = world(folder, [read(need=NEED)], [bad, says("Thanks.")])
+    await w.hear(f"{NEED}.")
+    assert why in tasks(w)[1] and len(w.mail()) == 1
+
+
+def test_only_words_in_the_message_confirm_anything():
+    r = read(need="made up") | {"vague": ["need"], "confirmed": {"need": "yes, right"}}
+    got = checks.grounded(r, "What does it cost?")
+    assert got["vague"] == [] and got["confirmed"] == {}
+
+
+@pytest.mark.req("DISC-02")
+@pytest.mark.parametrize(
+    ("edit", "why"),
+    [
+        (lambda d: d["discovery"].update(at_once=3), "less than or equal to 2"),
+        (lambda d: d["stages"][4]["asks"].append("horoscope"), "asks for unknown fact horoscope"),
+    ],
+)
+def test_the_entry_cannot_ask_too_much_or_for_nothing(root, edit, why):  # noqa: F811
+    change(root / "jobs/sales.yaml", edit)
+    with pytest.raises(RegistryError, match=why):
+        load(root)
+
+
+def test_the_unclear_market_reads_like_the_first():
+    from market.files import market_files
+
+    files = market_files("unclear")
+    assert len(files.prospects()) == 10
+    assert yaml.safe_load(files.script("owner.yaml").read_text(encoding="utf-8"))

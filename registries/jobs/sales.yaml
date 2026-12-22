@@ -1,24 +1,34 @@
 id: sales
-version: 2
+version: 3
 status: live
 goal: Book qualified calls with small software teams, then pilots
 subject: company and product
 facts:
+  - id: need
+    means: what they want changed in their app
+    clear: names a part of the app and what goes wrong there or should be different
+    ask: what they would want changed first in their app
+    narrow: >-
+      Ask one concrete question that helps them name it, such as which screen or step it is about, or which of two
+      likely meanings is right
+    confirm: true
   - {id: stack, means: what their app is built with}
   - {id: team_size, kind: amount, means: how many people build it}
   - {id: change_volume, kind: amount, means: how many changes they make or have waiting}
   - {id: budget, kind: amount, means: the money they can spend on this}
   - {id: decision_maker, kind: person, means: who decides or signs off on this}
   - {id: timeline, means: when they want it}
+# per person: at most this many questions in one message, for each fact, and in all
+discovery: {at_once: 2, each: 3, questions: 8}
 triggers: [interview.due, plan.due, case.new, message.in, follow_up.due, owner.decision, order.status, effect.result]
 stages:
   - {id: new}
   - {id: researched}
   - {id: contacted}
   - {id: in_conversation}
-  - {id: qualified, needs: [budget, decision_maker], auto: true}
+  - {id: qualified, needs: [budget, decision_maker], asks: [need], auto: true}
   - {id: call_booked}
-  - {id: pilot_approved, approvals: [decision_maker, owner]}
+  - {id: pilot_approved, needs: [need], approvals: [decision_maker, owner]}
   - {id: pilot_ordered}
   - {id: delivered}
 end_states:

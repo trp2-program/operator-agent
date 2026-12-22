@@ -16,13 +16,14 @@ from operator_agent.core.cases import MoveRefused, hand_over, move_case, reopen
 from operator_agent.core.export import export_weeks
 from operator_agent.core.rules import found_rules
 from operator_agent.core.store import Store
+from operator_agent.discovery import Discovery
 from operator_agent.effects.gate import later
 from operator_agent.effects.owner import stop_contact
 from operator_agent.effects.request import notify, request_effect
 from operator_agent.interview import interview
 from operator_agent.models.pool import AllDown, NoModel
 from operator_agent.registry.loader import Registry
-from operator_agent.registry.schemas import Job
+from operator_agent.registry.schemas import Fact, Job
 
 MAX_REFUSED = 3
 MAX_DOUBTED = 2
@@ -38,6 +39,9 @@ class State(TypedDict, total=False):
     person: str
     template: str
     times: list[str]
+    asks: list[str]
+    say_back: dict[str, str]
+    said_back: dict[str, dict]
     missing: list[str]
     yes_from_other: bool
     draft: dict
@@ -53,9 +57,19 @@ class State(TypedDict, total=False):
     failed: str
 
 
-def missing_facts(job: Job, facts: dict, upto: str) -> list[str]:
-    order = [s.id for s in job.stages]
-    return [f for s in job.stages[: order.index(upto) + 1] for f in s.needs if facts.get(f) in (None, "")]
+def facts_to_find(facts: list[Fact], said_back: dict[str, str]) -> str:
+    """What the reader looks for in a message."""
+    lines = ["Facts to look for:"]
+    lines += [f"{f.id}: {f.means}." + (f" Clear when it {f.clear}." if f.clear else "") for f in facts]
+    if any(f.clear for f in facts):
+        lines.append("vague: the facts above whose words in this message aren't clear yet.")
+    if said_back:
+        lines.append(
+            "We said this back to them. confirmed: the words in which they agree with it, copied exactly,"
+            " or null when they don't say, correct it or add to it."
+        )
+        lines += [f"{f}: {sentence!r}" for f, sentence in said_back.items()]
+    return "\n".join(lines)
 
 
 def thread(store: Store, case_id: str) -> list[tuple[str, str, str]]:
@@ -239,7 +253,9 @@ class _Run:
             self._step("read", "automatic", "nobody wrote this")
             return {"reading": {"intent": "other", "automatic": True}}
         times = [t for t in offered_times(self.store, self.case["id"]) if t > self.store.now()]
-        fields = "Facts to look for:\n" + "\n".join(f"{f.id}: {f.means}" for f in self.job.facts)
+        find = self._discovery()
+        said_back = find.open()
+        fields = facts_to_find(self.job.facts, said_back)
         if times:
             fields += "\nTimes we offered: " + ", ".join(f"{t} ({checks.spoken(t)})" for t in times)
         offered = self._offered()
@@ -248,7 +264,7 @@ class _Run:
                 f"\nAn offer we made: {self._offer_line()}. accepted_offer: the words in which"
                 " they say yes to it and want it ordered, copied exactly, or null."
             )
-        schema = formats.reading([f.id for f in self.job.facts], times, offered)
+        schema = formats.reading(self.job.facts, times, offered, said_back)
         answer, _ = await self._ask("read", {"message": text, "field_list": fields}, schema)
         reading = checks.grounded(answer, text)
         dropped = [f"{k}: {v}" for k, v in answer["facts"].items() if v and k not in reading["facts"]]
@@ -256,7 +272,13 @@ class _Run:
             dropped.append(f"intent: {answer['intent']}")
         if dropped:
             self._step("read", "dropped what the message doesn't say", dropped)
+        reading = find.sort_out(reading)
+        if reading["vague"] or reading["confirmed"]:
+            self._step("read", "sorted out", {k: reading[k] for k in ("vague", "confirmed")})
         return {"reading": reading}
+
+    def _discovery(self) -> Discovery:
+        return Discovery(self.store, self.job, self.case, self.event["body"]["person"])
 
     # decide: code alone chooses what may happen next
     async def decide(self, state: State) -> State:
@@ -280,25 +302,31 @@ class _Run:
         facts = self._known_facts(r)
         closing = None if self._ended() else self.job.closing
         wants_later = r["intent"] == "later"
-        missing = missing_facts(self.job, facts, closing.after) if closing and not wants_later else []
+        find = self._discovery()
+        missing = find.missing(facts, r, closing.after) if closing and not wants_later else []
         if closing and r.get("accepted_time") and not missing and not self.event.get("taken"):
             return {"plan": "close", "times": [r["accepted_time"]], "person": self.event["body"]["person"]}
         person = self.event["body"]["person"]
         said_yes = not wants_later and self._said_yes(r, person)
-        if said_yes and not missing_facts(self.job, facts, self.job.ordering.stage):
+        if said_yes and not find.missing(facts, r, self.job.ordering.stage):
             if self._decides(person, r["facts"]):
                 return {"plan": "order", "person": person}
-        free = closing and not missing and not wants_later and not said_yes
+        goal = self.job.ordering.stage if said_yes else closing.after if closing and not wants_later else None
+        step = find.next(facts, r, goal)
+        if step.stuck:
+            return {"plan": "stuck", "missing": step.stuck}
+        free = closing and not missing and not step.asks and not wants_later and not said_yes
         times = await self._free_times() if free else []
         topics = {t for j in self._joined() for t in j["topics"]} | set(r["topics"])
         flags = ["legal_or_security_question"] if "legal_or_security" in topics else []
         return {
             "plan": "reply",
             "times": times,
-            "missing": missing,
+            "asks": step.asks,
+            "say_back": step.say_back,
             "flags": flags,
             "person": person,
-            "yes_from_other": said_yes and not missing,
+            "yes_from_other": said_yes and not step.asks and not step.say_back,
         }
 
     def _offered(self) -> bool:
@@ -454,7 +482,9 @@ class _Run:
         known = json.loads(self.case["facts"])
         for key, text in reading.get("facts", {}).items():
             kind, who = self.job.fact(key).kind, self.event["body"]["person"]
-            if text and memory.clash(self.store, self.case["subject"], key, kind, text, who):
+            if text and self.job.fact(key).confirm:
+                known.setdefault(key, text)
+            elif text and memory.clash(self.store, self.case["subject"], key, kind, text, who):
                 known.pop(key, None)
             elif text:
                 known[key] = text
@@ -542,12 +572,7 @@ class _Run:
                 task.append(f"Answer each of these: {'; '.join(qs)}")
             if state["reading"]["intent"] == "later":
                 task.append("They want to wait. Accept that in one or two sentences and ask for nothing.")
-            if state.get("missing"):
-                names = "; ".join(self.job.fact(m).means for m in state["missing"])
-                task.append(
-                    f"We still need to know: {names}. Ask for it in the same reply, as a normal question."
-                )
-                task.append("Don't mention times to meet or what comes later.")
+            task += self._questions(state)
             if state.get("yes_from_other"):
                 task.append(
                     f"They said yes to the {self.product.offer.name}, but someone else approves it. Thank"
@@ -555,7 +580,7 @@ class _Run:
                 )
             if self.event.get("taken"):
                 task.append("The time they chose has just been taken. Say so before you offer new ones.")
-            if state.get("times") and not state.get("missing"):
+            if state.get("times") and not state.get("asks"):
                 offer = ", ".join(f"[[time:{n}]]" for n in range(1, len(state["times"]) + 1))
                 what = self.job.closing.what.format(owner=self.reg.owner.name)
                 task.append(f"Offer {what} at these times: {offer}.")
@@ -585,6 +610,27 @@ class _Run:
             task.append(f"The only placeholders are: {', '.join(f'[[{k}]]' for k in self._known(state))}.")
         return task
 
+    def _questions(self, state: State) -> list[str]:
+        """What to ask or say back, as code decided it."""
+        task, names, find = [], [], self._discovery()
+        for f in map(self.job.fact, state.get("asks", [])):
+            if words := find.vague(f.id, state["reading"]):
+                task.append(f"What they said about {f.means} is still vague: {words!r}. {f.narrow}.")
+            else:
+                names.append(f.ask or f.means)
+        if names:
+            what = "; ".join(names)
+            task.append(f"We still need to know: {what}. Ask for it in the same reply, as a normal question.")
+        for f, words in state.get("say_back", {}).items():
+            task.append(
+                f"They told us {self.job.fact(f).means}: {words!r}. Say back what you understood, in one"
+                " sentence of your own that names it and that they can answer with yes or no. Copy that"
+                f" sentence into says_back.{f}."
+            )
+        if state.get("asks"):
+            task.append("Ask nothing else. Don't mention times to meet or what comes later.")
+        return task
+
     def _values(self, state: State) -> dict[str, str]:
         company = self.store.company(self.case["subject"])
         return {
@@ -612,10 +658,12 @@ class _Run:
                 return {"draft": {}, "drafts": drafts, "writer": "code"}
             schema = formats.outreach(open_slots, owed)
         else:
-            schema = formats.reply(owed)
+            schema = formats.reply(owed, state.get("say_back", {}))
         answer, model = await self._ask(moment, self._parts(state), schema)
         keeps = [n for n in answer.pop("keeps", []) if n in owed]
-        return {"draft": answer, "drafts": drafts, "writer": model, "keeps": keeps}
+        words, says = state.get("say_back", {}), answer.pop("says_back", {})
+        said = {f: {"words": words[f], "as": s} for f, s in says.items() if f in words}
+        return {"draft": answer, "drafts": drafts, "writer": model, "keeps": keeps, "said_back": said}
 
     def _plainly(self, state: State) -> str:
         """An order or its status in the entries' own words: always true, and it leaves nothing out."""
@@ -632,6 +680,8 @@ class _Run:
         if state["plan"] != "order":
             for part in state["draft"].values():
                 found += checks.leaks(part, seen) + checks.speaks_as(part, self.reg.owner.name)
+        if state["plan"] == "reply":
+            found += self._not_said_back(state)
         if state["plan"] == "outreach":
             around = self.reg.templates[state["template"]].text
             found += [p for part in state["draft"].values() for p in checks.oversteps(part, around)]
@@ -651,6 +701,16 @@ class _Run:
         flags = {*state.get("flags", []), *(["price_named"] if priced else [])}
         self._step("check", "passed", sorted(flags))
         return {"text": text.strip(), "complaints": [], "flags": sorted(flags)}
+
+    def _not_said_back(self, state: State) -> list[str]:
+        text, found = state["draft"]["text"], []
+        for f in state.get("say_back", {}):
+            said = state.get("said_back", {}).get(f, {"as": "", "words": ""})
+            if not checks.quoted(said["as"], text):
+                found.append(f"says_back.{f} must be a sentence copied from your text")
+            elif not checks.echoes(said["as"], said["words"]):
+                found.append(f"'{said['as']}' doesn't name what they told us")
+        return found
 
     def _seen(self) -> str:
         """Everything they told us or we know about them and the product, so its words are no surprise."""
@@ -786,6 +846,10 @@ class _Run:
                 f" I haven't answered. If they did, run: operator-agent opt-out {who}"
             )
             notify(self.store, self.reg, f"unclear {source}", text, person=who)
+        elif state["plan"] == "stuck":
+            names = "; ".join(self.job.fact(f).means for f in state["missing"])
+            why = f"I asked as often as I may and still don't know this: {names}"
+            hand_over(self.store, self.reg, case_id, why, source)
         elif state["plan"] == "give_up":
             end = next((e.id for e in self.job.end_states if e.proof == "follow_ups_exhausted"), None)
             if not _try_move(self.store, self.reg, case_id, end):
@@ -796,7 +860,7 @@ class _Run:
         elif state["plan"] == "order":
             yes = self.store.evidence(case_id, f"accepted:{state['person']}")
             self.store.add_evidence(case_id, self._customers_yes(), yes)
-            self._request(self.job.ordering.effect, {"brief": state["text"]}, state)
+            self._request(self.job.ordering.effect, {"brief": state["text"] + self._wants(state)}, state)
         elif state["plan"] == "reply":
             params = {"person": state["person"], "answered": source, "text": state["text"]}
             old = self._unsent()
@@ -811,6 +875,14 @@ class _Run:
             step = self.job.outreach.index(state["template"])
             params = {"person": state["person"], "campaign": self.job.id, "step": step, "text": state["text"]}
             self._request("send-message", params, state)
+
+    def _wants(self, state: State) -> str:
+        """What they confirmed goes into the order as it was, whatever the writer made of it."""
+        find, lines = self._discovery(), []
+        for f in (f for f in self.job.facts if f.confirm):
+            if said := find.confirmed(f.id, state.get("reading", {})):
+                lines.append(f'{f.means}, as they confirmed it: "{said}" Their words: "{find.words(f.id)}"')
+        return "".join(f"\n\n{line[0].upper()}{line[1:]}" for line in lines)
 
     def _wait_out_the_gap(self):
         """The owner made the gap longer while this case waited, so it wakes when the new one is over."""
@@ -842,6 +914,10 @@ class _Run:
             about["offers"] = self.product.offer.name
         if state["plan"] in ("reply", "outreach") and (changes := self._advice(state)):
             about["changes"] = [c["id"] for c in changes]
+        if state["plan"] == "reply":
+            about |= {"says_back": state["said_back"]} if state.get("said_back") else {}
+            # a question the writer left out wasn't asked, so it comes up again
+            about |= {"asks": state["asks"]} if state.get("asks") and "?" in state["text"] else {}
         if state.get("keeps"):
             about["keeps"] = state["keeps"]
         if "checker_unsure" in state.get("flags", []):
@@ -881,6 +957,7 @@ class _Run:
             store.add_evidence(case_id, "refusal", source)
             self._call_is_off(case_id, person)
         self._learn(r["facts"], person, source)
+        self._discovery().record(r, source)
         memory.note(store, case_id, person, store.person(person)["name"], memory.heard(r), source)
         memory.merge(store, case_id)
         store.update_case(case_id, next_due=None)
@@ -896,6 +973,9 @@ class _Run:
         for key, text in facts.items():
             if not text:
                 continue
+            now = known.get(key)
+            if now and self.job.fact(key).confirm and not self._mine(key, person):
+                continue  # what a colleague wants is kept beside it, not against it
             how = {"kind": self.job.fact(key).kind, "source": source, "trust": "said", "person": person}
             memory.learn(store, company, key, text, **how)
             known[key] = text
@@ -905,6 +985,10 @@ class _Run:
             text = f"Two people at {company} disagree on {self.job.fact(key).means}. {said}. Which is right?"
             notify(store, self.reg, f"disputed {rows[0]['id']} {key}", text, person=person)
         store.update_case(self.case["id"], facts=known | memory.facts(store, company))
+
+    def _mine(self, key: str, person: str) -> bool:
+        rows = memory.entries(self.store, "prospect", self.case["subject"], "current")
+        return any(r["key"] == key and r["person"] == person for r in rows)
 
     def _others_talking(self, person: str) -> bool:
         """One person's opt-out doesn't end the case while a colleague is in the conversation."""

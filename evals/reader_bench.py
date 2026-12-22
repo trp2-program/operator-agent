@@ -9,6 +9,7 @@ import yaml
 
 from operator_agent.agents import checks, formats
 from operator_agent.agents.run import context
+from operator_agent.graph import facts_to_find
 from operator_agent.models.calllog import CallLog
 from operator_agent.models.pool import build_pool
 from operator_agent.registry.loader import load
@@ -41,10 +42,9 @@ async def main():
     reg, log = load(ROOT / "registries"), CallLog(ROOT / "state/calls.db")
     pool = build_pool(a.key, "evals", log)
     pool.routes |= {m: [m] for m in a.models}
-    facts = [f.id for f in reg.jobs["sales"].facts]
+    facts = reg.jobs["sales"].facts
     schema = formats.reading(facts, bench["times"])
-    means = "\n".join(f"{f.id}: {f.means}" for f in reg.jobs["sales"].facts)
-    fields = f"Facts to look for:\n{means}\nTimes we offered: " + ", ".join(
+    fields = f"{facts_to_find(facts, {})}\nTimes we offered: " + ", ".join(
         f"{t} ({checks.spoken(t)})" for t in bench["times"]
     )
     gate = asyncio.Semaphore(16)

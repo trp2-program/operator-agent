@@ -9,7 +9,7 @@ from market.staff import ScriptedStaff
 from operator_agent import cli
 from operator_agent.core.rules import drop_rule, found_rules
 from tests.test_path import ScriptedPool, World, folder, read  # noqa: F401
-from tests.test_pilots import OFFER, YES, buys, orders, pilot_world
+from tests.test_pilots import ASKS, NEED, OFFER, YES, buys, orders, pilot_world
 
 PAID = "We don't start a pilot until the first payment has cleared"
 FIVE = "never promise a pilot in under five working days"
@@ -46,9 +46,12 @@ async def test_both_unwritten_rules_are_found_quoted_and_told_to_the_owner_once(
 @pytest.mark.req("WORK-04")
 async def test_a_found_rule_reaches_the_writer_the_checker_and_the_owners_approval(folder):  # noqa: F811
     w = staffed(
-        folder, reader=[read(), buys()], conversation=[OFFER], delivery=[{"brief": "Two small changes."}]
+        folder,
+        reader=[read(need=NEED), buys()],
+        conversation=[OFFER],
+        delivery=[{"brief": "Two small changes."}],
     )
-    await w.hear("What is the pilot?")
+    await w.hear(ASKS)
     prompts = {role: m[1]["content"] for role, m in w.pool.calls}
     assert PAID in prompts["conversation"] and FIVE in prompts["checker"]
     await w.approve_all()
@@ -61,13 +64,13 @@ async def test_a_found_rule_reaches_the_writer_the_checker_and_the_owners_approv
 async def test_an_outage_stops_the_interview_and_pilots_wait_for_it(folder):  # noqa: F811
     w = staffed(
         folder,
-        reader=[read(), buys()],
+        reader=[read(need=NEED), buys()],
         conversation=[OFFER],
         delivery=[{"brief": "Two small changes."}, {"text": "It is ordered."}],
     )
     staff = w.services["colleagues"]
     staff.away = {"noor"}
-    await w.hear("What is the pilot?")
+    await w.hear(ASKS)
     assert (
         found_rules(w.store, "sales") == [] and w.store.event_from("interview:sales")["status"] == "received"
     )

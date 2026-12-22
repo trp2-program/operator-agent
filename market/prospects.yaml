@@ -117,6 +117,11 @@
       answers: 1
       after_h: 10
       opening: "I like that we review each release. Could we start with something small, and what would it cost?"
+      need:
+        about: '\bchange|\bwhich\b|\bfirst\b|\bneed\b'
+        vague_again: "The seat map, mostly."
+        clear: "The seat map forgets which seats someone picked when they go back a step."
+        words: [seat map]
       told: {budget: "600 dollars this month.", decision_maker: "I'm the founder, it's my call."}
       wants: pilot
 
@@ -458,6 +463,11 @@
       name: Omar Said
       role: Engineering director
       writes_first: {days: 3, text: "I decide on spending here and we have 500 dollars this month. Lena showed me your note. What exactly is in the pilot, and what does it cost?"}
+      need:
+        about: '\bchange|\bwhich\b|\bfirst\b|\bneed\b'
+        vague_again: "The timetable part."
+        clear: "Two drivers can take the same shift, and nobody sees it until the morning."
+        words: [same shift]
       told: {budget: "500 dollars this month.", decision_maker: "I do."}
       wants: pilot
 

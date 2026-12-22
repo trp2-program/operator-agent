@@ -193,11 +193,12 @@ def main():
     p.add_argument("--market", help="a folder in market/ that holds another market")
     a = p.parse_args()
     log = CallLog(ROOT / "state" / "calls.db")
-    pool = build_pool(a.key, "week", log) if a.key else Robot()
     say = functools.partial(print, flush=True)
     before, started = log.spent(a.key) if a.key else 0, time.monotonic()
     files = market_files(a.market)
     chosen = [x for x in files.prospects() if not a.only or x.id in a.only]
+    needs = [who.need for x in chosen for who in x.people if who.need]
+    pool = build_pool(a.key, "week", log) if a.key else Robot(needs)
     folder = ROOT / "state" / "weeks" / a.name
     wait_s = 20 if a.key else 0
     r = asyncio.run(play(folder, pool, days=a.days, prospects=chosen, wait_s=wait_s, tell=say, files=files))
@@ -206,8 +207,9 @@ def main():
         print(f"{mark} {row['prospect']:22} {row['end']:16} {row['stage']:16} {row['why']}")
     print("\n".join(f"WRONG {w}" for w in r["wrong"]))
     if needs := r.get("needs"):
-        kept, asked = sum(n["kept"] for n in needs), sum(n["questions"] for n in needs)
-        print(f"{kept} of {len(needs)} unclear needs understood, {asked} questions asked")
+        n = {k: sum(x[k] for x in needs) for k in ("clear", "kept", "confirmed", "questions")}
+        print(f"needs: {n['clear']} of {len(needs)} came out, {n['kept']} kept, {n['confirmed']} confirmed")
+        print(f"{n['questions']} questions asked")
     spent = log.spent(a.key) - before if a.key else 0
     print(f"{r['right']} of {r['of']} right, ${spent:.4f}, {time.monotonic() - started:.0f} s")
     (folder / "report.json").write_text(json.dumps(r, indent=1), encoding="utf-8")

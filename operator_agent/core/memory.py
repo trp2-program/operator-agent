@@ -44,6 +44,15 @@ def _mark(store: Store, row, status: str, by: int | None = None):
     store.db.execute("UPDATE memory SET status=?, replaced_by=? WHERE id=?", (status, by, row["id"]))
 
 
+def put(store: Store, scope: str, subject: str, key: str, text: str | None, **how):
+    """Keeps one current entry under a key. Without a text, only the old one goes."""
+    with store.tx():
+        old = [r for r in entries(store, scope, subject, "current") if r["key"] == key]
+        new = add(store, scope, subject, key, text, **how) if text else None
+        for r in old:
+            _mark(store, r, "replaced", new)
+
+
 def meaning(store: Store, company: str, kind: str, text: str, person: str | None):
     """What two statements are compared by: the amounts, the person meant, or the words. None: can't tell."""
     if kind == "amount":
@@ -197,6 +206,7 @@ def note(store: Store, case_id: str, person: str | None, who: str, text: str, so
 def heard(reading: dict) -> str:
     """A note on one message from a checked reading, without any instruction it carried."""
     said = [f"{k.replace('_', ' ')}: {v}" for k, v in reading["facts"].items() if v]
+    said += [f"{k.replace('_', ' ')}, not clearly: {v}" for k, v in reading.get("vague", {}).items()]
     asked = [f"asked: {q}" for q in reading.get("questions", [])]
     return "; ".join([reading["intent"].replace("_", " "), *asked, *said])
 

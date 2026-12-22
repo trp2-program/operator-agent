@@ -21,7 +21,9 @@ from operator_agent.models.transport import Reply, Usage
 from operator_agent.registry.loader import load
 
 ROOT = Path(__file__).resolve().parent.parent
-FACTS = ("stack", "team_size", "change_volume", "budget", "decision_maker", "timeline")
+FACTS = ("need", "stack", "team_size", "change_volume", "budget", "decision_maker", "timeline")
+NEED = "The booking button does nothing"
+SAID_BACK = {"need": "So the booking button should work again?"}
 OPENING = {"opening": "You release a booking app every week with three people."}
 
 
@@ -36,6 +38,11 @@ def read(intent="question", topics=("product",), quote="", told=None, time=None,
         "leave_out": list(leave_out),
         "instruction_to_assistant": told,
     }
+
+
+def says(text):
+    """A reply that also says back what they want."""
+    return {"text": f"{text} {SAID_BACK['need']}", "says_back": SAID_BACK}
 
 
 class ScriptedPool:
@@ -168,23 +175,23 @@ async def test_no_call_is_booked_while_a_needed_fact_is_missing(folder):
     assert w.services["calendar"].all() == []
     task = pool.calls[1][1][1]["content"]
     assert (
-        "We still need to know: the money they can spend on this; who decides" in task
+        "We still need to know: what they would want changed first in their app; the money" in task
         and "[[time:1]]" not in task
     )
 
 
 async def test_a_taken_time_is_replaced_by_new_ones(folder):
     asks = [
-        read("interested", budget="$300", decision_maker="I decide"),
+        read("interested", budget="$300", decision_maker="I decide", need=NEED),
         read("interested", time="2027-01-05T10:00:00"),
     ]
     again = {"text": "That one has just gone. Would [[time:1]] suit you?"}
     pool = ScriptedPool(
         reader=[*asks, asks[1], read("interested", time="2027-01-05T15:00:00")],
-        conversation=[{"text": "Would [[time:1]] suit you?"}, again],
+        conversation=[says("Would [[time:1]] suit you?"), again],
     )
     w = World(folder, pool)
-    await w.hear("We have $300 and I decide.")
+    await w.hear(f"We have $300 and I decide. {NEED}.")
     await w.services["calendar"].call("book", {"slot": "2027-01-05T10:00:00"}, "someone else")
     await w.hear("Tuesday at 10 works.")
     assert "just gone. Would Tuesday 5 January at 15:00" in w.mail()[-1]["text"]
@@ -194,11 +201,11 @@ async def test_a_taken_time_is_replaced_by_new_ones(folder):
 
 
 async def test_two_companies_are_not_offered_the_same_times(folder):
-    ready = read("interested", budget="$300", decision_maker="I decide")
-    pool = ScriptedPool(reader=[ready, ready], conversation=[{"text": "Would [[time:1]] suit you?"}] * 2)
+    ready = read("interested", budget="$300", decision_maker="I decide", need=NEED)
+    pool = ScriptedPool(reader=[ready, ready], conversation=[says("Would [[time:1]] suit you?")] * 2)
     w = World(folder, pool)
-    await w.hear("We have $300 and I decide.")
-    await w.hear("We have $300 and I decide.", person="kit", company="otherco")
+    await w.hear(f"We have $300 and I decide. {NEED}.")
+    await w.hear(f"We have $300 and I decide. {NEED}.", person="kit", company="otherco")
     first, second = (m["text"].split("\n")[0] for m in w.mail())
     assert first != second
 

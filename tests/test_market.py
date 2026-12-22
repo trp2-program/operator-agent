@@ -227,3 +227,14 @@ def test_an_unclear_need_comes_out_only_when_asked_about(tmp_path, ours, answers
     m = Market([Prospect.model_validate(UNCLEAR)], tmp_path / "market.json")
     said = talk(m, "ada@wharf-tools.example", "Hi", *ours)
     assert [t for _, t in said[1:]] == answers
+
+
+def test_someone_who_said_yes_still_answers_what_they_want(tmp_path):
+    p = UNCLEAR | {"people": [UNCLEAR["people"][0] | {"wants": "pilot", "told": {"decision_maker": "I do."}}]}
+    m = Market([Prospect.model_validate(p)], tmp_path / "market.json")
+    asked = ("A pilot is $250.", "Which page is it? And who decides?")
+    said = [t for _, t in talk(m, "ada@wharf-tools.example", "Hi", *asked)]
+    assert said[1:] == [
+        "Yes, please go ahead and order the pilot.",
+        "The search finds nothing when people misspell. I do.",
+    ]

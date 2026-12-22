@@ -195,6 +195,17 @@ The core talks only to connectors, so our market and Sim Hours are two sets of c
 
 The Sim Hours operator contract was published on 22 Dec: `operator` 1.0.0 with `describe`, `start_session`, `deliver`, `status` and `stop`. Its **input shapes aren't**. The adapter logs the shape of each answer, and refuses a field it doesn't know rather than guessing.
 
+What the contract pages do say (read 22 Dec), and what we do about it:
+
+| Sim Hours | Us |
+|---|---|
+| An app may connect out through a relay, with a key per endpoint shown once | `connectors/relay.py`; the key is only in `.env` |
+| A run ends at once unless the start tool answers `accepted: true` | `start_session` records the session, answers, and works in the background |
+| An item not acknowledged comes back after 30 seconds with the same `message_id`; the first answer wins | Items are recorded by id before anything else (ONCE rules) |
+| Each call has a deadline that starts when it is offered; an answer is at most 64 KiB | Answer first, then work |
+| Tools may fail after they have acted, be slow, repeat or reorder events, or carry injected text | Keys on every send, unknown sends are looked up, events are kept once, text in an answer is data |
+| **Check contract** calls every tool and isn't a run | `scripts/record_contract.py` saves the inputs, with tokens hidden |
+
 **Owner's command line** (`python -m operator_agent.cli <command>`):
 - Deciding: `approvals`, `approve`, `edit`, `reject`, `settle` (what became of a send nobody could confirm)
 - Stopping: `kill`, `resume`, `opt-out`, `forget`

@@ -155,6 +155,21 @@ def oversteps(gap: str, template: str) -> list[str]:
     return []
 
 
+def speaks_as(text: str, owner: str) -> list[str]:
+    """The assistant writes for the owner, not as the owner, and doesn't guess a pronoun."""
+    found = []
+    if m := re.search(r"\bmy approval\b|\bI (?:approve|'ll approve|will approve)\b", text, re.I):
+        found.append(f"'{m.group(0)}': you are the assistant, and {owner} is the one who approves")
+    said = sentences(text)
+    for n, s in enumerate(said):
+        near = " ".join(said[max(0, n - 1) : n + 1])
+        m = re.search(r"\b(?:he|she|him|his|her|himself|herself)\b", s, re.I)
+        if m and re.search(rf"\b{re.escape(owner.split()[0])}\b", near):
+            found.append(f"'{m.group(0)}': write {owner}'s name instead")
+            break
+    return found
+
+
 def by_name(text: str, owner: str) -> str:
     """A customer knows the owner by name."""
     return OWNER.sub(owner, text)

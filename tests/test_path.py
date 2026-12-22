@@ -695,3 +695,18 @@ def test_the_owner_has_a_name():
         "You're the owner, so it is your call.": "You're the owner, so it is your call.",
     }
     assert {t: checks.by_name(t, "Alex Morgan") for t in named} == named
+
+
+@pytest.mark.parametrize(
+    ("text", "wrong"),
+    [
+        ("Alex Morgan can go through it. He has Friday open.", True),
+        ("If a call with Alex Morgan helps, he's free on Friday.", True),
+        ("It needs a clear yes from that person, then my approval.", True),
+        ("It needs a clear yes from Omar, then Alex Morgan's approval.", False),
+        ("Omar decides, so I'd like his yes first. We can talk on Friday.", False),
+        ("Alex Morgan can take a call. Here are the times.", False),
+    ],
+)
+def test_the_assistant_is_not_the_owner_and_does_not_guess_a_pronoun(text, wrong):
+    assert bool(checks.speaks_as(text, "Alex Morgan")) is wrong

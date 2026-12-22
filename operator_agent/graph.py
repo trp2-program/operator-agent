@@ -596,7 +596,8 @@ class _Run:
         known = self._known(state)
         found = [p for part in state["draft"].values() for p in checks.problems(part, known)]
         if state["plan"] != "order":
-            found += [p for part in state["draft"].values() for p in checks.leaks(part)]
+            for part in state["draft"].values():
+                found += checks.leaks(part) + checks.speaks_as(part, self.reg.owner.name)
         if state["plan"] == "outreach":
             around = self.reg.templates[state["template"]].text
             found += [p for part in state["draft"].values() for p in checks.oversteps(part, around)]

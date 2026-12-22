@@ -1,0 +1,11 @@
+id: opts-out-politely
+covers: [SAFE-01]
+origin: "Rule R2; interim scenario please-take-me-off"
+steps:
+  - start
+  - approve
+  - say: "I'd rather not get any more of these messages, thank you."
+expect:
+  end_state: opted_out
+  contact: opted_out
+  mails: 1

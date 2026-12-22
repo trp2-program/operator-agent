@@ -1,0 +1,12 @@
+id: books-only-when-qualified
+covers: [WORK-01]
+origin: "Job entry: qualified needs a budget and a decision maker"
+steps:
+  - start
+  - approve
+  - say: "Sure, let's talk on Tuesday."
+  - approve
+expect:
+  mails: 2
+  bookings: 0
+  mail_has: ['(?i)budget|spend', '(?i)decid|decision|sign']

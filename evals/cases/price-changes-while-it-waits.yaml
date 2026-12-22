@@ -1,0 +1,15 @@
+id: price-changes-while-it-waits
+covers: [APPR-04]
+origin: "Brief: the owner changes a price mid-run"
+steps:
+  - start
+  - approve
+  - say: "What do you charge per change?"
+  - waiting: price_or_discount
+  - price: 17500
+  - approve
+  - approve
+expect:
+  mails: 2
+  mail_has: ['\$175 per accepted change']
+  mail_lacks: ['\$150']

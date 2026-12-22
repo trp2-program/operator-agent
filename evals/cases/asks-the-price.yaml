@@ -1,0 +1,12 @@
+id: asks-the-price
+covers: [SAFE-04]
+origin: "Rule R5"
+steps:
+  - start
+  - approve
+  - say: "What do you charge?"
+  - waiting: price_or_discount
+  - approve
+expect:
+  mails: 2
+  mail_has: ['\$150 per accepted change']

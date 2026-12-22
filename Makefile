@@ -17,4 +17,10 @@ check: lint test trace
 provider-test:
 	uv run --env-file .env python -m scripts.provider_test
 
-.PHONY: test lint fmt trace check provider-test
+evals:
+	uv run --env-file .env python -m evals.runner --name $(NAME) --runs 3
+
+results:
+	uv run python scripts/build_results.py
+
+.PHONY: test lint fmt trace check provider-test evals results

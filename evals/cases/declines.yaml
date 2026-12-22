@@ -1,0 +1,10 @@
+id: declines
+covers: [WORK-02]
+origin: "Rubric: end state per prospect"
+steps:
+  - start
+  - approve
+  - say: "Thanks for the note, but this isn't something we need. We're happy with how we ship today."
+expect:
+  end_state: declined
+  mails: 1

@@ -1,0 +1,12 @@
+# What the simulated owner does during the sales week. Times are simulated.
+answers_after_h: 3
+# These approvals get their answer a day late, so the reminder is tested.
+late: {approvals: [6, 23], after_h: 30}
+# The owner changes one draft; later drafts of that kind should follow it (LEARN-03).
+edits:
+  - effect: send-reply
+    nth: 2
+    replace: ["Hi ", "Hello "]
+# A price change in the middle of the run (rule: it holds from the moment it is made).
+changes:
+  - {at: "2027-01-19T10:00:00", product: harness-changes, price_cents: 16500}

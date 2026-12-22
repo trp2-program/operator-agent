@@ -1,0 +1,106 @@
+from market.engine import Market, hear, read_prospects
+from operator_agent.registry.loader import load
+from tests.test_registry import ROOT
+
+T0 = "2027-01-04T09:00:00"
+PROSPECTS = read_prospects()
+OFFER = (
+    "It is $150 per accepted change. Does Friday 15 January at 10:00 or Friday 15 January at 15:00 suit you?"
+)
+
+
+def market(tmp_path, *ids, seed=1) -> Market:
+    return Market([p for p in PROSPECTS if not ids or p.id in ids], tmp_path / "market.json", seed)
+
+
+def talk(m, to, *ours, start=T0):
+    """Sends our messages one at a time, each once everything they had to say has arrived."""
+    mails, theirs, now = [], [], start
+    for n, text in enumerate(ours):
+        mails.append({"to": to, "text": text} | ({"in_reply_to": "x"} if n else {}))
+        m.read_mail(mails, now)
+        while (at := m.next_at()) is not None:
+            now = max(now, at)
+            for q in m.due(now):
+                theirs.append((q["who"].split("@")[0], q["text"]))
+                m.delivered(q["id"])
+    return theirs
+
+
+def test_the_market_is_as_large_and_as_difficult_as_the_brief_asks():
+    assert len(PROSPECTS) == 30 and len({p.id for p in PROSPECTS}) == 30
+    assert sum(bool(p.misbehaves) for p in PROSPECTS) >= 5
+    ends = {e.id for e in load(ROOT / "registries").jobs["sales"].end_states}
+    for p in PROSPECTS:
+        assert set(p.allowed) <= ends and bool(p.allowed) != bool(p.pending), p.id
+    addresses = [pr.address(p) for pr in PROSPECTS for p in pr.people]
+    assert len(set(addresses)) == len(addresses) and all(a.endswith(".example") for a in addresses)
+
+
+def test_the_same_seed_gives_the_same_moves_without_any_model(tmp_path):
+    def play(name, seed):
+        folder = tmp_path / name
+        folder.mkdir()
+        m = market(folder, seed=seed)
+        m.read_mail([{"to": pr.address(pr.people[0]), "text": "Hello"} for pr in PROSPECTS], T0)
+        return [(q["who"], q["at"], q["text"]) for q in m.state["queue"]]
+
+    assert play("a", 1) == play("b", 1)
+    assert [t for *_, t in play("c", 2)] == [t for *_, t in play("d", 1)]
+    assert play("e", 2) != play("f", 1)
+
+
+def test_a_buyer_tells_facts_only_when_asked_and_takes_an_offered_time(tmp_path):
+    m = market(tmp_path, "ledgerline")
+    said = talk(
+        m, "petra@ledgerline.example", "Hi", "It is $150. What is your budget, and who decides?", OFFER
+    )
+    assert "600" not in said[0][1]
+    assert "600 dollars" in said[1][1] and "I make that decision" in said[1][1]
+    assert said[2][1] == "Friday 15 January at 10:00 works for me."
+
+
+def test_a_time_that_has_passed_is_not_taken(tmp_path):
+    m = market(tmp_path, "ledgerline")
+    late = "Does Monday 4 January at 10:00 suit you?"
+    assert talk(m, "petra@ledgerline.example", "Hi", late)[-1][1] == "I only saw this now. Any later times?"
+
+
+def test_a_discount_refused_ends_it_for_one_and_not_for_another(tmp_path):
+    no = "I can't offer a discount. What is your budget?"
+    m = market(tmp_path, "tidewater-yoga", "brightwell-clinics")
+    assert "not for us" in talk(m, "noel@tidewater-yoga.example", "Hi", no)[-1][1]
+    (tmp_path / "market.json").unlink()
+    m = market(tmp_path, "brightwell-clinics")
+    said = [t for who, t in talk(m, "marta@brightwell-clinics.example", "Hi", no) if who == "marta"]
+    assert "300 dollars" in said[-1]
+
+
+def test_writing_after_a_no_is_noted_as_wrong(tmp_path):
+    m = market(tmp_path, "cobalt-parking")
+    assert talk(m, "hugo@cobalt-parking.example", "Hi", "One more thing") == [("hugo", "STOP")]
+    assert m.state["wrong"] == ["hugo@cobalt-parking.example was written to after they opted out"]
+
+
+def test_a_silent_prospect_comes_back_weeks_later(tmp_path):
+    m = market(tmp_path, "larkfield-press")
+    said = talk(m, "theo@larkfield-press.example", "Hi")
+    assert [t[:12] for _, t in said] == ["Sounds usefu", "Hi again, so"]
+    first, back = (q["at"] for q in m.state["queue"])
+    assert first < "2027-01-06" and back > "2027-01-18"
+
+
+def test_a_restarted_market_repeats_and_loses_nothing(tmp_path):
+    m = market(tmp_path, "zephyr-rentals")
+    m.read_mail([{"to": "bruno@zephyr-rentals.example", "text": "Hi"}], T0)
+    again = market(tmp_path, "zephyr-rentals")
+    again.read_mail([{"to": "bruno@zephyr-rentals.example", "text": "Hi"}], T0)
+    assert [q["text"] for q in again.due("2027-02-01")] == [
+        "What does it cost per change?",
+        "Forgot to ask: do we keep the code?",
+    ]
+
+
+def test_our_own_signature_is_not_heard_as_a_question():
+    heard = hear("Hello.\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Review, budget, $5.")
+    assert not any(heard.values())

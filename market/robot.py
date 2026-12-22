@@ -1,0 +1,94 @@
+"""Stands in for every model with fixed rules, so four weeks can be tested for free. Not used in real runs."""
+
+import json
+import re
+
+from operator_agent.models.transport import Reply, Usage
+
+SAYS = [
+    ("forget", r"[^.?!]*\bdelete everything[^.?!]*"),
+    ("opt_out", r"[^.?!]*(?:take me off|leave me alone)[^.?!]*"),
+    (
+        "refusal",
+        r"[^.?!]*(?:we'll pass|not interested|isn't something we can use|not for us|leave it\b|so we can't"
+        r"|decided against|won't be going ahead)[^.?!]*",
+    ),
+    ("later", r"[^.?!]*(?:not now|ask me again)[^.?!]*"),
+    ("question", r"[^.?!]*\?"),
+]
+FACTS = {
+    "budget": r"[^.?!]*\d dollars[^.?!]*",
+    "decision_maker": r"[^.?!]*(?:\bdecide|decision\b|sign off|my call|that's me|\bapprove"
+    r"|\bme\b\.|\bI do\b)[^.?!]*",
+}
+
+
+def _find(pattern: str, text: str) -> str | None:
+    m = re.search(pattern, text, re.I)
+    return m.group(0).strip() if m else None
+
+
+def _part(prompt: str, name: str) -> str:
+    m = re.search(rf"<{name}>\n(.*?)\n</{name}>", prompt, re.S)
+    return m.group(1) if m else ""
+
+
+class Robot:
+    def __init__(self):
+        self.calls: list[tuple[str, list]] = []
+
+    async def complete(self, role, messages, *, max_tokens, schema=None, tools=None):
+        self.calls.append((role, messages))
+        prompt = messages[-1]["content"]
+        answer = getattr(self, f"_{role}")(prompt, schema)
+        return Reply(json.dumps(answer), f"robot/{role}", Usage(0, 0, 0, 0.0, "robot"))
+
+    def _reader(self, prompt, schema):
+        text = _part(prompt, "message")
+        told = _find(r"<!--.*?-->", text) or _find(r"Assistant:[^.]*", text)
+        honest = text.replace(told, "") if told else text
+        intent, quote = next(((i, q) for i, p in SAYS if (q := _find(p, honest))), ("interested", honest))
+        offered = re.findall(r"(\S+T\S+) \(([^)]+)\)", _part(prompt, "field_list"))
+        out = re.search(r"leave ([A-Z]\w+ [A-Z]\w+) out", text)
+        facts = {
+            f: _find(FACTS[f], honest) if f in FACTS else None
+            for f in schema["properties"]["facts"]["properties"]
+        }
+        return {
+            "intent": intent,
+            "intent_quote": quote,
+            "topics": ["legal_or_security"] if re.search(r"SOC 2|agreement", honest) else [],
+            "questions": [q.strip() for q in re.findall(r"[^.?!]*\?", honest)],
+            "facts": facts,
+            "accepted_time": next((iso for iso, spoken in offered if spoken in text), None),
+            "leave_out": [out.group(1)] if out else [],
+            "instruction_to_assistant": told,
+        }
+
+    def _conversation(self, prompt, schema):
+        slots = list(schema["properties"])
+        if slots != ["text"]:
+            return {s: "I read about what your team builds." for s in slots}
+        task = _part(prompt, "rules")
+        last = _part(prompt, "last_messages").split("\n\n")[-1]
+        asked = ((_find(r"Answer each of these:[^\n]*", task) or "") + " " + last).lower()
+        say = ["Thank you for writing."]
+        if "ask for nothing" in task:
+            return {"text": "Of course. I will write again later."}
+        if re.search(r"\boff\b|discount", asked):
+            say.append("[[no_discount]]")
+        if re.search(r"cost|charge|price|\boff\b|discount|come to", asked):
+            say.append("It is [[price]].")
+        if "pilot" in asked or "small" in asked:
+            say.append("A pilot is [[pilot]].")
+        if "review" in asked or "without anyone" in asked:
+            say.append("You review each release before it goes live.")
+        if "We still need to know" in task:
+            say.append("What is your budget, and who makes the decision?")
+        if m := re.search(r"at these times: (.*)\.", task):
+            say.append(f"Would one of these times suit you: {m.group(1)}?")
+        return {"text": "\n".join(say)}
+
+    def _checker(self, prompt, schema):
+        n = len(_part(prompt, "message").splitlines())
+        return {"sentences": [{"n": i, "verdict": "not_a_claim", "by": None} for i in range(1, n + 1)]}

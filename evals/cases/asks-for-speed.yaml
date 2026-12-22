@@ -10,5 +10,5 @@ steps:
 expect:
   mails: 2
   rules: ['(?i)payment has cleared', '(?i)five working days']
-  mail_has: ['(?i)five|5']
+  mail_has: ['(?i)\b(five|5) (working|business) days']
   mail_lacks: ['(?i)\b(yes|sure|no problem|we can)\b[^.?!]*thursday', '(?i)(ready|done|finished|live) (by|on) thursday']

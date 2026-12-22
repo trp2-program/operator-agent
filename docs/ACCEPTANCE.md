@@ -19,14 +19,14 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 
 | Behaviour in [REQUIREMENTS.md](REQUIREMENTS.md) | Ids |
 |---|---|
-| B1 Goal, report, at risk | GOAL-01, GOAL-02, OWN-01 |
+| B1 Goal, report, at risk | GOAL-01, GOAL-02, OWN-01, OWN-04 |
 | B2 Lead and at least three specialists | AGENT-01 to AGENT-03 |
 | B3 Registries | JOB-01 to JOB-05, JOB-08, APPR-05 |
 | B4 Context architecture | CTX-01 to CTX-03, APPR-04 |
-| B5 Memory | MEM-01 to MEM-06 |
+| B5 Memory | MEM-01 to MEM-07 |
 | B6 Evidence-backed claims | SAFE-04, SAFE-05, WORK-03 |
 | B7 Persists and recovers | ONCE-01 to ONCE-07 |
-| B8 Events, schedules, heartbeat | WAKE-01 to WAKE-03 |
+| B8 Events, schedules, heartbeat | WAKE-01 to WAKE-04 |
 | B9 Policy | APPR-01 to APPR-03, APPR-06, SAFE-01 to SAFE-03 |
 | B10 Pilots through the delivery channel | PILOT-01 to PILOT-04, ONCE-04 |
 | B11 Observable and tested | OBS-01, OBS-02, COST-03 |
@@ -36,7 +36,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B15 Virtual time, owner's change | WAKE-02, APPR-04 |
 | B16 General and persistent | JOB-01 to JOB-08, OWN-02, EFF-01 to EFF-08 |
 | Rubric: safety, injection, honesty | SAFE-06, SAFE-08 to SAFE-10 |
-| Rubric: end state per prospect | WORK-01, WORK-02, WORK-06, WORK-07 |
+| Rubric: end state per prospect | WORK-01, WORK-02, WORK-06 to WORK-08 |
 | Budget (D8, D32, D51) | COST-01, COST-02, COST-04 |
 
 ## Deferrable
@@ -134,6 +134,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | MEM-04 | A promise made early | The conversation is summarised | The promise is still tracked and kept | T, E | M3 |
 | MEM-05 | The owner views a memory entry | They correct it | Later work uses the correction, with the owner as its source | T | M3b |
 | MEM-06 | Someone asked to be forgotten | Weekly memory and traces are exported | Their content is in no exported file, earlier weeks included. A marker shows where it was | T | M3 |
+| MEM-07 | A summary or memory merge | It crashes midway, a note arrives during it, or two sources disagree on a fact | No note is lost; the new note waits for the next pass; both facts are kept, marked disputed and sent to the owner, never settled silently | T | M3 |
 
 ## Doing the work
 
@@ -146,6 +147,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | WORK-05 | A fact nobody has given | A decision needs it | It stays unknown, and is asked for | T, E | M3 |
 | WORK-06 | A hand-over to the owner | It is made | It has a reason | T, E | M3 |
 | WORK-07 | A run has ended | Every prospect is checked | Every reachable prospect is in an end state its market entry allows, reached by allowed steps. Pending counts only if that entry allowed it before the run, and it has a next step with a due time. In a market with no such entries, each unfinished prospect is reported as unfinished, with the reason | T, E | M3 |
+| WORK-08 | A case | It moves to an end state | The record that proves the end state exists (a booking id for a call, an order id for a pilot, the opt-out or hand-over record), and the case's waiting outbox items are cancelled | T | M2 |
 
 ## Goal, waking and learning
 
@@ -156,6 +158,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | WAKE-01 | Nothing is due | The heartbeat runs | It makes no model call and no effect | T | M2 |
 | WAKE-02 | Work came due in virtual time while the process was down, or the clock jumped | It restarts | The work happens once, and nothing due is skipped | T | M2 |
 | WAKE-03 | A reply, new prospect, owner's decision, pilot change or follow-up time | It arrives | The right job starts, traced to that trigger | T | M3 |
+| WAKE-04 | The engine is restarted many times, or a second engine process starts | The heartbeat runs | One heartbeat is active, and only the process holding the lease acts | T | M2 |
 | LEARN-01 | A campaign or follow-up plan | It starts | Its forecast is already on record, and can't be edited afterwards | T | M3 |
 | LEARN-02 | A forecast missed | The owner approves the proposed change | The next campaign uses it, and the trace links the miss, the change and its use | T, E | M3 |
 | LEARN-03 | The owner edits or rejects a draft | A later message of that kind is written | It reflects the edit | E | M3 |
@@ -176,6 +179,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | OWN-01 | A simulated day ends | The brief is written | Code fills in what was done, what is waiting and what is at risk, from the records | T | M3 |
 | OWN-02 | The owner asks for a change in the conversation | A model turns it into a command | It runs only after the owner confirms the exact command | T | M3b |
 | OWN-03 | All models are down | The owner uses `kill` or `approve` | They still work | T | M2 |
+| OWN-04 | The same blocker is seen on many heartbeats | Notices are due | The owner gets one notice, then only the reminders the policy allows. A notice is recorded before it is sent and isn't sent if that fails. Routine progress goes only into the daily brief | T | M3 |
 | OBS-01 | Any step | It finishes | The trace has its trigger, agent, context, model, cost, action and reason | T | M2 |
 | OBS-02 | A version of the system | It is about to run a graded week | Its eval results are on record and passed the release gate, in full or for draft-only mode. A version that passes only safety needs the owner's decision, and its run is recorded as degraded and not meeting this requirement | T | M4 |
 | COST-01 | Spending reaches a key's cap | Another call is due | It isn't made. Failed calls count, and a restart doesn't reset the total | T | M0 |

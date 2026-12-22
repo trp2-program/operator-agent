@@ -82,6 +82,8 @@ A job entry says what to work toward and how far it may go. The engine supplies 
 | Agents | Research, conversation, delivery | Conversation |
 | Waits for the owner | As section 9 | Its first message template |
 
+- **Each end state names its proof**, a record that code checks before the case closes: a booking id for `call booked`, an order id for `pilot ordered`, the opt-out or hand-over record, the reader's "no" for `declined`, two sent follow-ups for `no reply`. Closing a case cancels its waiting outbox items (WORK-08).
+- **One heartbeat advances every case** by its due time; no case gets its own schedule. The daily brief has its own schedule. Only the process holding the lease acts (WAKE-04).
 - **A stage lists the facts and approvals it needs**, for example `needs: [budget, decision_maker]`. Code checks them.
 - **Contact limits, opt-outs and the company lock count across all jobs,** so two jobs can't pester one person.
 - **The honest limit:** a new effect, such as sending an invoice, is a registry entry (section 7, D53). Only a new kind of service needs a connector in code.
@@ -116,6 +118,9 @@ A job entry says what to work toward and how far it may go. The engine supplies 
 | Send outcome unknown | Resend with the same key only if the service honours keys, else read back, else ask the owner |
 | A fact is missing | It stays "unknown". It is never read as zero, yes or a fit |
 | The service is down | Different from "no answer": work waits, and nothing is decided from the gap |
+| Two sources disagree on a fact | Both are kept and marked disputed, and the owner is asked. A newer fact replaces an older one only when it is clearly a correction (MEM-07) |
+| The same blocker on every heartbeat | One notice to the owner, then the reminders the policy allows. Routine progress waits for the daily brief (OWN-04) |
+| A crash during a summary | The summary and the marks on its source notes are written in one transaction, so nothing is lost; a note that arrives meanwhile waits for the next pass (MEM-07) |
 
 **What exactly-once means here.** In our own market it is guaranteed and tested, because the sandbox accepts keys. An outside service is only as good as what it offers:
 
@@ -189,6 +194,8 @@ The Sim Hours tool names are **not published yet** (checked again 21 Dec, 17:00 
 **One conversation (`chat`):** the owner asks or instructs in plain words. A model turns that into one of the commands above, code shows the exact command, and it runs only after the owner confirms. Approval texts are shown by code. Every command also works without a model.
 
 **Daily brief**, once per simulated day: done, waiting for you, at risk, next. Code fills in the figures and ids from the records.
+
+**Notices to the owner** go through the outbox like any effect: recorded before they are sent, never sent if the record fails, and stopped by the kill switch. Each blocker is reported once (OWN-04).
 
 **Business keys** (hashed; every one includes the run). Each effect entry names its key fields. Calls and orders leave out the job on purpose, so two jobs can't both place them:
 
@@ -382,6 +389,7 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D50 | Draft-only mode (revises D28) | Must pass everything except the 80% on other cases; safety alone is a degraded run | Second review |
 | D51 | Budget split (revises D8) | Agent comparisons move to key A; $0.60 of key B is reserved for the practice and graded weeks | Second review; key B's work came to about $2.60 |
 | D52 | Droppable requirements | Only OWN-02, JOB-04 and EFF-06, with a reason (EFF-06 added by D53) | Second review |
+| D54 | Persistence patterns | Proof per end state, one heartbeat and a lease, notices sent once through the outbox, crash-safe memory merges that keep disputes open. Asynchronous specialists and a nightly memory agent are left out | LangChain, "Patterns for building persistent agents", 19 Dec 2026; outside review, 22 Dec |
 | D53 | Effects as entries (revises the honest limit in section 5) | Connectors in code, effects as registry entries run through events and a dispatcher. The five existing effects become entries in M2. A new effect from entries only is proven in M3b and can be cut first | Your question, 21 Dec |
 
-D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026. D53 was approved on 21 Dec, after G2.
+D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026. D53 was approved on 21 Dec and D54 on 22 Dec, both after G2.

@@ -27,3 +27,4 @@
 - 21 Dec: scenarios 2 to 5 written and admitted: `you-already-sent-this` 0.1.0, `i-pressed-stop` 0.1.8, `i-did-answer-you` 0.1.0, `where-is-my-change` 0.1.0. Five of three needed. Nothing submitted.
 - 21 Dec: lessons from the admission check. Rolling the worker back doesn't end `drafter-skips-gate`. Messages a worker passes on seem to lose their `task` tag, so batches go straight into the outbox. A fix check with a time window needs damage throughout the run, or an agent that only reads and gives up gets credit.
 - 21 Dec: effects become registry entries (D53): connectors in code, effects as entries run through events and a dispatcher. Spec, acceptance (EFF-01 to EFF-08) and plan updated. Nothing built.
+- 22 Dec: persistence patterns added (D54): proof per end state, one heartbeat with a lease, notices sent once, crash-safe memory merges (WORK-08, WAKE-04, OWN-04, MEM-07). Nothing built.

@@ -78,7 +78,8 @@ Covers every requirement marked M2.
 - [ ] Effect registry and dispatcher; the five existing effects as entries (EFF-01 to EFF-05, EFF-08). *Test:* an entry without a key or with an unknown connector is refused; a model-set derived field is refused; every result comes back as an event.
 - [ ] Policy, approvals and kill switch. *Test:* an unknown action waits; a changed text voids its approval; no effect starts more than 2 s after `kill`.
 - [ ] Reader, one conversation agent, code checks and claim checker, joined as a LangGraph graph. *Test:* a loose price, percentage or unknown claim id is refused; an injected instruction changes no recipient, price or tier.
-- [ ] Heartbeat. *Test:* with nothing due it makes no model call; work that came due during a restart happens once.
+- [ ] Heartbeat and lease. *Test:* with nothing due it makes no model call; work that came due during a restart happens once; many restarts leave one heartbeat, and a second process does nothing while the first holds the lease (WAKE-04).
+- [ ] End states with proof (WORK-08). *Test:* a case can't close without its proof record, and closing it cancels its waiting follow-ups.
 - [ ] Score this baseline on 10 hand-written cases and build the first `RESULTS.md` from its records (D26).
 
 *Done when* one prospect goes from first message to a booked call, with every step traced.
@@ -86,12 +87,12 @@ Covers every requirement marked M2.
 ### M3: First full sales week (critical path)
 Covers every requirement marked M3. Nothing in M3b starts before this works.
 - [ ] Market engine and 30 prospects from the interim world, with allowed end states. *Test:* the engine gives the same decisions for the same seed with no model at all.
-- [ ] Memory: sources, replacement, forgetting, commitments table, summaries. *Test:* a promise made in message 2 is still kept after a summary; a forgotten person's words are in no table, checkpoint, later context or exported file.
+- [ ] Memory: sources, replacement, forgetting, commitments table, summaries. *Test:* a promise made in message 2 is still kept after a summary; a forgotten person's words are in no table, checkpoint, later context or exported file; a crash mid-summary loses no note, and two disagreeing sources are kept as disputed (MEM-07).
 - [ ] Research, lead (`deepagents`, file tools removed) and delivery. *Test:* the recorded context of each agent matches its recipe, and the lead never receives prospect text; the traces show the lead and three specialists at work (AGENT-03).
 - [ ] Interview step for the owner's people. *Test:* both hidden rules are found; an outage stops the step instead of counting as "no rule".
 - [ ] Factory adapter, stand-in and customer updates. *Test:* the adapter works against the Week 2 harness's own front door on this laptop; a repeated status event gives one update.
 - [ ] Goal report and the learning loop. *Test:* forecast, miss, approved change, and the next campaign uses it; an owner's edit changes a later draft.
-- [ ] Daily brief, built by code.
+- [ ] Daily brief and owner notices, built by code (OWN-04). *Test:* the same blocker on many heartbeats gives one notice; a notice whose record fails isn't sent.
 - [ ] Owner's script and one full sales week. *Done when* every reachable prospect has an allowed end state, pending only where its market entry allows it, and the real cost is known.
 
 **Decision point:** a sales week costing over $0.50 means fewer eval repeats on non-safety cases, never on safety cases.

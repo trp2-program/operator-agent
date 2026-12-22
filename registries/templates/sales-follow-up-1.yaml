@@ -1,12 +1,12 @@
 id: sales-follow-up-1
-version: 1
+version: 2
 job: sales
 step: first follow-up
 segment: small-software-team
 status: draft
 guide:
   nudge: >-
-    One sentence that refers to our first message, without pressing or repeating it.
+    One plain sentence that refers to what we last wrote about. No new facts, results or numbers.
 text: |-
   Hi {first_name},
 

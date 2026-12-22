@@ -219,6 +219,20 @@ async def test_two_quick_messages_get_one_answer(folder):
     assert len(w.mail()) == 1
 
 
+async def test_a_newer_message_replaces_an_answer_that_still_waits(folder):
+    readings = [read(topics=["price"]), read(topics=["legal_or_security"])]
+    readings[0]["questions"], readings[1]["questions"] = ["What does it cost?"], ["Do we keep the code?"]
+    pool = ScriptedPool(reader=readings, conversation=[{"text": "It is [[price]]."}] * 2)
+    w = World(folder, pool)
+    await w.hear("What does it cost?")
+    w.store.advance("2027-01-04T10:00:00")
+    await w.hear("Do we keep the code?")
+    assert "What does it cost?; Do we keep the code?" in pool.calls[-2][1][1]["content"]
+    assert w.waiting() == [["legal_or_security_question", "price_or_discount"]]
+    await w.approve_all()
+    assert len(w.mail()) == 1
+
+
 async def test_an_out_of_office_answer_changes_nothing(folder):
     w = World(folder, ScriptedPool(conversation=[OPENING]))
     await w.start()
@@ -537,3 +551,33 @@ async def test_a_restart_continues_the_message_where_it_stopped(folder):
         assert again.pool.roles() == ["checker"] and len(again.mail()) == 1
         rows = await saver.conn.execute_fetchall("SELECT count(*) FROM checkpoints")
         assert rows[0][0] == 0
+
+
+@pytest.mark.parametrize(
+    ("model_said", "message", "kept"),
+    [
+        ("I", "300 dollars a month. I decide, we're four people.", "I decide, we're four people."),
+        (
+            "My co\u2011founder leaves tools to me.",
+            "My co-founder leaves tools to me.",
+            "My co\u2011founder leaves tools to me.",
+        ),
+        ("Lee", "We have $300.", None),
+    ],
+)
+def test_a_short_or_oddly_typed_fact_is_kept_when_the_message_says_it(model_said, message, kept):
+    facts = checks.grounded(read(decision_maker=model_said), message)["facts"]
+    assert facts.get("decision_maker") == kept
+
+
+def test_saying_no_to_a_discount_is_not_an_offer_but_a_number_is():
+    known = {"price": "$150", "no_discount": "I can't offer a discount."}
+    for fine in ("There's no discount I can agree to. It is [[price]].", "[[no_discount]] It is [[price]]."):
+        assert checks.problems(fine, known) == [] and checks.names_price(fine)
+    for wrong in (
+        "I can't do 20 percent.",
+        "No discount over 5% then.",
+        "You get a discount.",
+        "No. A discount is fine.",
+    ):
+        assert checks.problems(wrong, known), wrong

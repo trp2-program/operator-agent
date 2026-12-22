@@ -5,9 +5,9 @@ pilot: [[0, queued], [9, failed]]
 steps:
   - start
   - approve
-  - say: "What is in the pilot, and what does it cost? We have $500 for this and I'm the one who decides."
+  - say: "Class reminders go out an hour early since the clocks changed, and that needs fixing. What is in the pilot, and what does it cost? We have $500 for this and I'm the one who decides."
   - approve
-  - say: "Yes, please go ahead and order the pilot."
+  - say: "Yes, that is what we need. Please go ahead and order the pilot."
   - approve
   - days: 11
 expect:

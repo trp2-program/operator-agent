@@ -274,7 +274,7 @@ def test_kill_and_approve_work_without_any_model(store, reg, tmp_path):
 @pytest.mark.parametrize("found", sorted(vocab.FLOORS))
 def test_what_code_found_in_the_content_raises_the_tier_by_itself(reg, found):
     """No entry has to ask for it, so a loose entry can't lower it."""
-    tier = tier_for("send_reply", "act", reg.jobs["sales"], frozenset({found}))
+    tier = tier_for("reply_from_approved_claims", "act", reg.jobs["sales"], frozenset({found}))
     assert vocab.rank(tier) >= vocab.rank("wait")
 
 

@@ -7,7 +7,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from market.oddities import oddities
 from market.owner import ScriptedOwner
-from operator_agent.agents import checks
+from operator_agent.agents import checks, formats
 from operator_agent.agents.run import ContextError, context
 from operator_agent.claims import loader
 from operator_agent.connectors.ours import sandbox
@@ -887,3 +887,25 @@ def test_text_glued_to_a_placeholder_is_refused():
         "**[[price]]** or \u201c[[time_1]]\u201d",
     ):
         assert not any("each side" in p for p in checks.problems(fine, known)), fine
+
+
+@pytest.mark.parametrize(
+    ("who", "words", "kept"),
+    [
+        ("writer", "I run the shop, so me", "I run the shop, so me"),
+        ("someone_else", "Noor", "Ask Noor about money."),
+        ("not_said", "Ask Noor about money.", None),
+        ("writer", "I own it all", None),
+    ],
+)
+def test_who_a_person_fact_names_needs_a_verdict_and_their_own_words(who, words, kept):
+    answer = read(decision_maker={"who": who, "words": words})
+    facts = checks.grounded(answer, "I run the shop, so me. Ask Noor about money.")["facts"]
+    assert facts.get("decision_maker") == kept
+
+
+def test_the_reader_is_asked_who_for_every_person_fact_of_any_job():
+    for job in load(ROOT / "registries").jobs.values():
+        asked = formats.telling(job.facts)["properties"]["facts"]["properties"]
+        people = {f.id for f in job.facts if f.kind == "person"}
+        assert {f for f, shape in asked.items() if "who" in shape.get("properties", {})} == people

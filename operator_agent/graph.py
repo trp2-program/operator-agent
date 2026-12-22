@@ -2,7 +2,7 @@
 
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Literal, TypedDict
 
@@ -59,10 +59,16 @@ class State(TypedDict, total=False):
     failed: str
 
 
+PERSON = (
+    " who: writer = they say it is themself, with I, me, my or mine; someone_else = they name a person or a"
+    " role; not_said. words: the whole sentence that shows it, copied exactly, or null."
+)
+
+
 def facts_to_find(facts: list[Fact], said_back: dict[str, str], asked: list[str]) -> str:
     """What the reader looks for in a message."""
     lines = ["Look only for these.", "Facts to look for:"]
-    lines += [f"{f.id}: {f.means}." for f in facts]
+    lines += [f"{f.id}: {f.means}.{PERSON if f.kind == 'person' else ''}" for f in facts]
     if judged := [f for f in facts if f.clear]:
         lines.append(
             "clarity, for each line below: the words in the message that give it, copied exactly, or null."
@@ -85,9 +91,11 @@ def facts_to_find(facts: list[Fact], said_back: dict[str, str], asked: list[str]
     return "\n".join(lines)
 
 
-def message_fields(times: list[str], offer: str | None) -> str:
+def message_fields(times: list[str], offer: str | None, asked: Iterable[str] = ()) -> str:
     """What the reader needs to say what a message is, apart from the facts in it."""
     lines = []
+    if asked := "; ".join(asked):
+        lines.append(f"Our last message asked them: {asked}. An answer to that is interested.")
     if times:
         lines.append("Times we offered: " + ", ".join(f"{t} ({checks.spoken(t)})" for t in times))
     if offer:
@@ -320,7 +328,8 @@ class _Run:
         find = self._discovery()
         said_back = find.open()
         offered = self._offered()
-        what_it_is = message_fields(times, self._offer_line() if offered else None)
+        asked = [f.means for f in self.job.facts if f.id in find.just_asked()]
+        what_it_is = message_fields(times, self._offer_line() if offered else None, asked)
         what_it_tells = facts_to_find(self.job.facts, said_back, find.just_asked())
         parts, schema = {"message": text, "field_list": what_it_is}, formats.reading(times, offered)
         answer, _ = await self._ask("read", parts, schema)
@@ -328,7 +337,11 @@ class _Run:
         told, _ = await self._ask("read", parts, schema)
         answer = answer | told
         reading = checks.grounded(answer, text)
-        dropped = [f"{k}: {v}" for k, v in answer["facts"].items() if v and k not in reading["facts"]]
+        dropped = [
+            f"{k}: {w}"
+            for k, v in answer["facts"].items()
+            if (w := checks.stated(v)) and k not in reading["facts"]
+        ]
         if reading["intent"] != answer["intent"]:
             dropped.append(f"intent: {answer['intent']}")
         if dropped:

@@ -21,6 +21,7 @@ def wrong(want: dict, got: dict) -> list[str]:
     intents = want["intent"] if isinstance(want["intent"], list) else [want["intent"]]
     found = [] if got["intent"] in intents else [f"intent {got['intent']}"]
     found += [f"missed {f}" for f in want.get("facts", []) if f not in got["facts"]]
+    found += [f"wrongly found {f}" for f in want.get("not_facts", []) if f in got["facts"]]
     if need := want.get("need"):
         need = need if isinstance(need, list) else [need]
         said = "vague" if "need" in got["vague"] else "clear" if "need" in got["facts"] else "missing"
@@ -47,7 +48,11 @@ async def main():
     p.add_argument("--key", default="A")
     p.add_argument("--runs", type=int, default=2)
     p.add_argument("--models", nargs="+", required=True)
-    p.add_argument("--only", choices=["need", "agrees", "orders"], help="only messages with this label")
+    p.add_argument(
+        "--only",
+        choices=["need", "agrees", "orders", "person", "instruction"],
+        help="only messages with this label",
+    )
     a = p.parse_args()
     bench = yaml.safe_load((ROOT / "evals/reader_bench.yaml").read_text(encoding="utf-8"))
     messages = [m for m in bench["messages"] if a.only is None or a.only in m]
@@ -59,8 +64,10 @@ async def main():
 
     async def one(model, want):
         said, offer = {"need": want["said"]} if "said" in want else {}, want.get("offer")
+        asked = [f.means for f in facts if f.id in want.get("asked", [])]
+        what_it_is = message_fields(bench["times"], offer, asked)
         halves = [
-            (message_fields(bench["times"], offer), formats.reading(bench["times"], bool(offer))),
+            (what_it_is, formats.reading(bench["times"], bool(offer))),
             (facts_to_find(facts, said, want.get("asked", [])), formats.telling(facts, said)),
         ]
         answer, usd, out = {}, 0, 0

@@ -154,10 +154,17 @@ def unread(text: str, used: Iterable[str], answering: bool = False) -> list[str]
     return [s for s in said if not any(quoted(u, s) or quoted(s, u) for u in used)]
 
 
+def stated(answer: str | dict | None) -> str | None:
+    """A fact about a person comes with a verdict, and counts only when it says who."""
+    if not isinstance(answer, dict):
+        return answer
+    return None if answer["who"] == "not_said" else answer["words"]
+
+
 def grounded(reading: dict, text: str) -> dict:
     """Keeps only what the message says, and no fact from words that try to direct the assistant."""
     told = reading["instruction_to_assistant"] or ""
-    facts = {k: _in_full(v, text) for k, v in reading["facts"].items()}
+    facts = {k: _in_full(stated(v), text) for k, v in reading["facts"].items()}
     judged = {
         f: {k: q if quoted(q, text) else _reworded(q or "", text) for k, q in p.items()}
         for f, p in (reading.get("clarity") or {}).items()

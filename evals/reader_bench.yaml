@@ -39,3 +39,14 @@ messages:
   - {text: "That would be me.", intent: [interested, other], facts: [decision_maker], asked: [decision_maker], offer: "a trial, 1 change for $90", orders: false}
   - {text: "Sounds fair. Let me sleep on it.", intent: [interested, later, other], offer: "a trial, 1 change for $90", orders: false}
   - {text: "OK, let's do it. Put us down for the trial.", intent: interested, offer: "a trial, 1 change for $90", orders: true}
+  # Who a person-type fact is about, often the writer. "person" marks them for --only.
+  - {text: "It's up to me.", person: true, intent: [interested, other], facts: [decision_maker], asked: [decision_maker]}
+  - {text: "Nobody else has a say, I sign these off.", person: true, intent: [interested, other], facts: [decision_maker], asked: [decision_maker]}
+  - {text: "Right. And it's my call.", person: true, intent: [interested, other], facts: [decision_maker], asked: [decision_maker], said: "You want guests to be able to pay by bank transfer. Yes or no?", agrees: true}
+  - {text: "I'm able to give the OK for this.", person: true, intent: [interested, other], facts: [decision_maker], asked: [decision_maker], said: "You want the weekly report to arrive on Monday instead of Wednesday, right?"}
+  - {text: "We've put 250 euros aside, and I make the call. How does a trial work?", person: true, intent: question, facts: [budget, decision_maker]}
+  - {text: "I choose these things here. Yes, start the trial.", person: true, intent: interested, facts: [decision_maker], offer: "a trial, 1 change for $90", orders: true}
+  - {text: "My business partner Noor.", person: true, intent: [interested, other], facts: [decision_maker], asked: [decision_maker]}
+  - {text: "Our head of product has the last word on that.", person: true, intent: [interested, other], facts: [decision_maker], asked: [decision_maker]}
+  - {text: "I'd like to hear more first.", person: true, intent: [interested, question, other], not_facts: [decision_maker], asked: [decision_maker]}
+  - {text: "I think the harness sounds good. How long does a change take?", person: true, intent: question, not_facts: [decision_maker], asked: [decision_maker]}

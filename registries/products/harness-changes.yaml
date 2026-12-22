@@ -19,6 +19,7 @@ terms:
   - One pilot at a time.
   - The customer reviews each release before it goes live.
   - No payment for a rejected change.
+repo: ../../week-2/technical-challenge
 claims: [halden-scores, change-live-time, build-cost, release-commits, planted-bugs]
 channel: factory-v1
 capacity: 1

@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Tier = Literal["act", "act_and_tell", "wait", "never"]
 Status = Literal["draft", "live", "paused", "retired"]
@@ -51,11 +51,28 @@ class Evidence(Entry):
 
 
 class Claim(Entry):
+    """A sentence about a product, true for the commit it was tested on.
+
+    evidence: where the result can be read. depends: the product's files that could change it.
+    check: a command, run in the product's folder, that prints the sentence as it reads now.
+    kept_as: how the text names its version, for an old result the owner keeps as history.
+    """
+
     id: str
     text: str
     evidence: list[Evidence] = Field(min_length=1)
+    tested: str = Field(pattern=r"^[0-9a-f]{7,40}$")
+    depends: list[str] = Field(min_length=1)
     measured: str
+    check: list[str] = []
+    kept_as: str | None = Field(None, min_length=4)
     limits: str | None = None
+
+    @model_validator(mode="after")
+    def _names_its_version(self):
+        if self.kept_as and self.kept_as not in self.text:
+            raise ValueError(f"kept as history, so the text must say '{self.kept_as}'")
+        return self
 
 
 class Offer(Entry):
@@ -83,6 +100,7 @@ class Product(Entry):
     says: dict[str, str] = {}
     terms: list[str] = []
     claims: list[str] = []
+    repo: str | None = None
     channel: str
     capacity: int = Field(gt=0)
     fit_signs: list[str] = []

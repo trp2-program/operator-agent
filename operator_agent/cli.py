@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from operator_agent import learning, reports
+from operator_agent import claims, learning, reports
 from operator_agent.core import forget, memory
 from operator_agent.core.rules import drop_rule
 from operator_agent.core.store import Store
@@ -57,6 +57,9 @@ def parser() -> argparse.ArgumentParser:
     sub.add_parser("brief", help="show the last daily brief")
     sub.add_parser("changes", help="list what was learned from missed forecasts")
     sub.add_parser("drop-change", help="stop using one of them").add_argument("id", type=int)
+    c = sub.add_parser("recheck-claim", help="test a claim again on the product's current version")
+    c.add_argument("id")
+    c.add_argument("--accept", action="store_true", help="take over the new sentence if it changed")
     c = sub.add_parser("settle", help="say what became of a send nobody could confirm")
     c.add_argument("key")
     c.add_argument("outcome", choices=["sent", "not-sent"])
@@ -77,7 +80,7 @@ def main(argv: list[str] | None = None):
             show(store)
         case "approve" | "edit":
             text = a.text if a.command == "edit" else None
-            answer = owner.approve(store, load(Path(a.registries)), a.id, text=text)
+            answer = owner.approve(store, claims.loader(Path(a.registries), claims.Git())(), a.id, text=text)
             print(
                 "Approved."
                 if answer == "approved"
@@ -129,6 +132,11 @@ def main(argv: list[str] | None = None):
             if not learning.drop(store, a.id):
                 raise SystemExit(f"No change {a.id}.")
             print("Dropped.")
+        case "recheck-claim":
+            usable, text = claims.recheck(Path(a.registries), a.id, claims.Git(), accept=a.accept)
+            print(text)
+            if not usable:
+                raise SystemExit(1)
         case "settle":
             owner.settle(store, a.key, a.outcome == "sent")
             print("Noted.")

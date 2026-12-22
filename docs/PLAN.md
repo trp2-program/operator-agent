@@ -101,7 +101,7 @@ Covers every requirement marked M3. Nothing in M3b starts before this works.
 Covers every requirement marked M3b. In this order (D55 to D59):
 - [x] Write the held-out market first (8 companies, another owner and product, some vague needs), in `market/heldout/`. It isn't run or read again until M4. Today's engine refuses its job entry, which is the first test the next step has to turn.
 - [x] Move sales wording and rules from the engine into entries, and narrow the word lists in `checks.py`. *Test:* the wider search of the engine fails on today's code first (JOB-09, SAFE-12).
-- [ ] Stale claims: tested commit and files per claim, the check command, the block and the recheck. *Test:* a change to a file a claim depends on stops a waiting message; a README change doesn't (CLAIM-01 to CLAIM-04). Comes before the second product, whose claims need it too.
+- [x] Stale claims: tested commit and files per claim, the check command, the block and the recheck. *Test:* a change to a file a claim depends on stops a waiting message; a README change doesn't (CLAIM-01 to CLAIM-04). Comes before the second product, whose claims need it too.
 - [ ] Agents fully from entries: when they run, output, tools, limits on work at once (AGENT-04 to AGENT-06).
 - [ ] Discovery: measure today's version on customers with vague needs, then build it, then measure again. Includes the interview's follow-ups (DISC-01 to DISC-05).
 - [ ] Second product from registry entries only. *Test:* the commit that adds it touches no code.

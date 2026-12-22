@@ -9,6 +9,7 @@ from market.oddities import oddities
 from market.owner import ScriptedOwner
 from operator_agent.agents import checks
 from operator_agent.agents.run import ContextError, context
+from operator_agent.claims import loader
 from operator_agent.connectors.ours import sandbox
 from operator_agent.core.engine import Engine
 from operator_agent.core.store import Store
@@ -59,6 +60,13 @@ class ScriptedPool:
         return [r for r, _ in self.calls]
 
 
+class Unchanged:
+    """A product nobody touched since its claims were tested."""
+
+    def changed(self, repo, tested, depends):
+        return []
+
+
 class World:
     def __init__(self, folder, pool, checkpointer=None):
         self.store = Store(folder / "records.db", "run-1")
@@ -75,7 +83,7 @@ class World:
         self.pool = pool
         path = MessagePath(pool, self.services, checkpointer)
         self.engine = Engine(
-            self.store, lambda: load(folder / "registries"), self.services, path, holder="test"
+            self.store, loader(folder / "registries", Unchanged()), self.services, path, holder="test"
         )
         self.n = 0
 

@@ -18,6 +18,7 @@ from market.oddities import oddities
 from market.staff import ScriptedStaff
 from market.week import play as play_week
 from operator_agent.agents.checks import spoken
+from operator_agent.claims import Git, loader
 from operator_agent.connectors.ours import sandbox
 from operator_agent.core import memory
 from operator_agent.core.engine import Engine
@@ -28,7 +29,6 @@ from operator_agent.effects.gate import later
 from operator_agent.graph import MessagePath, offered_times
 from operator_agent.models.calllog import CallLog
 from operator_agent.models.pool import build_pool
-from operator_agent.registry.loader import load
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES, RESULTS = ROOT / "evals" / "cases", ROOT / "evals" / "results"
@@ -64,7 +64,8 @@ class Play:
         timelines = {"Northwind Tours": pilot} if pilot else None
         self.services = sandbox(folder / "services.db", self.store.now, timelines)
         path = MessagePath(pool, self.services)
-        self.engine = Engine(self.store, lambda: load(self.registries), self.services, path, holder="eval")
+        self.load = loader(self.registries, Git())
+        self.engine = Engine(self.store, self.load, self.services, path, holder="eval")
         self.heard, self.problems = 0, []
 
     def close(self):
@@ -99,7 +100,7 @@ class Play:
             await self._hear(value, "otherco")
         elif name == "approve":
             for a in self.store.approvals(open_only=True):
-                owner.approve(self.store, load(self.registries), a["id"])
+                owner.approve(self.store, self.load(), a["id"])
             await self.engine.tick()
         elif name == "edit":
             self._edit(value)
@@ -135,7 +136,7 @@ class Play:
         """The owner approves with a sentence added or replaced, as they would with the edit command."""
         for a in self.store.approvals(open_only=True):
             text = json.loads(self.store.item(a["key"])["payload"])["params"]["text"]
-            owner.approve(self.store, load(self.registries), a["id"], text=f"{text}\n\n{change['add']}")
+            owner.approve(self.store, self.load(), a["id"], text=f"{text}\n\n{change['add']}")
 
     def _missed(self, companies: list[str], replies: int, wins: int):
         """A forecast made a week ago, so the next plan scores it."""

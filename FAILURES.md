@@ -147,6 +147,20 @@ What broke, the fix, the proof, the lesson.
 **Fix:** a time in a sentence that says it is gone isn't an offer.
 **Proof:** `test_a_time_we_say_is_gone_is_not_an_offer`.
 
+## F20. All five of our own claims were out of date (22 Dec 2026)
+
+**Broke:** the first run of the stale-claim check blocked every claim. The Week 2 harness changed after each result was measured: 22 files since the run that scored 98.
+**Cause:** a claim named where its evidence can be read, and nobody recorded which version had been tested.
+**Fix:** each claim names its tested commit and the files it depends on, and a stale one can't reach a draft (D55). These results can't be measured again for free, so they stay blocked until the owner accepts a sentence that names the version.
+**Proof:** `tests/test_claims.py`.
+
+## F21. A claim said more than its evidence (22 Dec 2026)
+
+**Broke:** "Building one product cost between $0.06 and $0.15" is true for the returns business only. Builds for the second client cost up to $0.28 (Week 2 `RESULTS.md`, run c130338507b3).
+**Cause:** the claim left out "for a returns business" when it was copied from Week 2's `CLAIMS.md`. The claim checker compares a message with the claim, not the claim with its evidence.
+**Fix:** the new wording names the client. It waits for the owner.
+**Limits:** nothing in code compares a claim's text with its evidence. The owner reads that when accepting it.
+
 ## F22. A late pilot was reported without saying it was late (22 Dec 2026)
 
 **Broke:** in eval round m3b-1 the writer said "The pilot is late", the check refused it, and the second draft left the delay out. Two order briefs also ended as "checker unsure".

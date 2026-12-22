@@ -42,6 +42,7 @@ class Registry:
     effects: dict[str, Effect]
     skills: dict[str, str]
     versions: dict[str, str] = field(default_factory=dict)
+    stale: dict[str, str] = field(default_factory=dict)
 
     def active_rules(self) -> dict[str, Rule]:
         return {r.topic: r for r in self.rules.values() if r.status == "active"}
@@ -259,7 +260,7 @@ def _strings(value) -> list[str]:
     return [value] if isinstance(value, str) else []
 
 
-def _digest(entries) -> str:
+def versions_of(entries) -> str:
     blob = json.dumps([e.model_dump(mode="json") for e in entries], sort_keys=True)
     return hashlib.sha256(blob.encode()).hexdigest()[:12]
 
@@ -314,7 +315,7 @@ def load(root: Path, *, skills_dir: Path | None = None, routes: set[str] | None 
         "templates": templates_l,
         "effects": effects_l,
     }
-    versions = {k: _digest(v) for k, v in sections.items()}
+    versions = {k: versions_of(v) for k, v in sections.items()}
     return Registry(
         owner,
         {r.id: r for r in rules},

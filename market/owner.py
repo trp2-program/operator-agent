@@ -15,8 +15,9 @@ LEAVE_OUT = "Leave out whatever the product entry and our rules don't say."
 
 
 class ScriptedOwner:
-    def __init__(self, store: Store, registries: Path, script: Path = HERE / "owner.yaml"):
+    def __init__(self, store: Store, registries: Path, script: Path = HERE / "owner.yaml", read=None):
         self.store, self.registries = store, registries
+        self.load = read or (lambda: load(registries))
         self.script = yaml.safe_load(script.read_text(encoding="utf-8"))
 
     def _due(self, approval) -> str:
@@ -75,7 +76,7 @@ class ScriptedOwner:
             if note := self._refusal(a):
                 owner.reject(self.store, a["id"], note)
             else:
-                owner.approve(self.store, load(self.registries), a["id"], text=self._edit(a))
+                owner.approve(self.store, self.load(), a["id"], text=self._edit(a))
 
     def _change(self, change: dict):
         path = self.registries / "products" / f"{change['product']}.yaml"

@@ -9,7 +9,8 @@
 
 ## Next actions
 1. **You:** review the world and scenarios on Sim Hours, then submit the interim before Wed 23 Dec, 23:00. Five scenarios are admitted, none submitted, five submissions left.
-2. M3b in PLAN's order: move sales logic out of the engine, stale claims, agents from entries, discovery, then the second product.
+2. M3b in PLAN's order: agents from entries, discovery, then the second product. Sales logic is out of the engine and stale claims are blocked.
+   **You:** accept the new wording of the five claims. Until then the agent makes none of them (F20).
 3. The operator tools' input shapes aren't published. An endpoint is registered (relay, key in `.env` as `SIMHOURS_RELAY_KEY`). `uv run --env-file .env python -m scripts.record_contract` records the inputs while **Check contract** runs. You stopped this on 22 Dec, so it only runs when you ask.
 4. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1), so gpt-oss-120b checks claims on key A. Only OpenRouter support can say why.
 5. Keep checking Sim Hours for a practice scenario that uses the operator contract.
@@ -35,3 +36,4 @@
 - 22 Dec: M3 finished after three full months on real models: 26, 27 and 29 of 30, no real rule broken (live-5's one was the market's false alarm, F14). A month costs $0.07 to $0.08. Key A has spent $0.88 of $2.50. Reading the messages found faults the score didn't show (F10 to F19).
 - 22 Dec: Sim Hours' contract pages read (SPEC section 7). The relay needs no public address. Week 2's graded runs were scored pass@k, the best of several; how Week 3 is scored isn't listed yet.
 - 22 Dec: M3b started with the held-out market (`market/heldout/`), written before the engine changes.
+- 22 Dec: sales wording and rules moved from the engine into the entries (JOB-09, SAFE-12), and the stale-claim check built (CLAIM-01 to CLAIM-04). It blocked all five of our claims (F20).

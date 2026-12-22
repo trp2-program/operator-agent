@@ -14,6 +14,7 @@ from market.engine import Market, Prospect, in_words
 from market.files import MarketFiles, market_files
 from market.owner import ScriptedOwner
 from market.staff import ScriptedStaff
+from operator_agent.claims import Git, loader
 from operator_agent.connectors.ours import sandbox
 from operator_agent.core.engine import Engine
 from operator_agent.core.export import export_weeks
@@ -22,7 +23,6 @@ from operator_agent.core.store import Store
 from operator_agent.effects.gate import later
 from operator_agent.graph import MessagePath
 from operator_agent.planning import next_plan
-from operator_agent.registry.loader import load
 from operator_agent.reports import next_brief, unfinished
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -64,9 +64,10 @@ class Week:
         )
         self.services["colleagues"] = ScriptedStaff(files.folder / "staff.yaml")
         self.market = Market(self.prospects, folder / "market.json", seed, files.hears, files.buys)
-        self.owner = ScriptedOwner(self.store, self.registries, files.folder / "owner.yaml")
+        self.load = loader(self.registries, Git())
+        self.owner = ScriptedOwner(self.store, self.registries, files.folder / "owner.yaml", self.load)
         path = MessagePath(pool, self.services, checkpointer, exports=folder / "exports")
-        self.engine = Engine(self.store, lambda: load(self.registries), self.services, path, holder="week")
+        self.engine = Engine(self.store, self.load, self.services, path, holder="week")
         with self.store.tx():
             for p in self.prospects:
                 self.store.add_company(p.id, p.name, p.segment, p.public)

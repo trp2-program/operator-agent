@@ -8,13 +8,13 @@ from pathlib import Path
 
 import pytest
 
+from operator_agent.claims import Git, loader
 from operator_agent.connectors.base import CATALOG
 from operator_agent.connectors.ours import sandbox
 from operator_agent.core.store import Store
 from operator_agent.effects import owner
 from operator_agent.effects.dispatch import dispatch
 from operator_agent.effects.request import request_effect
-from operator_agent.registry.loader import load
 
 ROOT = Path(__file__).resolve().parent.parent
 PRICE = frozenset({"price_named"})
@@ -22,7 +22,7 @@ PRICE = frozenset({"price_named"})
 
 @pytest.fixture(scope="module")
 def reg():
-    return load(ROOT / "registries")
+    return loader(ROOT / "registries", Git())()
 
 
 @pytest.fixture

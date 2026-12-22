@@ -288,11 +288,12 @@ No model writes memory. Code keeps it, so a summary can't invent or lose anythin
 
 A claim is only as good as the version it was tested on (D55).
 
-- Each claim records **the commit that was tested** and **the files it depends on**. The commit where the evidence can be read is kept separately.
-- A command compares those files with the product's current version and records the result. It runs before every sales run and after every product release.
-- **If one of those files changed, the claim is stale:** agents don't see it, drafts can't use it, and the owner is told once. A claim that was never checked counts as stale. A README edit changes nothing.
-- The same check is part of the recheck just before sending, so a waiting message can't leave with a stale claim.
-- Running the claim's test again writes new evidence. If the numbers changed, the owner approves the new text. The owner may also keep an old result as history, and then the text names its version.
+- **Each claim records** the commit that was tested (`tested`) and the product files that could change the result (`depends`). The commit where the evidence can be read is kept separately. The product entry says where its files are (`repo`).
+- **The loader compares those files with the product's current commit** and returns only the claims that still hold. Agents, drafts, approvals and the recheck before sending all read that one list, so none of them can meet a stale claim. The result is recorded whenever it changes.
+- **If one of those files changed, the claim is stale,** and the owner is told once. A claim that was never checked, or can't be checked, counts as stale. A README edit changes nothing.
+- **A waiting message goes back to be written again** when a claim goes stale, also after the owner approved it.
+- **`recheck-claim` runs the claim's own test** on the current commit. If the sentence comes out the same, the claim is usable again. If it changed, the owner sees both and accepts the new one with `--accept`.
+- **An old result can stay as history** (`kept_as`). Its text must then name the version, and the loader refuses it otherwise.
 
 ### Unwritten rules
 

@@ -19,6 +19,7 @@ terms:
   - One trial at a time.
   - The restaurant reads each page before it is printed.
   - No payment for a page the restaurant turns down.
+repo: .
 claims: [pages-returned, days-per-page]
 channel: factory-v1
 capacity: 1

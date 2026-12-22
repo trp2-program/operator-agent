@@ -4,6 +4,7 @@ import asyncio
 import json
 from collections.abc import Awaitable, Callable
 
+from operator_agent import claims
 from operator_agent.connectors.base import CallUnknown, Connector
 from operator_agent.core.errors import Outage
 from operator_agent.core.memory import close_commitment, commitments
@@ -46,6 +47,7 @@ class Engine:
     def _reload(self):
         try:
             self.reg = self.load()
+            claims.tell(self.store, self.reg)
         except RegistryError as e:
             subject = f"registry {digest({'why': str(e)})[:12]}"
             notify(

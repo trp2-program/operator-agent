@@ -52,6 +52,10 @@ def record(folder: Path, commit: str, key: str) -> dict:
         "usd": {k: round(v, 6) for k, v in sorted(cost.items())},
         "charged_usd": round(sum(cost.values()), 6),
     }
+    if needs := report.get("needs"):
+        made["needs"] = {"of": len(needs)} | {
+            k: sum(n[k] for n in needs) for k in ("clear", "kept", "confirmed", "questions")
+        }
     store.close()
     for s in services.values():
         s.close()

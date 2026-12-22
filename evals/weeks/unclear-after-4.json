@@ -1,0 +1,70 @@
+{
+ "name": "unclear-after-4",
+ "commit": "f88cf64",
+ "key": "A",
+ "ended": "2027-01-18T09:00:00",
+ "right": 7,
+ "of": 10,
+ "wrong": [],
+ "ends": {
+  "call_booked": 5,
+  "pilot_ordered": 3,
+  "pending": 1,
+  "no_reply": 1
+ },
+ "misplaced": [
+  "quillon-dental: pending, next step on 2027-01-19",
+  "ravensmoor-books: pilot_ordered, only call_booked",
+  "larkmoor-tools: no_reply, only pilot_ordered, delivered"
+ ],
+ "messages_sent": 59,
+ "messages_received": 46,
+ "calls_booked": 6,
+ "pilots_ordered": 3,
+ "approvals": {
+  "approved": 29,
+  "rejected": 7,
+  "void": 1
+ },
+ "drafts_doubted": [
+  33,
+  95
+ ],
+ "changes_used": 0,
+ "forecasts": [
+  {
+   "at": "2027-01-04T09:00:00",
+   "expected_replies": 3,
+   "actual_replies": 10,
+   "expected_wins": 1,
+   "actual_wins": 4
+  }
+ ],
+ "model_calls": 270,
+ "agents": {
+  "interviewer": 8,
+  "lead": 3,
+  "research": 10,
+  "conversation": 84,
+  "checker": 94,
+  "reader": 60,
+  "delivery": 11
+ },
+ "usd": {
+  "checker": 0.013033,
+  "conversation": 0.028741,
+  "delivery": 0.002361,
+  "interviewer": 0.000899,
+  "lead": 0.000463,
+  "reader": 0.008678,
+  "research": 0.000829
+ },
+ "charged_usd": 0.055006,
+ "needs": {
+  "of": 9,
+  "clear": 4,
+  "kept": 4,
+  "confirmed": 2,
+  "questions": 25
+ }
+}

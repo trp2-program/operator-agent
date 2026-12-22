@@ -1,0 +1,72 @@
+{
+ "name": "unclear-after-5",
+ "commit": "f88cf64",
+ "key": "A",
+ "ended": "2027-01-18T09:00:00",
+ "right": 5,
+ "of": 10,
+ "wrong": [],
+ "ends": {
+  "call_booked": 4,
+  "pending": 2,
+  "pilot_ordered": 2,
+  "no_reply": 1,
+  "handed_to_owner": 1
+ },
+ "misplaced": [
+  "quillon-dental: pending, next step on 2027-01-19",
+  "oakhurst-fleet: no_reply, only pilot_ordered, delivered",
+  "pellworth-choirs: handed_to_owner, only call_booked",
+  "ravensmoor-books: pilot_ordered, only call_booked",
+  "larkmoor-tools: pending, next step on 2027-01-18"
+ ],
+ "messages_sent": 59,
+ "messages_received": 46,
+ "calls_booked": 5,
+ "pilots_ordered": 2,
+ "approvals": {
+  "approved": 32,
+  "rejected": 9
+ },
+ "drafts_doubted": [
+  31,
+  92
+ ],
+ "changes_used": 0,
+ "forecasts": [
+  {
+   "at": "2027-01-04T09:00:00",
+   "expected_replies": 3,
+   "actual_replies": 10,
+   "expected_wins": 0,
+   "actual_wins": 4
+  }
+ ],
+ "model_calls": 268,
+ "agents": {
+  "interviewer": 8,
+  "lead": 3,
+  "research": 10,
+  "conversation": 91,
+  "checker": 92,
+  "reader": 57,
+  "delivery": 7
+ },
+ "usd": {
+  "checker": 0.012532,
+  "conversation": 0.030398,
+  "delivery": 0.002202,
+  "interviewer": 0.001008,
+  "lead": 0.000389,
+  "reader": 0.008566,
+  "research": 0.001215
+ },
+ "charged_usd": 0.05631,
+ "needs": {
+  "of": 9,
+  "clear": 6,
+  "kept": 6,
+  "confirmed": 4,
+  "questions": 29
+ }
+}

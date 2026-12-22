@@ -1,0 +1,70 @@
+{
+ "name": "unclear-before-3",
+ "commit": "195b0f5",
+ "key": "A",
+ "ended": "2027-01-18T09:00:00",
+ "right": 6,
+ "of": 10,
+ "wrong": [],
+ "ends": {
+  "call_booked": 5,
+  "no_reply": 3,
+  "pilot_ordered": 1,
+  "pending": 1
+ },
+ "misplaced": [
+  "oakhurst-fleet: no_reply, only pilot_ordered, delivered",
+  "pellworth-choirs: no_reply, only call_booked",
+  "windrose-tennis: pending, next step on 2027-01-19",
+  "larkmoor-tools: no_reply, only pilot_ordered, delivered"
+ ],
+ "messages_sent": 47,
+ "messages_received": 35,
+ "calls_booked": 5,
+ "pilots_ordered": 1,
+ "approvals": {
+  "approved": 30,
+  "rejected": 6
+ },
+ "drafts_doubted": [
+  23,
+  71
+ ],
+ "changes_used": 0,
+ "forecasts": [
+  {
+   "at": "2027-01-04T09:00:00",
+   "expected_replies": 4,
+   "actual_replies": 10,
+   "expected_wins": 0,
+   "actual_wins": 5
+  }
+ ],
+ "model_calls": 199,
+ "agents": {
+  "interviewer": 6,
+  "lead": 3,
+  "research": 10,
+  "conversation": 67,
+  "checker": 62,
+  "reader": 48,
+  "delivery": 3
+ },
+ "usd": {
+  "checker": 0.012443,
+  "conversation": 0.028832,
+  "delivery": 0.000964,
+  "interviewer": 0.00042,
+  "lead": 0.000618,
+  "reader": 0.006097,
+  "research": 0.000859
+ },
+ "charged_usd": 0.050232,
+ "needs": {
+  "of": 9,
+  "clear": 2,
+  "kept": 0,
+  "confirmed": 0,
+  "questions": 14
+ }
+}

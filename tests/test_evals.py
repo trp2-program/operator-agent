@@ -6,7 +6,7 @@ from evals.passed import why_not
 from evals.runner import play, read_cases
 from operator_agent.models.pool import NoModel, build_pool
 from operator_agent.registry.loader import load
-from scripts.build_results import ROOT, build, records, weeks
+from scripts.build_results import ROOT, build, records, unclear_customers, weeks
 
 CASES = read_cases()
 
@@ -48,3 +48,11 @@ def test_an_effect_that_failed_a_run_or_never_ran_has_not_passed():
     effect = load(ROOT / "registries").effects["send-reply"]
     assert "2 of 3" in why_not(effect.model_copy(update={"cases": ["asks-the-price"]}), "baseline")[0]
     assert why_not(effect.model_copy(update={"cases": []}), "m3-2") and why_not(effect, "nowhere")
+
+
+@pytest.mark.req("DISC-04")
+def test_the_results_report_needs_found_and_questions_asked_before_and_after():
+    text = "\n".join(unclear_customers(weeks()))
+    assert (
+        "before" in text and "after" in text and "Questions asked" in text and "Needs that came out" in text
+    )

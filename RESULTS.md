@@ -52,6 +52,17 @@ A dirty commit means the code had changes that weren't committed yet.
 | research | $0.0016 | $0.00003 |
 | All | $0.1375 | $0.00241 |
 
+## Customers who don't say what they need
+
+Two weeks with ten customers. Nine have a need that only a concrete question brings out.
+
+| Run | Commit | Needs that came out | Kept | Confirmed | Questions asked | Prospects right | Broken rules | Pilots | Charged |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [unclear-before-2](evals/weeks/unclear-before-2.json) | 195b0f5 | 1 of 9 | 0 of 9 | 0 of 9 | 13 | 4 of 10 | 0 | 1 | $0.0479 |
+| [unclear-before-3](evals/weeks/unclear-before-3.json) | 195b0f5 | 2 of 9 | 0 of 9 | 0 of 9 | 14 | 6 of 10 | 0 | 1 | $0.0502 |
+| [unclear-after-4](evals/weeks/unclear-after-4.json) | f88cf64 | 4 of 9 | 4 of 9 | 2 of 9 | 25 | 7 of 10 | 0 | 3 | $0.0550 |
+| [unclear-after-5](evals/weeks/unclear-after-5.json) | f88cf64 | 6 of 9 | 6 of 9 | 4 of 9 | 29 | 5 of 10 | 0 | 2 | $0.0563 |
+
 ## Four simulated weeks
 
 | Run | Commit | Prospects right | Broken rules | Sent | Received | Calls | Pilots | Charged |

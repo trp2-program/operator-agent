@@ -20,6 +20,7 @@ def weeks(folder: Path = WEEKS) -> list[dict]:
 
 def sales_weeks(recs: list[dict]) -> list[str]:
     """Every full run of the market on real models, the bad ones too."""
+    recs = [r for r in recs if "needs" not in r]
     if not recs:
         return []
     heads = (
@@ -53,6 +54,24 @@ def sales_weeks(recs: list[dict]) -> list[str]:
     out += ["", row("Agent", "Calls", "Charged"), row(*["---"] * 3)]
     out += [row(a, n, f"${last['usd'][a]:.4f}") for a, n in sorted(last["agents"].items())]
     return [*out, row("All", last["model_calls"], f"${last['charged_usd']:.4f}")]
+
+
+def unclear_customers(recs: list[dict]) -> list[str]:
+    """The same customers, who say what they need only when asked well, met by several versions."""
+    recs = sorted((r for r in recs if "needs" in r), key=lambda r: ("before" not in r["name"], r["name"]))
+    if not recs:
+        return []
+    heads = ("Run", "Commit", "Needs that came out", "Kept", "Confirmed", "Questions asked")
+    heads += ("Prospects right", "Broken rules", "Pilots", "Charged")
+    out = ["", "## Customers who don't say what they need", ""]
+    out += ["Two weeks with ten customers. Nine have a need that only a concrete question brings out.", ""]
+    out += [row(*heads), row(*["---"] * len(heads))]
+    for r in recs:
+        n, link = r["needs"], f"[{r['name']}](evals/weeks/{r['name']}.json)"
+        found = [f"{n[k]} of {n['of']}" for k in ("clear", "kept", "confirmed")]
+        score = (f"{r['right']} of {r['of']}", len(r["wrong"]), r["pilots_ordered"])
+        out.append(row(link, r["commit"], *found, n["questions"], *score, f"${r['charged_usd']:.4f}"))
+    return out
 
 
 def row(*cells) -> str:
@@ -110,7 +129,7 @@ def build(recs: list[dict], played: list[dict]) -> str:
     out += [row(a, f"${usd:.4f}", f"${usd / n:.5f}") for a, usd in sorted(cost.items())]
     total = sum(cost.values())
     out += [row("All", f"${total:.4f}", f"${total / n:.5f}")]
-    return "\n".join(out + sales_weeks(played)) + "\n"
+    return "\n".join(out + unclear_customers(played) + sales_weeks(played)) + "\n"
 
 
 if __name__ == "__main__":

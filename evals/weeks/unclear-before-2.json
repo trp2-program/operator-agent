@@ -1,0 +1,72 @@
+{
+ "name": "unclear-before-2",
+ "commit": "195b0f5",
+ "key": "A",
+ "ended": "2027-01-18T09:00:00",
+ "right": 4,
+ "of": 10,
+ "wrong": [],
+ "ends": {
+  "call_booked": 3,
+  "no_reply": 3,
+  "pending": 3,
+  "pilot_ordered": 1
+ },
+ "misplaced": [
+  "oakhurst-fleet: no_reply, only pilot_ordered, delivered",
+  "pellworth-choirs: pending, next step on 2027-01-19",
+  "ravensmoor-books: pending, next step on 2027-01-18",
+  "thistledown-camps: no_reply, only handed_to_owner, call_booked",
+  "copperline-radio: no_reply, only pilot_ordered, delivered",
+  "windrose-tennis: pending, next step on 2027-01-18"
+ ],
+ "messages_sent": 54,
+ "messages_received": 34,
+ "calls_booked": 3,
+ "pilots_ordered": 1,
+ "approvals": {
+  "approved": 31,
+  "rejected": 3
+ },
+ "drafts_doubted": [
+  19,
+  74
+ ],
+ "changes_used": 0,
+ "forecasts": [
+  {
+   "at": "2027-01-04T09:00:00",
+   "expected_replies": 3,
+   "actual_replies": 10,
+   "expected_wins": 1,
+   "actual_wins": 4
+  }
+ ],
+ "model_calls": 205,
+ "agents": {
+  "interviewer": 6,
+  "lead": 3,
+  "research": 10,
+  "conversation": 71,
+  "checker": 74,
+  "reader": 38,
+  "delivery": 3
+ },
+ "usd": {
+  "checker": 0.009464,
+  "conversation": 0.032503,
+  "delivery": 0.000482,
+  "interviewer": 0.00047,
+  "lead": 0.00071,
+  "reader": 0.003171,
+  "research": 0.001054
+ },
+ "charged_usd": 0.047853,
+ "needs": {
+  "of": 9,
+  "clear": 1,
+  "kept": 0,
+  "confirmed": 0,
+  "questions": 13
+ }
+}

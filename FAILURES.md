@@ -224,3 +224,17 @@ What broke, the fix, the proof, the lesson.
 **Cause:** the chat was imported at the top of the command line.
 **Fix:** only `chat` loads it.
 **Proof:** the existing OWN-03 test caught it.
+
+## F31. One refusal from a provider put our main model to sleep for ten minutes (22 Dec 2026)
+
+**Broke:** in eval round `m3b-3`, three 403 answers within a minute sent every call to the backup model, which then hit its own rate limit 81 times. Half the round measured the outage: even opting out failed 3 of 3, because nobody read the message.
+**Cause:** the rest after a failure was a fixed ten minutes, though such failures clear in seconds. F9's fix had only shortened it. The eval runner also counted runs in which no model could answer.
+**Fix:** a failing model rests 10 seconds at first, and twice as long each time it fails again. A run that met an outage is played again whether it passed or not, and a round the models can't carry stops without a result. The broken round isn't in `RESULTS.md`.
+**Proof:** `test_a_failing_model_rests_briefly_at_first_and_longer_while_it_keeps_failing`, `test_a_run_that_met_an_outage_is_played_again_whether_it_passed_or_not`.
+
+## F32. A customer read "$150 per accepted change#free." (22 Dec 2026)
+
+**Broke:** one message in the same round, in a case that didn't fail for it.
+**Cause:** the model wrote `[[price]]#free`. We checked which placeholders a draft uses, not what is glued to them.
+**Fix:** a placeholder needs a space or a punctuation mark on each side, or the draft is written again.
+**Proof:** `test_text_glued_to_a_placeholder_is_refused`.

@@ -175,6 +175,15 @@ def by_name(text: str, owner: str) -> str:
     return OWNER.sub(owner, text)
 
 
+def unsigned(text: str, owner: str) -> str:
+    """Code adds the signature, so a name the writer put at the end would sign for the owner."""
+    names = "|".join(re.escape(n) for n in {owner, owner.split()[0]})
+    signed = (
+        rf"(?:\n\s*(?:best|thanks|regards|kind regards|best regards|sincerely|cheers),?)?\n\s*(?:{names})\s*$"
+    )
+    return re.sub(signed, "", text.rstrip(), flags=re.I)
+
+
 def fill(text: str, known: dict[str, str]) -> str:
     """Also drops what a writer tends to repeat after a placeholder: the unit, or a second full stop."""
 

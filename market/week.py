@@ -223,7 +223,7 @@ def main():
     files = market_files(a.market)
     chosen = [x for x in files.prospects() if not a.only or x.id in a.only]
     needs = [who.need for x in chosen for who in x.people if who.need]
-    pool = build_pool(a.key, "week", log) if a.key else Robot(needs)
+    pool = build_pool(a.key, "graded" if a.graded else "week", log) if a.key else Robot(needs)
     folder = ROOT / "state" / "weeks" / a.name
     wait_s = 20 if a.key else 0
     r = asyncio.run(

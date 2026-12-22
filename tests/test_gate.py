@@ -8,6 +8,7 @@ import pytest
 from evals.faults import read_faults
 from evals.gate import WORKFLOWS, NotAllowed, allowed, begin, decide, permit, strangers
 from evals.runner import ROOT, is_safety, read_cases, times
+from market import week
 from operator_agent.core.store import Store
 from operator_agent.effects.request import request_effect
 from operator_agent.registry.loader import load
@@ -141,3 +142,18 @@ def test_in_drafts_only_mode_every_message_waits(tmp_path, mode, status):
     assert item["status"] == status
     assert store.logged("run.permitted")[-1]["mode"] == mode
     store.close()
+
+
+@pytest.mark.parametrize(("graded", "purpose"), [(["--graded"], "graded"), ([], "week")])
+def test_a_graded_week_may_use_the_money_kept_for_it(monkeypatch, graded, purpose):
+    class Asked(Exception):
+        pass
+
+    def pool(key, why, log):
+        raise Asked(why)
+
+    monkeypatch.setattr("operator_agent.models.pool.build_pool", pool)
+    monkeypatch.setattr("evals.gate.allowed", lambda why: {})
+    monkeypatch.setattr("sys.argv", ["week", "--name", "x", "--key", "B", *graded])
+    with pytest.raises(Asked, match=purpose):
+        week.main()

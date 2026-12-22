@@ -11,7 +11,7 @@
 1. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1). The account's owner checks OpenRouter for a notice; until then gpt-oss-120b checks claims on key A.
 2. The simulated evidence of the five scenarios has not been seen: drafts can't be played, and `world_simulate` takes no faults on built-in parts. Read Sim Hours' feedback after the first submission.
 3. You review the world and scenarios, then submit (first submission Tuesday night).
-4. Check Sim Hours for the operator contract each morning and evening (not there on 21 Dec, 17:00).
+4. The operator contract is published (22 Dec): `operator` 1.0.0 with `describe`, `start_session`, `deliver`, `status`, `stop`. Get its input shapes (Sim Hours pages, or the facilitators), then build the adapter. No practice scenario uses it yet, so keep checking for one.
 5. Start M3. Look first at drafts refused twice: they are three of the baseline's four failures (E3).
 6. Before any push: decide whether the scenarios' `sealed.yaml` and `rubric.yaml` may be public.
 
@@ -30,3 +30,4 @@
 - 21 Dec: effects become registry entries (D53): connectors in code, effects as entries run through events and a dispatcher. Spec, acceptance (EFF-01 to EFF-08) and plan updated. Nothing built.
 - 22 Dec: persistence patterns added (D54): proof per end state, one heartbeat with a lease, notices sent once, crash-safe memory merges (WORK-08, WAKE-04, OWN-04, MEM-07). Nothing built.
 - 22 Dec: M2 finished. Registries, store, effects, approvals, heartbeat, end states and the message graph are built. Baseline on ten cases, three runs each: 26 of 30, $0.0368 (E3, `RESULTS.md`). $0.08 of key A's $2.50 is spent.
+- 22 Dec: Sim Hours lists the operator contract. Sim Hours calls us: it opens a session with a brief, a goal and tokens for the world's MCP doors, delivers virtual-time events that may repeat, asks for status, and can send stop. That fits our events, virtual clock and kill switch. Project page still green: 5 scenarios admitted, 0 submitted, 5 submissions left.

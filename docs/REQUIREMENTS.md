@@ -101,7 +101,7 @@ Their numbered pass conditions are in [ACCEPTANCE.md](ACCEPTANCE.md).
 ## Open questions, gaps and contradictions
 Settled in [SPEC.md](SPEC.md): 4 (D9), 5 (D16), 6 (D19), 7 (D3), 8 (D4), 9 (D5), 10 (D8), 11 (D10). Still open: 1, 2, 3, 14 and 15.
 
-1. The **operator contract** (tools, transport) is not on the account yet (checked 21 Dec). Where is it, and when?
+1. The **operator contract** (tools, transport) is listed since 22 Dec (`operator` 1.0.0: `describe`, `start_session`, `deliver`, `status`, `stop`), without its input shapes. Where are they?
 2. How long is the graded market week in real time, and can it be run more than once?
 3. Does the market's mail service accept an idempotency key?
 4. Is the final repository new, under which organisation, public or private?

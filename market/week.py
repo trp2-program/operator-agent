@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import functools
 import json
 import shutil
 import time
@@ -158,10 +159,11 @@ def main():
     a = p.parse_args()
     log = CallLog(ROOT / "state" / "calls.db")
     pool = build_pool(a.key, "week", log) if a.key else Robot()
+    say = functools.partial(print, flush=True)
     before, started = log.spent(a.key) if a.key else 0, time.monotonic()
     chosen = [x for x in read_prospects() if not a.only or x.id in a.only]
     folder = ROOT / "state" / "weeks" / a.name
-    r = asyncio.run(play(folder, pool, days=a.days, prospects=chosen, wait_s=20 if a.key else 0, tell=print))
+    r = asyncio.run(play(folder, pool, days=a.days, prospects=chosen, wait_s=20 if a.key else 0, tell=say))
     for row in r["prospects"]:
         mark = "ok " if row["ok"] else "BAD"
         print(f"{mark} {row['prospect']:22} {row['end']:16} {row['stage']:16} {row['why']}")

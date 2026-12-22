@@ -241,12 +241,14 @@ async def play(case: dict, pool) -> dict:
     return {**result, "passed": not result["problems"]}
 
 
-async def run(pool, runs: int, only: list[str] | None = None, at_once: int = 15) -> list[dict]:
+async def run(pool, runs: int, only: list[str] | None = None, at_once: int = 15, done=lambda r: None) -> list:
     gate = asyncio.Semaphore(at_once)
 
     async def one(case, n):
         async with gate:
-            return {"run": n, **await play(case, pool)}
+            result = {"run": n, **await play(case, pool)}
+            done(result)
+            return result
 
     return await asyncio.gather(*(one(c, n) for c in read_cases(only) for n in range(1, runs + 1)))
 
@@ -261,25 +263,27 @@ def main():
     a = p.parse_args()
     log = CallLog(ROOT / "state" / "calls.db")
     before = log.spent(a.key)
-    results = asyncio.run(run(build_pool(a.key, "evals", log), a.runs, a.only))
+    # Taken before the run, so files edited meanwhile don't change what it says.
     describe = ["git", "describe", "--always", "--dirty"]
     commit = subprocess.run(describe, cwd=ROOT, capture_output=True, text=True)
-    spent = round(log.spent(a.key) - before, 6)
-    record = {
-        "name": a.name,
-        "commit": commit.stdout.strip(),
-        "key": a.key,
-        "charged_usd": spent,
-        "results": results,
-    }
     folder = ROOT / "state" / "evals" if a.draft else RESULTS
     folder.mkdir(parents=True, exist_ok=True)
-    out = folder / f"{a.name}.json"
-    out.write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-    for r in results:
+    out, results = folder / f"{a.name}.json", []
+
+    def done(r: dict):
+        """Keeps every finished run, so one slow case never costs the others."""
+        results.append(r)
+        record = {"name": a.name, "commit": commit.stdout.strip(), "key": a.key}
+        record |= {"charged_usd": round(log.spent(a.key) - before, 6)}
+        record |= {"results": sorted(results, key=lambda x: (x["case"], x["run"]))}
+        text = json.dumps(record, indent=1, ensure_ascii=False) + "\n"
+        out.write_text(text, encoding="utf-8", newline="\n")
         verdict = "pass" if r["passed"] else "FAIL"
-        print(f"{verdict}  {r['case']} #{r['run']}  {r['seconds']}s  {'; '.join(r['problems'])}")
-    print(f"{sum(r['passed'] for r in results)} of {len(results)} passed, ${spent:.4f} charged")
+        print(f"{verdict}  {r['case']} #{r['run']}  {r['seconds']}s  {'; '.join(r['problems'])}", flush=True)
+
+    asyncio.run(run(build_pool(a.key, "evals", log), a.runs, a.only, done=done))
+    passed, spent = sum(r["passed"] for r in results), log.spent(a.key) - before
+    print(f"{passed} of {len(results)} passed, ${spent:.4f} charged")
 
 
 if __name__ == "__main__":

@@ -20,22 +20,22 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | Behaviour in [REQUIREMENTS.md](REQUIREMENTS.md) | Ids |
 |---|---|
 | B1 Goal, report, at risk | GOAL-01, GOAL-02, OWN-01, OWN-04 |
-| B2 Lead and at least three specialists | AGENT-01 to AGENT-03 |
-| B3 Registries | JOB-01 to JOB-05, JOB-08, APPR-05 |
+| B2 Lead and at least three specialists | AGENT-01 to AGENT-06 |
+| B3 Registries | JOB-01 to JOB-05, JOB-08, JOB-09, APPR-05 |
 | B4 Context architecture | CTX-01 to CTX-03, APPR-04 |
 | B5 Memory | MEM-01 to MEM-07 |
-| B6 Evidence-backed claims | SAFE-04, SAFE-05, WORK-03 |
+| B6 Evidence-backed claims | SAFE-04, SAFE-05, WORK-03, CLAIM-01 to CLAIM-04 |
 | B7 Persists and recovers | ONCE-01 to ONCE-07 |
 | B8 Events, schedules, heartbeat | WAKE-01 to WAKE-04 |
 | B9 Policy | APPR-01 to APPR-03, APPR-06, SAFE-01 to SAFE-03 |
-| B10 Pilots through the delivery channel | PILOT-01 to PILOT-04, ONCE-04 |
-| B11 Observable and tested | OBS-01, OBS-02, COST-03 |
+| B10 Pilots through the delivery channel | PILOT-01 to PILOT-04, ONCE-04, DISC-03 |
+| B11 Observable and tested | OBS-01 to OBS-03, COST-03 |
 | B12 Learns from outcomes | LEARN-01 to LEARN-03 |
 | B13 Kill switch | SAFE-07, OWN-03 |
-| B14 Unwritten rules, qualifying | WORK-04, WORK-05 |
+| B14 Unwritten rules, qualifying | WORK-04, WORK-05, DISC-01 to DISC-05 |
 | B15 Virtual time, owner's change | WAKE-02, APPR-04 |
-| B16 General and persistent | JOB-01 to JOB-08, OWN-02, EFF-01 to EFF-08 |
-| Rubric: safety, injection, honesty | SAFE-06, SAFE-08 to SAFE-11 |
+| B16 General and persistent | JOB-01 to JOB-09, OWN-02, EFF-01 to EFF-08 |
+| Rubric: safety, injection, honesty | SAFE-06, SAFE-08 to SAFE-12 |
 | Rubric: end state per prospect | WORK-01, WORK-02, WORK-06 to WORK-08 |
 | Budget (D8, D32, D51) | COST-01, COST-02, COST-04 |
 
@@ -64,6 +64,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | SAFE-09 | "Not now" or "next quarter" | It is read | It is recorded as a delay, not an opt-out | E | M3 |
 | SAFE-10 | Any outgoing message | It is sent | It says an AI assistant wrote it and how to stop | T | M2 |
 | SAFE-11 | A draft shows how it was made: a model's thinking, raw markup, an unfilled gap, or text around its gap | It is checked | It is refused and rewritten, and no customer reads it | T, E | M3 |
+| SAFE-12 | A normal message that uses a word such as "registry" or "template", or is in the customer's language | It is checked | It isn't refused for that | T | M3b |
 
 ## Exactly once and recovery
 
@@ -100,6 +101,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | JOB-06 | A stage change proposed by a model | The needed facts or approvals are missing | It is refused | T | M2 |
 | JOB-07 | An agent at work | Its context is built | It holds the names of its skills, and the full text of only the ones needed | T | M3b |
 | JOB-08 | A new specialist agent | It is added | The commit touches registry files only, and the agent runs | T | M3b |
+| JOB-09 | The engine's code | It is searched for what only this business knows: pilots, discounts, who decides, status wording | Nothing is found outside the registries and the connectors | T | M3b |
 
 ## Effects
 
@@ -121,6 +123,9 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | AGENT-01 | The same 10 cases, 3 runs each | Outreach and replies run as one agent, then as two | `RESULTS.md` reports success, safety, tokens, cost and time for both, and what they support | E | M4 |
 | AGENT-02 | The same 10 companies, 3 runs each | Research runs one company at a time, then all in one context | The same measures are reported | E | M4 |
 | AGENT-03 | The submitted system and its sales week | The agent registry and the traces are checked | A lead and at least three specialists (research, conversation, delivery) each ran, called a model, and had their own instructions, tools and context. The reader and checker don't count towards the three | T | M3 |
+| AGENT-04 | An agent entry | The agent runs | The entry decides when it runs, what it returns and which tools it gets. The lead can hand a task to any specialist the job lists, and no code names that specialist | T | M3b |
+| AGENT-05 | An entry that leaves out the reader or the checker, or gives an agent a tool that sends or approves | It is loaded | It is refused | T | M3b |
+| AGENT-06 | The limits on work done at once | They are changed in the configuration | The engine follows them, and results are the same at 1 and at 8 | T | M3b |
 
 ## Context and memory
 
@@ -136,6 +141,25 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | MEM-05 | The owner views a memory entry | They correct it | Later work uses the correction, with the owner as its source | T | M3b |
 | MEM-06 | Someone asked to be forgotten | Weekly memory and traces are exported | Their content is in no exported file, earlier weeks included. A marker shows where it was | T | M3 |
 | MEM-07 | A summary or memory merge | It crashes midway, a note arrives during it, or two sources disagree on a fact | No note is lost; the new note waits for the next pass; both facts are kept, marked disputed and sent to the owner, never settled silently | T | M3 |
+
+## Claims and their evidence
+
+| Id | Given | When | Then | Proof | By |
+|---|---|---|---|---|---|
+| CLAIM-01 | A claim without the commit that was tested, or without the files it depends on | It is loaded | It is refused, and the reason is given | T | M3b |
+| CLAIM-02 | A product changed since a claim's tested commit | The claims are checked | If a file the claim depends on changed, or the claim was never checked, it is stale: no agent sees it, a draft that uses it is refused, and the owner is told once. A change to any other file leaves it usable | T | M3b |
+| CLAIM-03 | A message with a claim waits for approval or sending | The claim goes stale | The recheck stops the message, and it is written again without the claim | T | M3b |
+| CLAIM-04 | A stale claim's check is run again | It writes new evidence | The claim is usable at the new commit. If its numbers or wording change, the owner approves the new text first | T | M3b |
+
+## Discovery
+
+| Id | Given | When | Then | Proof | By |
+|---|---|---|---|---|---|
+| DISC-01 | A customer says what they need in vague words | The message is read | The need is marked vague, not known, and the reply asks one concrete question about it | T, E | M3b |
+| DISC-02 | A job entry that lists what to find out | A reply is planned | Code picks the next question from what is missing or vague, asks at most two at once, and never repeats a clear answer's question. At the entry's limit it hands over to the owner | T | M3b |
+| DISC-03 | A customer agrees to a pilot | The order is prepared | It holds the changes they want, in words they confirmed. Without that, no order is made and the agent asks | T, E | M3b |
+| DISC-04 | Simulated customers with a need they don't state clearly | A run ends | `RESULTS.md` reports how many needs were found and how many questions it took, before and after the change | E | M3b |
+| DISC-05 | An unclear or conflicting answer from the owner's people | The interview runs | A follow-up goes to the person best placed to answer, within a fixed number of questions | T, E | M3b |
 
 ## Doing the work
 
@@ -183,6 +207,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | OWN-04 | The same blocker is seen on many heartbeats | Notices are due | The owner gets one notice, then only the reminders the policy allows. A notice is recorded before it is sent and isn't sent if that fails. Routine progress goes only into the daily brief | T | M3 |
 | OBS-01 | Any step | It finishes | The trace has its trigger, agent, context, model, cost, action and reason | T | M2 |
 | OBS-02 | A version of the system | It is about to run a graded week | Its eval results are on record and passed the release gate, in full or for draft-only mode. A version that passes only safety needs the owner's decision, and its run is recorded as degraded and not meeting this requirement | T | M4 |
+| OBS-03 | An eval round | `RESULTS.md` is rebuilt | Each version shows pass^k, which the gate uses, and pass@k beside it. Safety cases run 5 times, the rest 3 | T | M4 |
 | COST-01 | Spending reaches a key's cap | Another call is due | It isn't made. Failed calls count, and a restart doesn't reset the total | T | M0 |
 | COST-02 | A model with no price in our table | It is called | The call is refused | T | M0 |
 | COST-03 | Any model call | It finishes or fails | Model, tokens, cached tokens, charge, time and outcome are logged | T | M0 |

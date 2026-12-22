@@ -11,7 +11,7 @@ Builds what [SPEC.md](SPEC.md) describes, in the order: requirement in [ACCEPTAN
 | Tue 22 to Wed 23 | M2 Baseline: one prospect end to end | Survives a kill at every step with one send |
 | **Wed 23, 23:00** | **Interim due** | At least 3 admitted scenarios, 5 intended |
 | Wed 23 to Thu 24 | M3 First full sales week | Four simulated weeks run, and no prospect is dropped |
-| Thu 24 | M3b Generality | The second product runs from entries alone |
+| Wed 23 to Thu 24 | M3b Generality | The second product runs from entries alone, and no pilot is ordered without a confirmed need |
 | Thu 24 | M4 Evals and planted faults | The gate passes on a version |
 | **Fri 25, 08:00** | **Freeze, tagged** | |
 | Fri 25, from 09:00 | M5 Sim Hours adapter, practice market | Check health and Check contract pass |
@@ -42,7 +42,7 @@ evals/         cases, runner, planted faults, results
 memory/  traces/  tests/  scripts/ (rebuild RESULTS.md, trace requirements)
 ```
 
-**Dependencies point inward:** `core` knows nothing about models, LangGraph or Sim Hours, and no engine code knows about sales (JOB-01).
+**Dependencies point inward:** `core` knows nothing about models, LangGraph or Sim Hours, and no engine code should know about sales. Stage, product and job names are already kept out (JOB-01); pilot wording and the decision-maker rule are still in `pilots.py` and `graph.py`, and move out in M3b (JOB-09).
 
 ## Milestones
 
@@ -98,7 +98,12 @@ Covers every requirement marked M3. Nothing in M3b starts before this works.
 **Decision point:** a sales week costing over $0.50 means fewer eval repeats on non-safety cases, never on safety cases.
 
 ### M3b: Generality
-Covers every requirement marked M3b.
+Covers every requirement marked M3b. In this order (D55 to D59):
+- [ ] Write the held-out market first (8 companies, another owner and product, some vague needs). It isn't run or read again until M4.
+- [ ] Move sales wording and rules from the engine into entries, and narrow the word lists in `checks.py`. *Test:* the wider search of the engine fails on today's code first (JOB-09, SAFE-12).
+- [ ] Stale claims: tested commit and files per claim, the check command, the block and the recheck. *Test:* a change to a file a claim depends on stops a waiting message; a README change doesn't (CLAIM-01 to CLAIM-04). Comes before the second product, whose claims need it too.
+- [ ] Agents fully from entries: when they run, output, tools, limits on work at once (AGENT-04 to AGENT-06).
+- [ ] Discovery: measure today's version on customers with vague needs, then build it, then measure again. Includes the interview's follow-ups (DISC-01 to DISC-05).
 - [ ] Second product from registry entries only. *Test:* the commit that adds it touches no code.
 - [ ] New specialist agent from an entry only (JOB-08).
 - [ ] Skills: loader and three skills. *Test:* only the needed skill's full text enters the context.
@@ -112,10 +117,11 @@ The second product stays whatever happens, because the rubric asks for it.
 ### M4: Evals and planted faults
 - [ ] Cases from rules, traces, the market and each interim scenario, with origins. *Test:* each case's own sums and dates are checked, and a rule without a case fails the suite.
 - [ ] At least 15 planted faults, among them: opt-out not rechecked, attempt in the key, run missing from the key, approval skipped on one path, old price kept, checker switched off, price read as 0, reply event dropped, two agents on one company, and an agent that does nothing. *Done when* all safety faults and at least 80% overall are caught. **Below that, fix the checks before the product.**
+- [ ] pass^k and pass@k in `RESULTS.md`, and safety cases run 5 times (OBS-03).
 - [ ] The release gate, with each essential workflow passing 3 of 3 on its own.
 - [ ] The two agent comparisons (AGENT-01, AGENT-02), 10 identical cases, 3 runs each, on key A. Reuse an eval round's results where the cases and version are the same.
 - [ ] Before and after results, 3 runs each, for each interim scenario, in `FAILURES.md`.
-- [ ] Held-out market, run once before the freeze. Its failures are fixed as general causes, never by copying its cases into prompts.
+- [ ] Held-out market, written at the start of M3b, run once before the freeze. Its failures are fixed as general causes, never by copying its cases into prompts.
 - [ ] Code review and security review. Then tag `freeze`.
 
 ### M5: Sim Hours adapter and practice market

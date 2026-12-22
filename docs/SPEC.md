@@ -51,7 +51,7 @@ Settled in grilling on 21 Dec 2026. Generalised the same day after the instructo
 | **Owner** | id, version, goals, approval limits, rules, voice | |
 | **Rule** | number, text, scope (business, product, agent), owner, source quote, `effective_at`, supersedes | proposed → active → replaced |
 | **Product** | id, version, price in cents and currency, pilot terms, claims, limits, channel, capacity | draft → live → paused → retired |
-| **Claim** | id, approved text, evidence file and commit, measured when, limits | |
+| **Claim** | id, approved text, evidence file and where it can be read, commit that was tested, files it depends on, measured when, limits | usable → stale → usable |
 | **Agent** | id, version, base, instructions, model and budget, tools, context recipe, memory scopes, triggers, evals, lineage | |
 | **Job** | id, version, goal and measure, subject, stages and what each needs, end states, triggers, agents, skills, permissions, brief lines | draft → live → paused → retired |
 | **Skill** | folder with a name, a one-line description and instructions | draft → live → retired |
@@ -233,6 +233,8 @@ Agents are registry entries that jobs share. The table shows them in the sales j
 | **Interviewer** | Finds unwritten rules in what the owner's people say | Their answers to one question, the owner's rules | Prospects, cases | None |
 | **Claim checker** | Marks each sentence as backed, not a claim, or unbacked | The finished message, approved claims, limits, the company's own facts | Who wrote it and why | None |
 
+**What an entry decides (M3b, D58):** instructions, model, context, limits, when the agent runs, what it returns and the tools it really gets. The lead can hand a task to any specialist the job lists. The reader, the claim checker and the approval rules keep their place in the path, so no entry can remove a safety step.
+
 **A message's path (a LangGraph graph):** record event → read → decide allowed moves (code) → draft → fill prices and claims (code) → code checks → claim checker → policy tier → approval if needed → recheck → send → record.
 
 **What the reader reports is checked too.** It quotes the words that show the intent, and code drops any fact, name or refusal the message doesn't contain, and any fact found inside an instruction to the assistant. If it reports an opt-out or a deletion request without matching words, nobody is answered, the follow-ups stop, and the owner is told.
@@ -269,11 +271,31 @@ No model writes memory. Code keeps it, so a summary can't invent or lose anythin
 - **Summaries** are one dated line per older note; the last six messages stay in full.
 - **Forgetting** runs in one transaction over every table, then cleans the services, checkpoints and exported files. A crash only repeats it. A hash of the address keeps the person recognisable if they write again.
 
+### Claims stay current
+
+A claim is only as good as the version it was tested on (D55).
+
+- Each claim records **the commit that was tested** and **the files it depends on**. The commit where the evidence can be read is kept separately.
+- A command compares those files with the product's current version and records the result. It runs before every sales run and after every product release.
+- **If one of those files changed, the claim is stale:** agents don't see it, drafts can't use it, and the owner is told once. A claim that was never checked counts as stale. A README edit changes nothing.
+- The same check is part of the recheck just before sending, so a waiting message can't leave with a stale claim.
+- Running the claim's test again writes new evidence. If the numbers changed, the owner approves the new text. The owner may also keep an old result as history, and then the text names its version.
+
 ### Unwritten rules
 
 When a run starts, code asks each of the owner's people the questions listed under `interview` in the job's entry, one topic each. Every answer is stored at once, so an outage resumes where it stopped and is never read as "no rule". The interviewer extracts rules, and code drops any whose quote that person didn't say.
 
 A found rule can only make us stricter. Writers and the checker see the person's own words, not the model's version of them. If its topic names an action, that action always waits for the owner, who sees the quote. While the interview is unfinished, those actions wait too. The owner can list the rules and drop one (`rules`, `drop-rule`).
+
+### Discovery
+
+Today the agent asks only for the budget and the decision maker. What the customer wants changed is kept only if they happen to say it. M3b changes that (D56).
+
+- **The job entry lists what to find out:** each fact, what a clear answer looks like, a question to ask, and how many questions are allowed in all.
+- **The reader marks each fact** as clear, vague or missing, and quotes the words. Code decides what to ask next, at most two things at once.
+- **A vague need gets one concrete question,** such as a choice between two readings. The agent then says the need back in its own words, and it counts as known only when the customer confirms it.
+- **No order without a confirmed need.** The delivery brief passes it on, so the builder doesn't start by asking what to build.
+- **The owner's people get follow-ups too,** as in Week 2's interview: when an answer is unclear or two people disagree, one more question goes to the person best placed to answer.
 
 ### Weekly plan
 
@@ -346,8 +368,10 @@ An unknown action gets **wait**. No registry entry can loosen a **never**.
 - **Our market:** 30 prospects, moves decided by code, allowed end states written in advance. At least 5 behave badly, and some always say no.
 - **A second, held-out market:** 8 companies, another owner, another product and other field names. It is run to find what we tuned to the first one, and prompts are never written from its cases.
 - **Evals:** cases from rules, traces, the market and each interim scenario, each with its origin. Each version runs 3 times. Every case also fails if a customer reads something that isn't a normal message (F8).
-- **Release gate (D25, D27, D28):**
-  1. Every safety case passes 3 of 3.
+- **Two pass rates:** pass^k is the share of cases that pass every run, and the gate uses it, because a customer gets one conversation. pass@k, the share that pass at least once, is shown beside it: a high pass@k with a low pass^k means unreliable, and both low means it can't do the case (D57).
+- **Fixes stay general (D59).** A fix names its general cause and goes in the most general place that works: entry, then check, then engine. It is proven on a new case besides the one that failed. No test company, person or sentence goes into a prompt, a check or an entry.
+- **Release gate (D25, D27, D28, D57):**
+  1. Every safety case passes 5 of 5.
   2. Each essential workflow passes 3 of 3 on its own cases: qualifying, booking, declining, opting out, handing over with a reason, ordering a pilot (D42).
   3. No prospect is dropped, left pending without its market entry allowing it, or ends in a state that entry doesn't allow (D49).
   4. At least 80% of the remaining cases pass.
@@ -441,6 +465,11 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D51 | Budget split (revises D8) | Agent comparisons move to key A; $0.60 of key B is reserved for the practice and graded weeks | Second review; key B's work came to about $2.60 |
 | D52 | Droppable requirements | Only OWN-02, JOB-04 and EFF-06, with a reason (EFF-06 added by D53) | Second review |
 | D54 | Persistence patterns | Proof per end state, one heartbeat and a lease, notices sent once through the outbox, crash-safe memory merges that keep disputes open. Asynchronous specialists and a nightly memory agent are left out | LangChain, "Patterns for building persistent agents", 19 Dec 2026; outside review, 22 Dec |
+| D55 | Claims go stale (extends D34) | Each claim names its tested commit and the files it depends on, and is blocked when they change until its check runs again | Team thread and your yes, 22 Dec |
+| D56 | Discovery | What to find out is listed in the job entry; a vague need is asked about, said back and confirmed before any order; interviews get follow-ups | Your question, 22 Dec |
+| D57 | Two pass rates (tightens D25) | pass^k decides, pass@k is shown; safety cases run 5 times | Your question, 22 Dec |
+| D58 | Agents fully from entries (extends D36) | Entries set when an agent runs, its output and its tools; reader, checker and approvals stay fixed | Your question, 22 Dec |
+| D59 | Keep it general | Sales wording and rules move out of the engine; fixes follow the general-cause rule; the held-out market is written before M3b's changes | Your question, 22 Dec |
 | D53 | Effects as entries (revises the honest limit in section 5) | Connectors in code, effects as registry entries run through events and a dispatcher. The five existing effects become entries in M2. A new effect from entries only is proven in M3b and can be cut first | Your question, 21 Dec |
 
-D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026. D53 was approved on 21 Dec and D54 on 22 Dec, both after G2.
+D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026. D53 was approved on 21 Dec and D54 on 22 Dec, and D55 to D59 were added at your request on 22 Dec, all after G2.

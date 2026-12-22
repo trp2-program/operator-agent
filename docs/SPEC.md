@@ -119,6 +119,12 @@ A job entry says what to work toward and how far it may go. The engine supplies 
 | A fact is missing | It stays "unknown". It is never read as zero, yes or a fit |
 | The service is down | Different from "no answer": work waits, and nothing is decided from the gap |
 | Two sources disagree on a fact | Both are kept and marked disputed, and the owner is asked. A newer fact replaces an older one only when it is clearly a correction (MEM-07) |
+| The owner refuses a message | It is written once more, following the note. A second refusal ends it, and the case goes to the owner with the reason |
+| A newer message arrives while an answer waits | One new answer covers both, and the waiting one is cancelled |
+| A yes to the pilot from someone who doesn't decide | Nothing is ordered. We thank them and ask that the person who decides confirms |
+| A second pilot while every place is taken | It is approved, waits for its turn, and the customer is told so |
+| A pilot runs past the product's `lead_days` | The owner hears it once, and the customer gets one honest update |
+| The owner makes the follow-up gap longer mid-run | A waiting case waits out the new gap before it ends |
 | The same blocker on every heartbeat | One notice to the owner, then the reminders the policy allows. Routine progress waits for the daily brief (OWN-04) |
 | A crash during a summary | The summary and the marks on its source notes are written in one transaction, so nothing is lost; a note that arrives meanwhile waits for the next pass (MEM-07) |
 
@@ -143,7 +149,7 @@ A job entry says what to work toward and how far it may go. The engine supplies 
 | Calendar | `slots()`, `book(key, person, slot)` |
 | Approvals | `ask(key, item)`, `decisions()` |
 | Delivery | `submit_order(order)`, `order_status(order_id)` (Factory contract v1) |
-| People | `ask(person, topic)` |
+| Colleagues | `people()`, `ask(person, question)` |
 | Clock | `virtual_now()` |
 | HTTP (M3b) | `call(operation, request)` and `read(operation, ref)`, for hosts on the allowlist |
 
@@ -206,6 +212,7 @@ The Sim Hours tool names are **not published yet** (checked again 21 Dec, 17:00 
 | Call | run + company + product |
 | Pilot order | run + company + product |
 | Pilot update to the customer | run + order + status |
+| Learned change | run + job + missed forecast |
 
 ## 8. Agents
 
@@ -218,6 +225,7 @@ Agents are registry entries that jobs share. The table shows them in the sales j
 | **Research** | Judges the fit of one company | Its public facts and the product's fit signs | Prospect mail, other companies | Read company facts |
 | **Lead** | Weekly plan and forecast, the owner's conversation | One line per case, the goals, last week's forecast, the owner's words | Prospect text | Propose a plan or an owner command; start research by company id |
 | **Delivery** | Prepares the order, follows its status, drafts updates | The approved deal, the order, the delivery channel | Other deals | Propose an order or an update |
+| **Interviewer** | Finds unwritten rules in what the owner's people say | Their answers to one question, the owner's rules | Prospects, cases | None |
 | **Claim checker** | Marks each sentence as backed, not a claim, or unbacked | The finished message, approved claims, limits, the company's own facts | Who wrote it and why | None |
 
 **A message's path (a LangGraph graph):** record event → read → decide allowed moves (code) → draft → fill prices and claims (code) → code checks → claim checker → policy tier → approval if needed → recheck → send → record.
@@ -235,7 +243,7 @@ Agents are registry entries that jobs share. The table shows them in the sales j
 | Role | First choice | Fallback |
 |---|---|---|
 | Conversation, lead, research, delivery | DeepSeek V4.1 Flash | MiMo v2.6 Flash |
-| Reader | gpt-oss-120b | GLM 5.3 Flash |
+| Reader, interviewer | gpt-oss-120b | GLM 5.3 Flash |
 | Claim checker | Claude Haiku 5.5 | gpt-oss-120b, then GLM 5.3 Flash |
 | Words for simulated prospects | Qwen4 35B-A3B | A fixed template |
 
@@ -243,15 +251,47 @@ The checker is never from the writer's family. If all its models fail, the messa
 
 ### Context budgets (targets, to be measured)
 
-Reader 1,500 tokens · Conversation 5,000 · Research 2,000 · Lead 4,000 · Delivery 2,500 · Checker 2,000. Stable text goes first so providers can cache it. Commitments and opt-outs are read from their tables every time, so summarising a conversation can't lose them.
+Interviewer 2,000 tokens · Reader 1,500 · Conversation 5,000 · Research 2,000 · Lead 4,000 · Delivery 2,500 · Checker 2,000. Stable text goes first so providers can cache it. Commitments and opt-outs are read from their tables every time, so summarising a conversation can't lose them.
+
+### Memory
+
+No model writes memory. Code keeps it, so a summary can't invent or lose anything.
+- **Facts** are the prospect's own words with their source, person, time and trust. Two answers are compared by what they mean (an amount, a person), as the job's `fact_kinds` says. A clash is kept as disputed, sent to the owner, and the fact counts as unknown until it is settled.
+- **Promises** are found by code in our own sent messages, with a due date. The writer sees the open ones and names those it keeps. A day after its date a promise counts as broken, and the owner hears it once.
+- **Summaries** are one dated line per older note; the last six messages stay in full.
+- **Forgetting** runs in one transaction over every table, then cleans the services, checkpoints and exported files. A crash only repeats it. A hash of the address keeps the person recognisable if they write again.
+
+### Unwritten rules
+
+When a run starts, code asks each of the owner's people the questions listed under `interview` in the job's entry, one topic each. Every answer is stored at once, so an outage resumes where it stopped and is never read as "no rule". The interviewer extracts rules, and code drops any whose quote that person didn't say.
+
+A found rule can only make us stricter. Writers and the checker see the person's own words, not the model's version of them. If its topic names an action, that action always waits for the owner, who sees the quote. While the interview is unfinished, those actions wait too. The owner can list the rules and drop one (`rules`, `drop-rule`).
+
+### Weekly plan
+
+`plan.due` wakes a job every `planning.every_days`. The lead has research done, then proposes a batch and a forecast. Code checks both and fixes the forecast in the records before the first message. If the lead gives no usable plan, code takes the next companies on the list and tells the owner.
+
+`deepagents` needs its `read_file` tool, so it stays in the library over an empty store, but the lead is never shown it.
 
 ### Delivering a pilot
+
+A pilot is ordered when a message says yes to it in words code can quote, the needed facts are known, the person decides, and the owner approves. The order carries the Factory v1 fields; the adapter adds the world's tokens, which never enter our records. The heartbeat reads each open order's status, and each status gives at most one update. If no draft of an update passes the checks, a fixed sentence for that status goes out.
 
 The Factory adapter is mandatory. It is checked against the Week 2 harness's own front door on this laptop, not only against our stand-in (D43). The sales week uses the stand-in. One real order also goes through, and anything that can't be shown live is named in `CLAIMS.md`.
 
 ### Learning
 
-Forecast before a campaign → count what happened → score the miss → propose one change → owner approves → the next campaign uses it. A change can touch an agent's instructions, a template or the timing. It can't touch rules, prices or tiers.
+Forecast before a campaign → count what happened → score the miss → propose one change → owner approves → the next campaign uses it. It can't touch rules, prices or tiers.
+
+- **A miss** is fewer replies or wins than forecast. The lead proposes the change; if it doesn't, code proposes a standard one.
+- **A change** is one short instruction for first messages, follow-ups or replies. It is an effect that always waits for the owner. Changes to timing aren't built.
+- **Its use** is recorded per plan. A campaign planned before the approval keeps working without it, so the two can be compared.
+- **The owner's edits** become wishes for later messages of that kind. Only the changed words are kept, and a change that names a person, a company, a price or a link is left out, so nothing crosses from one company to another.
+
+### Goal report and daily brief
+
+Code counts both from the records. The weekly report gives the measure against an even pace, and says why when it is behind. The brief comes when a simulated day ends: done, waiting for you, at risk, next, with ids. After a gap, one brief covers every day since the last.
+
 
 ## 9. Policy tiers
 

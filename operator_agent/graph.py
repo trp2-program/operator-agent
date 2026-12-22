@@ -474,7 +474,8 @@ class _Run:
         }
 
     def _found(self) -> list[str]:
-        return [r["rule"] for r in found_rules(self.store, self.job.id)]
+        """Their own words. The model's wording of a rule may have left something out."""
+        return [r["quote"] for r in found_rules(self.store, self.job.id)]
 
     def _advice(self, state: State) -> list[dict]:
         target = "reply"

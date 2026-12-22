@@ -1,6 +1,7 @@
 """The path of one event: read, decide, draft, check, then hand code a list of things to write."""
 
 import json
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Literal, TypedDict
@@ -708,7 +709,7 @@ class _Run:
             for part in state["draft"].values():
                 found += checks.leaks(part, seen) + checks.speaks_as(part, self.reg.owner.name)
         if state["plan"] == "reply":
-            found += self._not_said_back(state)
+            found += self._not_said_back(state) + self._not_offered(state, known)
         if state["plan"] == "outreach":
             around = self.reg.templates[state["template"]].text
             found += [p for part in state["draft"].values() for p in checks.oversteps(part, around)]
@@ -728,6 +729,16 @@ class _Run:
         flags = {*state.get("flags", []), *(["price_named"] if priced else [])}
         self._step("check", "passed", sorted(flags))
         return {"text": text.strip(), "complaints": [], "flags": sorted(flags)}
+
+    def _not_offered(self, state: State, known: dict) -> list[str]:
+        """Nobody can say yes to an offer whose price they asked for and never got."""
+        r, name = state["reading"], self.product.offer.name if "offer" in known else ""
+        asked = "\n".join([*r.get("questions", []), *(q for j in self._joined() for q in j["questions"])])
+        if not name or "price" not in r["topics"] or not re.search(rf"\b{re.escape(name)}\b", asked, re.I):
+            return []
+        if "[[offer]]" in state["draft"]["text"]:
+            return []
+        return [f"they asked what the {name} costs, so say it with [[offer]]"]
 
     def _not_said_back(self, state: State) -> list[str]:
         text, found = state["draft"]["text"], []

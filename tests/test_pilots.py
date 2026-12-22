@@ -187,3 +187,13 @@ async def test_the_checker_sees_one_name_per_source(folder):  # noqa: F811
     names = [x.split(": ")[0] for x in listed]
     assert "order" in names and len(names) == len(set(names))
     assert all(re.fullmatch(r"claim:[\w-]+|time:\d|[a-z_]+", n) for n in names), names
+
+
+@pytest.mark.req("PILOT-03")
+async def test_who_asks_what_the_offer_costs_is_told_its_price(folder):  # noqa: F811
+    asks = read(topics=["price"]) | {"questions": ["What does the pilot cost?"]}
+    drafts = [{"text": "It is [[price]]."}, {"text": "A pilot is [[offer]]."}]
+    w = pilot_world(folder, ScriptedPool(reader=[asks], conversation=drafts))
+    await w.hear("What does the pilot cost?")
+    assert len(w.pool.calls) >= 3 and "they asked what the pilot costs" in str(w.store.logged("step"))
+    assert "2 changes for $250" in str([i["payload"] for i in w.store.items("waiting", "sent")])

@@ -48,6 +48,22 @@ def wake_plans(store: Store, reg: Registry):
         at = next_plan(store, job) if job.status == "live" else None
         if at and at <= store.now():
             store.record_event(f"plan:{job.id}:{at}", "plan.due", {"job": job.id}, at=at)
+    _left_over(store, reg)
+
+
+def _left_over(store: Store, reg: Registry):
+    """A company that no job is for would wait for ever, so the owner hears of each kind once."""
+    served = {s for j in reg.jobs.values() if j.status == "live" and j.planning for s in j.planning.segments}
+    rows = store.db.execute(
+        "SELECT segment, COUNT(*) AS n FROM companies c WHERE run=? AND NOT EXISTS"
+        " (SELECT 1 FROM cases WHERE run=c.run AND subject=c.id) GROUP BY segment",
+        (store.run,),
+    ).fetchall()
+    for r in rows if served else []:
+        if r["segment"] not in served:
+            text = f"No job is for companies of kind {r['segment']!r}, so I write to none ({r['n']})."
+            with store.tx():
+                notify(store, reg, f"no job for {r['segment']}", text)
 
 
 # forecasts

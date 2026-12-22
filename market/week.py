@@ -204,7 +204,7 @@ def main():
     r = asyncio.run(play(folder, pool, days=a.days, prospects=chosen, wait_s=wait_s, tell=say, files=files))
     for row in r["prospects"]:
         mark = "ok " if row["ok"] else "BAD"
-        print(f"{mark} {row['prospect']:22} {row['end']:16} {row['stage']:16} {row['why']}")
+        print(f"{mark} {row['prospect']:22} {row['end']:16} {row['stage'] or '-':16} {row['why']}")
     print("\n".join(f"WRONG {w}" for w in r["wrong"]))
     if needs := r.get("needs"):
         n = {k: sum(x[k] for x in needs) for k in ("clear", "kept", "confirmed", "questions")}

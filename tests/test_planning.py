@@ -3,6 +3,7 @@ import sqlite3
 
 import pytest
 
+from market.engine import read_prospects
 from market.robot import Robot
 from operator_agent.agents.run import CUT, ContextError, context, tokens_in
 from operator_agent.connectors.ours import sandbox
@@ -189,3 +190,17 @@ def test_each_job_plans_its_own_kind_of_company_and_never_one_that_has_a_case(tm
     store.open_case("other:agency", "other", "agency", "new", "harness-changes")
     store.open_case(f"other:{mine[0]}", "other", mine[0], "new", "harness-changes")
     assert candidates(store, other) == [] and [c["id"] for c in candidates(store, sales)] == mine[1:]
+
+
+async def test_the_owner_hears_once_of_companies_that_no_job_is_for(tmp_path):
+    store, engine = world(tmp_path, Robot())
+    store.add_company("bakery", "Bakery", "bakery", {})
+    for _ in range(2):
+        await engine.tick()
+    told = [n["text"] for n in engine.connectors["owner"].all() if "No job is for" in n["text"]]
+    assert told == ["No job is for companies of kind 'bakery', so I write to none (1)."]
+
+
+def test_every_company_of_our_market_has_a_job():
+    served = {s for j in REG.jobs.values() if j.planning for s in j.planning.segments}
+    assert {p.segment for p in read_prospects()} <= served

@@ -1,5 +1,5 @@
 id: sales
-version: 5
+version: 6
 status: live
 goal: Book qualified calls with small software teams, then pilots
 subject: company and product
@@ -84,7 +84,7 @@ planning:
   every_days: 7
   batch: 10
   product: harness-changes
-  segments: [small-software-team]
+  segments: [small-software-team, digital-agency]
   researched: researched
   wins: [call_booked, pilot_ordered]
 outreach: [sales-first-touch, sales-follow-up-1, sales-follow-up-2]

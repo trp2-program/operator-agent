@@ -50,7 +50,8 @@ def _failure(err: openai.APIError) -> CallFailed:
             return CallFailed("refused", detail, free)
         if "limit exceeded" in detail.lower():
             return CallFailed("key_limit", detail, free)
-        return CallFailed("blocked", detail, free, rest_s=6 * 3600)
+        # seen to clear within seconds, so a long rest would cost more than another try
+        return CallFailed("blocked", detail, free, rest_s=600)
     if isinstance(err, openai.APIStatusError):
         return CallFailed("error", detail, free, rest_s=300 if err.status_code >= 500 else 0)
     if isinstance(err, openai.APITimeoutError):

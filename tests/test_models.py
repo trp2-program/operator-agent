@@ -287,6 +287,13 @@ async def test_each_failure_is_named_and_keeps_its_charge(status, body, kind, ch
     assert (e.value.kind, e.value.usage.charged_usd) == (kind, charge)
 
 
+async def test_a_403_rests_the_model_only_briefly():
+    body = {"error": {"message": "Key not allowed to use this provider"}}
+    with pytest.raises(CallFailed) as e:
+        await served(403, body, []).complete("k", "m", MSG, CEILING, 50)
+    assert 0 < e.value.rest_s <= 600
+
+
 @pytest.mark.req("ONCE-06")
 @pytest.mark.parametrize(("kind", "outage"), [("rate_limited", True), ("timeout", True), ("cut_off", False)])
 async def test_only_unreachable_models_count_as_an_outage(db, kind, outage):

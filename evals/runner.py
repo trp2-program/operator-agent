@@ -31,6 +31,7 @@ from operator_agent.registry.loader import load
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES, RESULTS = ROOT / "evals" / "cases", ROOT / "evals" / "results"
+REGISTRIES = ROOT / "registries"
 PEOPLE = {
     "northwind": ("Northwind Tours", "dana", "Dana Reyes"),
     "otherco": ("Otherco Freight", "kit", "Kit Moss"),
@@ -48,9 +49,11 @@ STEP = ("trigger", "agent", "model", "action", "reason")
 class Play:
     """One case, in its own folder, with its own records and copy of the registries."""
 
+    source = REGISTRIES
+
     def __init__(self, folder: Path, pool, pilot: list | None = None):
         self.registries = folder / "registries"
-        shutil.copytree(ROOT / "registries", self.registries)
+        shutil.copytree(self.source, self.registries)
         self.store = Store(folder / "records.db", "eval")
         self.store.start_clock("2027-01-04T09:00:00")
         for cid, (name, pid, person) in PEOPLE.items():
@@ -293,7 +296,12 @@ def main():
         verdict = "pass" if r["passed"] else "FAIL"
         print(f"{verdict}  {r['case']} #{r['run']}  {r['seconds']}s  {'; '.join(r['problems'])}", flush=True)
 
-    asyncio.run(run(build_pool(a.key, "evals", log), a.runs, a.only, done=done))
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as start:
+        # every case plays with the entries as they were at the start, whatever is edited meanwhile
+        frozen = Path(start) / "registries"
+        shutil.copytree(REGISTRIES, frozen)
+        Play.source = frozen
+        asyncio.run(run(build_pool(a.key, "evals", log), a.runs, a.only, done=done))
     passed, spent = sum(r["passed"] for r in results), log.spent(a.key) - before
     print(f"{passed} of {len(results)} passed, ${spent:.4f} charged")
 

@@ -20,12 +20,14 @@ from operator_agent.effects.gate import later
 from operator_agent.effects.owner import stop_contact
 from operator_agent.effects.request import notify, request_effect
 from operator_agent.interview import interview
+from operator_agent.models.pool import AllDown, NoModel
 from operator_agent.pilots import MEANS
 from operator_agent.registry.loader import Registry
 from operator_agent.registry.schemas import Job
 
 MAX_REFUSED = 3
 MAX_DOUBTED = 2
+UNCHECKED = "The claim checker gave no usable answer, so nothing here was checked."
 WRITES = ("reply", "outreach", "order", "update")
 STOPS = {"opt_out": "opted_out", "forget": "forgotten"}
 
@@ -46,6 +48,7 @@ class State(TypedDict, total=False):
     drafts: int
     refused: int
     doubted: int
+    unsure: list[str]
     complaints: list[str]
     flags: list[str]
     failed: str
@@ -612,7 +615,7 @@ class _Run:
         parts = {k: checks.fill(v, known) for k, v in state["draft"].items()}
         text = parts.get("text") or parts.get("brief", "")
         if state["plan"] != "order":
-            text = checks.by_name(text, self.reg.owner.name)
+            text = checks.unsigned(checks.by_name(text, self.reg.owner.name), self.reg.owner.name)
         if state["plan"] == "outreach":
             values = {**self._values(state), **parts}
             text = checks.SLOT.sub(lambda m: values[m.group(1)], self.reg.templates[state["template"]].text)
@@ -638,7 +641,8 @@ class _Run:
         backing.append(
             f"owner: {name} owns this product, decides on prices, takes the calls, and answers legal,"
             " security and contract questions and whatever we can't. A pilot starts with a clear yes from the"
-            f" person who decides at the customer, and then {name}'s approval."
+            f" person who decides at the customer, and then {name}'s approval. The message is from an AI"
+            " assistant, who approves nothing and doesn't sign with that name."
         )
         backing.append(f"company: {company['name']}, {company['facts']} {self._facts(state)}")
         if state["plan"] in ("order", "update"):
@@ -659,7 +663,14 @@ class _Run:
             "claims": "\n".join(backing + filled),
             "limits": "\n".join(limits),
         }
-        answer, _ = await self._ask("checker", shown, formats.verdicts())
+        try:
+            answer, _ = await self._ask("checker", shown, formats.verdicts())
+        except AllDown:
+            raise
+        except NoModel as e:
+            # an answer nobody can use must not cost the customer theirs
+            self._step("verify", "unchecked", str(e))
+            return {"complaints": [], "unsure": [UNCHECKED], "flags": self._unsure(state)}
         doubts = checks.unbacked(
             parts, answer, {*sources, *facts, *self._known(state), "company", "owner", "order", "terms"}
         )
@@ -667,8 +678,9 @@ class _Run:
         self._step("verify", "doubted" if doubts else "backed", doubts)
         doubted = state.get("doubted", 0) + bool(doubts)
         if doubted >= MAX_DOUBTED:
-            return {"complaints": [], "doubted": doubted, "flags": self._unsure(state)}
-        return {"complaints": [f"no approved claim backs: {s}" for s in doubts], "doubted": doubted}
+            return {"complaints": [], "doubted": doubted, "unsure": doubts, "flags": self._unsure(state)}
+        why = [f"no approved claim backs: {s}" for s in doubts]
+        return {"complaints": why, "doubted": doubted, "unsure": doubts}
 
     def _fixed_text(self, state: State) -> set[str]:
         """What a template says around its gaps, which no writer can change. A price is still checked."""
@@ -777,6 +789,8 @@ class _Run:
             about["changes"] = [c["id"] for c in changes]
         if state.get("keeps"):
             about["keeps"] = state["keeps"]
+        if "checker_unsure" in state.get("flags", []):
+            about["doubts"] = state["unsure"]
         if template := state.get("template"):
             version = self.reg.templates[template].version
             segment = self.store.company(self.case["subject"])["segment"]

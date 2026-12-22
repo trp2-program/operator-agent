@@ -23,6 +23,8 @@ def show(store: Store):
         payload = json.loads(item["payload"])
         for name, value in (payload["derived"] | payload["request"]).items():
             print(f"    {name}: {value}")
+        for doubt in payload.get("about", {}).get("doubts", []):
+            print(f"    Not backed: {doubt}")
         for rule in payload.get("about", {}).get("rules", []):
             print(f"    Only if this is met. {rule}")
 

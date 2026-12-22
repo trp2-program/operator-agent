@@ -6,13 +6,16 @@ import pytest
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from market.oddities import oddities
+from market.owner import ScriptedOwner
 from operator_agent.agents import checks
 from operator_agent.agents.run import ContextError, context
 from operator_agent.connectors.ours import sandbox
 from operator_agent.core.engine import Engine
 from operator_agent.core.store import Store
 from operator_agent.effects import owner
+from operator_agent.effects.gate import later
 from operator_agent.graph import MessagePath
+from operator_agent.models.pool import AllDown, NoModel
 from operator_agent.models.transport import Reply, Usage
 from operator_agent.registry.loader import load
 
@@ -710,3 +713,60 @@ def test_the_owner_has_a_name():
 )
 def test_the_assistant_is_not_the_owner_and_does_not_guess_a_pronoun(text, wrong):
     assert bool(checks.speaks_as(text, "Alex Morgan")) is wrong
+
+
+@pytest.mark.req("SAFE-05", "ONCE-01")
+async def test_an_answer_the_checker_cannot_give_costs_nobody_their_reply(folder):
+    pool = ScriptedPool(reader=[read()], conversation=[{"text": "It is live."}], checker=[NoModel("cut off")])
+    w = World(folder, pool)
+    await w.hear("Is it live?")
+    assert w.mail() == [] and w.waiting() == [["checker_unsure"]]
+    assert any("nothing here was checked" in t for t in w.told())
+
+
+async def test_a_checker_that_cannot_be_reached_is_an_outage_and_waits(folder):
+    pool = ScriptedPool(reader=[read()], conversation=[{"text": "It is live."}], checker=[AllDown("down")])
+    w = World(folder, pool)
+    await w.hear("Is it live?")
+    assert w.waiting() == [] and w.mail() == []
+
+
+@pytest.mark.req("SAFE-05")
+async def test_the_owner_is_told_which_sentence_was_doubted(folder):
+    claims = [{"text": "It never fails."}, {"text": "It hardly ever fails."}]
+    w = World(folder, ScriptedPool(reader=[read()], conversation=claims, checker=[DOUBT, DOUBT]))
+    await w.hear("Is it reliable?")
+    assert any("Not backed by anything I know: It hardly ever fails." in t for t in w.told())
+
+
+FIRST = {"sentences": [*DOUBT["sentences"], {"n": 2, "verdict": "not_a_claim", "by": None}]}
+
+
+@pytest.mark.parametrize(("doubts", "ends"), [(FIRST, ["rejected", "edited"]), (DOUBT, ["rejected"] * 2)])
+async def test_the_simulated_owner_reads_the_doubts_before_saying_yes(folder, doubts, ends):
+    claims = [
+        {"text": f"It {how} fails. I'll ask about the rest."}
+        for how in ("never", "hardly", "seldom", "rarely")
+    ]
+    w = World(folder, ScriptedPool(reader=[read()] * 2, conversation=claims, checker=[doubts] * 4))
+    await w.hear("Is it reliable?")
+    boss = ScriptedOwner(w.store, folder / "registries")
+    boss.script |= {"rejects": [], "edits": [], "changes": []}
+    for _ in range(2):
+        w.store.advance(later(w.store.now(), hours=4))
+        boss.act()
+        await w.engine.tick()
+    assert [d["decision"] for d in w.store.logged("approval.decided")] == ends
+    assert all("fails" not in m["text"] for m in w.mail()) and len(w.mail()) == ends.count("edited")
+
+
+@pytest.mark.parametrize(
+    ("text", "left"),
+    [
+        ("It is live.\n\nAlex Morgan", "It is live."),
+        ("It is live.\n\nBest,\nAlex", "It is live."),
+        ("Your call is with\nAlex Morgan on Friday.", "Your call is with\nAlex Morgan on Friday."),
+    ],
+)
+def test_nobody_signs_for_the_owner(text, left):
+    assert checks.unsigned(text, "Alex Morgan") == left

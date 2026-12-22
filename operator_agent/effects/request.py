@@ -146,7 +146,10 @@ def ask_owner(store: Store, reg: Registry, item, flags: list[str]) -> int:
     params = json.loads(item["payload"])["params"]
     if "change" in params:
         text += f" {params['target'].replace('_', ' ')}: {params['change']} {params['why']}"
-    if rules := json.loads(item["payload"]).get("about", {}).get("rules"):
+    about = json.loads(item["payload"]).get("about", {})
+    if doubts := about.get("doubts"):
+        text += f" Not backed by anything I know: {' '.join(doubts)}"
+    if rules := about.get("rules"):
         text += f" {' '.join(rules)} Approve it only if that is met."
     notify(store, reg, f"approval {n}", text)
     return n

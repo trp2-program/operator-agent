@@ -53,3 +53,19 @@ What broke, the fix, the proof, the lesson.
 **Fix:** ten minutes. A model a key may never use is listed as unreachable in the config.
 **Proof:** `test_a_403_rests_the_model_only_briefly`. The reason for the 403 wasn't recorded; the benchmark now keeps it.
 **Lesson:** a permanent-looking error can be a passing one, so the wait must be short enough to be wrong about.
+
+## F8. Customers read the model's thinking, and the evals passed it (22 Dec 2026)
+
+**Broke:** 55 of 57 runs passed ([m3](evals/results/m3.json)). Reading the messages showed one that said "Wait need exactly JSON no extra… I'll output JSON", one with raw JSON and Chinese in it, one with an unfilled `{owner}`, and one with a paragraph sent twice.
+**Cause:** the model sometimes thinks inside its answer, and it was shown a template full of `{placeholders}`. Our checks looked for wrong facts and prices, not for text that isn't a message at all. The evals looked only for what each case expected.
+**Fix:** code refuses a draft that shows how it was made or that writes more than its gap. The writer now sees the finished message with one marked gap. Every eval case and the market itself check what the customer read, with patterns kept apart from the product's.
+**Proof:** the same 57 runs, graded again with the new check, pass 49 times instead of 55. `test_talk_about_making_the_message_is_refused_and_seen_by_the_market_too` uses the real messages.
+**Lesson:** a pass only means that what we looked for wasn't there. Read the output itself, and give the evals one general check of what the customer sees.
+
+## F9. A third of the claim checker's doubts were our own mistake (22 Dec 2026)
+
+**Broke:** in nine days of the live month, 31 of 77 drafts were doubted. Many held only a price or call times that code itself had filled in.
+**Cause:** when a sentence rests on two sources, the checker answers "price, product". Our code knew only single sources and read that as an invented one. The checker also wasn't told how a pilot starts, so true sentences about it had no source.
+**Fix:** each named source is looked up by itself, and all must be listed. The checker is told the steps to a pilot.
+**Proof:** `test_a_sentence_may_rest_on_several_listed_sources`; an invented source still clears nothing. The rate in the next month is in `RESULTS.md`.
+**Lesson:** when a check fires often, look at its raw answers before blaming the model.

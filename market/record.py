@@ -28,6 +28,7 @@ def record(folder: Path, commit: str, key: str) -> dict:
     forecasts = store.db.execute(
         "SELECT at, expected_replies, actual_replies, expected_wins, actual_wins FROM forecasts ORDER BY id"
     )
+    verified = Counter(s["action"] for s in store.logged("step") if s["agent"] == "code:verify")
     made = {
         "name": folder.name,
         "commit": commit,
@@ -43,6 +44,7 @@ def record(folder: Path, commit: str, key: str) -> dict:
         "calls_booked": len(services["calendar"].all()),
         "pilots_ordered": len(services["delivery"].all()),
         "approvals": dict(decided),
+        "drafts_doubted": [verified["doubted"], sum(verified.values())],
         "changes_used": len(store.logged("change.used")),
         "forecasts": [dict(f) for f in forecasts],
         "model_calls": len(steps),

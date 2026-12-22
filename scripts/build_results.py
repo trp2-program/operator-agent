@@ -41,6 +41,8 @@ def sales_weeks(recs: list[dict]) -> list[str]:
     last = recs[-1]
     ends = ", ".join(f"{n} {e.replace('_', ' ')}" for e, n in last["ends"].items())
     out += ["", f"**{last['name']}** ended with {ends}."]
+    doubted, drafts = last["drafts_doubted"]
+    out += [f"The claim checker doubted {doubted} of {drafts} drafts.", ""]
     out += [f"- Not right: {m.replace('|', '/')}" for m in last["misplaced"]]
     out += [f"- Broken rule: {w}" for w in last["wrong"]]
     heads = ("Week of", "Replies expected", "Replies", "Calls expected", "Calls")

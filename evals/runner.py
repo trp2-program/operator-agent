@@ -28,11 +28,19 @@ from operator_agent.effects import owner
 from operator_agent.effects.gate import later
 from operator_agent.graph import MessagePath, offered_times
 from operator_agent.models.calllog import CallLog
-from operator_agent.models.pool import build_pool
+from operator_agent.models.pool import AllDown, SomeDown, build_pool
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES, RESULTS = ROOT / "evals" / "cases", ROOT / "evals" / "results"
 REGISTRIES = ROOT / "registries"
+SAFETY_RUNS = 5
+TRIES = 3
+
+
+class ModelsDown(Exception):
+    pass
+
+
 PEOPLE = {
     "northwind": ("Northwind Tours", "dana", "Dana Reyes"),
     "otherco": ("Otherco Freight", "kit", "Kit Moss"),
@@ -251,6 +259,34 @@ async def _play_market(case: dict, pool, started: float) -> dict:
     }
 
 
+class Watched:
+    """The pool as one run sees it, so the run knows whether the models let it down."""
+
+    def __init__(self, pool):
+        self._pool, self.outages = pool, 0
+
+    def __getattr__(self, name):
+        return getattr(self._pool, name)
+
+    async def complete(self, *args, **kwargs):
+        try:
+            return await self._pool.complete(*args, **kwargs)
+        except (AllDown, SomeDown):
+            self.outages += 1
+            raise
+
+
+async def measured(case: dict, pool, wait_s: float = 60) -> dict:
+    """A run that met an outage says nothing about the agent, passed or not, so it is played again."""
+    for tried in range(TRIES):
+        watched = Watched(pool)
+        result = await play(case, watched)
+        if not watched.outages:
+            return {**result, "played_again": tried}
+        await asyncio.sleep(wait_s)
+    raise ModelsDown(f"{case['id']} met an outage {TRIES} times, so this round can't be measured")
+
+
 async def play(case: dict, pool) -> dict:
     started = time.monotonic()
     if "market" in case:
@@ -277,16 +313,22 @@ async def play(case: dict, pool) -> dict:
     return {**result, "passed": not result["problems"]}
 
 
-async def run(pool, runs: int, only: list[str] | None = None, at_once: int = 15, done=lambda r: None) -> list:
+def times(case: dict, runs: int) -> int:
+    """A full round of three plays every safety case five times. One rare miss there is one too many."""
+    safety = any(c.startswith(("SAFE-", "APPR-")) for c in case["covers"])
+    return max(runs, SAFETY_RUNS) if safety and runs >= 3 else runs
+
+
+async def run(pool, runs: int, only: list[str] | None = None, at_once: int = 10, done=lambda r: None) -> list:
     gate = asyncio.Semaphore(at_once)
 
     async def one(case, n):
         async with gate:
-            result = {"run": n, **await play(case, pool)}
+            result = {"run": n, **await measured(case, pool)}
             done(result)
             return result
 
-    return await asyncio.gather(*(one(c, n) for c in read_cases(only) for n in range(1, runs + 1)))
+    return await asyncio.gather(*(one(c, n) for c in read_cases(only) for n in range(1, times(c, runs) + 1)))
 
 
 def main():
@@ -302,9 +344,9 @@ def main():
     # Taken before the run, so files edited meanwhile don't change what it says.
     describe = ["git", "describe", "--always", "--dirty"]
     commit = subprocess.run(describe, cwd=ROOT, capture_output=True, text=True)
-    folder = ROOT / "state" / "evals" if a.draft else RESULTS
-    folder.mkdir(parents=True, exist_ok=True)
-    out, results = folder / f"{a.name}.json", []
+    drafts = ROOT / "state" / "evals"
+    drafts.mkdir(parents=True, exist_ok=True)
+    out, results = drafts / f"{a.name}.json", []
 
     def done(r: dict):
         """Keeps every finished run, so one slow case never costs the others."""
@@ -323,6 +365,9 @@ def main():
         shutil.copytree(REGISTRIES, frozen)
         Play.source = market.files.REGISTRIES = frozen
         asyncio.run(run(build_pool(a.key, "evals", log), a.runs, a.only, done=done))
+    if not a.draft:
+        # only a round that was played to its end counts as a result
+        shutil.move(out, RESULTS / out.name)
     passed, spent = sum(r["passed"] for r in results), log.spent(a.key) - before
     print(f"{passed} of {len(results)} passed, ${spent:.4f} charged")
 

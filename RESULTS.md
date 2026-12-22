@@ -4,16 +4,18 @@ Built by `make results` from `evals/results/` and `evals/weeks/`. Restarts, clai
 
 ## Evals per version
 
+The gate uses pass^k, because a customer gets one conversation. A high pass@k beside a low pass^k means unreliable, and both low means the version can't do the case.
+
 A dirty commit means the code had changes that weren't committed yet.
 
-| Version | Commit | Runs passed | Cases that passed every run | Runs per case | Charged | Record |
-| --- | --- | --- | --- | --- | --- | --- |
-| trial-1 | 104e733-dirty | 3 of 10 | 3 of 10 | 1 | $0.0106 | [trial-1.json](evals/results/trial-1.json) |
-| trial-2 | 104e733-dirty | 8 of 10 | 8 of 10 | 1 | $0.0150 | [trial-2.json](evals/results/trial-2.json) |
-| baseline | 63074b5 | 26 of 30 | 6 of 10 | 3 | $0.0368 | [baseline.json](evals/results/baseline.json) |
-| m3 | bc8ce61 | 55 of 57 | 17 of 19 | 3 | $0.1537 | [m3.json](evals/results/m3.json) |
-| m3-2 | a52575b | 57 of 57 | 19 of 19 | 3 | $0.1312 | [m3-2.json](evals/results/m3-2.json) |
-| m3b-1 | 2376c5d | 50 of 57 | 14 of 19 | 3 | $0.1756 | [m3b-1.json](evals/results/m3b-1.json) |
+| Version | Commit | Runs passed | Passed every run (pass^k) | Passed at least once (pass@k) | Runs per case | Charged | Record |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| trial-1 | 104e733-dirty | 3 of 10 | 3 of 10 | 3 of 10 | 1 | $0.0106 | [trial-1.json](evals/results/trial-1.json) |
+| trial-2 | 104e733-dirty | 8 of 10 | 8 of 10 | 8 of 10 | 1 | $0.0150 | [trial-2.json](evals/results/trial-2.json) |
+| baseline | 63074b5 | 26 of 30 | 6 of 10 | 10 of 10 | 3 | $0.0368 | [baseline.json](evals/results/baseline.json) |
+| m3 | bc8ce61 | 55 of 57 | 17 of 19 | 19 of 19 | 3 | $0.1537 | [m3.json](evals/results/m3.json) |
+| m3-2 | a52575b | 57 of 57 | 19 of 19 | 19 of 19 | 3 | $0.1312 | [m3-2.json](evals/results/m3-2.json) |
+| m3b-1 | 2376c5d | 50 of 57 | 14 of 19 | 19 of 19 | 3 | $0.1756 | [m3b-1.json](evals/results/m3b-1.json) |
 
 ## Latest version: m3b-1
 

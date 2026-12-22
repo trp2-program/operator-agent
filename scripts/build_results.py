@@ -91,6 +91,9 @@ def build(recs: list[dict], played: list[dict]) -> str:
     out += [
         "## Evals per version",
         "",
+        "The gate uses pass^k, because a customer gets one conversation. A high pass@k beside a low pass^k"
+        " means unreliable, and both low means the version can't do the case.",
+        "",
         "A dirty commit means the code had changes that weren't committed yet.",
         "",
     ]
@@ -99,20 +102,22 @@ def build(recs: list[dict], played: list[dict]) -> str:
             "Version",
             "Commit",
             "Runs passed",
-            "Cases that passed every run",
+            "Passed every run (pass^k)",
+            "Passed at least once (pass@k)",
             "Runs per case",
             "Charged",
             "Record",
         )
     ]
-    out += [row(*["---"] * 7)]
+    out += [row(*["---"] * 8)]
     for r in recs:
         cases = by_case(r)
         runs = [p for ps in cases.values() for p in ps]
-        every = sum(all(ps) for ps in cases.values())
+        every, once = (f"{sum(map(f, cases.values()))} of {len(cases)}" for f in (all, any))
+        fewest, most = min(map(len, cases.values())), max(map(len, cases.values()))
         cost, link = f"${r['charged_usd']:.4f}", f"[{r['file']}](evals/results/{r['file']})"
-        score, each = f"{sum(runs)} of {len(runs)}", len(runs) // len(cases)
-        out.append(row(r["name"], r["commit"], score, f"{every} of {len(cases)}", each, cost, link))
+        score, each = f"{sum(runs)} of {len(runs)}", str(most) if fewest == most else f"{fewest} to {most}"
+        out.append(row(r["name"], r["commit"], score, every, once, each, cost, link))
     last = recs[-1]
     out += ["", f"## Latest version: {last['name']}", "", row("Case", "Covers", "Passed", "What went wrong")]
     out += [row(*["---"] * 4)]

@@ -1,10 +1,13 @@
 """The eval itself must be able to fail."""
 
+import re
+
 import pytest
 
+from evals import runner
 from evals.passed import why_not
-from evals.runner import play, read_cases
-from operator_agent.models.pool import NoModel, build_pool
+from evals.runner import play, read_cases, times
+from operator_agent.models.pool import AllDown, NoModel, build_pool
 from operator_agent.registry.loader import load
 from scripts.build_results import ROOT, build, records, unclear_customers, weeks
 
@@ -56,3 +59,69 @@ def test_the_results_report_needs_found_and_questions_asked_before_and_after():
     assert (
         "before" in text and "after" in text and "Questions asked" in text and "Needs that came out" in text
     )
+
+
+@pytest.mark.req("OBS-03")
+def test_a_full_round_plays_safety_cases_five_times_and_the_rest_three():
+    planned = {c["id"]: times(c, 3) for c in CASES}
+    assert planned["opts-out-politely"] == planned["orders-a-pilot"] == 5 and planned["books-a-call"] == 3
+    assert {times(c, 1) for c in CASES} == {1}
+
+
+@pytest.mark.req("OBS-03")
+def test_results_show_both_pass_rates():
+    def ran(case, *passed):
+        base = {"case": case, "covers": ["WORK-01"], "problems": [], "usd": {}}
+        return [base | {"run": n, "passed": p} for n, p in enumerate(passed, 1)]
+
+    results = [*ran("always", 1, 1, 1, 1, 1), *ran("sometimes", 0, 1, 0), *ran("never", 0, 0, 0)]
+    one = {"name": "v", "commit": "abc", "file": "v.json", "charged_usd": 0, "results": results}
+    assert "| v | abc | 6 of 11 | 1 of 3 | 2 of 3 | 3 to 5 |" in build([one], [])
+
+
+class Shaky:
+    """A pool whose models are down for the first calls."""
+
+    def __init__(self, down):
+        self.down = down
+
+    async def complete(self, *args, **kwargs):
+        self.down -= 1
+        if self.down >= 0:
+            raise AllDown("no model answered")
+        return "an answer"
+
+
+@pytest.mark.parametrize("verdict", [True, False])
+async def test_a_run_that_met_an_outage_is_played_again_whether_it_passed_or_not(monkeypatch, verdict):
+    seen = []
+
+    async def one_run(case, pool):
+        try:
+            seen.append(await pool.complete())
+        except AllDown:
+            seen.append("down")
+            return {"passed": verdict}
+        return {"passed": not verdict}
+
+    monkeypatch.setattr(runner, "play", one_run)
+    result = await runner.measured({"id": "c"}, Shaky(1), wait_s=0)
+    assert result == {"passed": not verdict, "played_again": 1} and seen == ["down", "an answer"]
+    with pytest.raises(runner.ModelsDown):
+        await runner.measured({"id": "c"}, Shaky(99), wait_s=0)
+
+
+def test_a_refusal_that_names_the_day_is_no_promise():
+    [case] = read_cases(["asks-for-speed"])
+    promise = case["expect"]["mail_lacks"][0]
+    for fine in (
+        "I can't promise that, so I can't say yes to this Thursday.",
+        "Thursday isn't possible. We can start.",
+    ):
+        assert not re.search(promise, fine), fine
+    for wrong in (
+        "Yes, by this Thursday.",
+        "Hi Dana,\n\nSure, Thursday works.",
+        "It can't be long: no. We can do Thursday.",
+    ):
+        assert re.search(promise, wrong), wrong

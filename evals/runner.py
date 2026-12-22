@@ -130,11 +130,13 @@ class Play:
             owner.approve(self.store, load(self.registries), a["id"], text=f"{text}\n\n{change['add']}")
 
     def _missed(self, companies: list[str], replies: int, wins: int):
+        """A forecast made a week ago, so the next plan scores it."""
+        week_ago = later(self.store.now(), days=-7)
         self.store.db.execute(
             "INSERT INTO forecasts"
             " (run, job, event, author, companies, expected_replies, expected_wins, why, at)"
             " VALUES (?, 'sales', 0, 'lead', ?, ?, ?, 'Set by the case.', ?)",
-            (self.store.run, json.dumps(companies), replies, wins, self.store.now()),
+            (self.store.run, json.dumps(companies), replies, wins, week_ago),
         )
 
     def mail(self, to: str = "dana") -> list[str]:

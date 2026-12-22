@@ -85,10 +85,14 @@ def findings(returns: dict[str, Finding], signs: int) -> dict:
         proven = {"verdict": {"type": "string", "enum": f.options}, "quote": MAYBE}
         if f.kind == "choice":
             return _object(**proven)
-        number = {"type": "integer", "enum": list(range(1, signs + 1))}
-        return {"type": "array", "items": _object(n=number, **proven)}
+        # a place for each sign, because in a list some were left out
+        return _object(**{f"sign_{n}": _object(**proven) for n in range(1, signs + 1)})
 
     return _object(**{name: one(f) for name, f in returns.items()})
+
+
+def marks(answer: dict) -> dict[int, dict]:
+    return {int(k.removeprefix("sign_")): v for k, v in answer.items()}
 
 
 def several(one: dict, ids: list[str]) -> dict:

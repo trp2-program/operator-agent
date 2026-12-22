@@ -123,7 +123,7 @@ def _proven(finding, answer, signs: int, facts: str) -> str | None:
     if finding.kind == "choice":
         return verdict(answer)
     marks = {n: finding.options[-1] for n in range(1, signs + 1)}
-    marks |= {one["n"]: verdict(one) for one in answer if one["n"] in marks}
+    marks |= {n: verdict(one) for n, one in formats.marks(answer).items() if n in marks}
     count = Counter(marks.values())
     return ", ".join(f"{count[v]} {v}" for v in finding.options)
 

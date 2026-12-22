@@ -153,10 +153,8 @@ async def test_a_batch_is_scored_after_its_week_and_every_company_gets_a_turn(tm
 async def test_a_verdict_without_a_quote_from_the_facts_stays_unknown(tmp_path):
     class Guesser(Robot):
         def _research(self, prompt, schema):
-            made_up = [
-                {"n": n, "verdict": "yes", "quote": q}
-                for n, q in ((1, "ships daily"), (2, None), (3, "GitHub"))
-            ]
+            quotes = ((1, "ships daily"), (2, None), (3, "GitHub"))
+            made_up = {f"sign_{n}": {"verdict": "yes", "quote": q} for n, q in quotes}
             return {"fit": made_up, "angle": "a huge backlog"}
 
     store, engine = world(tmp_path, Guesser(), ["co-0", "co-1"])

@@ -71,10 +71,10 @@ class Robot:
         found = [
             _find(p, facts) for p in (r"releases: .*(?:week|twice a month).*", r"team: \d .*", r".*GitHub.*")
         ]
-        signs = [
-            {"n": n, "verdict": "yes" if quote else "unknown", "quote": quote}
+        signs = {
+            f"sign_{n}": {"verdict": "yes" if quote else "unknown", "quote": quote}
             for n, quote in enumerate(found, 1)
-        ]
+        }
         return {"fit": signs, "angle": _find(r"releases: .*", facts)}
 
     def _unwritten(self, prompt, schema):

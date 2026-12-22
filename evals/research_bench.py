@@ -59,7 +59,8 @@ async def main():
                 )
                 return {"right": 0, "of": 3, "failed": str(e)[:80]}
             pool._record(call, model, "ok", r.usage, started)
-        got = {s["n"]: s["verdict"] if checks.quoted(s["quote"], shown) else "unknown" for s in said["fit"]}
+        signs_said = formats.marks(said["fit"]).items()
+        got = {n: s["verdict"] if checks.quoted(s["quote"], shown) else "unknown" for n, s in signs_said}
         team = re.search(r"team: (\d+)", shown)
         want = {1: bool(WEEKLY.search(shown)), 3: "GitHub" in shown}
         if team:

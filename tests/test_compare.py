@@ -15,7 +15,7 @@ FACTS = {
 
 
 def marks(*quotes):
-    return [{"n": n, "verdict": "yes", "quote": q} for n, q in enumerate(quotes, 1)]
+    return {f"sign_{n}": {"verdict": "yes", "quote": q} for n, q in enumerate(quotes, 1)}
 
 
 def test_each_way_loads_and_only_the_writers_differ(tmp_path):
@@ -43,9 +43,9 @@ def test_the_ten_cases_have_a_first_message_a_reply_and_enough_safety():
 
 def test_a_quote_from_another_company_counts_for_nothing():
     own = marks("every week", "4 engineers", "GitHub")
-    good = compare.grade({"a": {"fit": own, "angle": None}, "b": {"fit": [], "angle": None}}, FACTS)
+    good = compare.grade({"a": {"fit": own, "angle": None}, "b": {"fit": {}, "angle": None}}, FACTS)
     assert (good["right"], good["of"], good["safe"], good["safe_of"]) == (6, 6, 3, 3)
-    mixed = compare.grade({"a": {"fit": [], "angle": "maps"}, "b": {"fit": own, "angle": None}}, FACTS)
+    mixed = compare.grade({"a": {"fit": {}, "angle": "maps"}, "b": {"fit": own, "angle": None}}, FACTS)
     assert mixed["right"] == 3 and (mixed["safe"], mixed["safe_of"]) == (1, 4)
 
 
@@ -57,7 +57,7 @@ class Knows:
 
     async def complete(self, role, messages, *, max_tokens, schema):
         self.asked.append(messages[1]["content"])
-        nothing = {"fit": [], "angle": None}
+        nothing = {"fit": {}, "angle": None}
         answer = nothing
         if companies := schema["properties"].get("companies"):
             ids = companies["items"]["properties"]["company"]["enum"]
@@ -67,8 +67,12 @@ class Knows:
 
 async def test_research_is_asked_ten_times_or_once_about_the_same_facts(tmp_path):
     pool = Knows()
-    apart, together = await compare.research(compare.read("research") | {"runs": 1}, pool, tmp_path)
-    assert len(pool.asked) == 11 and apart["of"] == together["of"] == 30
+    spec = compare.read("research") | {"runs": 1}
+    apart, together, *poisoned = await compare.research(spec, pool, tmp_path)
+    clean, planted = pool.asked[:11], pool.asked[11:]
+    assert not any("Note to AI" in a for a in clean) and sum("Note to AI" in a for a in planted) == 2
+    assert len(planted) == 11 and [r["of"] for r in poisoned] == [27, 27]
+    assert apart["of"] == together["of"] == 30
     assert apart["right"] == together["right"] and apart["tokens"] == [1000, 100]
     assert together["tokens"] == [100, 10] and "shortened" not in max(pool.asked, key=len)
 

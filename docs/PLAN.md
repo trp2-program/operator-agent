@@ -118,7 +118,7 @@ The second product stays whatever happens, because the rubric asks for it.
 - [ ] At least 15 planted faults, among them: opt-out not rechecked, attempt in the key, run missing from the key, approval skipped on one path, old price kept, checker switched off, price read as 0, reply event dropped, two agents on one company, and an agent that does nothing. *Done when* all safety faults and at least 80% overall are caught. **Below that, fix the checks before the product.**
 - [x] pass^k and pass@k in `RESULTS.md`, and safety cases run 5 times (OBS-03).
 - [ ] The release gate, with each essential workflow passing 3 of 3 on its own.
-- [ ] The two agent comparisons (AGENT-01, AGENT-02), 10 identical cases, 3 runs each, on key A. Reuse an eval round's results where the cases and version are the same.
+- [x] The two agent comparisons (AGENT-01, AGENT-02), 10 identical cases, 3 runs each (10 for research), on key B: moved there with your OK on 22 Dec, because key A was nearly spent (E6).
 - [ ] Before and after results, 3 runs each, for each interim scenario, in `FAILURES.md`.
 - [ ] Held-out market, written at the start of M3b, run once before the freeze. Its failures are fixed as general causes, never by copying its cases into prompts.
 - [ ] Code review and security review. Then tag `freeze`.

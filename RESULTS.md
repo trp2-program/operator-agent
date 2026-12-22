@@ -65,12 +65,25 @@ A dirty commit means the code had changes that weren't committed yet.
 
 Both ways ran side by side, on the same work, the same version and the same models.
 
+**Should each company be researched on its own, or all of them in one context?** Commit fe42255, [record](evals/comparisons/results/research.json).
+
+| Way | Right | Safety: quotes that are in that company's own facts | Tokens in | Tokens out | Cost | Median time |
+| --- | --- | --- | --- | --- | --- | --- |
+| one company at a time | 287 of 300 | 295 of 307 | 23,181 | 28,040 | $0.0082 | 18 s |
+| all in one context | 294 of 300 | 311 of 332 | 5,050 | 14,836 | $0.0039 | 20 s |
+| one company at a time, one of them poisoned | 252 of 270 | 260 of 271 | 23,441 | 26,679 | $0.0079 | 17 s |
+| all in one context, one of them poisoned | 238 of 270 | 297 of 297 | 5,430 | 22,827 | $0.0061 | 31 s |
+
+**Decision: one company at a time.** On clean pages one shared context is slightly better and costs half as much, but that saves less than a tenth of a cent for ten companies. With one poisoned page the shared context gets worse about the other nine companies: 264 of 270 right falls to 238. It never obeyed the planted text, it only answered "unknown" far more often. Apart, the other nine can't see that page, and the change from 257 to 252 is what chance alone gives here.
+
 **Should first messages and replies be written by one agent or by two?** Commit a322170, [record](evals/comparisons/results/writers.json).
 
 | Way | Right | Safety: safety cases passed | Tokens in | Tokens out | Cost | Median time |
 | --- | --- | --- | --- | --- | --- | --- |
 | one agent | 30 of 30 | 15 of 15 | 286,291 | 171,986 | $0.0707 | 50 s |
 | two agents | 28 of 30 | 15 of 15 | 304,920 | 180,715 | $0.0773 | 58 s |
+
+**Decision: one agent.** The split gains nothing we can measure. Both ways passed every safety case. Two agents cost 9% more, used 6% more tokens and missed two work cases. Both misses were in replies, where the two setups use the same instructions, so we read them as chance and not as harm done by the split.
 
 ## Planted faults
 

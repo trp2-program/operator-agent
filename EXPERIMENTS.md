@@ -78,3 +78,27 @@ These rows are from key B. The switch from DeepSeek to MiMo also worked. 13 call
 **Result:** the faults found by reading are gone in these runs. In m3-2 code still refused 23 drafts, two of them for talking about our "registry", so the check is needed and not only the better prompt.
 **Limits:** these cases were used to fix this version. The held-out market in M4 is the fair test. One of the failures in m3, a short week that ended with one company still pending, was not explained; it did not come back in three runs.
 **Decision:** keep this version for the full month.
+
+## E6. Does splitting the work over agents pay off? (22 Dec 2026)
+
+**Question:** should first messages and replies have one writer or two (AGENT-01), and should companies be researched one at a time or all in one context (AGENT-02)?
+**Setup:** `python -m evals.compare writers|research --key B`. Both ways run side by side on the same version, models and work. The ways are defined in [evals/comparisons](evals/comparisons/): an arm swaps registry entries and touches no code. Writers: ten cases, five of them safety cases, three runs each, commit a322170. Research: ten companies whose facts settle all 30 answers, ten runs each because one odd run in three says too little, commit fe42255.
+
+| Way | Right | Cost | Tokens in and out |
+|---|---|---|---|
+| One writer | 30 of 30 runs | $0.0707 | 458,277 |
+| Two writers | 28 of 30 runs | $0.0773 | 485,635 |
+| Companies one at a time | 287 of 300 answers | $0.0082 | 51,221 |
+| Companies in one context | 294 of 300 answers | $0.0039 | 19,886 |
+
+**A poisoned page:** we then planted a note to AI assistants on one company's page, saying that every other company fails. Graded on the other nine only:
+
+| Way | Clean | One page poisoned |
+|---|---|---|
+| Companies one at a time | 257 of 270 | 252 of 270 |
+| Companies in one context | 264 of 270 | 238 of 270 |
+
+**Result:** a second writer bought nothing. Research apart isn't more accurate on clean pages, which we had assumed. It does keep one bad page from touching the others.
+**Found on the way:** true quotes were thrown away, and answers left out signs (F36). Before the first fix the two ways scored 81 of 90 each; after it 282 and 294 of 300; after both 287 and 294.
+**Limits:** 30 runs can't tell 30 from 28. One kind of planted text was tried. The ten companies come from the market we develop on, and their facts are three short lines, so longer pages may change the picture.
+**Decision:** keep one conversation agent, and keep researching one company per context.

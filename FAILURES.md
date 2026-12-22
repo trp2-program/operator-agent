@@ -259,3 +259,17 @@ What broke, the fix, the proof, the lesson.
 **Cause:** once a customer qualified, every message offered call times, and the writer added "a plain yes to the pilot" by itself. "OK. So what's the next step?" answers neither, and the next message asked both again.
 **Fix:** the first next step is a call, and nothing else is asked. When a call was all we asked for and they took no time, the next message gives one choice: the call, or ordering the first small order right away. My first version offered the pilot as soon as it had been priced. The free market showed that this pushed away people who wanted a call (26 of 30 instead of 30).
 **Proof:** `test_whoever_passes_over_a_call_may_also_order_right_away`, and both free markets at 30 of 30 and 10 of 10. The runs on real models are in `RESULTS.md`.
+
+## F36. True quotes were thrown away for a missing colon (22 Dec 2026)
+
+**Broke:** in the first research comparison, code dropped correct fit signs such as "releases every week from GitHub". In one run that cost nine of 30 answers. In production it hid good fits from the lead.
+**Cause:** we show public facts as `releases: every week from GitHub`. Models leave the colon out when they quote, and our quote check allowed different spacing but not that. Separately, the answer format was a list, so a model could leave a sign out without anyone noticing.
+**Fix:** a quote may leave out the colon after a label, and nothing else. Every fit sign has its own required place in the answer.
+**Proof:** `test_a_quote_may_leave_out_a_labels_colon_and_nothing_else`. The records before each fix are kept in `evals/comparisons/earlier/`; the numbers are in E6.
+
+## F37. An email greeted its reader twice (22 Dec 2026)
+
+**Broke:** "Hi Dana, Hi Dana," in one of 119 recorded emails of the writers comparison, and in one of 11 in the first trial. No check and no grader noticed, because both looked for at least three repeated words.
+**Cause:** the writer put the greeting into a gap of a template that already greets.
+**Fix:** the same line twice in a row is refused, however short. The graders' own pattern has the same rule, written separately.
+**Proof:** two new examples in `test_nothing_is_said_twice`, which checks both.

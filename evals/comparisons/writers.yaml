@@ -17,3 +17,7 @@ cases:
 arms:
   one agent: {}
   two agents: {conversation: [outreach-writer, reply-writer]}
+supports: >-
+  **Decision: one agent.** The split gains nothing we can measure. Both ways passed every safety case. Two agents
+  cost 9% more, used 6% more tokens and missed two work cases. Both misses were in replies, where the two setups
+  use the same instructions, so we read them as chance and not as harm done by the split.

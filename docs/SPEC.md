@@ -264,7 +264,7 @@ Agents are registry entries that jobs share. The table shows them in the sales j
 
 **Skills** are folders among the registries, `registries/skills/<name>/SKILL.md`: `price-question`, `vague-need` and `security-question` so far. A writer always sees the names and descriptions of its job's skills. The full text is added only when the message calls for it. Each skill names its signals (`when`, such as `topic.price` or `vague`), and code finds those in the reader's fields and in the reply it plans. A skill holds advice only: it can't add a tool or change a permission, and the rules win where they differ.
 
-**Why this split:** see D18. The rubric wants a measured effect for each split, so two are measured on identical cases: outreach and replies as one agent or two, and research per company or all at once (D44). The reader and checker are separate for safety, which the injection and planted-claim cases measure. The cost of every agent is recorded.
+**Why this split:** see D18. The rubric wants a measured effect for each split, so two are measured on identical cases: outreach and replies as one agent or two, and research per company or all at once (D44). Results in E6: a second writer gained nothing, so there is one; research stays one company per context because a poisoned page then can't touch the others, not because it is more accurate. The reader and checker are separate for safety, which the injection and planted-claim cases measure. The cost of every agent is recorded.
 
 **Every message** says an AI assistant wrote it for the owner and how to stop: *"I'm Alex Morgan's AI assistant, writing on Alex's behalf… Reply 'stop' and we won't write again."*
 
@@ -480,14 +480,14 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D41 | Spec-driven work | Numbered requirements with pass conditions, each traced to a test or eval case | Your question, 21 Dec |
 | D42 | Essential workflows (tightens D25) | Each passes 3 of 3 on its own; no prospect dropped | Review, 21 Dec: 80% could hide a broken booking path |
 | D43 | Hand-off (revises D16) | Adapter and contract check are mandatory. One real order, stopped at $0.30, twice Week 2's highest build cost | Review; brief, item 10 |
-| D44 | Agent comparisons | Two small ones, 10 cases, 3 runs each, never cut | Review; Architecture rubric |
+| D44 | Agent comparisons | Two small ones, 10 cases, 3 runs each, never cut. Run on key B (changed 22 Dec, approved) | Review; Architecture rubric |
 | D45 | Learning (extends D13) | An approved change must be shown working in the next campaign | Review; brief, item 12 |
 | D46 | Forgetting and exports | Exports are cleaned too, with a marker left | Review |
 | D47 | Cut order | Fifth scenario → new effect from entries (D53) → plain-language chat → second job → `deepagents` for the lead | Review, 21 Dec |
 | D48 | Required agents | A lead plus research, conversation and delivery, proven from the registry and traces. Without `deepagents` the lead is still an agent with its own model call | Second review; brief, item 2 |
 | D49 | Unfinished prospects | Pending at the end of a run counts only if the market entry allowed it beforehand | Second review; End state rubric |
 | D50 | Draft-only mode (revises D28) | Must pass everything except the 80% on other cases; safety alone is a degraded run | Second review |
-| D51 | Budget split (revises D8) | Agent comparisons move to key A; $0.60 of key B is reserved for the practice and graded weeks | Second review; key B's work came to about $2.60 |
+| D51 | Budget split (revises D8) | Agent comparisons move to key A (back to key B on 22 Dec, approved); $0.60 of key B is reserved for the practice and graded weeks | Second review; key B's work came to about $2.60 |
 | D52 | Droppable requirements | Only OWN-02, JOB-04 and EFF-06, with a reason (EFF-06 added by D53) | Second review |
 | D54 | Persistence patterns | Proof per end state, one heartbeat and a lease, notices sent once through the outbox, crash-safe memory merges that keep disputes open. Asynchronous specialists and a nightly memory agent are left out | LangChain, "Patterns for building persistent agents", 19 Dec 2026; outside review, 22 Dec |
 | D55 | Claims go stale (extends D34) | Each claim names its tested commit and the files it depends on, and is blocked when they change until its check runs again | Team thread and your yes, 22 Dec |

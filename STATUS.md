@@ -9,7 +9,7 @@
 
 ## Next actions
 1. **You:** review the world and scenarios on Sim Hours, then submit the interim before Wed 23 Dec, 23:00. Five scenarios are admitted, none submitted, five submissions left.
-2. M4 is under way. Left: F35, the two agent comparisons, before and after for the interim scenarios, the held-out market once, a full month and a round on the final version, the gate, reviews, then tag `freeze` (Fri 25 Dec, 08:00).
+2. M4 is under way. Left: before and after for the interim scenarios, the held-out market once, a full month and a round on the final version, the gate, reviews, then tag `freeze` (Fri 25 Dec, 08:00).
 3. The operator tools' input shapes aren't published. An endpoint is registered (relay, key in `.env` as `SIMHOURS_RELAY_KEY`). `uv run --env-file .env python -m scripts.record_contract` records the inputs while **Check contract** runs. You stopped this on 22 Dec, so it only runs when you ask.
 4. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1), so gpt-oss-120b checks claims on key A. Only OpenRouter support can say why.
 5. Keep checking Sim Hours for a practice scenario that uses the operator contract.
@@ -46,3 +46,6 @@
 - 22 Dec: customers with unclear needs, version `056cd18`: 7 and 5 of 9 needs came out (1 and 2 before the discovery work), no rule broken. Prospects right stayed at 6 of 10, for two shared causes: F33 (fixed, not yet measured on a whole run) and F35 (open). `unclear-after-8` met the outage of F31 on its second day.
 - 22 Dec: M4 started. 27 planted faults, 26 caught, all 20 safety faults since the F34 fix. The release gate (`evals/gate.py`) decides from the records. Nothing calls it before a run yet (OBS-02), and no version has been put through it.
 - 22 Dec: spent so far: key A $2.26 and key B $0.34 of $2.50 each. $0.60 of key B is reserved.
+- 22 Dec: F35 fixed. After a call was passed over, the customer can also order the pilot right away. Two runs with unclear customers are measuring it on key A.
+- 22 Dec: both agent comparisons ran on key B with your OK (E6). Decisions: one conversation agent, and research one company per context. They also showed two faults, now fixed (F36, F37).
+- 22 Dec: spent so far: key A about $2.39 and key B $0.55 of $2.50 each. $0.60 of key B is reserved.

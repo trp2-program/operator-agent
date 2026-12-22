@@ -58,3 +58,16 @@ async def test_a_week_ends_right_and_a_restart_changes_nothing(tmp_path):
     made = record(tmp_path / "halves", "abc1234", "A")
     assert (made["right"], made["messages_sent"], made["calls_booked"]) == (len(FEW), sent, booked)
     assert f"| abc1234 | {len(FEW)} of {len(FEW)} | 0 | {sent} |" in "\n".join(sales_weeks([made]))
+
+
+async def test_a_case_the_owner_refused_twice_is_the_owners(tmp_path):
+    [one] = [p for p in read_prospects() if p.id == "ledgerline"]
+    w = Week(tmp_path / "week", Robot(), days=5, prospects=[one], checkpointer=InMemorySaver())
+    w.owner._refusal = lambda approval: "Not like this."
+    await w.run()
+    [row] = w.report()["prospects"]
+    assert "handed_to_owner" not in one.allowed
+    assert (row["end"], row["ok"]) == ("handed_to_owner", True)
+    w.store.db.execute("DELETE FROM approvals WHERE id > 1")
+    assert w.report()["prospects"][0]["ok"] is False
+    w.close()

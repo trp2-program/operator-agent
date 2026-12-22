@@ -133,6 +133,13 @@ What broke, the fix, the proof, the lesson.
 **Fix:** a message that says what our notes say is written again, and a name after a closing dash is taken off.
 **Proof:** `test_talk_about_making_the_message_is_refused_and_seen_by_the_market_too`, `test_nobody_signs_for_the_owner`.
 
+## F19. The market counted the owner's own decision as a miss (22 Dec 2026)
+
+**Broke:** live-6 ended 29 of 30. The simulated owner refused one reply twice, so the case went to the owner, while the market only allowed it to stay open.
+**Cause:** the list of allowed ends is written per customer, and the owner can take over any case.
+**Fix:** a case the owner took by refusing twice counts as right. The recorded result stays 29 of 30.
+**Proof:** `test_a_case_the_owner_refused_twice_is_the_owners`.
+
 ## F18. A simulated customer kept choosing a time that was gone (22 Dec 2026)
 
 **Broke:** we wrote "Monday 18 January at 15:00 has been taken", offered two others, and the customer answered "Monday 18 January at 15:00 works for me".

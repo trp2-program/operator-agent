@@ -138,7 +138,8 @@ class Week:
             if p.allowed is None:
                 ok = end is not None
             elif end:
-                ok = end in p.allowed or (end in p.if_back_too_late and self.market.still_away(p))
+                late = end in p.if_back_too_late and self.market.still_away(p)
+                ok = end in p.allowed or late or self._owner_took(case)
                 why = "" if ok else f"only {', '.join(p.allowed) or 'pending'}"
             else:
                 ok = bool(case and p.pending and case["next_due"])
@@ -146,6 +147,13 @@ class Week:
             rows.append({"prospect": p.id, "end": end or "pending", "stage": stage, "ok": ok, "why": why})
         report = {"right": sum(r["ok"] for r in rows), "of": len(rows), "prospects": rows, "wrong": wrong}
         return report | ({"needs": needs} if (needs := self._needs()) else {})
+
+    def _owner_took(self, case) -> bool:
+        """The owner refused a message twice, and then the case is theirs, whoever the customer is."""
+        ends = {e.id: e.proof for e in self.engine.reg.jobs[case["job"]].end_states}
+        refused = [a["key"] for a in self.store.approvals() if a["decision"] == "rejected"]
+        mine = [k for k in refused if self.store.item(k)["case_id"] == case["id"]]
+        return ends[case["end_state"]] == "handover" and any(mine.count(k) > 1 for k in mine)
 
     def _needs(self) -> list[dict]:
         """For each customer with a need they don't state clearly: did it come out, and did we keep it?"""

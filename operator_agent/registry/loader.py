@@ -14,6 +14,7 @@ from operator_agent.connectors.base import CATALOG
 from operator_agent.core import vocab
 from operator_agent.registry.schemas import Agent, Claim, Effect, Job, Owner, Product, Rule, Template
 
+FAST = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 SKILL_KEYS = {"name", "description"}
 SLOT = re.compile(r"\{([^{}]+)\}")
 CONTEXT_SLOTS = {"run", "job", "case", "key"}
@@ -47,7 +48,7 @@ class Registry:
 
 
 def _read(path: Path):
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    return yaml.load(path.read_text(encoding="utf-8"), Loader=FAST)
 
 
 def _parse(model: type[BaseModel], data, where: str, reasons: list[str]):

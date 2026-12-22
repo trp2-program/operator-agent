@@ -12,7 +12,8 @@ fmt:
 trace:
 	uv run python scripts/trace_requirements.py
 
-check: lint test trace
+check:
+	sh scripts/check.sh
 
 provider-test:
 	uv run --env-file .env python -m scripts.provider_test

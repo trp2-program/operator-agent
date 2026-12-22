@@ -25,9 +25,10 @@ def _opt_out(store: Store, reg: Registry, case) -> str | None:
 
 
 def _follow_ups(store: Store, reg: Registry, case) -> str | None:
-    limits = reg.jobs[case["job"]].limits
+    job = reg.jobs[case["job"]]
+    limits, most = job.limits, min(len(job.outreach), job.limits.follow_ups + 1)
     sent = [i for i in store.items("sent", case_id=case["id"]) if i["contact"] == "outreach"]
-    if len(sent) <= limits.follow_ups:
+    if not sent or len(sent) < most:
         return None
     last = max(i["updated_at"] for i in sent)
     return sent[-1]["key"] if store.now() >= later(last, days=limits.follow_up_gap_days) else None

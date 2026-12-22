@@ -17,6 +17,8 @@ SAYS = [
     ("question", r"[^.?!]*\?"),
 ]
 FACTS = {
+    "works": r"\b(?:Yes, the|It works)\b[^.?!]*",
+    "trouble": r"[^.?!]*\bcan still\b[^.?!]*",
     "budget": r"[^.?!]*\d dollars[^.?!]*",
     "decision_maker": r"[^.?!]*(?:\bdecide|decision\b|sign off|my call|that's me|\bapprove"
     r"|(?<!just )\bme\b[.,]|\bI do\b)[^.?!]*",

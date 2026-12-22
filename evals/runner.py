@@ -89,7 +89,7 @@ class Play:
                 self.problems.append("no time was offered")
                 return
             text = text.replace("{offer}", spoken(times[0]))
-        body = {"case": company, "person": PEOPLE[company][1], "text": text}
+        body = {"case": self.store.case_for(company)["id"], "person": PEOPLE[company][1], "text": text}
         await self._event(f"msg-{self.heard}", "message.in", body)
 
     async def step(self, step):
@@ -179,6 +179,10 @@ class Play:
         found += [f"the owner wasn't told {p}" for p in expect.get("told", []) if not re.search(p, told)]
         orders = "\n---\n".join(o["request_text"] for o in self.services["delivery"].all())
         found += [f"no order has {p}" for p in expect.get("order_has", []) if not re.search(p, orders)]
+        if after := expect.get("after"):
+            rows = self.store.db.execute("SELECT id, end_state FROM cases WHERE subject='northwind'").fetchall()
+            ends = [r["end_state"] for r in rows if r["id"] != "northwind"]
+            found += [f"the later case ended as {ends}, not {after}"] if ends != [after] else []
         invoices = [json.dumps(i) for i in self.services["http"].all()]
         found += [
             f"no invoice has {p}"

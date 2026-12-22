@@ -9,6 +9,7 @@ import yaml
 from operator_agent.connectors.base import CallFailed, CallUnknown
 from operator_agent.connectors.http import Http
 from operator_agent.connectors.ours import Billing
+from operator_agent.effects.request import request_effect
 from operator_agent.registry.loader import RegistryError, load
 from tests.test_agents import change
 from tests.test_path import ScriptedPool, folder, read  # noqa: F401
@@ -134,6 +135,32 @@ async def test_a_job_opens_a_case_for_another_and_facts_end_it(folder):  # noqa:
     assert w.store.case(new)["end_state"] == "trouble"
     assert any("It still shows the old week" in t for t in w.told())
     assert w.mail()[-1]["text"].startswith("Thank you.")
+
+
+async def test_a_case_ends_once_its_last_message_got_no_answer(folder):  # noqa: F811
+    w = await delivered(folder, {"after": "order.live", "opens": "after"})
+    for n in range(2, 8):
+        await w.engine.tick()
+        await w.approve_all()
+        later_days(w, n)
+    await w.engine.tick()
+    assert w.store.case("after:case-northwind")["end_state"] == "silent"
+
+
+@pytest.mark.req("SAFE-08")
+async def test_a_case_that_may_not_write_any_more_goes_to_the_owner(folder):  # noqa: F811
+    limits = {"follow_ups": 0, "follow_up_gap_days": 3}
+    chain(folder / "registries", {"after": "order.live", "opens": "after"})
+    change(folder / "registries/jobs/after.yaml", lambda d: d.update(limits=limits))
+    w = await ordered(folder, "It is ordered.", "It is finished.", timelines=LIVE)
+    params = {"person": "dana", "campaign": "sales", "step": 0, "text": "Hello from an earlier job."}
+    request_effect(w.store, w.engine.reg, "send-message", params, case_id="case-northwind", actor="t")
+    for n in range(1, 9):
+        await w.approve_all()
+        later_days(w, n)
+        await w.engine.tick()
+    assert w.store.case("after:case-northwind")["end_state"] == "trouble"
+    assert "Does it work" not in str(w.mail()) and any("as many messages as I may" in t for t in w.told())
 
 
 @pytest.mark.parametrize(

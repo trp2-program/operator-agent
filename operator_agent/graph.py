@@ -508,7 +508,7 @@ class _Run:
         sent = [i for i in self.store.items("sent", case_id=self.case["id"]) if i["contact"] == "outreach"]
         if self.case["end_state"] or not self.job.outreach:
             return {"plan": "stop"}
-        if len(sent) >= len(self.job.outreach):
+        if len(sent) >= min(len(self.job.outreach), self.job.limits.follow_ups + 1):
             return {"plan": "give_up"}
         people = self.store.db.execute(
             "SELECT id FROM people WHERE run=? AND company=? AND contact='contactable' ORDER BY rowid",
@@ -519,7 +519,7 @@ class _Run:
         if person is None:
             return {"plan": "stop"}
         written = [i for i in self.store.sent_to(person["id"]) if i["contact"] == "outreach"]
-        if not sent and len(written) > self.job.limits.follow_ups:
+        if len(written) > self.job.limits.follow_ups:
             return {"plan": "full", "person": person["id"]}
         template = self.job.outreach[len(sent)]
         return {

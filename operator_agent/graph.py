@@ -605,13 +605,7 @@ class _Run:
             around = self.reg.templates[state["template"]].text
             found += [p for part in state["draft"].values() for p in checks.oversteps(part, around)]
         if found:
-            self._step("check", "refused", found)
-            refused = state.get("refused", 0) + 1
-            if refused < MAX_REFUSED:
-                return {"complaints": found, "refused": refused}
-            if state.get("doubted"):
-                return {"complaints": [], "refused": refused, "flags": self._unsure(state)}
-            return {"complaints": found, "refused": refused, "failed": "; ".join(found)}
+            return self._refuse(state, found)
         parts = {k: checks.fill(v, known) for k, v in state["draft"].items()}
         text = parts.get("text") or parts.get("brief", "")
         if state["plan"] != "order":
@@ -619,10 +613,21 @@ class _Run:
         if state["plan"] == "outreach":
             values = {**self._values(state), **parts}
             text = checks.SLOT.sub(lambda m: values[m.group(1)], self.reg.templates[state["template"]].text)
+        if found := checks.repeats(text):
+            return self._refuse(state, found)
         priced = any(checks.names_price(v) for v in state["draft"].values())
         flags = {*state.get("flags", []), *(["price_or_discount"] if priced else [])}
         self._step("check", "passed", sorted(flags))
         return {"text": text.strip(), "complaints": [], "flags": sorted(flags)}
+
+    def _refuse(self, state: State, found: list[str]) -> State:
+        self._step("check", "refused", found)
+        refused = state.get("refused", 0) + 1
+        if refused < MAX_REFUSED:
+            return {"complaints": found, "refused": refused}
+        if state.get("doubted"):
+            return {"complaints": [], "refused": refused, "flags": self._unsure(state)}
+        return {"complaints": found, "refused": refused, "failed": "; ".join(found)}
 
     def _after_check(self, state: State) -> Literal["write", "verify", "__end__"]:
         if state.get("failed"):

@@ -770,3 +770,28 @@ async def test_the_simulated_owner_reads_the_doubts_before_saying_yes(folder, do
 )
 def test_nobody_signs_for_the_owner(text, left):
     assert checks.unsigned(text, "Alex Morgan") == left
+
+
+@pytest.mark.parametrize(
+    ("text", "twice"),
+    [
+        ("The pilot is 2 changes for 2 changes for $250.", True),
+        ("A change took four minutes: A change took four minutes.", True),
+        ("You review each release before that.\n\nIt is $150. You review each release before that.", True),
+        ("It is $150 per accepted change. A pilot is 2 changes for $250.", False),
+        ("Tuesday 5 January at 10:00, Tuesday 5 January at 15:00 or Wednesday 6 January at 10:00.", False),
+        ("What is your budget, and who decides on the budget?", False),
+    ],
+)
+def test_nothing_is_said_twice(text, twice):
+    assert bool(checks.repeats(text)) is twice
+    assert any("twice" in o for o in oddities(text)) is twice
+
+
+async def test_a_repeated_placeholder_is_written_again(folder):
+    drafts = [{"text": "A pilot is 2 changes for [[pilot]]."}, {"text": "A pilot is [[pilot]]."}]
+    w = World(folder, ScriptedPool(reader=[read()], conversation=drafts))
+    await w.hear("Can we start small?")
+    await w.approve_all()
+    [mail] = w.mail()
+    assert mail["text"].startswith("A pilot is 2 changes for $250.")

@@ -175,6 +175,17 @@ def by_name(text: str, owner: str) -> str:
     return OWNER.sub(owner, text)
 
 
+TWICE = re.compile(r"(?<!\S)(\S+(?:\s+\S+){2,}?)[.:;,]?\s+\1(?!\w)", re.I)
+
+
+def repeats(text: str) -> list[str]:
+    """The same words twice in a row, or one sentence said twice, once the gaps are filled."""
+    if m := TWICE.search(text):
+        return [f"'{m.group(1)[:80]}' is there twice in a row"]
+    said = [s.lower().strip(" .") for s in sentences(text) if len(s.split()) > 4]
+    return [f"you say this twice: '{s[:80]}'" for s in dict.fromkeys(said) if said.count(s) > 1]
+
+
 def unsigned(text: str, owner: str) -> str:
     """Code adds the signature, so a name the writer put at the end would sign for the owner."""
     names = "|".join(re.escape(n) for n in {owner, owner.split()[0]})

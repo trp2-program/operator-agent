@@ -44,7 +44,7 @@ async def main():
     pool.routes |= {m: [m] for m in a.models}
     facts = reg.jobs["sales"].facts
     schema = formats.reading(facts, bench["times"])
-    fields = f"{facts_to_find(facts, {})}\nTimes we offered: " + ", ".join(
+    fields = f"{facts_to_find(facts, {}, [])}\nTimes we offered: " + ", ".join(
         f"{t} ({checks.spoken(t)})" for t in bench["times"]
     )
     gate = asyncio.Semaphore(16)

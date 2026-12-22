@@ -51,6 +51,10 @@ class Discovery:
                 found[f] = last["as"]
         return found
 
+    def just_asked(self) -> list[str]:
+        """What our last message to them asked for. An answer such as "I do" means nothing without it."""
+        return self.sent[-1].get("asks", []) if self.sent else []
+
     def sort_out(self, reading: dict) -> dict:
         """Splits what the reader found into clear, vague and confirmed."""
         facts, open_now = dict(reading["facts"]), self.open()

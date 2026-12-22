@@ -66,6 +66,8 @@ async def test_at_most_two_questions_and_none_whose_answer_is_clear(folder):  # 
     await w.hear("Sounds good.")
     assert "in their app; the money they can spend on this. Ask" in tasks(w)[0]
     await w.hear("We have $500.")
+    shown = [m[1]["content"] for r, m in w.pool.calls if r == "reader"]
+    assert "Our last message asked" not in shown[0] and "asked them for: need, budget." in shown[1]
     assert "We still need to know: who decides or signs off on this. Ask" in tasks(w)[1]
     await w.hear("I decide.")
     # they passed over the question about the need, and a call doesn't depend on it

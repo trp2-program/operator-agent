@@ -187,6 +187,7 @@ def test_the_engine_takes_the_held_out_business(tmp_path):
     assert all(set(p.allowed) <= ends for p in files.prospects())
 
 
+CLEAR = "The search finds nothing when people misspell."
 UNCLEAR = {
     "id": "wharf-tools",
     "name": "Wharf Tools",
@@ -215,8 +216,9 @@ UNCLEAR = {
     ("ours", "answers"),
     [
         (["What would you like changed?"], ["All of it, really."]),
-        (["Which page bothers people most?"], ["The search finds nothing when people misspell."]),
+        (["Which page bothers people most?"], [CLEAR]),
         (["What is your budget?", "Who decides on this?"], []),
+        (["Which page is it, the one where a refund gets approved?"], [CLEAR]),
         (
             ["Which page is it?", "So the search should cope when people misspell?"],
             ["The search finds nothing when people misspell.", "Yes, that's it."],

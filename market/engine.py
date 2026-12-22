@@ -108,7 +108,7 @@ GENERAL = re.compile(r"\b(?:what|which|where|how|could you|can you)\b", re.I)
 # questions about money, who decides or a call, whatever else they mention
 NOT_THE_NEED = (
     r"\bbudget|\bspend|\bset aside|\bput toward|\bmoney\b",
-    r"\bdeci|\bapprove|\bsigns? off",
+    r"\bdeci|\bwho\b[^?]*\bapprove|\bsigns? off",
     r"\bcall\b|\btalk\b",
 )
 GONE = re.compile(r"\b(?:gone|taken|no longer (?:free|open|available)|can't hold)\b", re.I)

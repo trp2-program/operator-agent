@@ -69,3 +69,19 @@ What broke, the fix, the proof, the lesson.
 **Fix:** each named source is looked up by itself, and all must be listed. The checker is told the steps to a pilot.
 **Proof:** `test_a_sentence_may_rest_on_several_listed_sources`; an invented source still clears nothing. The rate in the next month is in `RESULTS.md`.
 **Lesson:** when a check fires often, look at its raw answers before blaming the model.
+
+## F10. Our simulated customers didn't understand a normal question (22 Dec 2026)
+
+**Broke:** the first full month ended right for 26 of 30 companies ([live-4](evals/weeks/live-4.json)). Three that wanted to buy ended as "no reply".
+**Cause:** the assistant asked "who makes the call on this?". The market listened for "decides" and "signs off" only, so nobody answered and the case ran out. The free runs never showed it, because the stand-in model always uses the same words.
+**Fix:** the market understands that wording, tested with the sentences the assistant really wrote. The result of live-4 stays as it was recorded.
+**Also:** a fourth company is scripted to go quiet for two weeks. It was first contacted in week 3, so its return fell after the month. Its entry now says beforehand that "no reply" is right in that case only.
+**Proof:** `test_a_person_knows_who_decides_is_being_asked_however_it_is_put`, `test_a_return_after_the_run_is_nobodys_failure`; the next month is in `RESULTS.md`.
+**Lesson:** a stand-in that speaks one way can't test how a listener copes with others. When a simulation says "failed", check the simulation too.
+
+## F11. An instruction didn't stop a guessed pronoun (22 Dec 2026)
+
+**Broke:** the writer was told to use the owner's name, and still wrote "he has Friday open" and once "my approval", as if it were the owner.
+**Fix:** code refuses both and says why, so the writer corrects it.
+**Proof:** `test_the_assistant_is_not_the_owner_and_does_not_guess_a_pronoun`.
+**Lesson:** what must always hold belongs in a check, not in an instruction.

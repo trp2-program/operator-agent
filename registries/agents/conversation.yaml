@@ -19,3 +19,4 @@ context:
 - rules
 - last_messages
 max_output_tokens: 2500
+context_tokens: 5000

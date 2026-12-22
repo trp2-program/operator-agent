@@ -12,6 +12,7 @@ from operator_agent.effects.dispatch import dispatch, killed, recover
 from operator_agent.effects.gate import later
 from operator_agent.effects.owner import remind
 from operator_agent.effects.request import notify
+from operator_agent.planning import wake_plans
 from operator_agent.registry.loader import Registry, RegistryError
 
 LEASE = "engine"
@@ -66,7 +67,7 @@ class Engine:
 
     def _wanted(self, kind: str, body: dict) -> bool:
         case = self.store.case(body["case"]) if body.get("case") else None
-        job = self.reg.jobs.get(case["job"]) if case else None
+        job = self.reg.jobs.get(case["job"] if case else body.get("job"))
         return job is not None and kind in job.triggers
 
     async def _handle(self, event):
@@ -136,6 +137,7 @@ class Engine:
             await recover(self.store, self.reg, self.connectors)
             remind(self.store, self.reg)
             self._wake_due()
+            wake_plans(self.store, self.reg)
             self._late_promises()
             if clean := getattr(self.handler, "clean", None):
                 await clean(self.store)

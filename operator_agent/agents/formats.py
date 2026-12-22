@@ -44,6 +44,15 @@ def outreach(slots: list[str], open_promises: list[int]) -> dict:
     return _object(**{s: TEXT for s in slots}, **_keeps(open_promises))
 
 
+def fit(signs: int) -> dict:
+    one = _object(
+        n={"type": "integer", "enum": list(range(1, signs + 1))},
+        verdict={"type": "string", "enum": ["yes", "no", "unknown"]},
+        quote=MAYBE,
+    )
+    return _object(signs={"type": "array", "items": one}, angle=MAYBE)
+
+
 def verdicts() -> dict:
     one = _object(
         n={"type": "integer"},

@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def story(store: Store, case_id: str) -> list[str]:
     lines = []
+    case_id = store.case_for(case_id)["id"]
     for e in store.db.execute("SELECT * FROM events WHERE run=? ORDER BY id", (store.run,)):
         body = json.loads(e["body"])
         if body.get("case") == case_id and e["kind"] != "effect.result":

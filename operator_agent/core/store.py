@@ -51,6 +51,13 @@ CREATE TABLE IF NOT EXISTS commitments (
 CREATE TABLE IF NOT EXISTS notes (
   id INTEGER PRIMARY KEY, run TEXT NOT NULL, case_id TEXT NOT NULL, person TEXT, who TEXT NOT NULL,
   text TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL, merged INTEGER, UNIQUE (case_id, source));
+CREATE TABLE IF NOT EXISTS forecasts (
+  id INTEGER PRIMARY KEY, run TEXT NOT NULL, job TEXT NOT NULL, event INTEGER NOT NULL, author TEXT NOT NULL,
+  companies TEXT NOT NULL, expected_replies INTEGER NOT NULL, expected_wins INTEGER NOT NULL, why TEXT,
+  at TEXT NOT NULL, actual_replies INTEGER, actual_wins INTEGER, scored_at TEXT, UNIQUE (run, event));
+CREATE TRIGGER IF NOT EXISTS forecast_is_fixed
+  BEFORE UPDATE OF companies, expected_replies, expected_wins, why, at ON forecasts
+  BEGIN SELECT RAISE(ABORT, 'a forecast can not be changed'); END;
 CREATE TABLE IF NOT EXISTS log (
   id INTEGER PRIMARY KEY, run TEXT NOT NULL, at TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL);
 """

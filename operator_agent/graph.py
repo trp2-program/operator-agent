@@ -7,6 +7,7 @@ from typing import Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from operator_agent import planning
 from operator_agent.agents import checks, formats
 from operator_agent.agents.run import Pool, run_agent
 from operator_agent.connectors.base import Connector
@@ -78,6 +79,8 @@ class MessagePath:
         self.exports: Path | None = exports
 
     async def __call__(self, store: Store, reg: Registry, event: dict) -> Callable[[], None]:
+        if event["kind"] == "plan.due":
+            return await planning.plan(self, store, reg, event)
         origin = _origin(store, event)
         if origin is None:
             return lambda: _after_effect(store, reg, event)
@@ -347,6 +350,8 @@ class _Run:
             "public": json.loads(company["facts"]),
             "told us": self._facts(state),
         }
+        if angle := memory.entry(self.store, "work", company["id"], "angle"):
+            about["what fits us best"] = angle
         said = [f"{who}: {text}" for _, who, text in thread(self.store, self.case["id"])]
         if earlier := memory.summary(self.store, self.case["id"]):
             said.insert(0, f"Earlier, in short:\n{earlier}")

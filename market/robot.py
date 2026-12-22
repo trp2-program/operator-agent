@@ -40,8 +40,38 @@ class Robot:
     async def complete(self, role, messages, *, max_tokens, schema=None, tools=None):
         self.calls.append((role, messages))
         prompt = messages[-1]["content"]
+        if tools:
+            return self._lead(messages)
         answer = getattr(self, f"_{role}")(prompt, schema)
         return Reply(json.dumps(answer), f"robot/{role}", Usage(0, 0, 0, 0.0, "robot"))
+
+    def _lead(self, messages) -> Reply:
+        last = messages[-1]["content"]
+        waiting = re.findall(r"^(\S+) \| \S+ \| fit:", messages[1]["content"], re.M)
+        size = int(re.search(r"batch: (\d+)", messages[1]["content"]).group(1))
+        args = {"company_ids": waiting}
+        if messages[-1]["role"] == "tool" and "recorded" in last:
+            return Reply("Planned.", "robot/lead", Usage(0, 0, 0, 0.0, "robot"))
+        name = "start_research"
+        if messages[-1]["role"] == "tool":
+            fits = dict(re.findall(r"^(\S+): (\d+) yes", last, re.M))
+            best = sorted(waiting, key=lambda c: -int(fits.get(c, 0)))[:size]
+            forecast = {"expected_replies": size // 2, "expected_calls": size // 5}
+            name, args = "propose_plan", {"company_ids": best, **forecast, "why": "Best fit first."}
+        call = {"id": f"call-{len(self.calls)}", "type": "function"}
+        call["function"] = {"name": name, "arguments": json.dumps(args)}
+        return Reply("", "robot/lead", Usage(0, 0, 0, 0.0, "robot"), [call])
+
+    def _research(self, prompt, schema):
+        facts = _part(prompt, "public_facts")
+        found = [
+            _find(p, facts) for p in (r"releases: .*(?:week|twice a month).*", r"team: \d .*", r".*GitHub.*")
+        ]
+        signs = [
+            {"n": n, "verdict": "yes" if quote else "unknown", "quote": quote}
+            for n, quote in enumerate(found, 1)
+        ]
+        return {"signs": signs, "angle": _find(r"releases: .*", facts)}
 
     def _reader(self, prompt, schema):
         text = _part(prompt, "message")

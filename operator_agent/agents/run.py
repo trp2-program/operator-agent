@@ -3,6 +3,7 @@
 import json
 from typing import Protocol
 
+from operator_agent.core import vocab
 from operator_agent.core.store import Store
 from operator_agent.models.transport import Reply
 from operator_agent.registry.loader import Registry
@@ -13,6 +14,9 @@ DATA_ONLY = (
 )
 
 
+CUT = "\n[… shortened …]\n"
+
+
 class ContextError(Exception):
     pass
 
@@ -21,11 +25,31 @@ class Pool(Protocol):
     async def complete(self, role: str, messages: list[dict], *, max_tokens: int, schema: dict) -> Reply: ...
 
 
+def tokens_in(messages: list[dict]) -> int:
+    """A rough count, at four characters a token."""
+    return sum(len(json.dumps(m, ensure_ascii=False)) for m in messages) // 4
+
+
+def _shortened(parts: dict[str, str], room: int) -> dict[str, str]:
+    """Cuts the middle out of the longest thing somebody wrote. Our own rules and claims are never cut."""
+    parts = dict(parts)
+    while (over := sum(map(len, parts.values())) - room) > 0:
+        longest = max((p for p in parts if p in vocab.MAY_SHORTEN), key=lambda p: len(parts[p]), default=None)
+        text = parts.get(longest, "")
+        if len(text) <= 2 * len(CUT):
+            raise ContextError(f"{over} characters over the budget, and nothing left to shorten")
+        keep = max(len(text) - over - len(CUT), len(CUT)) // 2
+        parts[longest] = text[:keep] + CUT + text[-keep:]
+    return parts
+
+
 def context(reg: Registry, agent_id: str, parts: dict[str, str]) -> list[dict]:
     agent = reg.agents[agent_id]
     if extra := parts.keys() - set(agent.context):
         raise ContextError(f"{agent_id} may not see {', '.join(sorted(extra))}")
     system = f"{agent.instructions}\n\nThe owner's voice: {reg.owner.voice}\n\n{DATA_ONLY}"
+    room = 4 * agent.context_tokens - len(system) - 40 * len(parts) - 200
+    parts = _shortened(parts, room)
     # A closing tag inside the data would end its block early.
     shown = [f"<{p}>\n{parts[p].replace('</', '< /')}\n</{p}>" for p in agent.context if p in parts]
     return [{"role": "system", "content": system}, {"role": "user", "content": "\n\n".join(shown)}]

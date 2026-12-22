@@ -6,7 +6,7 @@ subject: company and product
 facts: [stack, team_size, change_volume, budget, decision_maker, timeline]
 # How two people's answers are compared: by the amounts or the person they mean, else by the words.
 fact_kinds: {budget: amount, team_size: amount, change_volume: amount, decision_maker: person}
-triggers: [case.new, message.in, follow_up.due, owner.decision, order.status, effect.result]
+triggers: [plan.due, case.new, message.in, follow_up.due, owner.decision, order.status, effect.result]
 stages:
   - {id: new}
   - {id: researched}
@@ -40,5 +40,6 @@ moves:
   intent.opt_out: opted_out
   intent.forget: opted_out
 closing: {effect: book-call, after: qualified}
+planning: {every_days: 7, batch: 10, product: harness-changes, researched: researched, wins: [call_booked, pilot_ordered]}
 outreach: [sales-first-touch, sales-follow-up-1, sales-follow-up-2]
 brief: [cases_by_stage, waiting_for_owner, at_risk]

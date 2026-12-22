@@ -19,11 +19,11 @@ from operator_agent.core.inbox import receive
 from operator_agent.core.store import Store
 from operator_agent.effects.gate import later
 from operator_agent.graph import MessagePath
+from operator_agent.planning import next_plan
 from operator_agent.registry.loader import load
 
 ROOT = Path(__file__).resolve().parent.parent
 START = "2027-01-04T09:00:00"
-BATCH = 10
 
 
 def next_hour(at: str) -> str:
@@ -60,18 +60,6 @@ class Week:
         for s in self.services.values():
             s.db.close()
 
-    def _mondays(self) -> list[tuple[str, list[Prospect]]]:
-        chunks = [self.prospects[i : i + BATCH] for i in range(0, len(self.prospects), BATCH)]
-        return [(later(START, days=7 * n), chunk) for n, chunk in enumerate(chunks)]
-
-    def _open_cases(self):
-        for monday, chunk in self._mondays():
-            for p in chunk:
-                if monday <= self.store.now() and self.store.case(p.id) is None:
-                    with self.store.tx():
-                        self.store.open_case(p.id, "sales", p.id, "new", "harness-changes")
-                        self.store.record_event(f"new:{p.id}", "case.new", {"case": p.id})
-
     def _next(self) -> str | None:
         now = self.store.now()
         rows = self.store.db.execute(
@@ -79,17 +67,15 @@ class Week:
             " SELECT due_at FROM outbox WHERE status='ready' AND due_at IS NOT NULL AND run=?1",
             (self.store.run,),
         )
-        times = [r["at"] for r in rows] + [
-            m for m, chunk in self._mondays() if self.store.case(chunk[0].id) is None
-        ]
+        times = [r["at"] for r in rows]
+        times += [next_plan(self.store, job) for job in self.engine.reg.jobs.values()]
         times += [self.market.next_at(), self.owner.next_at()]
         coming = [next_hour(t) for t in times if t]
         after = [t for t in coming if t > now]
         return min(after, default=None)
 
     async def step(self):
-        """Everything that is due by now: new cases, answers from the market, the owner, then a heartbeat."""
-        self._open_cases()
+        """Everything that is due by now: answers from the market, the owner, then a heartbeat."""
         for q in self.market.due(self.store.now()):
             receive(self.store, q["who"], f"mail:{q['id']}", q["text"], at=q["at"])
             self.market.delivered(q["id"])
@@ -120,7 +106,7 @@ class Week:
     def report(self) -> dict:
         rows, wrong = [], list(self.market.state["wrong"])
         for p in self.prospects:
-            case = self.store.case(p.id)
+            case = self.store.case_for(p.id)
             end = case["end_state"] if case else None
             if end:
                 ok, why = (

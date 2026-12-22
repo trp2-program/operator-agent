@@ -13,3 +13,4 @@ context:
 - claims
 - limits
 max_output_tokens: 2000
+context_tokens: 2000

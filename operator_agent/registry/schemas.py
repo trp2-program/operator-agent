@@ -104,6 +104,16 @@ class JobLimits(Entry):
     follow_up_gap_days: int = 3
 
 
+class Planning(Entry):
+    """How often a job plans new cases, how many at once, and what counts as a win."""
+
+    every_days: int = Field(gt=0)
+    batch: int = Field(gt=0)
+    product: str
+    researched: str
+    wins: list[str] = Field(min_length=1)
+
+
 class Job(Entry):
     id: str
     version: int
@@ -121,6 +131,7 @@ class Job(Entry):
     limits: JobLimits = JobLimits()
     moves: dict[str, str] = {}
     closing: Closing | None = None
+    planning: Planning | None = None
     outreach: list[str] = []
     brief: list[str] = []
 
@@ -143,6 +154,7 @@ class Agent(Entry):
     tools: list[str] = []
     context: list[str] = Field(min_length=1)
     max_output_tokens: int = Field(gt=0)
+    context_tokens: int = Field(gt=0)
 
 
 class Template(Entry):

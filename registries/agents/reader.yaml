@@ -19,3 +19,4 @@ context:
 - message
 - field_list
 max_output_tokens: 1500
+context_tokens: 1500

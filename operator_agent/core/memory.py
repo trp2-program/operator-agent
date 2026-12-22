@@ -36,6 +36,10 @@ def entries(store: Store, scope: str, subject: str, *statuses: str) -> list:
     ).fetchall()
 
 
+def entry(store: Store, scope: str, subject: str, key: str) -> str | None:
+    return next((r["text"] for r in entries(store, scope, subject, "current") if r["key"] == key), None)
+
+
 def _mark(store: Store, row, status: str, by: int | None = None):
     store.db.execute("UPDATE memory SET status=?, replaced_by=? WHERE id=?", (status, by, row["id"]))
 
@@ -191,8 +195,7 @@ def heard(reading: dict) -> str:
 
 
 def summary(store: Store, case_id: str) -> str:
-    rows = entries(store, "work", case_id, "current")
-    return next((r["text"] for r in rows if r["key"] == "summary"), "")
+    return entry(store, "work", case_id, "summary") or ""
 
 
 def merge(store: Store, case_id: str):

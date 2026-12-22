@@ -11,3 +11,4 @@ context:
 - order
 - channel
 max_output_tokens: 800
+context_tokens: 2500

@@ -27,7 +27,15 @@ REMIND_AFTER_HOURS = 24
 FOLLOW_UPS_MAX = 2
 FOLLOW_UP_GAP_DAYS_MIN = 3
 
-TRIGGERS = {"case.new", "message.in", "follow_up.due", "owner.decision", "order.status", "effect.result"}
+TRIGGERS = {
+    "plan.due",
+    "case.new",
+    "message.in",
+    "follow_up.due",
+    "owner.decision",
+    "order.status",
+    "effect.result",
+}
 PROOFS = {"booking", "order", "opt_out", "handover", "refusal", "follow_ups_exhausted", "outcome"}
 # What a message can mean. "forget" erases as well as stopping contact.
 INTENTS = ("question", "interested", "refusal", "later", "opt_out", "forget", "other")
@@ -65,6 +73,9 @@ CONTEXT_PARTS = {
     "claims",
     "limits",
 }
+
+# Parts that may be cut when a context is over its agent's budget.
+MAY_SHORTEN = {"message", "last_messages", "company", "public_facts", "case_lines", "owner_words"}
 
 
 def rank(tier: str) -> int:

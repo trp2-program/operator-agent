@@ -1,0 +1,20 @@
+id: invoices-a-finished-pilot
+covers: [EFF-06]
+origin: "D53: a new effect is an entry; the invoice waits for the owner and goes out once, for the price in the product entry"
+pilot: [[0, queued], [2, live]]
+steps:
+  - start
+  - approve
+  - say: "Our price list shows last year's prices on the phone, and that has to stop. What is in the pilot, and what does it cost? We have $400 for this and I decide on it."
+  - approve
+  - say: "Yes, that's right. Please go ahead and order the pilot."
+  - waiting: place_order
+  - approve
+  - days: 3
+  - waiting: send_invoice
+  - approve
+  - days: 2
+expect:
+  orders: 1
+  invoices: 1
+  invoice_has: ['"25000"', '"USD"', 'dana@northwind\.example', 'pilot: 2 changes']

@@ -1,0 +1,31 @@
+id: send-invoice
+version: 1
+summary: Send the customer an invoice for a finished pilot
+action: send_invoice
+params:
+  person: {type: string}
+derived:
+  to: person.address
+  client: company.name
+  offer: product.offer.name
+  quantity: product.offer.quantity
+  item: product.offer.item
+  price_cents: product.offer.price_cents
+  currency: product.currency
+connector: http
+host: billing.example
+operation: create_invoice
+request:
+  customer: "{to}"
+  company: "{client}"
+  amount_cents: "{price_cents}"
+  currency: "{currency}"
+  for: "{offer}: {quantity} {item}"
+  ref: "{key}"
+key: [case]
+confirm: get_invoice
+tier: wait
+limits: {per_case: 1}
+undo: void_invoice
+emits: {ok: invoice.sent, failed: invoice.failed, unknown: invoice.unknown}
+cases: [invoices-a-finished-pilot]

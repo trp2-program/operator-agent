@@ -177,3 +177,18 @@ async def test_an_unclear_answer_is_never_taken_for_a_no(status, error):
     client = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(status)))
     with pytest.raises(error):
         await Http(client, ["a.example"], "a.example").call("create_invoice", {}, "k")
+
+
+@pytest.mark.req("EFF-06")
+async def test_a_finished_pilot_is_invoiced_once_after_the_owners_yes(folder):  # noqa: F811
+    change(folder / "registries/effects/send-invoice.yaml", lambda d: d.update(passed="round"))
+    w = await ordered(folder, "It is ordered.", "It is finished.", timelines=LIVE)
+    await w.approve_all()
+    later_days(w, 1)
+    await w.engine.tick()
+    assert ["send_invoice"] in w.waiting() and w.services["http"].all() == []
+    await w.approve_all()
+    later_days(w, 2)
+    await w.engine.tick()
+    [invoice] = w.services["http"].all()
+    assert (invoice["amount_cents"], invoice["for"]) == ("25000", "pilot: 2 changes")

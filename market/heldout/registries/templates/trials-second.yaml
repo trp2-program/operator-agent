@@ -1,0 +1,15 @@
+id: trials-second
+version: 1
+job: trials
+step: first follow-up
+segment: independent-restaurants
+status: draft
+guide:
+  nudge: >-
+    One plain sentence that refers to what we last wrote about. No new facts, results or numbers.
+text: |-
+  Hello {first_name},
+
+  {nudge}
+
+  If a short talk with {owner} would help, tell me and I'll suggest times. A "no" is fine too.

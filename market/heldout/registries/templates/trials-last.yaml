@@ -1,0 +1,10 @@
+id: trials-last
+version: 1
+job: trials
+step: last follow-up
+segment: independent-restaurants
+status: draft
+text: |-
+  Hello {first_name},
+
+  This is my last note about this. If guests ever struggle with your menu, {owner} is happy to talk.

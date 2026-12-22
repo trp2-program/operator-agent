@@ -1,0 +1,18 @@
+answers_after_h: 5
+late: {approvals: [4], after_h: 30}
+edits:
+  - effect: send-reply
+    nth: 3
+    replace: ["Hello ", "Good day "]
+changes:
+  - {at: "2027-01-20T10:00:00", product: menu-translation, price_cents: 4500}
+rejects:
+  - {effect: send-reply, nth: 4, note: "Too stiff. Shorter sentences."}
+rule:
+  at: "2027-01-15T10:00:00"
+  replaces: R3
+  text: At most 2 follow-ups, at least 6 days apart.
+  quote: "Five days is too soon. Make it six."
+  job: trials
+  limits: {follow_ups: 2, follow_up_gap_days: 6}
+stop: {at: "2027-01-12T11:00:00", until: "2027-01-12T15:00:00"}

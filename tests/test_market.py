@@ -2,8 +2,9 @@ import os
 
 import pytest
 
-from market.engine import Market, hear, read_prospects
-from operator_agent.registry.loader import load
+from market.engine import Market, Prospect, hear, read_prospects
+from market.files import market_files
+from operator_agent.registry.loader import RegistryError, load
 from tests.test_registry import ROOT
 
 T0 = "2027-01-04T09:00:00"
@@ -164,3 +165,65 @@ def test_a_file_held_for_a_moment_does_not_end_the_run(tmp_path, monkeypatch):
     monkeypatch.setattr("market.engine.os.replace", replace)
     m.save()
     assert not held and (tmp_path / "market.json").exists()
+
+
+def test_the_held_out_market_is_complete_and_shares_nothing_with_the_first(tmp_path):
+    files = market_files("heldout")
+    others = files.prospects()
+    assert len(others) == 8 and sum(bool(p.need) for pr in others for p in pr.people) >= 3
+    assert not {p.id for p in others} & {p.id for p in PROSPECTS}
+    assert all(pr.address(p).endswith(".example") for pr in others for p in pr.people)
+    files.copy_registries(tmp_path / "registries")
+    jobs = [p.name for p in (tmp_path / "registries/jobs").iterdir()]
+    assert jobs == ["trials.yaml"]
+
+
+@pytest.mark.xfail(raises=RegistryError, strict=True, reason="the engine still names who decides (JOB-09)")
+def test_the_engine_takes_the_held_out_business(tmp_path):
+    files = market_files("heldout")
+    files.copy_registries(tmp_path / "registries")
+    reg = load(tmp_path / "registries")
+    ends = {e.id for e in reg.jobs["trials"].end_states}
+    assert all(set(p.allowed) <= ends for p in files.prospects())
+
+
+UNCLEAR = {
+    "id": "wharf-tools",
+    "name": "Wharf Tools",
+    "segment": "small-software-team",
+    "public": {},
+    "allowed": ["call_booked"],
+    "people": [
+        {
+            "id": "ada",
+            "name": "Ada Lund",
+            "role": "Owner",
+            "answers": 1,
+            "opening": "Our shop is a mess. Can you help?",
+            "need": {
+                "about": "which page|checkout|search",
+                "vague_again": "All of it, really.",
+                "clear": "The search finds nothing when people misspell.",
+                "words": ["search", "misspell"],
+            },
+        }
+    ],
+}
+
+
+@pytest.mark.parametrize(
+    ("ours", "answers"),
+    [
+        (["What would you like changed?"], ["All of it, really."]),
+        (["Which page bothers people most?"], ["The search finds nothing when people misspell."]),
+        (["What is your budget?", "Who decides on this?"], []),
+        (
+            ["Which page is it?", "So the search should cope when people misspell?"],
+            ["The search finds nothing when people misspell.", "Yes, that's it."],
+        ),
+    ],
+)
+def test_an_unclear_need_comes_out_only_when_asked_about(tmp_path, ours, answers):
+    m = Market([Prospect.model_validate(UNCLEAR)], tmp_path / "market.json")
+    said = talk(m, "ada@wharf-tools.example", "Hi", *ours)
+    assert [t for _, t in said[1:]] == answers

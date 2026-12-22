@@ -1,0 +1,17 @@
+people:
+  - id: imke
+    name: Imke Voss
+    role: Checks the German pages
+    says: "Dish names are the hard part."
+    knows:
+      - about: 'before.*trial|trial.*(start|before)|in place'
+        text: "Juno never starts a trial without a photo of the printed menu. Nobody wrote that down."
+    else: "Better ask Juno."
+  - id: baptiste
+    name: Baptiste Roy
+    role: Keeps the calendar
+    says: "Mornings are quiet."
+    knows:
+      - about: 'time of year|season|promise'
+        text: "We take no new work in the week before Easter."
+    else: "I only do the calendar."

@@ -1,0 +1,19 @@
+id: menu-translation
+version: 1
+status: live
+name: Menu translation
+summary: A restaurant's menu translated into another language and checked by a native speaker.
+price_cents: 4000
+unit: translated page
+currency: USD
+pilot: {changes: 2, price_cents: 5000, lead_days: 6}
+terms:
+  - One trial at a time.
+  - The restaurant reads each page before it is printed.
+  - No payment for a page the restaurant turns down.
+claims: [pages-returned, days-per-page]
+channel: factory-v1
+capacity: 1
+fit_signs:
+  - Many guests who don't read the local language
+  - A menu that changes with the season

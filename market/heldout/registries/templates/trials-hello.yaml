@@ -1,0 +1,18 @@
+id: trials-hello
+version: 1
+job: trials
+step: first message
+segment: independent-restaurants
+status: draft
+guide:
+  opening: >-
+    One sentence that names one public fact about their restaurant and links it to guests who read another
+    language. Don't describe our service; the next paragraph does.
+text: |-
+  Hello {first_name},
+
+  {opening}
+
+  What we offer: {product_summary} You read each page before it is printed, and you don't pay for a page you turn down.
+
+  Would a short talk with {owner} be useful?

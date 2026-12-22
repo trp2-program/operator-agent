@@ -1,0 +1,12 @@
+claims:
+  - id: pages-returned
+    text: Of the last 40 pages, restaurants sent 3 back for a correction.
+    evidence:
+      - {file: market/heldout/evidence/pages.csv, commit: "0000000"}
+    measured: "2026-12-11"
+    limits: All 40 pages were into German or French.
+  - id: days-per-page
+    text: The last 10 pages took between 1 and 3 working days each.
+    evidence:
+      - {file: market/heldout/evidence/pages.csv, commit: "0000000"}
+    measured: "2026-12-11"

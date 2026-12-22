@@ -1,0 +1,6 @@
+# What people here listen for, where it differs from the first market.
+hears:
+  spend: '\bspend|\bbudget|\bset aside'
+  approver: '\bdecision|\bdecid|\bsigns? off|\bsign-off|\bapproves?\b|\bmakes? (?:the|that) (?:\w+ )?call\b'
+  pilot: '\btrial\b'
+buys: "Yes, please go ahead with the trial."

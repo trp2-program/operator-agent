@@ -1,0 +1,52 @@
+id: trials
+version: 1
+status: live
+goal: Set up first meetings with independent restaurants, then trials
+subject: company and product
+facts: [need, languages, pages, spend, approver, season]
+fact_kinds: {spend: amount, pages: amount, approver: person}
+triggers: [interview.due, plan.due, case.new, message.in, follow_up.due, owner.decision, order.status, effect.result]
+stages:
+  - {id: new}
+  - {id: studied}
+  - {id: written_to}
+  - {id: talking}
+  - {id: ready, needs: [spend, approver], auto: true}
+  - {id: meeting_set}
+  - {id: trial_agreed, approvals: [approver, owner]}
+  - {id: trial_placed}
+  - {id: done}
+end_states:
+  - {id: meeting_set, proof: booking, final: false}
+  - {id: not_interested, proof: refusal}
+  - {id: stopped, proof: opt_out}
+  - {id: with_juno, proof: handover}
+  - {id: trial_placed, proof: order, final: false}
+  - {id: silent, proof: follow_ups_exhausted, reopens: true}
+agents: [interviewer, reader, conversation, research, lead, delivery, checker]
+permissions:
+  reply_from_approved_claims: act
+  follow_up_on_approved_template: act
+  book_call: act_and_tell
+  hand_over: act_and_tell
+  update_customer: act
+limits: {follow_ups: 2, follow_up_gap_days: 5}
+moves:
+  message.sent: written_to
+  message.in: talking
+  call.booked: meeting_set
+  order.placed: trial_placed
+  order.live: done
+  intent.refusal: not_interested
+  intent.opt_out: stopped
+  intent.forget: stopped
+closing: {effect: book-call, after: ready}
+ordering: {effect: order-pilot, stage: trial_agreed, updates: [waiting, queued, live, late, failed]}
+interview:
+  - {id: trial-start, action: pilot_order, ask: "What has to be in place before a trial starts?"}
+  - {id: time-of-year, ask: "Is there a time of year when we shouldn't promise anything?"}
+  - {id: never-say, ask: "Is there anything we should never tell a restaurant?"}
+  - {id: habits, ask: "What does {owner} always do that a new colleague wouldn't know?"}
+planning: {every_days: 7, batch: 4, product: menu-translation, researched: studied, wins: [meeting_set, trial_placed]}
+outreach: [trials-hello, trials-second, trials-last]
+brief: [cases_by_stage, waiting_for_owner, at_risk]

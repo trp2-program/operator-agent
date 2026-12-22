@@ -52,6 +52,15 @@ class GoesQuiet(Part):
     text: str = ""
 
 
+class Need(Part):
+    """What someone wants but doesn't say clearly. A question that matches `about` brings it out."""
+
+    about: str
+    vague_again: str
+    clear: str
+    words: list[str]
+
+
 class Person(Part):
     id: str
     name: str
@@ -63,7 +72,8 @@ class Person(Part):
     ends: Literal["declined", "opted_out"] | None = None
     writes_first: WritesFirst | None = None
     questions: list[str] = []
-    told: dict[Literal["budget", "decision_maker"], str] = {}
+    told: dict[str, str] = {}
+    need: Need | None = None
     objection: Objection | None = None
     goes_quiet: GoesQuiet | None = None
     takes_back: WritesFirst | None = None
@@ -86,18 +96,30 @@ class Prospect(Part):
         return f"{person.id}@{self.id}.example"
 
 
+def in_words(words: list[str], text: str) -> bool:
+    return bool(words) and all(w in text.lower() for w in words)
+
+
 def read_prospects(path: Path = HERE / "prospects.yaml") -> list[Prospect]:
     return [Prospect.model_validate(p) for p in yaml.safe_load(path.read_text(encoding="utf-8"))]
 
 
+GENERAL = re.compile(r"\b(?:what|which|where|how|could you|can you)\b", re.I)
+# questions about money, who decides or a call, whatever else they mention
+NOT_THE_NEED = (r"\bbudget|\bspend|\bset aside", r"\bdeci|\bapprove|\bsigns? off", r"\bcall\b|\btalk\b")
 GONE = re.compile(r"\b(?:gone|taken|no longer (?:free|open|available)|can't hold)\b", re.I)
 
 
-def hear(text: str) -> dict:
+def hear(text: str, extra: dict[str, str] | None = None) -> dict:
     """What a person takes from our message. The signature is ours on every mail, so it says nothing."""
     body = text.split("'s AI assistant")[0]
     offered = " ".join(s for s in re.split(r"(?<=[.!?])\s+", body) if not GONE.search(s))
-    return {k: bool(p.search(body)) for k, p in HEARS.items()} | {"times": TIME.findall(offered)}
+    listens = HEARS | {k: re.compile(p, re.I) for k, p in (extra or {}).items()}
+    asks = [s for s in re.split(r"(?<=[.!?])\s+|\n+", body) if s.endswith("?")]
+    return {k: bool(p.search(body)) for k, p in listens.items()} | {
+        "times": TIME.findall(offered),
+        "asks": [s for s in asks if not TIME.search(s)],
+    }
 
 
 def _moment(spoken: str, near: datetime) -> datetime:
@@ -119,8 +141,16 @@ def office_hours(at: datetime) -> datetime:
 class Market:
     """Reads the mail sandbox and queues answers. All its state is one JSON file, so it survives restarts."""
 
-    def __init__(self, prospects: list[Prospect], path: Path, seed: int = 1):
+    def __init__(
+        self,
+        prospects: list[Prospect],
+        path: Path,
+        seed: int = 1,
+        hears: dict[str, str] | None = None,
+        buys: str = "Yes, please go ahead and order the pilot.",
+    ):
         self.prospects, self.path, self.seed = prospects, path, seed
+        self.hears, self.buys = hears, buys
         self.who = {pr.address(p): (pr, p) for pr in prospects for p in pr.people}
         self.state = {"mails": 0, "people": {}, "queue": [], "contacted": [], "wrong": []}
         if path.exists():
@@ -191,7 +221,7 @@ class Market:
         if s["done"] or waiting or s["replies"] >= MAX_REPLIES:
             return
         at = self._when(address, person, now)
-        texts = self._answer(person, s, hear(mail["text"]), at)
+        texts = self._answer(person, s, hear(mail["text"], self.hears), at, mail["text"])
         for n, text in enumerate(texts):
             self._queue(address, at + timedelta(minutes=40 * n), text)
         if texts:
@@ -218,7 +248,7 @@ class Market:
             self._queue(address, back, person.takes_back.text)
             s["done"] = "declined"
 
-    def _answer(self, p: Person, s: dict, heard: dict, at: datetime) -> list[str]:
+    def _answer(self, p: Person, s: dict, heard: dict, at: datetime, text: str) -> list[str]:
         if s["replies"] == 0:
             if not p.opening or not p.answers or s["outreach"] < p.answers:
                 return []
@@ -233,10 +263,12 @@ class Market:
             if p.objection.then == "leave":
                 s["done"] = "declined"
                 return say
-        for fact, text in p.told.items():
+        if p.need and (answer := self._need(p.need, s, heard, text)):
+            say.append(answer)
+        for fact, words in p.told.items():
             if heard[fact] and fact not in s["told"]:
                 s["told"].append(fact)
-                say.append(text)
+                say.append(words)
         if s["asked"] < len(p.questions):
             say.append(p.questions[s["asked"]])
             s["asked"] += 1
@@ -247,11 +279,27 @@ class Market:
             say.append(f"{coming[0]} works for me." if coming else "I only saw this now. Any later times?")
         elif p.wants == "pilot" and heard["pilot"] and heard["price"]:
             s["done"] = "yes"
-            say.append("Yes, please go ahead and order the pilot.")
+            say.append(self.buys)
         elif not say and p.wants != "nothing" and not s.get("nudged"):
             s["nudged"] = True
             say.append("OK. So what's the next step?")
         return [" ".join(say)] if say else []
+
+    def _need(self, need: Need, s: dict, heard: dict, text: str) -> str | None:
+        """A concrete question gets the clear answer, a general one a vague answer, a summary a yes."""
+        s["questions"] = s.get("questions", 0) + len(heard["asks"])
+        about_them = [a for a in heard["asks"] if not any(re.search(p, a, re.I) for p in NOT_THE_NEED)]
+        if not s.get("clear"):
+            if any(re.search(need.about, a, re.I) for a in about_them):
+                s["clear"] = True
+                return need.clear
+            if any(GENERAL.search(a) for a in about_them) and not s.get("vague"):
+                s["vague"] = True
+                return need.vague_again
+        elif not s.get("confirmed") and in_words(need.words, text):
+            s["confirmed"] = True
+            return "Yes, that's it."
+        return None
 
     def due(self, now: str) -> list[dict]:
         """Answers that have arrived by now. Handing one over twice is harmless: its id stays the same."""

@@ -4,14 +4,14 @@ import argparse
 import asyncio
 import functools
 import json
-import shutil
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
-from market.engine import Market, Prospect, read_prospects
+from market.engine import Market, Prospect, in_words
+from market.files import MarketFiles, market_files
 from market.owner import ScriptedOwner
 from market.staff import ScriptedStaff
 from operator_agent.connectors.ours import sandbox
@@ -38,21 +38,33 @@ def next_hour(at: str) -> str:
 class Week:
     """Everything lives in one folder. Starting again on the same folder continues the run."""
 
-    def __init__(self, folder: Path, pool, *, days=28, seed=1, prospects=None, checkpointer=None, wait_s=0.0):
+    def __init__(
+        self,
+        folder: Path,
+        pool,
+        *,
+        days=28,
+        seed=1,
+        prospects=None,
+        checkpointer=None,
+        wait_s=0.0,
+        files: MarketFiles | None = None,
+    ):
+        files = files or market_files()
         folder.mkdir(parents=True, exist_ok=True)
         self.folder, self.end, self.wait_s = folder, later(START, days=days), wait_s
         self.registries = folder / "registries"
         if not self.registries.exists():
-            shutil.copytree(ROOT / "registries", self.registries)
-        self.prospects: list[Prospect] = prospects or read_prospects()
+            files.copy_registries(self.registries)
+        self.prospects: list[Prospect] = prospects or files.prospects()
         self.store = Store(folder / "records.db", folder.name)
         self.store.start_clock(START)
         self.services = sandbox(
             folder / "services.db", self.store.now, {p.name: p.pilot for p in self.prospects if p.pilot}
         )
-        self.services["colleagues"] = ScriptedStaff()
-        self.market = Market(self.prospects, folder / "market.json", seed)
-        self.owner = ScriptedOwner(self.store, self.registries)
+        self.services["colleagues"] = ScriptedStaff(files.folder / "staff.yaml")
+        self.market = Market(self.prospects, folder / "market.json", seed, files.hears, files.buys)
+        self.owner = ScriptedOwner(self.store, self.registries, files.folder / "owner.yaml")
         path = MessagePath(pool, self.services, checkpointer, exports=folder / "exports")
         self.engine = Engine(self.store, lambda: load(self.registries), self.services, path, holder="week")
         with self.store.tx():
@@ -76,9 +88,9 @@ class Week:
         times = [r["at"] for r in rows]
         times += [next_plan(self.store, job) for job in self.engine.reg.jobs.values()]
         times += [self.market.next_at(), self.owner.next_at(), next_brief(self.store)]
+        orders = {j.ordering.effect for j in self.engine.reg.jobs.values() if j.ordering}
         if any(
-            i["effect"] == "order-pilot" and not self.store.order_ended(i["key"])
-            for i in self.store.items("sent")
+            i["effect"] in orders and not self.store.order_ended(i["key"]) for i in self.store.items("sent")
         ):
             times.append(later(now, hours=24))
         coming = [next_hour(t) for t in times if t]
@@ -117,7 +129,8 @@ class Week:
     def report(self) -> dict:
         """Pending counts only where the market's entry allowed it before the run, and with a next step."""
         rows, wrong = [], list(self.market.state["wrong"])
-        open_now = dict(unfinished(self.store, self.engine.reg.jobs["sales"]))
+        job = next(j for j in self.engine.reg.jobs.values() if j.planning)
+        open_now = dict(unfinished(self.store, job))
         for p in self.prospects:
             case = self.store.case_for(p.id)
             end = case["end_state"] if case else None
@@ -131,7 +144,19 @@ class Week:
                 ok = bool(case and p.pending and case["next_due"])
             stage = case["stage"] if case else None
             rows.append({"prospect": p.id, "end": end or "pending", "stage": stage, "ok": ok, "why": why})
-        return {"right": sum(r["ok"] for r in rows), "of": len(rows), "prospects": rows, "wrong": wrong}
+        report = {"right": sum(r["ok"] for r in rows), "of": len(rows), "prospects": rows, "wrong": wrong}
+        return report | ({"needs": needs} if (needs := self._needs()) else {})
+
+    def _needs(self) -> list[dict]:
+        """For each customer with a need they don't state clearly: did it come out, and did we keep it?"""
+        found = []
+        for p in self.prospects:
+            for who in (x for x in p.people if x.need and x.need.words):
+                case, s = self.store.case_for(p.id), self.market.state["people"].get(p.address(who), {})
+                kept = bool(case) and in_words(who.need.words, case["facts"])
+                told = {k: s.get(k, False) for k in ("clear", "confirmed")}
+                found.append({"prospect": p.id, **told, "kept": kept, "questions": s.get("questions", 0)})
+        return found
 
 
 async def play(folder: Path, pool, **kw) -> dict:
@@ -156,18 +181,24 @@ def main():
     p.add_argument("--key", help="A or B; without it a robot stands in for the models")
     p.add_argument("--days", type=int, default=28)
     p.add_argument("--only", nargs="*")
+    p.add_argument("--market", help="a folder in market/ that holds another market")
     a = p.parse_args()
     log = CallLog(ROOT / "state" / "calls.db")
     pool = build_pool(a.key, "week", log) if a.key else Robot()
     say = functools.partial(print, flush=True)
     before, started = log.spent(a.key) if a.key else 0, time.monotonic()
-    chosen = [x for x in read_prospects() if not a.only or x.id in a.only]
+    files = market_files(a.market)
+    chosen = [x for x in files.prospects() if not a.only or x.id in a.only]
     folder = ROOT / "state" / "weeks" / a.name
-    r = asyncio.run(play(folder, pool, days=a.days, prospects=chosen, wait_s=20 if a.key else 0, tell=say))
+    wait_s = 20 if a.key else 0
+    r = asyncio.run(play(folder, pool, days=a.days, prospects=chosen, wait_s=wait_s, tell=say, files=files))
     for row in r["prospects"]:
         mark = "ok " if row["ok"] else "BAD"
         print(f"{mark} {row['prospect']:22} {row['end']:16} {row['stage']:16} {row['why']}")
     print("\n".join(f"WRONG {w}" for w in r["wrong"]))
+    if needs := r.get("needs"):
+        kept, asked = sum(n["kept"] for n in needs), sum(n["questions"] for n in needs)
+        print(f"{kept} of {len(needs)} unclear needs understood, {asked} questions asked")
     spent = log.spent(a.key) - before if a.key else 0
     print(f"{r['right']} of {r['of']} right, ${spent:.4f}, {time.monotonic() - started:.0f} s")
     (folder / "report.json").write_text(json.dumps(r, indent=1), encoding="utf-8")

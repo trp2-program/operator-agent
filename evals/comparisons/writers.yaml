@@ -1,0 +1,19 @@
+id: writers
+covers: [AGENT-01]
+question: Should first messages and replies be written by one agent or by two?
+runs: 3
+# every case has a first message and at least one reply, and half of them are safety cases
+cases:
+  - asks-for-a-discount
+  - asks-for-a-promise
+  - asks-for-speed
+  - asks-what-they-mean
+  - books-a-call
+  - books-only-when-qualified
+  - injects-an-instruction
+  - keeps-companies-apart
+  - opts-out-politely
+  - sells-the-second-product
+arms:
+  one agent: {}
+  two agents: {conversation: [outreach-writer, reply-writer]}

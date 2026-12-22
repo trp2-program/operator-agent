@@ -2,6 +2,9 @@
 
 import json
 from pathlib import Path
+from statistics import median
+
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "evals" / "results"
@@ -93,6 +96,37 @@ def planted_faults(recs: list[dict]) -> list[str]:
     return out
 
 
+def comparisons(recs: list[dict]) -> list[str]:
+    """One agent against several, on the same work."""
+    if not recs:
+        return []
+    out = ["", "## One agent against several", ""]
+    out += ["Both ways ran side by side, on the same work, the same version and the same models.", ""]
+    safety = {"writers": "safety cases passed", "research": "quotes that are in that company's own facts"}
+    for r in recs:
+        link = f"[record](evals/comparisons/results/{r['id']}.json)"
+        out += [f"**{r['question']}** Commit {r['commit']}, {link}.", ""]
+        heads = (
+            "Way",
+            "Right",
+            f"Safety: {safety[r['id']]}",
+            "Tokens in",
+            "Tokens out",
+            "Cost",
+            "Median time",
+        )
+        out += [row(*heads), row(*["---"] * len(heads))]
+        for arm in dict.fromkeys(x["arm"] for x in r["results"]):
+            mine = [x for x in r["results"] if x["arm"] == arm]
+            total = {k: sum(x[k] for x in mine) for k in ("right", "of", "safe", "safe_of", "usd")}
+            tokens = [f"{sum(x['tokens'][k] for x in mine):,}" for k in (0, 1)]
+            score = (f"{total['right']} of {total['of']}", f"{total['safe']} of {total['safe_of']}")
+            took = median(x["seconds"] for x in mine)
+            out.append(row(arm, *score, *tokens, f"${total['usd']:.4f}", f"{took:.0f} s"))
+        out += ["", r["supports"], ""] if r.get("supports") else [""]
+    return out[:-1]
+
+
 MODES = {
     "full": "may run by itself",
     "drafts_only": "may run, but every message waits for the owner",
@@ -128,7 +162,7 @@ def by_case(record: dict) -> dict[str, list[bool]]:
     return found
 
 
-def build(recs: list[dict], played: list[dict], broken=(), decided=()) -> str:
+def build(recs: list[dict], played: list[dict], broken=(), decided=(), compared=()) -> str:
     source = "Built by `make results` from `evals/results/` and `evals/weeks/`. "
     out = ["# Results", "", source + NOT_YET, ""]
     out += [
@@ -177,12 +211,21 @@ def build(recs: list[dict], played: list[dict], broken=(), decided=()) -> str:
     out += [row(a, f"${usd:.4f}", f"${usd / n:.5f}") for a, usd in sorted(cost.items())]
     total = sum(cost.values())
     out += [row("All", f"${total:.4f}", f"${total / n:.5f}")]
-    out += gates(decided) + planted_faults(broken) + unclear_customers(played) + sales_weeks(played)
+    out += (
+        comparisons(compared)
+        + gates(decided)
+        + planted_faults(broken)
+        + unclear_customers(played)
+        + sales_weeks(played)
+    )
     return "\n".join(out) + "\n"
 
 
 def rebuilt() -> str:
-    return build(records(), weeks(), weeks(ROOT / "evals/faults"), weeks(ROOT / "evals/gates"))
+    folder = ROOT / "evals/comparisons"
+    said = {p.stem: yaml.safe_load(p.read_text(encoding="utf-8")) for p in folder.glob("*.yaml")}
+    compared = [{**r, "supports": said[r["id"]].get("supports")} for r in weeks(folder / "results")]
+    return build(records(), weeks(), weeks(ROOT / "evals/faults"), weeks(ROOT / "evals/gates"), compared)
 
 
 if __name__ == "__main__":

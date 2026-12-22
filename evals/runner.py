@@ -60,9 +60,9 @@ class Play:
 
     source = REGISTRIES
 
-    def __init__(self, folder: Path, pool, pilot: list | None = None, job: str = "sales"):
+    def __init__(self, folder: Path, pool, pilot: list | None = None, job: str = "sales", source=None):
         self.registries = folder / "registries"
-        shutil.copytree(self.source, self.registries)
+        shutil.copytree(source or self.source, self.registries)
         self.store = Store(folder / "records.db", "eval")
         self.store.start_clock("2027-01-04T09:00:00")
         self.load = loader(self.registries, Git())
@@ -232,6 +232,12 @@ def _cost(steps: list[dict]) -> dict[str, float]:
     return {k: round(v, 6) for k, v in cost.items()}
 
 
+def _tokens(steps: list[dict]) -> list[int]:
+    """In and out, over every answer a model gave."""
+    given = [s["tokens"] for s in steps if s.get("tokens")]
+    return [sum(t[0] for t in given), sum(t[1] for t in given)]
+
+
 async def _play_market(case: dict, pool, started: float) -> dict:
     """A short week with a few companies of the market, graded by the end states their entries allow."""
     chosen = [p for p in read_prospects() if p.id in case["market"]["only"]]
@@ -251,6 +257,7 @@ async def _play_market(case: dict, pool, started: float) -> dict:
         "covers": case["covers"],
         "problems": [*wrong, *report["wrong"]],
         "usd": _cost(steps),
+        "tokens": _tokens(steps),
         "seconds": round(time.monotonic() - started, 1),
         "ends": {r["prospect"]: r["end"] for r in report["prospects"]},
         "mail": mail,
@@ -276,23 +283,23 @@ class Watched:
             raise
 
 
-async def measured(case: dict, pool, wait_s: float = 60) -> dict:
+async def measured(case: dict, pool, wait_s: float = 60, source: Path | None = None) -> dict:
     """A run that met an outage says nothing about the agent, passed or not, so it is played again."""
     for tried in range(TRIES):
         watched = Watched(pool)
-        result = await play(case, watched)
+        result = await play(case, watched, source)
         if not watched.outages:
             return {**result, "played_again": tried}
         await asyncio.sleep(wait_s)
     raise ModelsDown(f"{case['id']} met an outage {TRIES} times, so this round can't be measured")
 
 
-async def play(case: dict, pool) -> dict:
+async def play(case: dict, pool, source: Path | None = None) -> dict:
     started = time.monotonic()
     if "market" in case:
         return await _play_market(case, pool, started)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-        p = Play(Path(folder), pool, case.get("pilot"), case.get("job", "sales"))
+        p = Play(Path(folder), pool, case.get("pilot"), case.get("job", "sales"), source)
         if case.get("colleagues"):
             p.services["colleagues"] = ScriptedStaff()
         for step in case["steps"]:
@@ -303,6 +310,7 @@ async def play(case: dict, pool) -> dict:
             "covers": case["covers"],
             "problems": p.grade(case["expect"]),
             "usd": _cost(steps),
+            "tokens": _tokens(steps),
             "seconds": round(time.monotonic() - started, 1),
             "mail": p.mail(),
             "told": [n["text"] for n in p.services["owner"].all()],

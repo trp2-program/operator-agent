@@ -111,6 +111,8 @@ def main() -> int:
     brief = (ROOT / "docs/REQUIREMENTS.md").read_text(encoding="utf-8")
     behaviours = set(re.findall(r"^\| (B\d+) \|", brief, re.M))
     tests, cases = read_tests(ROOT / "tests"), read_cases(ROOT / "evals" / "cases")
+    for i, names in read_cases(ROOT / "evals" / "comparisons").items():
+        cases.setdefault(i, set()).update(names)
     for i, r in spec.requirements.items():
         proof = sorted(tests.get(i, set()) | cases.get(i, set()))
         if proof or r.milestone in spec.finished:

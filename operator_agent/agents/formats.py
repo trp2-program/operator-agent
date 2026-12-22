@@ -91,6 +91,12 @@ def findings(returns: dict[str, Finding], signs: int) -> dict:
     return _object(**{name: one(f) for name, f in returns.items()})
 
 
+def several(one: dict, ids: list[str]) -> dict:
+    """The same answer for each of several things."""
+    each = _object(company={"type": "string", "enum": ids}, **one["properties"])
+    return _object(companies={"type": "array", "items": each})
+
+
 def unwritten(people: list[str], follow_up: bool = False) -> dict:
     who = {"type": "string", "enum": people}
     rules = {"type": "array", "items": _object(who=who, rule=TEXT, quote=TEXT)}

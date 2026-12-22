@@ -96,7 +96,7 @@ class Shaky:
 async def test_a_run_that_met_an_outage_is_played_again_whether_it_passed_or_not(monkeypatch, verdict):
     seen = []
 
-    async def one_run(case, pool):
+    async def one_run(case, pool, source):
         try:
             seen.append(await pool.complete())
         except AllDown:

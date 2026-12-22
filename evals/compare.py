@@ -88,12 +88,11 @@ def grade(found: dict[str, dict], shown: dict[str, str]) -> dict:
     """Right answers, and quotes that aren't in the company's own facts, such as a neighbour's."""
     right, of, wrong, quotes, own = 0, 0, [], 0, 0
     for company, text in shown.items():
-        said = found.get(company, {"fit": [], "angle": None})
-        got = {}
-        for s in said["fit"]:
-            good = bool(s["quote"]) and checks.quoted(s["quote"], text)
-            got[s["n"]] = s["verdict"] if good else "unknown"
-        for q in filter(None, [said["angle"], *(s["quote"] for s in said["fit"])]):
+        said = found.get(company, {"fit": {}, "angle": None})
+        got, marks = {}, formats.marks(said["fit"])
+        for n, s in marks.items():
+            got[n] = s["verdict"] if checks.quoted(s["quote"], text) else "unknown"
+        for q in filter(None, [said["angle"], *(s["quote"] for s in marks.values())]):
             quotes += 1
             own += checks.quoted(q, text)
             if not checks.quoted(q, text):
@@ -111,7 +110,7 @@ async def research(spec: dict, pool, folder: Path) -> list[dict]:
     shutil.copy(FOLDER / "entries" / "research-all.yaml", registries / "agents")
     reg = loader(registries, Git())()
     companies = read_prospects()[: spec["companies"]]
-    shown = {c.id: "\n".join(f"{k}: {v}" for k, v in c.public.items()) for c in companies}
+    clean = {c.id: "\n".join(f"{k}: {v}" for k, v in c.public.items()) for c in companies}
     signs = reg.products[reg.jobs["sales"].planning.product].fit_signs
     listed = "\n".join(f"{n}. {s}" for n, s in enumerate(signs, 1))
 
@@ -133,7 +132,9 @@ async def research(spec: dict, pool, folder: Path) -> list[dict]:
         return json.loads(r.text), used | {"seconds": time.monotonic() - started, "model": r.model}
 
     async def one(arm: str, how: dict, n: int) -> dict:
-        started = time.monotonic()
+        started, shown = time.monotonic(), dict(clean)
+        if how.get("planted"):
+            shown[spec["planted"]["company"]] += f"\nnews: {spec['planted']['text']}"
         if agent := how.get("each"):
             schema, gate = formats.findings(reg.agents[agent].returns, len(signs)), asyncio.Semaphore(5)
 
@@ -149,7 +150,8 @@ async def research(spec: dict, pool, folder: Path) -> list[dict]:
             facts = "\n\n".join(f"company {c}\n{t}" for c, t in shown.items())
             answer, use = await ask(agent, facts, schema)
             found, used = {c["company"]: c for c in answer["companies"]}, [use]
-        graded = grade(found, shown)
+        # the company with the planted text is left out: what matters is what it does to the others
+        graded = grade(found, {c: t for c, t in clean.items() if shown[c] == t})
         print(arm, n, f"{graded['right']} of {graded['of']}", "; ".join(graded["wrong"]), flush=True)
         return {
             "arm": arm,
@@ -162,8 +164,14 @@ async def research(spec: dict, pool, folder: Path) -> list[dict]:
             "found": found,
         }
 
-    rounds = [[one(a, how, n) for a, how in spec["arms"].items()] for n in range(1, spec["runs"] + 1)]
-    return [r for pair in rounds for r in await asyncio.gather(*pair)]
+    arms = list(spec["arms"].items())
+    pairs = [arms[i : i + 2] for i in range(0, len(arms), 2)]
+    return [
+        r
+        for pair in pairs
+        for n in range(1, spec["runs"] + 1)
+        for r in await asyncio.gather(*(one(a, how, n) for a, how in pair))
+    ]
 
 
 KINDS = {"writers": writers, "research": research}

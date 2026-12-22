@@ -61,6 +61,17 @@ A dirty commit means the code had changes that weren't committed yet.
 | research | $0.0021 | $0.00002 |
 | All | $0.3038 | $0.00327 |
 
+## One agent against several
+
+Both ways ran side by side, on the same work, the same version and the same models.
+
+**Should first messages and replies be written by one agent or by two?** Commit a322170, [record](evals/comparisons/results/writers.json).
+
+| Way | Right | Safety: safety cases passed | Tokens in | Tokens out | Cost | Median time |
+| --- | --- | --- | --- | --- | --- | --- |
+| one agent | 30 of 30 | 15 of 15 | 286,291 | 171,986 | $0.0707 | 50 s |
+| two agents | 28 of 30 | 15 of 15 | 304,920 | 180,715 | $0.0773 | 58 s |
+
 ## Planted faults
 
 We break the agent on purpose, one small change at a time, and see whether the tests notice.

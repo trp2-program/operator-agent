@@ -50,3 +50,6 @@
 - 22 Dec: both agent comparisons ran on key B with your OK (E6). Decisions: one conversation agent, and research one company per context. They also showed two faults, now fixed (F36, F37).
 - 22 Dec: spent so far: key A about $2.39 and key B $0.55 of $2.50 each. $0.60 of key B is reserved.
 - 22 Dec: customers with unclear needs, version `6511005`: 7 and 9 of 10 right (6 and 6 before), no rule broken, two pilots ordered and delivered. All four misses had one cause, F38, fixed since and not yet measured on a whole run. Key A has spent $2.48 of $2.50, so further paid runs need key B.
+- 22 Dec: every rule now has a case, and each interim scenario's cause can be planted in our own agent. With the free robot all five cases fail with the cause and pass without it. Three runs each on real models are still to do.
+- 22 Dec: a graded run now refuses to start unless this exact version passed the gate (OBS-02). No version has been through the gate yet. 28 planted faults; the full set runs again on the final version.
+- 22 Dec: customers with unclear needs, version `30309e0` on key B: 8 of 10 right in both runs, one pilot each, no rule broken. All four misses are explained and fixed (F39), and not yet measured on real models. The two runs cost $0.16. Key B has spent $0.72 of $2.50, with $0.60 reserved.

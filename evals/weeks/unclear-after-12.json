@@ -1,0 +1,67 @@
+{
+ "name": "unclear-after-12",
+ "commit": "30309e0",
+ "key": "B",
+ "ended": "2027-01-18T09:00:00",
+ "right": 8,
+ "of": 10,
+ "wrong": [],
+ "ends": {
+  "call_booked": 7,
+  "no_reply": 2,
+  "pilot_ordered": 1
+ },
+ "misplaced": [
+  "copperline-radio: no_reply, only pilot_ordered, delivered",
+  "larkmoor-tools: no_reply, only pilot_ordered, delivered"
+ ],
+ "messages_sent": 56,
+ "messages_received": 44,
+ "calls_booked": 7,
+ "pilots_ordered": 1,
+ "approvals": {
+  "approved": 32,
+  "rejected": 4
+ },
+ "drafts_doubted": [
+  25,
+  81
+ ],
+ "changes_used": 0,
+ "forecasts": [
+  {
+   "at": "2027-01-04T09:00:00",
+   "expected_replies": 3,
+   "actual_replies": 10,
+   "expected_wins": 1,
+   "actual_wins": 5
+  }
+ ],
+ "model_calls": 302,
+ "agents": {
+  "interviewer": 8,
+  "lead": 3,
+  "research": 10,
+  "conversation": 75,
+  "checker": 81,
+  "reader": 122,
+  "delivery": 3
+ },
+ "usd": {
+  "checker": 0.025489,
+  "conversation": 0.030894,
+  "delivery": 0.001188,
+  "interviewer": 0.001126,
+  "lead": 0.000621,
+  "reader": 0.020964,
+  "research": 0.00091
+ },
+ "charged_usd": 0.081192,
+ "needs": {
+  "of": 9,
+  "clear": 7,
+  "kept": 3,
+  "confirmed": 6,
+  "questions": 31
+ }
+}

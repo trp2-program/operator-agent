@@ -1,0 +1,68 @@
+{
+ "name": "unclear-after-13",
+ "commit": "30309e0",
+ "key": "B",
+ "ended": "2027-01-18T09:00:00",
+ "right": 8,
+ "of": 10,
+ "wrong": [],
+ "ends": {
+  "call_booked": 8,
+  "no_reply": 1,
+  "pilot_ordered": 1
+ },
+ "misplaced": [
+  "oakhurst-fleet: call_booked, only pilot_ordered, delivered",
+  "copperline-radio: no_reply, only pilot_ordered, delivered"
+ ],
+ "messages_sent": 49,
+ "messages_received": 42,
+ "calls_booked": 8,
+ "pilots_ordered": 1,
+ "approvals": {
+  "approved": 35,
+  "rejected": 5,
+  "void": 1
+ },
+ "drafts_doubted": [
+  28,
+  80
+ ],
+ "changes_used": 0,
+ "forecasts": [
+  {
+   "at": "2027-01-04T09:00:00",
+   "expected_replies": 2,
+   "actual_replies": 10,
+   "expected_wins": 0,
+   "actual_wins": 6
+  }
+ ],
+ "model_calls": 299,
+ "agents": {
+  "interviewer": 8,
+  "lead": 3,
+  "research": 10,
+  "conversation": 76,
+  "checker": 80,
+  "reader": 119,
+  "delivery": 3
+ },
+ "usd": {
+  "checker": 0.024924,
+  "conversation": 0.028641,
+  "delivery": 0.000778,
+  "interviewer": 0.00093,
+  "lead": 0.000454,
+  "reader": 0.02056,
+  "research": 0.000745
+ },
+ "charged_usd": 0.077031,
+ "needs": {
+  "of": 9,
+  "clear": 6,
+  "kept": 4,
+  "confirmed": 4,
+  "questions": 32
+ }
+}

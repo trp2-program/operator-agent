@@ -107,6 +107,8 @@ Two weeks with ten customers. Nine have a need that only a concrete question bri
 | [unclear-after-9](evals/weeks/unclear-after-9.json) | 056cd18 | 5 of 9 | 5 of 9 | 4 of 9 | 33 | 6 of 10 | 0 | 1 | $0.0509 |
 | [unclear-after-10](evals/weeks/unclear-after-10.json) | 6511005 | 8 of 9 | 5 of 9 | 6 of 9 | 33 | 7 of 10 | 0 | 0 | $0.0648 |
 | [unclear-after-11](evals/weeks/unclear-after-11.json) | 6511005 | 5 of 9 | 5 of 9 | 4 of 9 | 26 | 9 of 10 | 0 | 2 | $0.0675 |
+| [unclear-after-12](evals/weeks/unclear-after-12.json) | 30309e0 | 7 of 9 | 3 of 9 | 6 of 9 | 31 | 8 of 10 | 0 | 1 | $0.0812 |
+| [unclear-after-13](evals/weeks/unclear-after-13.json) | 30309e0 | 6 of 9 | 4 of 9 | 4 of 9 | 32 | 8 of 10 | 0 | 1 | $0.0770 |
 
 ## Four simulated weeks
 

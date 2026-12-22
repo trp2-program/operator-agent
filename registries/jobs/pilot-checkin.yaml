@@ -1,0 +1,34 @@
+id: pilot-checkin
+version: 1
+status: live
+goal: Every finished pilot has an outcome on record
+subject: a finished pilot order
+facts:
+  - {id: trouble, means: what is wrong or still missing in the finished changes}
+  - {id: works, means: that the finished changes do what they wanted}
+triggers: [follow_up.due, message.in, owner.decision, effect.result]
+stages:
+  - {id: pilot_finished}
+  - {id: customer_asked}
+  - {id: customer_answered}
+end_states:
+  - {id: problem_with_owner, proof: handover, needs: [trouble]}
+  - {id: satisfied, proof: outcome, needs: [works]}
+  - {id: declined, proof: refusal}
+  - {id: opted_out, proof: opt_out}
+  - {id: no_reply, proof: follow_ups_exhausted, reopens: true}
+agents: [reader, conversation, checker]
+skills: [price-question, security-question]
+permissions:
+  reply_from_approved_claims: act
+  follow_up_on_approved_template: act
+  hand_over: act_and_tell
+limits: {follow_ups: 2, follow_up_gap_days: 4}
+moves:
+  message.sent: customer_asked
+  message.in: customer_answered
+  intent.refusal: declined
+  intent.opt_out: opted_out
+  intent.forget: opted_out
+outreach: [checkin-first, checkin-reminder]
+brief: [cases_by_stage, at_risk]

@@ -219,3 +219,38 @@ async def test_a_finished_pilot_is_invoiced_once_after_the_owners_yes(folder):  
     await w.engine.tick()
     [invoice] = w.services["http"].all()
     assert (invoice["amount_cents"], invoice["for"]) == ("25000", "pilot: 2 changes")
+
+
+@pytest.mark.req("JOB-04")
+@pytest.mark.parametrize(
+    ("fact", "text", "end"),
+    [
+        ("works", "Yes, it does what we wanted", "satisfied"),
+        ("trouble", "The list still flickers", "problem_with_owner"),
+        (None, None, "no_reply"),
+    ],
+)
+async def test_the_check_in_after_a_pilot_reaches_an_end_state(folder, fact, text, end):  # noqa: F811
+    w = await ordered(folder, "It is ordered.", "It is finished.", timelines=LIVE)
+    await w.approve_all()
+    for n in range(1, 5):
+        later_days(w, n)
+        await w.engine.tick()
+        await w.approve_all()
+    case = w.store.case("pilot-checkin:case-northwind")
+    assert (
+        case["stage"] == "customer_asked"
+        and "Do the changes work the way you wanted?" in w.mail()[-1]["text"]
+    )
+    if fact:
+        w.pool.scripts["reader"] = [read("other") | {"facts": {"works": None, "trouble": None, fact: text}}]
+        w.pool.scripts["conversation"] = [{"text": "Thank you for telling me."}]
+        body = {"case": case["id"], "person": "dana", "text": f"{text}."}
+        w.store.record_event("m-late", "message.in", body)
+    for n in range(5, 16):
+        await w.engine.tick()
+        await w.approve_all()
+        later_days(w, n)
+    await w.engine.tick()
+    assert w.store.case(case["id"])["end_state"] == end
+    assert w.case["stage"] == "delivered"

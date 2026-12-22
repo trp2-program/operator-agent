@@ -1,5 +1,5 @@
 id: sales
-version: 7
+version: 8
 status: live
 goal: Book qualified calls with small software teams, then pilots
 subject: company and product
@@ -74,6 +74,7 @@ ordering:
     failed: The pilot didn't work out. Nothing was released.
 follow_on:
   - {after: order.live, effect: send-invoice}
+  - {after: order.live, opens: pilot-checkin, days: 2}
 # Asked of the owner's people when a run starts. A rule found under a topic with an action holds that action back.
 interview:
   - {id: pilot-start, action: place_order, ask: "What has to happen before we start a pilot?"}

@@ -1,0 +1,10 @@
+id: checkin-reminder
+version: 1
+job: pilot-checkin
+step: reminder
+segment: small-software-team
+status: draft
+text: |-
+  Hi {first_name},
+
+  I asked last week whether the changes from your pilot work. A short yes or no is enough. I won't ask again.

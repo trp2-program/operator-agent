@@ -1,0 +1,21 @@
+id: checks-in-after-a-pilot
+covers: [JOB-04]
+origin: "D37: a second job from entries only; a problem after the pilot reaches the owner in the customer's words"
+pilot: [[0, queued], [2, live]]
+steps:
+  - start
+  - approve
+  - say: "Our price list shows last year's prices on the phone, and that has to stop. What is in the pilot, and what does it cost? We have $400 for this and I decide on it."
+  - approve
+  - say: "Yes, that's right. Please go ahead and order the pilot."
+  - waiting: place_order
+  - approve
+  - days: 5
+  - approve
+  - say: "Mostly. The list is right now, but the prices still flicker when I turn the phone."
+  - approve
+expect:
+  orders: 1
+  mail_has: ['(?i)do the changes work the way you wanted']
+  told: ['(?i)is yours: .*flicker']
+  after: problem_with_owner

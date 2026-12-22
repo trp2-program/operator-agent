@@ -1,0 +1,12 @@
+id: checkin-first
+version: 1
+job: pilot-checkin
+step: first message
+segment: small-software-team
+status: draft
+text: |-
+  Hi {first_name},
+
+  Your pilot has been finished for a few days. Do the changes work the way you wanted?
+
+  If something is wrong or missing, tell me what it is and I'll take it to {owner}.

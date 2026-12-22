@@ -1,0 +1,54 @@
+id: sales-review
+version: 1
+status: live
+goal: Book calls about a backlog readiness review with software agencies
+subject: company and product
+facts:
+  - id: need
+    means: what goes wrong with their backlog
+    clear: names what happens when they plan, quote or build from their tickets
+    ask: what goes wrong today when they plan or build from their backlog
+    confirm: true
+  - {id: backlog_size, kind: amount, means: how many items wait in their backlog}
+  - {id: budget, kind: amount, means: the money they can spend on this}
+  - {id: decision_maker, kind: person, means: who decides or signs off on this}
+  - {id: timeline, means: when they want it}
+discovery: {at_once: 2, each: 3, questions: 8}
+triggers: [plan.due, case.new, message.in, follow_up.due, owner.decision, effect.result]
+stages:
+  - {id: new}
+  - {id: researched}
+  - {id: contacted}
+  - {id: in_conversation}
+  - {id: qualified, needs: [decision_maker], asks: [need], auto: true}
+  - {id: call_booked}
+end_states:
+  - {id: call_booked, proof: booking, final: false}
+  - {id: declined, proof: refusal}
+  - {id: opted_out, proof: opt_out}
+  - {id: handed_to_owner, proof: handover}
+  - {id: no_reply, proof: follow_ups_exhausted, reopens: true}
+agents: [reader, conversation, research, lead, checker]
+permissions:
+  reply_from_approved_claims: act
+  follow_up_on_approved_template: act
+  book_call: act_and_tell
+  hand_over: act_and_tell
+limits: {follow_ups: 2, follow_up_gap_days: 3}
+moves:
+  message.sent: contacted
+  message.in: in_conversation
+  call.booked: call_booked
+  intent.refusal: declined
+  intent.opt_out: opted_out
+  intent.forget: opted_out
+closing: {effect: book-call, after: qualified, what: "a call with {owner}"}
+planning:
+  every_days: 7
+  batch: 5
+  product: backlog-review
+  segments: [software-agency]
+  researched: researched
+  wins: [call_booked]
+outreach: [review-first-touch, review-follow-up-1, review-follow-up-2]
+brief: [cases_by_stage, waiting_for_owner, at_risk]

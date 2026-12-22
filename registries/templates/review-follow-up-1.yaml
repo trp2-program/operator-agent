@@ -1,0 +1,15 @@
+id: review-follow-up-1
+version: 1
+job: sales-review
+step: first follow-up
+segment: software-agency
+status: draft
+guide:
+  nudge: >-
+    One plain sentence that refers to what we last wrote about. No new facts, results or numbers.
+text: |-
+  Hi {first_name},
+
+  {nudge}
+
+  If a short call with {owner} would help, tell me and I'll suggest times. If not, a "no" is fine too.

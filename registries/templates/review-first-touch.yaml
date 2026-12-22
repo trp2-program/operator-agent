@@ -1,0 +1,18 @@
+id: review-first-touch
+version: 1
+job: sales-review
+step: first message
+segment: software-agency
+status: draft
+guide:
+  opening: >-
+    One sentence that names one public fact about their company and links it to planning work from a backlog.
+    Don't describe our product; the next paragraph does.
+text: |-
+  Hi {first_name},
+
+  {opening}
+
+  What we offer: {product_summary}
+
+  Would a short call with {owner} be useful?

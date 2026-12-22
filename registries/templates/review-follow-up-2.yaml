@@ -1,0 +1,10 @@
+id: review-follow-up-2
+version: 1
+job: sales-review
+step: last follow-up
+segment: software-agency
+status: draft
+text: |-
+  Hi {first_name},
+
+  This is my last note about this. If your backlog ever gets hard to plan from, {owner} is happy to talk.

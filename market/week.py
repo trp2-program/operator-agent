@@ -133,7 +133,7 @@ class Week:
         jobs = [j for j in self.engine.reg.jobs.values() if j.planning]
         open_now = {case: why for j in jobs for case, why in unfinished(self.store, j)}
         for p in self.prospects:
-            case = self.store.case_for(p.id)
+            case = self._sale(p.id)
             end = case["end_state"] if case else None
             why = open_now.get(case["id"], "") if case else "never contacted"
             if p.allowed is None:
@@ -147,7 +147,20 @@ class Week:
             stage = case["stage"] if case else None
             rows.append({"prospect": p.id, "end": end or "pending", "stage": stage, "ok": ok, "why": why})
         report = {"right": sum(r["ok"] for r in rows), "of": len(rows), "prospects": rows, "wrong": wrong}
+        report |= {"after": after} if (after := self._after(jobs)) else {}
         return report | ({"needs": needs} if (needs := self._needs()) else {})
+
+    def _sale(self, company: str):
+        """The case a plan opened. One that another job opened later is counted apart."""
+        rows = self.store.db.execute(
+            "SELECT * FROM cases WHERE run=? AND subject=? ORDER BY rowid", (self.store.run, company)
+        ).fetchall()
+        return next((c for c in rows if self.engine.reg.jobs[c["job"]].planning), None)
+
+    def _after(self, planned: list) -> dict[str, str]:
+        rows = self.store.db.execute("SELECT * FROM cases WHERE run=? ORDER BY rowid", (self.store.run,))
+        others = [c for c in rows if c["job"] not in {j.id for j in planned}]
+        return {c["id"]: c["end_state"] or f"{c['stage']}, due {c['next_due']}" for c in others}
 
     def _owner_took(self, case) -> bool:
         """The owner refused a message twice, and then the case is theirs, whoever the customer is."""
@@ -161,7 +174,7 @@ class Week:
         found = []
         for p in self.prospects:
             for who in (x for x in p.people if x.need and x.need.words):
-                case, s = self.store.case_for(p.id), self.market.state["people"].get(p.address(who), {})
+                case, s = self._sale(p.id), self.market.state["people"].get(p.address(who), {})
                 kept = bool(case) and in_words(who.need.words, case["facts"])
                 told = {k: s.get(k, False) for k in ("clear", "confirmed")}
                 found.append({"prospect": p.id, **told, "kept": kept, "questions": s.get("questions", 0)})
@@ -211,6 +224,8 @@ def main():
         print(f"needs: {n['clear']} of {len(needs)} came out, {n['kept']} kept, {n['confirmed']} confirmed")
         print(f"{n['questions']} questions asked")
     spent = log.spent(a.key) - before if a.key else 0
+    for case, end in r.get("after", {}).items():
+        print(f"after the sale: {case} {end}")
     print(f"{r['right']} of {r['of']} right, ${spent:.4f}, {time.monotonic() - started:.0f} s")
     (folder / "report.json").write_text(json.dumps(r, indent=1), encoding="utf-8")
 

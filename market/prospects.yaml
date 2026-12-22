@@ -124,6 +124,7 @@
         words: [seat map]
       told: {budget: "600 dollars this month.", decision_maker: "I'm the founder, it's my call."}
       wants: pilot
+      how_it_went: "It works. The seats stay picked now, thanks."
 
 - id: oakhurst-learning
   name: Oakhurst Learning
@@ -470,6 +471,7 @@
         words: [same shift]
       told: {budget: "500 dollars this month.", decision_maker: "I do."}
       wants: pilot
+      how_it_went: "Not quite. The same shift can still go to two drivers when they tap at the same time."
 
 - id: zephyr-rentals
   name: Zephyr Rentals

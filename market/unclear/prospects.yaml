@@ -58,6 +58,7 @@
         words: [totals, cut off]
       told: {budget: "500 dollars now.", decision_maker: "Me, I own the company."}
       wants: pilot
+      how_it_went: "Yes, the totals are complete now."
 
 - id: pellworth-choirs
   name: Pellworth Choirs
@@ -141,6 +142,7 @@
         words: [same band]
       told: {budget: "600 dollars.", decision_maker: "I decide."}
       wants: pilot
+      how_it_went: "It works, nobody has complained since."
 
 - id: hollowbrook-vets
   name: Hollowbrook Vets

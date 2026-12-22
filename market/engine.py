@@ -78,6 +78,7 @@ class Person(Part):
     goes_quiet: GoesQuiet | None = None
     takes_back: WritesFirst | None = None
     wants: Literal["call", "pilot", "nothing"] = "nothing"
+    how_it_went: str | None = None  # what they say when somebody asks after the work is done
 
 
 class Prospect(Part):
@@ -112,6 +113,11 @@ NOT_THE_NEED = (
     r"\bcall\b|\btalk\b",
 )
 GONE = re.compile(r"\b(?:gone|taken|no longer (?:free|open|available)|can't hold)\b", re.I)
+
+
+HOW_IT_WENT = re.compile(
+    r"\b(?:do|does|did|are|is|how)\b[^.?!\n]*\b(?:work|working|go|going)\b[^.?!\n]*\?", re.I
+)
 
 
 def hear(text: str, extra: dict[str, str] | None = None) -> dict:
@@ -223,6 +229,10 @@ class Market:
         )
         if s["done"] == "yes" and hear(mail["text"])["times"]:
             s["done"] = None
+        if s["done"] == "yes" and outreach and person.how_it_went and HOW_IT_WENT.search(mail["text"]):
+            s["done"] = "told"
+            self._queue(address, self._when(address, person, now), person.how_it_went)
+            return
         if s["done"] == "yes" and person.need and not waiting:
             # somebody who said yes to a pilot still answers what we need to know for it
             if say := self._tell(person, s, hear(mail["text"], self.hears), mail["text"]):

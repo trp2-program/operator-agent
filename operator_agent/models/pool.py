@@ -42,6 +42,7 @@ class SomeDown(NoModel):
     patience = 4
 
 
+FIRST_REST_S = 10
 DOWN = ("resting", "over budget", "rate_limited", "timeout", "error", "blocked")
 
 
@@ -56,6 +57,7 @@ class ModelPool:
     purpose: str
     clock: Callable[[], float] = time.time
     _resting: dict[str, float] = field(default_factory=dict)
+    _in_a_row: dict[str, int] = field(default_factory=dict)
 
     async def complete(
         self,
@@ -93,8 +95,7 @@ class ModelPool:
                     raise Refused(e.detail) from e
                 if e.kind == "key_limit":
                     raise OverBudget(f"key {self.budget.name} has reached its limit at OpenRouter") from e
-                if e.rest_s:
-                    self._resting[model] = self.clock() + e.rest_s
+                self._rest(model, e)
                 reasons.append(f"{model}: {e.kind}")
                 continue
             if schema and not reply.tool_calls and not _is_object(reply.text):
@@ -102,6 +103,7 @@ class ModelPool:
                 reasons.append(f"{model}: not_json")
                 continue
             self._record(call_id, model, "ok", reply.usage, started)
+            self._in_a_row.pop(model, None)
             return reply
         if over == len(route):
             raise OverBudget(f"key {self.budget.name} can't pay for {role} ({self.purpose})")
@@ -109,6 +111,16 @@ class ModelPool:
         raise (AllDown if all(down) else SomeDown if any(down) else NoModel)(
             f"no model answered for {role}: {'; '.join(reasons)}"
         )
+
+    def _rest(self, model: str, failure: CallFailed) -> None:
+        """Short at first, because most failures clear in seconds, and longer while it keeps failing."""
+        if not failure.rest_s or self._resting.get(model, 0) > self.clock():
+            return
+        rest = failure.rest_s
+        if failure.kind != "rate_limited":
+            rest = min(rest, FIRST_REST_S * 2 ** self._in_a_row.get(model, 0))
+            self._in_a_row[model] = self._in_a_row.get(model, 0) + 1
+        self._resting[model] = self.clock() + rest
 
     def _worst_case(self, model: str, sent: list, max_tokens: int) -> float:
         # 3 characters a token over-counts English on purpose

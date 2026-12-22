@@ -288,11 +288,26 @@ async def test_each_failure_is_named_and_keeps_its_charge(status, body, kind, ch
     assert (e.value.kind, e.value.usage.charged_usd) == (kind, charge)
 
 
-async def test_a_403_rests_the_model_only_briefly():
-    body = {"error": {"message": "Key not allowed to use this provider"}}
-    with pytest.raises(CallFailed) as e:
-        await served(403, body, []).complete("k", "m", MSG, CEILING, 50)
-    assert 0 < e.value.rest_s <= 600
+async def test_a_failing_model_rests_briefly_at_first_and_longer_while_it_keeps_failing(db):
+    now = [0.0]
+    transport = FakeTransport(one=CallFailed("blocked", "", Usage(), rest_s=60), two=ok())
+    p = pool(CallLog(db), transport, route=("one", "two"), clock=lambda: now[0], cap=99)
+    tried = []
+    for second in range(200):
+        now[0] = float(second)
+        before = transport.calls.count("one")
+        await write(p)
+        tried += [second] if transport.calls.count("one") > before else []
+    assert tried == [0, 10, 30, 70, 130, 190]
+
+    transport.answers["one"] = ok()
+    now[0] = 250.0
+    await write(p)
+    transport.answers["one"] = CallFailed("blocked", "", Usage(), rest_s=60)
+    await write(p)
+    now[0], before = 260.0, transport.calls.count("one")
+    await write(p)
+    assert transport.calls.count("one") == before + 1
 
 
 @pytest.mark.req("ONCE-06")

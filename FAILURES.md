@@ -51,7 +51,7 @@ What broke, the fix, the proof, the lesson.
 
 **Broke:** nothing in a run. Ten calls to gpt-oss-120b got a 403 in the same second, and the next ones, seconds later, were fine. Our pool rests a model for six hours after a 403.
 **Fix:** ten minutes. A model a key may never use is listed as unreachable in the config.
-**Proof:** `test_a_403_rests_the_model_only_briefly`. The reason for the 403 wasn't recorded; the benchmark now keeps it.
+**Proof:** `test_a_failing_model_rests_briefly_at_first_and_longer_while_it_keeps_failing` (ten minutes was still too long, see F31). The reason for the 403 wasn't recorded; the benchmark now keeps it.
 **Lesson:** a permanent-looking error can be a passing one, so the wait must be short enough to be wrong about.
 
 ## F8. Customers read the model's thinking, and the evals passed it (22 Dec 2026)
@@ -228,7 +228,7 @@ What broke, the fix, the proof, the lesson.
 ## F31. One refusal from a provider put our main model to sleep for ten minutes (22 Dec 2026)
 
 **Broke:** in eval round `m3b-3`, three 403 answers within a minute sent every call to the backup model, which then hit its own rate limit 81 times. Half the round measured the outage: even opting out failed 3 of 3, because nobody read the message.
-**Cause:** the rest after a failure was a fixed ten minutes, though such failures clear in seconds. F9's fix had only shortened it. The eval runner also counted runs in which no model could answer.
+**Cause:** the rest after a failure was a fixed ten minutes, though such failures clear in seconds. F7's fix had only shortened it. The eval runner also counted runs in which no model could answer.
 **Fix:** a failing model rests 10 seconds at first, and twice as long each time it fails again. A run that met an outage is played again whether it passed or not, and a round the models can't carry stops without a result. The broken round isn't in `RESULTS.md`.
 **Proof:** `test_a_failing_model_rests_briefly_at_first_and_longer_while_it_keeps_failing`, `test_a_run_that_met_an_outage_is_played_again_whether_it_passed_or_not`.
 

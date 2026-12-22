@@ -1,0 +1,15 @@
+id: notify-owner
+version: 1
+summary: Tell the owner something once
+action: notify_owner
+params:
+  subject: {type: string}
+  text: {type: text}
+connector: owner
+operation: notify
+request: {subject: "{subject}", text: "{text}"}
+key: [subject]
+confirm: notice
+tier: act
+undo: none
+emits: {ok: owner.told, failed: owner.not_told, unknown: owner.unknown}

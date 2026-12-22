@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS clock (run TEXT PRIMARY KEY, now TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS events (
   id INTEGER PRIMARY KEY, run TEXT NOT NULL, source_id TEXT NOT NULL, kind TEXT NOT NULL,
   body TEXT NOT NULL, at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'received', note TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0,
   UNIQUE (run, source_id));
 CREATE TABLE IF NOT EXISTS cases (
   id TEXT PRIMARY KEY, run TEXT NOT NULL, job TEXT NOT NULL, subject TEXT NOT NULL, product TEXT,
@@ -22,12 +23,20 @@ CREATE TABLE IF NOT EXISTS outbox (
   id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, run TEXT NOT NULL, effect TEXT NOT NULL,
   case_id TEXT, payload TEXT NOT NULL, payload_hash TEXT NOT NULL, versions TEXT NOT NULL,
   tier TEXT NOT NULL, status TEXT NOT NULL, reason TEXT, due_at TEXT, result TEXT,
-  attempts INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+  person TEXT, contact TEXT, attempts INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS leases (name TEXT PRIMARY KEY, holder TEXT NOT NULL, expires REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS switches (name TEXT PRIMARY KEY, value TEXT NOT NULL, at REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS people (
   id TEXT NOT NULL, run TEXT NOT NULL, company TEXT NOT NULL, name TEXT NOT NULL, address TEXT NOT NULL,
   role TEXT, segment TEXT, contact TEXT NOT NULL DEFAULT 'contactable', PRIMARY KEY (run, id));
+CREATE TABLE IF NOT EXISTS approvals (
+  id INTEGER PRIMARY KEY, run TEXT NOT NULL, key TEXT NOT NULL, payload_hash TEXT NOT NULL,
+  versions TEXT NOT NULL, flags TEXT NOT NULL, asked_at TEXT NOT NULL, reminded_at TEXT,
+  decision TEXT, decided_at TEXT, note TEXT);
+CREATE TABLE IF NOT EXISTS evidence (
+  id INTEGER PRIMARY KEY, case_id TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, at TEXT NOT NULL,
+  UNIQUE (case_id, kind, ref));
 CREATE TABLE IF NOT EXISTS log (
   id INTEGER PRIMARY KEY, run TEXT NOT NULL, at TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL);
 """
@@ -35,7 +44,7 @@ CREATE TABLE IF NOT EXISTS log (
 TRANSITIONS = {
     "draft": {"waiting", "ready", "cancelled"},
     "waiting": {"ready", "draft", "cancelled"},
-    "ready": {"sending", "waiting", "cancelled"},
+    "ready": {"sending", "waiting", "draft", "cancelled"},
     "sending": {"sent", "failed", "unknown", "sending"},
     "unknown": {"sent", "ready", "cancelled"},
     "failed": {"ready", "cancelled"},
@@ -127,6 +136,10 @@ class Store:
     def finish_event(self, event_id: int, status: str = "done", note: str | None = None):
         self.db.execute("UPDATE events SET status=?, note=? WHERE id=?", (status, note, event_id))
 
+    def fail_event(self, event_id: int, note: str) -> int:
+        self.db.execute("UPDATE events SET attempts=attempts+1, note=? WHERE id=?", (note, event_id))
+        return self.db.execute("SELECT attempts FROM events WHERE id=?", (event_id,)).fetchone()["attempts"]
+
     # cases
     def open_case(self, case_id: str, job: str, subject: str, stage: str, product: str | None = None):
         self.db.execute(
@@ -144,6 +157,24 @@ class Store:
         sets = ", ".join(f"{k}=?" for k in fields)
         self.db.execute(f"UPDATE cases SET {sets}, version=version+1 WHERE id=?", (*fields.values(), case_id))
 
+    def due_cases(self) -> list[sqlite3.Row]:
+        return self.db.execute(
+            "SELECT * FROM cases WHERE run=? AND next_due <= ? ORDER BY next_due, id", (self.run, self.now())
+        ).fetchall()
+
+    def add_evidence(self, case_id: str, kind: str, ref: str):
+        self.db.execute(
+            "INSERT OR IGNORE INTO evidence (case_id, kind, ref, at) VALUES (?, ?, ?, ?)",
+            (case_id, kind, ref, self.now()),
+        )
+
+    def evidence(self, case_id: str, kind: str) -> str | None:
+        """The latest record of that kind, by its reference."""
+        row = self.db.execute(
+            "SELECT ref FROM evidence WHERE case_id=? AND kind=? ORDER BY id DESC", (case_id, kind)
+        ).fetchone()
+        return row["ref"] if row else None
+
     # outbox
     def enqueue(
         self,
@@ -155,29 +186,32 @@ class Store:
         versions: dict,
         case_id: str | None = None,
         status: str = "draft",
-        due_at: str | None = None,
+        person: str | None = None,
+        contact: str | None = None,
     ) -> sqlite3.Row:
-        """Adds an item once per business key; the same key again returns the first item."""
-        now = self.now()
-        self.db.execute(
-            "INSERT OR IGNORE INTO outbox (key, run, effect, case_id, payload, payload_hash, versions, tier,"
-            " status, due_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                key,
-                self.run,
-                effect,
-                case_id,
-                json.dumps(payload),
-                digest(payload),
-                json.dumps(versions),
-                tier,
-                status,
-                due_at,
-                now,
-                now,
-            ),
-        )
-        return self.item(key)
+        """Adds an item once per business key. Only an item not yet cleared to go can be redrafted."""
+        now, hashed = self.now(), digest(payload)
+        with self.tx():
+            old = self.item(key)
+            if old is None:
+                self.db.execute(
+                    "INSERT INTO outbox (key, run, effect, case_id, payload, payload_hash, versions, tier,"
+                    " status, person, contact, created_at, updated_at)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (key, self.run, effect, case_id, json.dumps(payload), hashed, json.dumps(versions), tier)
+                    + (status, person, contact, now, now),
+                )
+            elif old["status"] == "draft" or (old["status"] == "waiting" and old["payload_hash"] != hashed):
+                self.db.execute(
+                    "UPDATE outbox SET payload=?, payload_hash=?, versions=?, tier=?, status=?, reason=NULL,"
+                    " due_at=NULL, updated_at=? WHERE key=?",
+                    (json.dumps(payload), hashed, json.dumps(versions), tier, status, now, key),
+                )
+                self.db.execute(
+                    "UPDATE approvals SET decision='void', decided_at=? WHERE key=? AND decision IS NULL",
+                    (now, key),
+                )
+            return self.item(key)
 
     def item(self, key: str) -> sqlite3.Row:
         return self.db.execute("SELECT * FROM outbox WHERE key=?", (key,)).fetchone()
@@ -248,6 +282,21 @@ class Store:
     def person(self, pid: str) -> sqlite3.Row | None:
         return self.db.execute("SELECT * FROM people WHERE run=? AND id=?", (self.run, pid)).fetchone()
 
+    def opted_out_colleague(self, person: sqlite3.Row) -> str | None:
+        row = self.db.execute(
+            "SELECT id FROM people WHERE run=? AND company=? AND id<>? AND contact='opted_out'",
+            (self.run, person["company"], person["id"]),
+        ).fetchone()
+        return row["id"] if row else None
+
+    def sent_to(self, pid: str) -> list[sqlite3.Row]:
+        """Messages that went, or may have gone, to this person, from any job."""
+        return self.db.execute(
+            "SELECT * FROM outbox WHERE run=? AND person=? AND contact IS NOT NULL"
+            " AND status IN ('sent', 'sending', 'unknown') ORDER BY id",
+            (self.run, pid),
+        ).fetchall()
+
     def set_contact(self, pid: str, contact: str):
         self.db.execute("UPDATE people SET contact=? WHERE run=? AND id=?", (contact, self.run, pid))
 
@@ -261,3 +310,29 @@ class Store:
     def logged(self, kind: str) -> list[dict]:
         rows = self.db.execute("SELECT body FROM log WHERE run=? AND kind=? ORDER BY id", (self.run, kind))
         return [json.loads(r["body"]) for r in rows]
+
+    # approvals
+    def ask_approval(self, item: sqlite3.Row, flags: list[str]) -> int:
+        cur = self.db.execute(
+            "INSERT INTO approvals (run, key, payload_hash, versions, flags, asked_at)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (self.run, item["key"], item["payload_hash"], item["versions"], json.dumps(flags), self.now()),
+        )
+        return cur.lastrowid
+
+    def approval(self, approval_id: int) -> sqlite3.Row | None:
+        return self.db.execute(
+            "SELECT * FROM approvals WHERE run=? AND id=?", (self.run, approval_id)
+        ).fetchone()
+
+    def approvals(self, key: str | None = None, open_only: bool = False) -> list[sqlite3.Row]:
+        sql, args = "SELECT * FROM approvals WHERE run=?", [self.run]
+        if key:
+            sql, args = sql + " AND key=?", [*args, key]
+        if open_only:
+            sql += " AND decision IS NULL"
+        return self.db.execute(sql + " ORDER BY id", args).fetchall()
+
+    def mark_approval(self, approval_id: int, **fields):
+        sets = ", ".join(f"{k}=?" for k in fields)
+        self.db.execute(f"UPDATE approvals SET {sets} WHERE id=?", (*fields.values(), approval_id))

@@ -2,15 +2,16 @@ id: send-message
 version: 1
 summary: Send a first message or a follow-up
 action: follow_up_on_approved_template
+contact: outreach
 params:
   person: {type: string}
   campaign: {type: string}
   step: {type: integer}
   text: {type: text}
-derived: {to: person.address}
+derived: {to: person.address, disclosure: owner.disclosure}
 connector: mail
 operation: send
-request: {to: "{to}", text: "{text}"}
+request: {to: "{to}", text: "{text}\n\n{disclosure}"}
 key: [person, job, campaign, step]
 confirm: sent
 tier: act

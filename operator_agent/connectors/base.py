@@ -24,6 +24,7 @@ CATALOG: dict[str, dict[str, Op]] = {
     "mail": {"send": Op(takes_key=True, read_back="sent")},
     "calendar": {"book": Op(takes_key=True, read_back="booking")},
     "delivery": {"submit_order": Op(takes_key=True, read_back="order_status")},
+    "owner": {"notify": Op(takes_key=True, read_back="notice")},
     "pipeline": {"write": Op(takes_key=True)},
 }
 

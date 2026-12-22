@@ -2,15 +2,16 @@ id: update-customer
 version: 1
 summary: Tell a customer how their pilot is going
 action: update_customer
+contact: update
 params:
   person: {type: string}
   order: {type: string}
   status: {type: string}
   text: {type: text}
-derived: {to: person.address}
+derived: {to: person.address, disclosure: owner.disclosure}
 connector: mail
 operation: send
-request: {to: "{to}", text: "{text}"}
+request: {to: "{to}", text: "{text}\n\n{disclosure}"}
 key: [order, status]
 confirm: sent
 tier: act

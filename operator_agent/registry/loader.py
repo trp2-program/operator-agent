@@ -187,6 +187,15 @@ def _check_effect(e: Effect, allowed_hosts: list[str], reasons):
     for path in e.derived.values():
         if not LOOKUP.fullmatch(path):
             reasons.append(f"{where}: {path} is not a fixed lookup")
+    writes_to_person = any(p.startswith("person.") for p in e.derived.values())
+    if writes_to_person and e.contact == "none" and e.connector == "mail":
+        reasons.append(f"{where}: writes to a person, so it must say what kind of contact it is")
+    if e.contact != "none":
+        if "person" not in e.params:
+            reasons.append(f"{where}: a contact needs a person")
+        shown = {n for n, p in e.derived.items() if p == "owner.disclosure"}
+        if not any(f"{{{n}}}" in v for n in shown for v in e.request.values()):
+            reasons.append(f"{where}: a message must carry owner.disclosure")
     known = e.params.keys() | e.derived.keys() | CONTEXT_SLOTS
     for name in set(e.key) - (known - {"key"}):
         reasons.append(f"{where}: unknown key field {name}")

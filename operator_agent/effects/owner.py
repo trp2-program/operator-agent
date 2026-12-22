@@ -1,0 +1,129 @@
+"""What the owner decides: approvals, opt-outs, unknown sends and the kill switch. No model is involved."""
+
+import json
+
+from operator_agent.core import vocab
+from operator_agent.core.store import OPEN, Store, digest
+from operator_agent.effects.gate import later, stale
+from operator_agent.effects.request import ask_owner, notify
+from operator_agent.registry.loader import Registry
+
+KILL = "kill"
+
+
+class NotOpen(Exception):
+    pass
+
+
+def kill(store: Store):
+    store.set_switch(KILL, "on")
+
+
+def resume(store: Store):
+    store.set_switch(KILL, "off")
+
+
+def void(store: Store, item, reason: str):
+    """Sends an item back to be redrafted, and wakes its case."""
+    with store.tx():
+        store.move(item["key"], "draft", reason=reason)
+        for a in store.approvals(item["key"]):
+            if a["decision"] in (None, "approved"):
+                store.mark_approval(a["id"], decision="void", decided_at=store.now(), note=reason)
+        store.log("item.void", {"key": item["key"], "case": item["case_id"], "reason": reason})
+        n = len(store.logged("item.void"))
+        body = {"decision": "void", "key": item["key"], "case": item["case_id"], "note": reason}
+        store.record_event(f"void:{item['key']}:{n}", "owner.decision", body)
+
+
+def _open(store: Store, approval_id: int):
+    a = store.approval(approval_id)
+    item = store.item(a["key"]) if a else None
+    if a is None or a["decision"] is not None or item["status"] != "waiting":
+        raise NotOpen(f"approval {approval_id} is not waiting for an answer")
+    return a, item
+
+
+def _decided(store: Store, a, item, decision: str, note: str | None):
+    body = {"decision": decision, "key": item["key"], "case": item["case_id"], "note": note}
+    store.record_event(f"approval:{a['id']}", "owner.decision", body)
+    store.log("approval.decided", {**body, "approval": a["id"]})
+
+
+def approve(store: Store, reg: Registry, approval_id: int, *, text: str | None = None) -> str:
+    """Returns 'approved', or 'void' when a price, rule or claim changed after the item was written."""
+    with store.tx():
+        a, item = _open(store, approval_id)
+        if stale(item["versions"], reg):
+            void(store, item, "a price, rule or claim changed while it waited")
+            return "void"
+        hashed = item["payload_hash"]
+        if text is not None:
+            payload = json.loads(item["payload"])
+            before = payload["params"]["text"]
+            payload["request"]["text"] = payload["request"]["text"].replace(before, text, 1)
+            payload["params"]["text"] = text
+            hashed = digest(payload)
+            store.db.execute(
+                "UPDATE outbox SET payload=?, payload_hash=? WHERE key=?",
+                (json.dumps(payload), hashed, item["key"]),
+            )
+            store.log("owner.edited", {"key": item["key"], "before": before, "after": text})
+        store.mark_approval(a["id"], decision="approved", decided_at=store.now(), payload_hash=hashed)
+        store.move(item["key"], "ready")
+        _decided(store, a, item, "edited" if text is not None else "approved", None)
+    return "approved"
+
+
+def reject(store: Store, approval_id: int, note: str):
+    with store.tx():
+        a, item = _open(store, approval_id)
+        store.mark_approval(a["id"], decision="rejected", decided_at=store.now(), note=note)
+        store.move(item["key"], "cancelled", reason=f"rejected by the owner: {note}")
+        _decided(store, a, item, "rejected", note)
+
+
+def remind(store: Store, reg: Registry):
+    """One reminder per approval. Silence never becomes a yes."""
+    for a in store.approvals(open_only=True):
+        if a["reminded_at"] is None and store.now() >= later(a["asked_at"], hours=vocab.REMIND_AFTER_HOURS):
+            with store.tx():
+                store.mark_approval(a["id"], reminded_at=store.now())
+                notify(
+                    store,
+                    reg,
+                    f"approval {a['id']} reminder",
+                    f"Approval {a['id']} is still waiting for you.",
+                )
+
+
+def settle(store: Store, key: str, was_sent: bool):
+    """The owner says what became of a send nobody could confirm."""
+    store.move(key, "sent" if was_sent else "cancelled", reason="settled by the owner")
+
+
+def stop_contact(store: Store, person: str, status: str, source: str, also: tuple[str, ...] = ()):
+    """An opt-out, and anyone they asked us to leave out. Whatever was waiting for them is cancelled."""
+    with store.tx():
+        for pid, contact in [(person, status), *((p, "excluded") for p in also)]:
+            store.set_contact(pid, contact)
+            store.log("contact.stopped", {"person": pid, "status": contact, "source": source})
+            for item in store.items(*(s for s in OPEN if s != "unknown")):
+                if item["person"] == pid and item["contact"]:
+                    store.move(item["key"], "cancelled", reason=f"{pid} is {contact.replace('_', ' ')}")
+                    for a in store.approvals(item["key"], open_only=True):
+                        store.mark_approval(a["id"], decision="void", decided_at=store.now())
+
+
+__all__ = [
+    "ask_owner",
+    "approve",
+    "kill",
+    "notify",
+    "reject",
+    "remind",
+    "resume",
+    "settle",
+    "stop_contact",
+    "void",
+]

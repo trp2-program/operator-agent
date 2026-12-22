@@ -25,6 +25,7 @@ class Owner(Entry):
     name: str
     version: int
     voice: str
+    disclosure: str
     goals: list[Goal]
     allowed_hosts: list[str] = []
 
@@ -151,6 +152,7 @@ class Effect(Entry):
     version: int
     summary: str
     action: str
+    contact: Literal["none", "outreach", "reply", "update"] = "none"
     params: dict[str, Param] = {}
     derived: dict[str, str] = {}
     connector: str

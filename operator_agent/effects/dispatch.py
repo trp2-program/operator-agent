@@ -4,9 +4,11 @@ import json
 
 from operator_agent.connectors.base import CallFailed, CallUnknown, Connector
 from operator_agent.core.store import Store
+from operator_agent.effects.gate import Verdict, gate
+from operator_agent.effects.owner import KILL, ask_owner, notify, void
 from operator_agent.registry.loader import Registry
 
-KILL = "kill"
+CLAIMABLE = ("ready", "sending", "unknown")
 MAX_ATTEMPTS = 3
 NO_ANSWER = (CallUnknown, TimeoutError, OSError)
 
@@ -15,14 +17,34 @@ def killed(store: Store) -> bool:
     return store.switch(KILL) == "on"
 
 
-def _claim(store: Store, item, reason: str | None = None) -> bool:
-    """Reading the switch and claiming the item in one transaction leaves no gap for the kill command."""
+def _apply(store: Store, reg: Registry, item, verdict: Verdict):
+    if verdict.to == "hold":
+        store.db.execute("UPDATE outbox SET due_at=? WHERE key=?", (verdict.until, item["key"]))
+    elif verdict.to == "draft":
+        void(store, item, verdict.reason)
+    else:
+        store.move(item["key"], verdict.to, reason=verdict.reason)
+        if verdict.to == "waiting":
+            store.db.execute("UPDATE outbox SET tier='wait' WHERE key=?", (item["key"],))
+            ask_owner(store, reg, item, [verdict.flag])
+    store.log(
+        "item.stopped", {"key": item["key"], "case": item["case_id"], "to": verdict.to, "why": verdict.reason}
+    )
+
+
+def _claim(store: Store, reg: Registry, key: str, reason: str | None = None) -> bool:
+    """Reads the switch, rechecks and claims in one transaction, so nothing can change in between."""
     with store.tx():
-        if killed(store):
+        item = store.item(key)
+        if killed(store) or item["status"] not in CLAIMABLE:
+            return False
+        if verdict := gate(store, reg, item):
+            if item["status"] == "ready":
+                _apply(store, reg, item, verdict)
             return False
         if item["status"] == "unknown":
-            store.move(item["key"], "ready")
-        store.move(item["key"], "sending", reason=reason)
+            store.move(key, "ready")
+        store.move(key, "sending", reason=reason)
         return True
 
 
@@ -78,11 +100,14 @@ async def recover(store: Store, reg: Registry, connectors: dict[str, Connector])
             done.append((item["key"], _record(store, entry, item, "ok", found, "found by reading back")))
             continue
         safe = conn.operations[entry.operation].takes_key and item["attempts"] < MAX_ATTEMPTS
-        if safe and _claim(store, item, "resent with the same key"):
+        if safe and _claim(store, reg, item["key"], "resent with the same key"):
             done.append((item["key"], await _send(store, entry, conn, item)))
-        elif item["status"] == "sending" and not killed(store):
-            why = "left in sending, and not found by reading back"
-            done.append((item["key"], _record(store, entry, item, "unknown", None, why)))
+        elif not killed(store):
+            if item["status"] == "sending":
+                why = "left in sending, and not found by reading back"
+                done.append((item["key"], _record(store, entry, item, "unknown", None, why)))
+            text = f"I can't tell whether {entry.id} went out. It won't be sent again until you decide."
+            notify(store, reg, f"unknown {item['key'][:12]}", text)
     return done
 
 
@@ -90,7 +115,9 @@ async def dispatch(store: Store, reg: Registry, connectors: dict[str, Connector]
     done = []
     for item in store.items("ready"):
         entry = reg.effects[item["effect"]]
-        if not _claim(store, item):
-            break
+        if item["due_at"] and item["due_at"] > store.now():
+            continue
+        if not _claim(store, reg, item["key"]):
+            continue
         done.append((item["key"], await _send(store, entry, connectors[entry.connector], item)))
     return done

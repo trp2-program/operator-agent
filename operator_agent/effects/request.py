@@ -77,6 +77,12 @@ def _build(store: Store, reg: Registry, effect_id: str, params: dict, case_id: s
     return entry, job, key, {"request": request, "params": params, "derived": derived}
 
 
+def _flags(store: Store, entry: Effect, params: dict, flags: frozenset[str]) -> frozenset[str]:
+    if entry.contact != "none" and store.opted_out_colleague(store.person(params["person"])):
+        return flags | {"colleague_opted_out"}
+    return flags
+
+
 def request_effect(
     store: Store,
     reg: Registry,
@@ -92,12 +98,43 @@ def request_effect(
     try:
         with store.tx():
             entry, job, key, payload = _build(store, reg, effect_id, params, case_id)
+            flags = _flags(store, entry, params, flags)
             tier = tier_for(entry.action, entry.tier, job, flags)
-            store.enqueue(
-                key, entry.id, payload, tier=tier, versions=reg.versions, case_id=case_id, status=STATUS[tier]
+            before = store.item(key)
+            item = store.enqueue(
+                key,
+                entry.id,
+                payload,
+                tier=tier,
+                versions=reg.versions,
+                case_id=case_id,
+                status=STATUS[tier],
+                person=params.get("person"),
+                contact=None if entry.contact == "none" else entry.contact,
             )
             store.log("effect.requested", {**seen, "key": key, "tier": tier, "flags": sorted(flags)})
-            return store.item(key)
+            fresh = (
+                before is None
+                or before["payload_hash"] != item["payload_hash"]
+                or before["status"] == "draft"
+            )
+            if item["status"] == "waiting" and fresh:
+                ask_owner(store, reg, item, sorted(flags) or [entry.action])
+            return item
     except EffectRefused as why:
         store.log("effect.refused", {**seen, "why": str(why)})
         raise
+
+
+def notify(store: Store, reg: Registry, subject: str, text: str):
+    """The same subject reaches the owner once."""
+    request_effect(
+        store, reg, "notify-owner", {"subject": subject, "text": text}, case_id=None, actor="engine"
+    )
+
+
+def ask_owner(store: Store, reg: Registry, item, flags: list[str]) -> int:
+    n = store.ask_approval(item, flags)
+    why = ", ".join(f.replace("_", " ") for f in flags)
+    notify(store, reg, f"approval {n}", f"{item['effect']} is waiting for your approval ({why}).")
+    return n

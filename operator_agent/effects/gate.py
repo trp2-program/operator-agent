@@ -1,0 +1,74 @@
+"""The last check before an item goes out, against the records as they are now."""
+
+import json
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from operator_agent.core import vocab
+from operator_agent.core.store import Store
+from operator_agent.registry.loader import Registry
+
+
+@dataclass(frozen=True)
+class Verdict:
+    to: str
+    reason: str
+    flag: str | None = None
+    until: str | None = None
+
+
+def later(at: str, **delta) -> str:
+    return (datetime.fromisoformat(at) + timedelta(**delta)).isoformat()
+
+
+def stale(versions: str, reg: Registry) -> list[str]:
+    old = json.loads(versions)
+    return [v for v in vocab.CONTENT_VERSIONS if old.get(v) != reg.versions[v]]
+
+
+def _approved(store: Store, item) -> list:
+    return [
+        a
+        for a in store.approvals(item["key"])
+        if a["decision"] == "approved" and a["payload_hash"] == item["payload_hash"]
+    ]
+
+
+def _contact(store: Store, reg: Registry, item) -> Verdict | None:
+    person = store.person(item["person"])
+    if person["contact"] != "contactable":
+        return Verdict("cancelled", f"{person['id']} is {person['contact'].replace('_', ' ')}")
+    colleague = store.opted_out_colleague(person)
+    asked = any("colleague_opted_out" in json.loads(a["flags"]) for a in _approved(store, item))
+    if colleague and not asked:
+        return Verdict("waiting", f"{colleague} at the same company opted out", flag="colleague_opted_out")
+    if item["contact"] != "outreach":
+        return None
+    sent = [i for i in store.sent_to(person["id"]) if i["key"] != item["key"]]
+    outreach = [i for i in sent if i["contact"] == "outreach"]
+    if not outreach:
+        return None
+    case = store.case(item["case_id"]) if item["case_id"] else None
+    job = reg.jobs.get(case["job"]) if case else None
+    most = job.limits.follow_ups if job else vocab.FOLLOW_UPS_MAX
+    gap = job.limits.follow_up_gap_days if job else vocab.FOLLOW_UP_GAP_DAYS_MIN
+    if len(outreach) > most:
+        return Verdict("cancelled", f"already sent {most} follow-ups")
+    until = later(max(i["updated_at"] for i in sent), days=gap)
+    if store.now() < until:
+        return Verdict("hold", f"less than {gap} days since the last message", until=until)
+    return None
+
+
+def gate(store: Store, reg: Registry, item) -> Verdict | None:
+    """None means it may go."""
+    entry = reg.effects[item["effect"]]
+    if entry.action in vocab.GRANTS:
+        return None
+    if item["person"] and item["contact"] and (v := _contact(store, reg, item)):
+        return v
+    if changed := stale(item["versions"], reg):
+        return Verdict("draft", f"{', '.join(changed)} changed after it was written")
+    if item["tier"] == "wait" and not _approved(store, item):
+        return Verdict("draft", "it is not the text that was approved")
+    return None

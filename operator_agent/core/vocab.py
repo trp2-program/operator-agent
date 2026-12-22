@@ -14,8 +14,16 @@ FLOORS = {
     "first_message_new_segment": "wait",
     "legal_or_security_question": "wait",
     "checker_unsure": "wait",
+    "colleague_opted_out": "wait",
 }
 
+# Actions the engine takes for itself, whatever the job.
+GRANTS = {"notify_owner": "act"}
+
+# A change in one of these voids a draft made before it.
+CONTENT_VERSIONS = ("products", "rules", "claims")
+
+REMIND_AFTER_HOURS = 24
 FOLLOW_UPS_MAX = 2
 FOLLOW_UP_GAP_DAYS_MIN = 3
 

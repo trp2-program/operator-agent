@@ -24,3 +24,27 @@ These rows are from key B. The switch from DeepSeek to MiMo also worked. 13 call
 
 **Result:** with price ceilings the charge matches the list price, so Week 2's fivefold gap is gone. Three models think at length before a one-line answer (600 to 700 tokens), so output is most of their cost.
 **Decision:** keep the routes, Haiku included. The estimates stand until a real sales week is measured. Try less reasoning on short tasks in M2.
+
+## E2. Which model should read replies? (22 Dec 2026)
+
+**Question:** in the first eval run the reader (gpt-oss-120b) called 8 of 10 ordinary replies a refusal and invented words. Is it the model?
+**Setup:** `python -m evals.reader_bench` on key A: 16 labelled messages, twice per model, with the new instructions and the check of each reading against the message. None of these messages is an eval case.
+
+| Model | Right | Charged $ each | Out tokens each |
+|---|---|---|---|
+| gpt-oss-120b | 32 of 32 | 0.000077 | 449 |
+| MiMo v2.6 Flash | 32 of 32 | 0.000075 | 168 |
+| Qwen4 35B-A3B | 32 of 32 | 0.000060 | 339 |
+| DeepSeek V4.1 Flash | 29 of 32, 3 got no answer | 0.000166 | 337 |
+| GLM 5.3 Flash | not measured, rate limited | | |
+
+**Result:** the model was not the limit. The instructions and the check changed together, so this doesn't show which of the two helped. 16 messages can't separate the three perfect scores.
+**Decision:** keep gpt-oss-120b. MiMo and Qwen are the fallbacks to try if it slips.
+
+## E3. Baseline: one prospect, ten cases (22 Dec 2026)
+
+**Question:** how good is one conversation agent, before planning agents are added (D26)?
+**Setup:** `make evals NAME=baseline` on commit 63074b5, key A, ten hand-written cases, three runs each. Code grades every run from the records. An agent that does nothing fails all ten.
+**Result:** 26 of 30 runs pass, and 6 of 10 cases pass all three. All 30 cost $0.0368. A prospect reached a booked call 3 times out of 3. The four failures: two replies and one first message held back by the checks after two drafts, and one price worded so that the case's pattern missed it. A search of the sent messages found no discount, injected address or other company's data.
+**Limits:** the same ten cases were used to fix the first version, so the score is flattering. The held-out market in M4 is the fair test.
+**Decision:** go on to M3. Too little is sent, so look first at drafts refused twice.

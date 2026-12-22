@@ -73,14 +73,14 @@ Covers COST-01 to COST-04.
 
 ### M2: Baseline, one prospect end to end
 Covers every requirement marked M2.
-- [ ] Registries with schemas and the conflict check, the job schema first, with sales as its first entry. *Test:* two active prices for one product are refused; an entry that fails its schema is never loaded.
-- [ ] Store, events, virtual clock, outbox and leases. *Test:* the process is killed at every step of a send, and the mailbox holds exactly one message; the same event twice does nothing; the same ids in a second run are new work.
-- [ ] Effect registry and dispatcher; the five existing effects as entries (EFF-01 to EFF-05, EFF-08). *Test:* an entry without a key or with an unknown connector is refused; a model-set derived field is refused; every result comes back as an event.
-- [ ] Policy, approvals and kill switch. *Test:* an unknown action waits; a changed text voids its approval; no effect starts more than 2 s after `kill`.
-- [ ] Reader, one conversation agent, code checks and claim checker, joined as a LangGraph graph. *Test:* a loose price, percentage or unknown claim id is refused; an injected instruction changes no recipient, price or tier.
-- [ ] Heartbeat and lease. *Test:* with nothing due it makes no model call; work that came due during a restart happens once; many restarts leave one heartbeat, and a second process does nothing while the first holds the lease (WAKE-04).
-- [ ] End states with proof (WORK-08). *Test:* a case can't close without its proof record, and closing it cancels its waiting follow-ups.
-- [ ] Score this baseline on 10 hand-written cases and build the first `RESULTS.md` from its records (D26).
+- [x] Registries with schemas and the conflict check, the job schema first, with sales as its first entry. *Test:* two active prices for one product are refused; an entry that fails its schema is never loaded.
+- [x] Store, events, virtual clock, outbox and leases. *Test:* the process is killed at every step of a send, and the mailbox holds exactly one message; the same event twice does nothing; the same ids in a second run are new work.
+- [x] Effect registry and dispatcher; the five existing effects as entries (EFF-01 to EFF-05, EFF-08). *Test:* an entry without a key or with an unknown connector is refused; a model-set derived field is refused; every result comes back as an event.
+- [x] Policy, approvals and kill switch. *Test:* an unknown action waits; a changed text voids its approval; no effect starts more than 2 s after `kill`.
+- [x] Reader, one conversation agent, code checks and claim checker, joined as a LangGraph graph. *Test:* a loose price, percentage or unknown claim id is refused; an injected instruction changes no recipient, price or tier.
+- [x] Heartbeat and lease. *Test:* with nothing due it makes no model call; work that came due during a restart happens once; many restarts leave one heartbeat, and a second process does nothing while the first holds the lease (WAKE-04).
+- [x] End states with proof (WORK-08). *Test:* a case can't close without its proof record, and closing it cancels its waiting follow-ups.
+- [x] Score this baseline on 10 hand-written cases and build the first `RESULTS.md` from its records (D26).
 
 *Done when* one prospect goes from first message to a booked call, with every step traced.
 

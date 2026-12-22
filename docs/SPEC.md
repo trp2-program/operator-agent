@@ -222,6 +222,8 @@ Agents are registry entries that jobs share. The table shows them in the sales j
 
 **A message's path (a LangGraph graph):** record event → read → decide allowed moves (code) → draft → fill prices and claims (code) → code checks → claim checker → policy tier → approval if needed → recheck → send → record.
 
+**What the reader reports is checked too.** It quotes the words that show the intent, and code drops any fact, name or refusal the message doesn't contain, and any fact found inside an instruction to the assistant. If it reports an opt-out or a deletion request without matching words, nobody is answered, the follow-ups stop, and the owner is told.
+
 **Skills** are folders, `skills/<name>/SKILL.md`, such as `price-question`, `opt-out` and `who-reviews-the-code`. An agent always sees their names and descriptions. The full text is added only when the message calls for it, chosen by code from the reader's fields. A skill holds advice only: it can't add a tool or change a permission.
 
 **Why this split:** see D18. The rubric wants a measured effect for each split, so two are measured on identical cases: outreach and replies as one agent or two, and research per company or all at once (D44). The reader and checker are separate for safety, which the injection and planted-claim cases measure. The cost of every agent is recorded.

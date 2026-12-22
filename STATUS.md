@@ -2,17 +2,18 @@
 
 - **Type:** build
 - **Deadlines (EAT):** Interim Wed 23 Dec 2026, 23:00 · Market week opens Fri 25 Dec, 09:00 · Finals Sat 26 Dec, 23:00
-- **Phase:** 4. Implementation, M1 interim world, waiting for your review and submission (M0 finished)
+- **Phase:** 4. Implementation. M0 and M2 finished; M1 (interim world) waits for your review and submission; M3 is next
 - **Gates:** G1 ☑ (21 Dec) G2 ☑ (21 Dec) G3 ☐
 - **Skills available:** callable: requirements-check, grill-session, model-selection, claude-api, code-review, simplify, security-review, humanizer, docx, pdf, dataviz, interview-prep, mattpocock-skills (tdd, diagnosing-bugs, prototype, domain-modeling); manual-only: none needed
 - **Outputs by phase:** see [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
 
 ## Next actions
-1. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1). The account's owner checks OpenRouter for a notice; until then decide which model checks claims on key A.
+1. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1). The account's owner checks OpenRouter for a notice; until then gpt-oss-120b checks claims on key A.
 2. The simulated evidence of the five scenarios has not been seen: drafts can't be played, and `world_simulate` takes no faults on built-in parts. Read Sim Hours' feedback after the first submission.
 3. You review the world and scenarios, then submit (first submission Tuesday night).
 4. Check Sim Hours for the operator contract each morning and evening (not there on 21 Dec, 17:00).
-5. Before any push: decide whether the scenarios' `sealed.yaml` and `rubric.yaml` may be public.
+5. Start M3. Look first at drafts refused twice: they are three of the baseline's four failures (E3).
+6. Before any push: decide whether the scenarios' `sealed.yaml` and `rubric.yaml` may be public.
 
 ## Log
 - 21 Dec: brief captured, research written, requirements and study guide written. `TAKEAWAYS.md` checklist read.
@@ -28,3 +29,4 @@
 - 21 Dec: lessons from the admission check. Rolling the worker back doesn't end `drafter-skips-gate`. Messages a worker passes on seem to lose their `task` tag, so batches go straight into the outbox. A fix check with a time window needs damage throughout the run, or an agent that only reads and gives up gets credit.
 - 21 Dec: effects become registry entries (D53): connectors in code, effects as entries run through events and a dispatcher. Spec, acceptance (EFF-01 to EFF-08) and plan updated. Nothing built.
 - 22 Dec: persistence patterns added (D54): proof per end state, one heartbeat with a lease, notices sent once, crash-safe memory merges (WORK-08, WAKE-04, OWN-04, MEM-07). Nothing built.
+- 22 Dec: M2 finished. Registries, store, effects, approvals, heartbeat, end states and the message graph are built. Baseline on ten cases, three runs each: 26 of 30, $0.0368 (E3, `RESULTS.md`). $0.08 of key A's $2.50 is spent.

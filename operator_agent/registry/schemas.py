@@ -134,10 +134,10 @@ class EndState(Entry):
 class FollowOn(Entry):
     """What happens by itself after an event of the case: an effect, or a case for another job."""
 
-    on: str
+    after: str
     effect: str | None = None
     opens: str | None = None
-    after_days: int = Field(default=0, ge=0)
+    days: int = Field(default=0, ge=0)
 
     @model_validator(mode="after")
     def _one(self):

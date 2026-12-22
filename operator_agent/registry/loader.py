@@ -247,8 +247,8 @@ def _check_flow(job: Job, jobs: set[str], effects: dict[str, Effect], templates:
         if to not in stages | {e.id for e in job.end_states}:
             reasons.append(f"{where}: moves to unknown stage {to}")
     for f in job.follow_on:
-        if f.on not in events:
-            reasons.append(f"{where}: follows on unknown event {f.on}")
+        if f.after not in events:
+            reasons.append(f"{where}: follows on unknown event {f.after}")
         if f.effect and (f.effect not in effects or effects[f.effect].params.keys() - {"person"}):
             reasons.append(f"{where}: {f.effect} can't follow, code fills only the person")
         if f.opens and (f.opens not in jobs or f.opens == job.id):

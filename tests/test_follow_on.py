@@ -86,7 +86,7 @@ async def delivered(folder, *follow_on, **bill):  # noqa: F811
 
 @pytest.mark.req("EFF-05", "EFF-07")
 async def test_an_effect_follows_an_event_and_runs_dry_until_it_has_passed(folder):  # noqa: F811
-    w = await delivered(folder, {"on": "order.live", "effect": "bill-it"})
+    w = await delivered(folder, {"after": "order.live", "effect": "bill-it"})
     assert ["bill"] in w.waiting() and w.services["http"].all() == []
     await w.approve_all()
     assert w.services["http"].all() == []
@@ -99,7 +99,7 @@ async def test_an_effect_follows_an_event_and_runs_dry_until_it_has_passed(folde
 
 @pytest.mark.req("EFF-05", "EFF-07")
 async def test_a_passed_effect_runs_once_and_its_result_wakes_the_job(folder):  # noqa: F811
-    w = await delivered(folder, {"on": "order.live", "effect": "bill-it"}, passed="round")
+    w = await delivered(folder, {"after": "order.live", "effect": "bill-it"}, passed="round")
     await w.approve_all()
     await w.engine.tick()
     [bill] = w.services["http"].all()
@@ -114,7 +114,7 @@ async def test_a_passed_effect_runs_once_and_its_result_wakes_the_job(folder):  
 
 
 async def test_a_job_opens_a_case_for_another_and_facts_end_it(folder):  # noqa: F811
-    w = await delivered(folder, {"on": "order.live", "opens": "after", "after_days": 3})
+    w = await delivered(folder, {"after": "order.live", "opens": "after", "days": 3})
     new = "after:case-northwind"
     assert w.store.case(new)["stage"] == "due"
     await w.engine.tick()
@@ -139,10 +139,10 @@ async def test_a_job_opens_a_case_for_another_and_facts_end_it(folder):  # noqa:
 @pytest.mark.parametrize(
     ("line", "why"),
     [
-        ({"on": "order.gone", "effect": "bill-it"}, "follows on unknown event order.gone"),
-        ({"on": "order.live", "effect": "order-pilot"}, "order-pilot can't follow"),
-        ({"on": "order.live", "opens": "sales"}, "can't open a case for sales"),
-        ({"on": "order.live"}, "name an effect or a job to open"),
+        ({"after": "order.gone", "effect": "bill-it"}, "follows on unknown event order.gone"),
+        ({"after": "order.live", "effect": "order-pilot"}, "order-pilot can't follow"),
+        ({"after": "order.live", "opens": "sales"}, "can't open a case for sales"),
+        ({"after": "order.live"}, "name an effect or a job to open"),
     ],
 )
 def test_a_follow_on_that_cannot_work_is_refused(folder, line, why):  # noqa: F811
@@ -152,7 +152,7 @@ def test_a_follow_on_that_cannot_work_is_refused(folder, line, why):  # noqa: F8
 
 
 def test_an_effect_may_only_call_a_host_the_owner_allows(folder):  # noqa: F811
-    chain(folder / "registries", {"on": "order.live", "effect": "bill-it"}, host="elsewhere.example")
+    chain(folder / "registries", {"after": "order.live", "effect": "bill-it"}, host="elsewhere.example")
     with pytest.raises(RegistryError, match="elsewhere.example is not on the allowlist"):
         load(folder / "registries")
     assert yaml.safe_load((folder / "registries/owner.yaml").read_text(encoding="utf-8"))["allowed_hosts"]

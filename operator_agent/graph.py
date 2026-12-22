@@ -205,7 +205,7 @@ def _follow_on(store: Store, reg: Registry, case_id: str, event: str):
     """What the job's entry says comes after this event. Policy, approval and limits hold as always."""
     case = store.case(case_id)
     job = reg.jobs[case["job"]]
-    for f in (f for f in job.follow_on if f.on == event):
+    for f in (f for f in job.follow_on if f.after == event):
         who = _customer(store, job, case_id)
         if who is None or store.person(who)["contact"] == "forgotten":
             continue
@@ -222,7 +222,7 @@ def _follow_on(store: Store, reg: Registry, case_id: str, event: str):
         if opened.status == "live" and store.case(new) is None:
             store.open_case(new, opened.id, case["subject"], opened.stages[0].id, case["product"])
             store.add_evidence(new, "customer", who)
-            store.update_case(new, next_due=later(store.now(), days=f.after_days))
+            store.update_case(new, next_due=later(store.now(), days=f.days))
             store.log("case.opened", {"case": new, "from": case_id, "on": event})
 
 

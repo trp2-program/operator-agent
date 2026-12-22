@@ -62,10 +62,10 @@ class Week:
         self.services = sandbox(
             folder / "services.db", self.store.now, {p.name: p.pilot for p in self.prospects if p.pilot}
         )
-        self.services["colleagues"] = ScriptedStaff(files.folder / "staff.yaml")
+        self.services["colleagues"] = ScriptedStaff(files.script("staff.yaml"))
         self.market = Market(self.prospects, folder / "market.json", seed, files.hears, files.buys)
         self.load = loader(self.registries, Git())
-        self.owner = ScriptedOwner(self.store, self.registries, files.folder / "owner.yaml", self.load)
+        self.owner = ScriptedOwner(self.store, self.registries, files.script("owner.yaml"), self.load)
         path = MessagePath(pool, self.services, checkpointer, exports=folder / "exports")
         self.engine = Engine(self.store, self.load, self.services, path, holder="week")
         with self.store.tx():

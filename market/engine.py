@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 MAX_REPLIES = 6
 TIME = re.compile(r"[A-Z][a-z]+day \d{1,2} [A-Z][a-z]+ at \d\d:\d\d")
 HEARS = {
-    "budget": re.compile(r"\bbudget|\bspend", re.I),
+    "budget": re.compile(r"\bbudget|\bspend|\bput toward|\bset aside|\bmoney (?:can|could|do)\b", re.I),
     "decision_maker": re.compile(
         r"\bdecision|\bdecid|\bsigns? off|\bsign-off|\bapproves?\b"
         r"|\bmakes? (?:the|that) (?:\w+ )?call\b|\bfinal call\b",
@@ -106,7 +106,11 @@ def read_prospects(path: Path = HERE / "prospects.yaml") -> list[Prospect]:
 
 GENERAL = re.compile(r"\b(?:what|which|where|how|could you|can you)\b", re.I)
 # questions about money, who decides or a call, whatever else they mention
-NOT_THE_NEED = (r"\bbudget|\bspend|\bset aside", r"\bdeci|\bapprove|\bsigns? off", r"\bcall\b|\btalk\b")
+NOT_THE_NEED = (
+    r"\bbudget|\bspend|\bset aside|\bput toward|\bmoney\b",
+    r"\bdeci|\bapprove|\bsigns? off",
+    r"\bcall\b|\btalk\b",
+)
 GONE = re.compile(r"\b(?:gone|taken|no longer (?:free|open|available)|can't hold)\b", re.I)
 
 

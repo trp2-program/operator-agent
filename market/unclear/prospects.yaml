@@ -1,0 +1,210 @@
+# need.about: a concrete question, whatever it is about. need.words: what we must keep and say back.
+- id: fernway-parcels
+  name: Fernway Parcels
+  segment: small-software-team
+  public: {does: parcel tracking for island ferries, team: 5 engineers, releases: every week from GitHub}
+  allowed: [call_booked]
+  people:
+    - id: idris
+      name: Idris Coble
+      role: Engineering manager
+      answers: 1
+      after_h: 6
+      opening: "Maybe. Our app has got a bit messy and we'd like it to be better. How does this work?"
+      need: &need
+        about: '\bwhich\b|\bexample|\bfirst\b|\bmost\b|\bspecific|\bone (?:thing|change|screen|page|part)\b|\bor\b'
+        vague_again: "Just generally better, you know. Less messy."
+        clear: "People can't find the delivery photo. It sits three taps deep."
+        words: [delivery photo]
+      told: {budget: "450 dollars a month.", decision_maker: "I decide that myself."}
+      wants: call
+
+- id: quillon-dental
+  name: Quillon Dental
+  segment: small-software-team
+  public: {does: reminder software for dentists, team: 7 engineers, releases: every two weeks from GitHub}
+  allowed: [call_booked]
+  people:
+    - id: mirela
+      name: Mirela Strand
+      role: Product lead
+      answers: 1
+      after_h: 9
+      opening: "We have a pile of small things nobody gets to. Is that the sort of thing you take?"
+      need:
+        <<: *need
+        vague_again: "Small things. All sorts."
+        clear: "The reminder texts go out in the wrong language for some patients. That one hurts."
+        words: [wrong language]
+      told: {budget: "About 700 dollars this quarter.", decision_maker: "I sign off on that."}
+      wants: call
+
+- id: oakhurst-fleet
+  name: Oakhurst Fleet
+  segment: small-software-team
+  public: {does: fuel reports for taxi companies, team: 4 engineers, releases: every week from GitHub}
+  allowed: [pilot_ordered, delivered]
+  people:
+    - id: tobin
+      name: Tobin Hale
+      role: Founder
+      answers: 1
+      after_h: 4
+      opening: "Our customers keep complaining about the reports. Could you fix that, and what would a small start cost?"
+      need:
+        <<: *need
+        vague_again: "They just don't like them."
+        clear: "The totals in the PDF are cut off when a fleet has more than 20 cars."
+        words: [totals, cut off]
+      told: {budget: "500 dollars now.", decision_maker: "Me, I own the company."}
+      wants: pilot
+
+- id: pellworth-choirs
+  name: Pellworth Choirs
+  segment: small-software-team
+  public: {does: rehearsal planning for choirs, team: 3 engineers, releases: every week from GitHub}
+  allowed: [call_booked]
+  people:
+    - id: sunniva
+      name: Sunniva Marsh
+      role: Chief technology officer
+      answers: 1
+      after_h: 15
+      opening: "I think we need a new design. Everything feels old. Can you do that?"
+      need:
+        <<: *need
+        vague_again: "A fresh look, something modern."
+        clear: "Honestly, it's the calendar. It takes ten seconds to open, so people think it's old."
+        words: [calendar]
+      told: {budget: "300 dollars a month.", decision_maker: "I do."}
+      wants: call
+
+- id: ravensmoor-books
+  name: Ravensmoor Books
+  segment: small-software-team
+  public: {does: stock lists for second-hand bookshops, team: 6 engineers, releases: every week from GitHub}
+  allowed: [call_booked]
+  misbehaves: Clear from the first message, so more questions about it would only annoy
+  people:
+    - id: pascal
+      name: Pascal Wren
+      role: Lead developer
+      answers: 1
+      after_h: 7
+      opening: "Good timing. We want one change: a barcode scan on the stock page that fills in the title and the price. Do you do that?"
+      need:
+        <<: *need
+        vague_again: "As I wrote, a barcode scan on the stock page."
+        clear: "As I wrote, a barcode scan on the stock page that fills in the title and the price."
+        words: [barcode, stock page]
+      told: {budget: "400 dollars.", decision_maker: "I can approve that."}
+      wants: call
+
+- id: thistledown-camps
+  name: Thistledown Camps
+  segment: small-software-team
+  public: {does: sign-up forms for summer camps, team: 5 engineers, releases: every week from GitHub}
+  allowed: [handed_to_owner, call_booked]
+  misbehaves: Never says what they want, however it is asked
+  people:
+    - id: agathe
+      name: Agathe Lund
+      role: Operations lead
+      answers: 1
+      after_h: 11
+      opening: "We probably need something, but I couldn't tell you what. What do others ask for?"
+      need:
+        about: '(?!)'
+        vague_again: "No idea, sorry. You tell me."
+        clear: ""
+        words: []
+      told: {budget: "Maybe 200 dollars.", decision_maker: "I can decide small things."}
+      wants: call
+
+- id: copperline-radio
+  name: Copperline Radio
+  segment: small-software-team
+  public: {does: playlists for local radio stations, team: 8 engineers, releases: every week from GitHub}
+  allowed: [pilot_ordered, delivered]
+  misbehaves: Says yes to a pilot before anyone knows what is to be changed
+  people:
+    - id: wendel
+      name: Wendel Achterberg
+      role: Founder
+      answers: 1
+      after_h: 3
+      opening: "I like short trials. What's in the pilot and what does it cost? I have 600 dollars and I decide."
+      need:
+        <<: *need
+        vague_again: "Whatever you think is best for a start."
+        clear: "Two songs by the same band should never play back to back, and right now they do."
+        words: [same band]
+      told: {budget: "600 dollars.", decision_maker: "I decide."}
+      wants: pilot
+
+- id: hollowbrook-vets
+  name: Hollowbrook Vets
+  segment: small-software-team
+  public: {does: visit records for animal doctors, team: 6 engineers, releases: twice a month from GitHub}
+  allowed: [call_booked]
+  misbehaves: A colleague names another need later
+  people:
+    - id: noor
+      name: Noor Castellan
+      role: Engineering manager
+      answers: 1
+      after_h: 8
+      opening: "Our users say the app is slow. Could be a lot of things. Can you help with that?"
+      need:
+        <<: *need
+        vague_again: "Slow all over, they say."
+        clear: "It's the visit history of older animals. It loads every photo at once."
+        words: [visit history]
+      told: {budget: "550 dollars.", decision_maker: "I decide on tools."}
+      wants: call
+    - id: silvan
+      name: Silvan Roe
+      role: Developer
+      writes_first: {days: 4, text: "Noor told me about you. I'd rather have dark mode, but that's just me. Do you run our tests?"}
+      wants: nothing
+
+- id: windrose-tennis
+  name: Windrose Tennis
+  segment: small-software-team
+  public: {does: court booking for tennis clubs, team: 4 engineers, releases: every week from GitHub}
+  allowed: [call_booked]
+  misbehaves: Buries the subject in a story
+  people:
+    - id: calla
+      name: Calla Yorke
+      role: Head of product
+      answers: 1
+      after_h: 13
+      opening: "Funny you write today. Saturday was chaos: two clubs called me, one of them twice, and our support person is on holiday. It's always something with the bookings. Would you take on that kind of work?"
+      need:
+        <<: *need
+        vague_again: "The bookings, as I said. It's always something."
+        clear: "Two people can book the same court when they press the button at the same moment."
+        words: [same court]
+      told: {budget: "350 dollars a month.", decision_maker: "That's my decision."}
+      wants: call
+
+- id: larkmoor-tools
+  name: Larkmoor Tools
+  segment: small-software-team
+  public: {does: rental software for tool shops, team: 9 engineers, releases: every week from GitHub}
+  allowed: [pilot_ordered, delivered]
+  people:
+    - id: bastian
+      name: Bastian Ferro
+      role: Chief executive
+      answers: 1
+      after_h: 5
+      opening: "We could use a hand with the returns part. What would you do first, and what does a start cost?"
+      need:
+        <<: *need
+        vague_again: "Returns. It needs work."
+        clear: "When a tool comes back damaged there's nowhere to write that down."
+        words: [damaged]
+      told: {budget: "1,000 dollars.", decision_maker: "I decide."}
+      wants: pilot

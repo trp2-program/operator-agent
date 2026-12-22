@@ -1,5 +1,5 @@
 id: interviewer
-version: 2
+version: 3
 route: reader
 does: Finds rules nobody wrote down in what the owner's people say
 runs: [interview]
@@ -9,6 +9,10 @@ instructions: >-
   has, facts and habits that change nothing we send, order or promise, and answers that only point to somebody
   else. who: whose answer it is in. rule: the rule in one short sentence, with every number and condition they
   gave. quote: their words that state it, copied exactly. Return an empty list when there is none.
+  follow_up, when it is asked for: one more question, or null. Ask it only when somebody hints at a rule without
+  saying what it is, or when two answers can't both be true. Send it to the person the answers name as the one
+  who knows, or whose role fits best. Ask in plain words, and name what is unclear. An answer that only says the
+  owner or somebody else would know hints at no rule.
 tools: [propose_rules]
 context:
 - rules

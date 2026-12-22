@@ -76,9 +76,12 @@ def findings(returns: dict[str, Finding], signs: int) -> dict:
     return _object(**{name: one(f) for name, f in returns.items()})
 
 
-def unwritten(people: list[str]) -> dict:
-    one = _object(who={"type": "string", "enum": people}, rule=TEXT, quote=TEXT)
-    return _object(rules={"type": "array", "items": one})
+def unwritten(people: list[str], follow_up: bool = False) -> dict:
+    who = {"type": "string", "enum": people}
+    rules = {"type": "array", "items": _object(who=who, rule=TEXT, quote=TEXT)}
+    if not follow_up:
+        return _object(rules=rules)
+    return _object(rules=rules, follow_up={"anyOf": [_object(who=who, question=TEXT), {"type": "null"}]})
 
 
 def verdicts() -> dict:

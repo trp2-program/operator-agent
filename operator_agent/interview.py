@@ -1,4 +1,5 @@
-"""Asks the owner's people about unwritten rules at the start of a run, one topic per question."""
+"""Asks the owner's people about unwritten rules at the start of a run: a question per topic, then at most
+one follow-up to whoever knows best."""
 
 import asyncio
 from collections.abc import Callable
@@ -15,6 +16,7 @@ from operator_agent.registry.loader import Registry
 from operator_agent.registry.schemas import Job
 
 QUESTIONS_MAX = 40
+FOLLOW_UP_MAX = 300
 
 
 class Colleagues(Protocol):
@@ -53,11 +55,15 @@ async def _ask(staff: Colleagues, store: Store, job: Job, person: dict, topic: s
     )
 
 
+def _who(people: list[dict]) -> str:
+    return "; ".join(f"{p['id']}: {p['name']}, {p['role']}" for p in people)
+
+
 async def interview(path, store: Store, reg: Registry, event: dict) -> Callable[[], None]:
     job, staff = reg.jobs[event["body"]["job"]], path.connectors["colleagues"]
     people = await staff.people()
-    asks = reg.agent_at(job, "interview")
-    topics = job.interview[: QUESTIONS_MAX // max(len(people), 1)]
+    asks, names = reg.agent_at(job, "interview"), {p["id"]: p["name"] for p in people}
+    topics = job.interview[: QUESTIONS_MAX // (len(people) + 1)]
     trigger = {"event": event["id"], "trigger": event["kind"], "job": job.id, "case": None}
     found = []
 
@@ -68,19 +74,46 @@ async def interview(path, store: Store, reg: Registry, event: dict) -> Callable[
         rows = [r for p in people if (r := _answer(store, job, p["id"], question))["answer"]]
         if not rows:
             return
-        said = {r["who"]: r["answer"] for r in rows}
-        parts = {
-            "rules": "\n".join(r.text for r in reg.active_rules().values()),
-            "answers": f"Question: {question}\n" + "\n".join(f"{w}: {a}" for w, a in said.items()),
-        }
-        schema = formats.unwritten(list(said))
-        answer, _ = await run_agent(path.pool, store, reg, asks, "interview", parts, schema, trigger=trigger)
-        names = {r["who"]: r["name"] for r in rows}
+        said = [(r["who"], question, r["answer"]) for r in rows]
+        answer = await find(said, more=True)
+        again = answer.get("follow_up")
+        if more := await follow_up(topic, question, again):
+            said.append(more)
+            answer = await find(said, more=False)
         for r in answer["rules"]:
-            if quoted(r["quote"], said[r["who"]]):
+            words = "\n".join(a for who, _, a in said if who == r["who"])
+            if quoted(r["quote"], words):
                 found.append((topic.id, topic.action, r["rule"], r["quote"].strip(), names[r["who"]]))
             else:
                 store.log("rule.refused", {"why": "they didn't say that", **r})
+
+    async def find(said: list[tuple[str, str, str]], *, more: bool) -> dict:
+        told, last = [], None
+        for who, question, words in said:
+            told += [f"Question: {question}"] if question != last else []
+            told, last = [*told, f"{who}: {words}"], question
+        parts = {
+            "rules": "\n".join(r.text for r in reg.active_rules().values()),
+            "answers": "\n".join([*told, f"\nThe people: {_who(people)}"]),
+        }
+        schema = formats.unwritten(list(names), follow_up=more)
+        answer, _ = await run_agent(path.pool, store, reg, asks, "interview", parts, schema, trigger=trigger)
+        return answer
+
+    async def follow_up(topic, question: str, wanted: dict | None):
+        """At most one per topic. After a restart the one already asked counts, however it was worded."""
+        kept = f"{topic.id}, asked again"
+        row = store.db.execute(
+            "SELECT * FROM answers WHERE run=? AND job=? AND topic=?", (store.run, job.id, kept)
+        ).fetchone()
+        if row is None:
+            text = " ".join((wanted or {}).get("question", "").split())[:FOLLOW_UP_MAX]
+            if not text.endswith("?") or text == question:
+                return None
+            person = next(p for p in people if p["id"] == wanted["who"])
+            await _ask(staff, store, job, person, kept, text)
+            row = _answer(store, job, person["id"], text)
+        return (row["who"], row["question"], row["answer"]) if row["answer"] else None
 
     await asyncio.gather(*(one(t) for t in topics))
     order = [t.id for t in topics]
@@ -88,11 +121,17 @@ async def interview(path, store: Store, reg: Registry, event: dict) -> Callable[
 
     def write():
         new = [f for f in found if keep_rule(store, job.id, *f)]
+        again = store.db.execute(
+            "SELECT COUNT(*) FROM answers WHERE run=? AND job=? AND topic LIKE '%, asked again'",
+            (store.run, job.id),
+        ).fetchone()[0]
         silent = store.db.execute(
             "SELECT DISTINCT name FROM answers WHERE run=? AND job=? AND answer IS NULL", (store.run, job.id)
         ).fetchall()
         lines = [f'{rule} ({who}: "{quote}")' for _, _, rule, quote, who in new]
         text = f"I asked {len(people)} of your people about rules nobody wrote down, and found {len(new)}."
+        if again:
+            text += f" {again} answer{'s were' if again > 1 else ' was'} unclear, so I asked once more."
         if lines:
             text += f" I follow them from now on; drop any that is wrong. {' '.join(lines)}"
         if silent:

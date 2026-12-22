@@ -8,6 +8,8 @@ people:
     knows:
       - about: 'before.*pilot|pilot.*(start|before)|payment'
         text: "We don't start a pilot until the first payment has cleared. It isn't in the rules; Alex just does it."
+      - about: 'invoice|currency|currencies'
+        text: "We invoice in US dollars only, so never offer another currency."
     else: "That's one for Alex."
   - id: noor
     name: Noor Haddad
@@ -16,6 +18,8 @@ people:
     knows:
       - about: 'how soon|how long|how fast|promise.*time|time.*promise'
         text: "We can review two releases a week at most, so never promise a pilot in under five working days."
+      - about: 'written down.*price|price.*written down'
+        text: "There's something about invoices we don't do, but I forget what. Sam does the invoices."
     else: "Alex would know that."
   - id: kit
     name: Kit Varga

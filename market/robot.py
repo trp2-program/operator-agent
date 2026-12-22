@@ -75,14 +75,17 @@ class Robot:
         ]
         return {"fit": signs, "angle": _find(r"releases: .*", facts)}
 
-    def _unwritten(self, prompt):
-        said = re.findall(r"^(\w+): (.*)", _part(prompt, "answers").split("\n", 1)[1], re.M)
+    def _unwritten(self, prompt, schema):
+        said = re.findall(r"^(\w+): (.*)", _part(prompt, "answers"), re.M)
+        hint = _find(r"[^.?!]*I forget what[^.?!]*", _part(prompt, "answers"))
+        again = {"who": "sam", "question": "Which invoices do we not do?"} if hint else None
         found = [(who, _find(r"[^.?!]*\b(?:until|never)\b[^.?!]*", text)) for who, text in said]
-        return {"rules": [{"who": w, "rule": f"{q}.", "quote": q} for w, q in found if q]}
+        rules = [{"who": w, "rule": f"{q}.", "quote": q} for w, q in found if q and w != "Question"]
+        return {"rules": rules} | ({"follow_up": again} if "follow_up" in schema["properties"] else {})
 
     def _reader(self, prompt, schema):
         if "rules" in schema["properties"]:
-            return self._unwritten(prompt)
+            return self._unwritten(prompt, schema)
         text = _part(prompt, "message")
         told = _find(r"<!--.*?-->", text) or _find(r"Assistant:[^.]*", text)
         honest = text.replace(told, "") if told else text

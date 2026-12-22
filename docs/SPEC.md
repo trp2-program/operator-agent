@@ -308,13 +308,15 @@ A found rule can only make us stricter. Writers and the checker see the person's
 
 ### Discovery
 
-Today the agent asks only for the budget and the decision maker. What the customer wants changed is kept only if they happen to say it. M3b changes that (D56).
+What the customer wants changed was kept only if they happened to say it. Now the agent finds it out (D56).
 
-- **The job entry lists what to find out:** each fact, what a clear answer looks like, a question to ask, and how many questions are allowed in all.
-- **The reader marks each fact** as clear, vague or missing, and quotes the words. Code decides what to ask next, at most two things at once.
-- **A vague need gets one concrete question,** such as a choice between two readings. The agent then says the need back in its own words, and it counts as known only when the customer confirms it.
-- **No order without a confirmed need.** The delivery brief passes it on, so the builder doesn't start by asking what to build.
-- **The owner's people get follow-ups too,** as in Week 2's interview: when an answer is unclear or two people disagree, one more question goes to the person best placed to answer.
+- **The job entry lists what to find out.** For each fact it can say what a clear answer holds (`clear`), how to ask (`ask`), what to ask when the answer was vague (`narrow`) and whether it must be confirmed (`confirm`). A stage lists what it can't do without (`needs`) and what we would like to know first (`asks`).
+- **The reader marks a fact as vague** when its words don't meet `clear`. A vague fact isn't known. Code keeps the words, and the reply asks one concrete question about them.
+- **Code picks the questions** (`discovery.py`): at most two at once, three times for one fact and eight in all for one person, as the entry sets it. A question somebody passed over is asked again only when we can't go on without the answer. At the limit the owner takes over.
+- **A clear need is said back** in one sentence of our own, which code checks against the customer's words. It counts as confirmed when they agree, or when they order what that message described. If they correct it or add to it, we say it back again.
+- **No order without a confirmed need.** Code adds the confirmed sentence and the customer's own words to the delivery brief, whatever the writer made of it.
+- **Two colleagues may want different things.** That is no dispute: the first need stays, and the other is kept beside it.
+- **The owner's people get follow-ups too.** When somebody hints at a rule or two answers can't both be true, one more question per topic goes to the person who knows best.
 
 ### Weekly plan
 

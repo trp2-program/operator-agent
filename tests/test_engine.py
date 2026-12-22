@@ -1,0 +1,275 @@
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+import yaml
+
+from operator_agent.connectors.ours import sandbox
+from operator_agent.core.cases import MoveRefused, move_case
+from operator_agent.core.engine import Engine
+from operator_agent.core.store import Store
+from operator_agent.effects.dispatch import dispatch
+from operator_agent.effects.owner import stop_contact
+from operator_agent.effects.request import request_effect
+from operator_agent.registry.loader import load
+
+ROOT = Path(__file__).resolve().parent.parent
+T0 = "2027-01-04T09:00:00"
+
+
+@pytest.fixture
+def folder(tmp_path):
+    shutil.copytree(ROOT / "registries", tmp_path / "registries")
+    return tmp_path
+
+
+def open_store(folder) -> Store:
+    s = Store(folder / "records.db", "run-1")
+    s.start_clock(T0)
+    s.add_person("dana", "northwind", "Dana Reyes", "dana@northwind.example")
+    s.open_case("c1", "sales", "northwind", "new", "harness-changes")
+    return s
+
+
+@pytest.fixture
+def store(folder):
+    return open_store(folder)
+
+
+@pytest.fixture(scope="module")
+def reg():
+    return load(ROOT / "registries")
+
+
+class Work:
+    """Stands in for the message path: remembers what woke it, and can queue a message."""
+
+    def __init__(self, text=None, fail=0):
+        self.woken, self.text, self.fail = [], text, fail
+
+    async def __call__(self, store, reg, event):
+        if self.fail:
+            self.fail -= 1
+            raise RuntimeError("model gave nonsense")
+        self.woken.append((event["kind"], event["body"]["case"]))
+        if self.text and event["kind"] != "effect.result":
+            text = self.text(reg) if callable(self.text) else self.text
+            params = {"person": "dana", "answered": event["source_id"], "text": text}
+            return lambda: request_effect(
+                store, reg, "send-reply", params, case_id="c1", actor="conversation"
+            )
+
+
+def engine(folder, work, store=None, holder="proc-a", **kw) -> Engine:
+    services = sandbox(folder / "services.db")
+    return Engine(
+        store or open_store(folder), lambda: load(folder / "registries"), services, work, holder=holder, **kw
+    )
+
+
+def mail(folder):
+    return [m["text"].split("\n")[0] for m in sandbox(folder / "services.db")["mail"].all()]
+
+
+# the heartbeat
+
+
+@pytest.mark.req("WAKE-01")
+async def test_an_idle_heartbeat_does_nothing(folder, store):
+    work = Work()
+    beat = engine(folder, work, store)
+    store.update_case("c1", next_due="2027-01-05T09:00:00")
+    for _ in range(3):
+        assert await beat.tick()
+    assert work.woken == [] and store.pending_events() == []
+    assert all(s.all() == [] for s in beat.connectors.values())
+
+
+@pytest.mark.req("WAKE-02")
+async def test_work_due_while_the_engine_was_down_happens_once(folder, store):
+    store.open_case("c2", "sales", "otherco", "new", "harness-changes")
+    store.update_case("c1", next_due="2027-01-06T09:00:00")
+    store.update_case("c2", next_due="2027-01-08T09:00:00")
+    store.advance("2027-02-01T09:00:00")
+    store.close()
+    work = Work()
+    for _ in range(3):
+        await engine(folder, work).tick()
+    assert work.woken == [("follow_up.due", "c1"), ("follow_up.due", "c2")]
+
+
+@pytest.mark.req("WAKE-04")
+async def test_only_the_process_with_the_lease_acts(folder):
+    a, b = Work("Hello."), Work("Hello.")
+    first, second = engine(folder, a), engine(folder, b, holder="proc-b")
+    first.store.record_event("msg-1", "message.in", {"case": "c1"})
+    assert await first.tick() and not await second.tick()
+    first.store.record_event("msg-2", "message.in", {"case": "c1"})
+    assert not await second.tick() and b.woken == []
+    first.store.release("engine", "proc-a")
+    assert await second.tick() and ("message.in", "c1") in b.woken
+    assert len(mail(folder)) == 2
+
+
+@pytest.mark.req("WAKE-04")
+async def test_many_restarts_leave_one_heartbeat(folder):
+    work = Work("Hello.")
+    open_store(folder).record_event("msg-1", "message.in", {"case": "c1"})
+    for n in range(5):
+        beat = engine(folder, work, holder=f"proc-{n}", ttl_s=0.01)
+        await beat.tick()
+        beat.store.close()
+    s = open_store(folder)
+    assert s.db.execute("SELECT count(*) FROM leases").fetchone()[0] == 1
+    assert work.woken.count(("message.in", "c1")) == 1 and len(mail(folder)) == 1
+
+
+@pytest.mark.req("EFF-05")
+async def test_a_job_wakes_on_the_result_of_its_effect(folder, store):
+    work = Work("Hello.")
+    store.record_event("msg-1", "message.in", {"case": "c1"})
+    await engine(folder, work, store).tick()
+    assert work.woken == [("message.in", "c1"), ("effect.result", "c1")]
+
+
+@pytest.mark.req("SAFE-07")
+async def test_a_killed_engine_does_no_work(folder, store):
+    store.record_event("msg-1", "message.in", {"case": "c1"})
+    store.set_switch("kill", "on")
+    work = Work("Hello.")
+    assert not await engine(folder, work, store).tick()
+    assert work.woken == [] and len(store.pending_events()) == 1
+
+
+@pytest.mark.req("APPR-04")
+async def test_a_price_changed_in_the_registry_is_used_from_the_next_message(folder, store):
+    def price(reg):
+        return f"It is ${reg.products['harness-changes'].price_cents / 100:.0f}."
+
+    beat = engine(folder, Work(price), store)
+    store.record_event("msg-1", "message.in", {"case": "c1"})
+    await beat.tick()
+    path = folder / "registries/products/harness-changes.yaml"
+    entry = yaml.safe_load(path.read_text(encoding="utf-8")) | {"price_cents": 17500, "version": 2}
+    path.write_text(yaml.safe_dump(entry), encoding="utf-8")
+    store.record_event("msg-2", "message.in", {"case": "c1"})
+    await beat.tick()
+    assert mail(folder) == ["It is $150.", "It is $175."]
+
+
+async def test_a_broken_registry_keeps_the_last_good_one_and_tells_the_owner(folder, store):
+    beat = engine(folder, Work("Hello."), store)
+    (folder / "registries/jobs/sales.yaml").write_text("id: sales\n", encoding="utf-8")
+    store.record_event("msg-1", "message.in", {"case": "c1"})
+    await beat.tick()
+    await beat.tick()
+    assert len(mail(folder)) == 1
+    assert len(beat.connectors["owner"].all()) == 1
+
+
+async def test_an_event_that_keeps_failing_is_set_aside_and_reported(folder, store):
+    beat = engine(folder, Work("Hello.", fail=99), store)
+    store.record_event("msg-1", "message.in", {"case": "c1"})
+    for _ in range(3):
+        await beat.tick()
+    assert store.pending_events() == []
+    assert "set aside" in beat.connectors["owner"].all()[0]["text"]
+
+
+async def test_an_event_that_fails_once_is_tried_again(folder, store):
+    beat = engine(folder, Work("Hello.", fail=1), store)
+    store.record_event("msg-1", "message.in", {"case": "c1"})
+    await beat.tick()
+    assert len(mail(folder)) == 1
+
+
+# stages and end states
+
+
+@pytest.mark.req("JOB-06")
+def test_a_stage_waits_for_the_facts_it_needs(store, reg):
+    with pytest.raises(MoveRefused, match="qualified needs budget, decision_maker"):
+        move_case(store, reg, "c1", "qualified", actor="conversation")
+    store.update_case("c1", facts={"budget": "$500", "decision_maker": ""})
+    with pytest.raises(MoveRefused, match="qualified needs decision_maker"):
+        move_case(store, reg, "c1", "qualified", actor="conversation")
+    assert store.case("c1")["stage"] == "new" and len(store.logged("case.refused")) == 2
+    store.update_case("c1", facts={"budget": "$500", "decision_maker": "Dana"})
+    move_case(store, reg, "c1", "qualified", actor="conversation")
+    assert store.case("c1")["stage"] == "qualified"
+
+
+@pytest.mark.req("JOB-06")
+def test_a_stage_waits_for_the_approvals_it_needs(store, reg):
+    store.update_case("c1", facts={"budget": "$500", "decision_maker": "Dana"}, stage="qualified")
+    store.add_evidence("c1", "yes:pilot_approved:owner", "approval-1")
+    with pytest.raises(MoveRefused, match="needs a yes from decision_maker"):
+        move_case(store, reg, "c1", "pilot_approved", actor="conversation")
+
+
+@pytest.mark.parametrize(("to", "why"), [("contacted", "not after"), ("moonbase", "not a stage")])
+def test_a_case_moves_only_forward_and_only_to_its_jobs_stages(store, reg, to, why):
+    store.update_case("c1", stage="in_conversation")
+    with pytest.raises(MoveRefused, match=why):
+        move_case(store, reg, "c1", to, actor="conversation")
+
+
+async def finish(store, reg, folder, effect, params):
+    item = request_effect(store, reg, effect, params, case_id="c1", actor="conversation")
+    if item["status"] == "waiting":
+        store.mark_approval(1, decision="approved")
+        store.move(item["key"], "ready")
+    await dispatch(store, reg, sandbox(folder / "services.db"))
+
+
+@pytest.mark.req("WORK-08")
+@pytest.mark.parametrize(
+    "end", ["call_booked", "declined", "opted_out", "handed_to_owner", "pilot_ordered", "no_reply"]
+)
+async def test_an_end_state_needs_its_proof_and_cancels_what_still_waits(store, reg, folder, end):
+    qualified = {"budget": "$500", "decision_maker": "Dana"}
+    store.update_case("c1", facts=qualified, stage="qualified")
+    for who in ("owner", "decision_maker"):
+        store.add_evidence("c1", f"yes:pilot_approved:{who}", "msg-3")
+    with pytest.raises(MoveRefused, match="on record"):
+        move_case(store, reg, "c1", end, actor="conversation")
+
+    if end == "call_booked":
+        await finish(store, reg, folder, "book-call", {"person": "dana", "slot": "2027-01-06T10:00"})
+    elif end == "pilot_ordered":
+        await finish(store, reg, folder, "order-pilot", {"brief": "Two changes"})
+    elif end == "opted_out":
+        stop_contact(store, "dana", "opted_out", "msg-9")
+    elif end == "no_reply":
+        for step in range(3):
+            params = {"person": "dana", "campaign": "intro", "step": step, "text": "Hello."}
+            await finish(store, reg, folder, "send-message", params)
+            with pytest.raises(MoveRefused, match="on record"):
+                move_case(store, reg, "c1", end, actor="engine")
+            store.advance(f"2027-01-{8 + 4 * step:02}T09:00:00")
+    else:
+        store.add_evidence("c1", "refusal" if end == "declined" else "handover", "msg-9")
+
+    waiting = request_effect(
+        store,
+        reg,
+        "send-reply",
+        {"person": "dana", "answered": "msg-3", "text": "Hi."},
+        case_id="c1",
+        actor="conversation",
+        flags=frozenset({"checker_unsure"}),
+    )
+    move_case(store, reg, "c1", end, actor="engine")
+    case = store.case("c1")
+    assert case["end_state"] == end and json.loads(case["proof"])["ref"] and case["next_due"] is None
+    assert store.item(waiting["key"])["status"] == "cancelled"
+    assert store.items("draft", "waiting", "ready", case_id="c1") == []
+
+
+@pytest.mark.req("WORK-08")
+def test_a_closed_case_stays_closed(store, reg):
+    store.add_evidence("c1", "refusal", "msg-9")
+    move_case(store, reg, "c1", "declined", actor="engine")
+    with pytest.raises(MoveRefused, match="the case ended as declined"):
+        move_case(store, reg, "c1", "contacted", actor="conversation")

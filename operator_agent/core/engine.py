@@ -1,0 +1,107 @@
+"""One heartbeat for every case: wakes what is due, handles events, sends what is ready."""
+
+import asyncio
+import json
+from collections.abc import Awaitable, Callable
+
+from operator_agent.connectors.base import Connector
+from operator_agent.core.store import Store, digest
+from operator_agent.effects.dispatch import dispatch, killed, recover
+from operator_agent.effects.owner import remind
+from operator_agent.effects.request import notify
+from operator_agent.registry.loader import Registry, RegistryError
+
+LEASE = "engine"
+MAX_ATTEMPTS = 3
+MAX_ROUNDS = 50
+
+# Does the slow work first and returns what to write; the engine writes it with the event's own record.
+Handler = Callable[[Store, Registry, dict], Awaitable[Callable[[], None] | None]]
+
+
+class Engine:
+    def __init__(
+        self,
+        store: Store,
+        load: Callable[[], Registry],
+        connectors: dict[str, Connector],
+        handler: Handler,
+        *,
+        holder: str,
+        ttl_s: float = 60,
+    ):
+        self.store, self.load, self.connectors, self.handler = store, load, connectors, handler
+        self.holder, self.ttl_s = holder, ttl_s
+        self.reg = load()
+
+    def _reload(self):
+        try:
+            self.reg = self.load()
+        except RegistryError as e:
+            subject = f"registry {digest({'why': str(e)})[:12]}"
+            notify(
+                self.store, self.reg, subject, f"I kept the old registries, because the new ones fail: {e}"
+            )
+
+    def _wake_due(self):
+        for case in self.store.due_cases():
+            with self.store.tx():
+                body = {"case": case["id"], "due": case["next_due"]}
+                self.store.record_event(f"due:{case['id']}:{case['next_due']}", "follow_up.due", body)
+                self.store.update_case(case["id"], next_due=None)
+
+    def _wanted(self, kind: str, body: dict) -> bool:
+        case = self.store.case(body["case"]) if body.get("case") else None
+        job = self.reg.jobs.get(case["job"]) if case else None
+        return job is not None and kind in job.triggers
+
+    async def _handle(self, event):
+        body = json.loads(event["body"])
+        if not self._wanted(event["kind"], body):
+            self.store.finish_event(event["id"], "done", "no job wakes on it")
+            return
+        try:
+            write = await self.handler(self.store, self.reg, {**dict(event), "body": body})
+            with self.store.tx():
+                if write:
+                    write()
+                self.store.finish_event(event["id"])
+        except Exception as e:
+            self._failed(event, e)
+
+    def _failed(self, event, error: Exception):
+        why = f"{type(error).__name__}: {error}"
+        with self.store.tx():
+            tries = self.store.fail_event(event["id"], why)
+            if tries >= MAX_ATTEMPTS:
+                self.store.finish_event(event["id"], "parked", why)
+                text = f"I set aside a {event['kind']} event after {tries} tries: {why}"
+                notify(self.store, self.reg, f"parked {event['id']}", text)
+
+    async def _keep_lease(self):
+        while True:
+            await asyncio.sleep(self.ttl_s / 3)
+            self.store.acquire(LEASE, self.holder, self.ttl_s)
+
+    async def tick(self) -> bool:
+        """One heartbeat. False when another process holds the lease or the kill switch is on."""
+        if not self.store.acquire(LEASE, self.holder, self.ttl_s) or killed(self.store):
+            return False
+        renew = asyncio.create_task(self._keep_lease())
+        try:
+            self._reload()
+            await recover(self.store, self.reg, self.connectors)
+            remind(self.store, self.reg)
+            self._wake_due()
+            for _ in range(MAX_ROUNDS):
+                events = self.store.pending_events()
+                for event in events:
+                    if killed(self.store):
+                        return True
+                    await self._handle(event)
+                self._reload()
+                if not await dispatch(self.store, self.reg, self.connectors) and not events:
+                    break
+            return True
+        finally:
+            renew.cancel()

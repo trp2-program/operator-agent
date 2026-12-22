@@ -122,7 +122,8 @@ async def test_the_entry_decides_who_works_at_a_moment_and_with_which_tools(tmp_
     change(root / "agents/conversation.yaml", lambda d: d.update(runs=["reply"]))
     first = yaml.safe_load((root / "agents/conversation.yaml").read_text(encoding="utf-8"))
     change(root / "agents/opener.yaml", lambda d: d.update(first | {"id": "opener", "runs": ["outreach"]}))
-    change(root / "jobs/sales.yaml", lambda d: d["agents"].append("opener"))
+    for job in (root / "jobs").glob("*.yaml"):
+        change(job, lambda d: d["agents"].append("opener"))
     change(root / "agents/lead.yaml", lambda d: d.update(tools=["propose_plan"]))
     store, _, engine = world(tmp_path, root, Robot())
     await engine.tick()

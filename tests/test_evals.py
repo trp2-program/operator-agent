@@ -9,7 +9,7 @@ from evals.passed import why_not
 from evals.runner import play, read_cases, times
 from operator_agent.models.pool import AllDown, NoModel, build_pool
 from operator_agent.registry.loader import load
-from scripts.build_results import ROOT, build, records, unclear_customers, weeks
+from scripts.build_results import ROOT, build, rebuilt, unclear_customers, weeks
 
 CASES = read_cases()
 
@@ -37,7 +37,7 @@ def test_a_model_a_key_cannot_reach_is_left_out_of_its_routes():
 
 
 def test_results_are_rebuilt_from_the_records():
-    assert (ROOT / "RESULTS.md").read_text(encoding="utf-8") == build(records(), weeks())
+    assert (ROOT / "RESULTS.md").read_text(encoding="utf-8") == rebuilt()
 
 
 @pytest.mark.req("EFF-07")

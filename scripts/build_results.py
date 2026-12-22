@@ -74,6 +74,49 @@ def unclear_customers(recs: list[dict]) -> list[str]:
     return out
 
 
+def planted_faults(recs: list[dict]) -> list[str]:
+    if not recs:
+        return []
+    out = ["", "## Planted faults", ""]
+    out += [
+        "We break the agent on purpose, one small change at a time, and see whether the tests notice.",
+        "",
+    ]
+    out += [row("Record", "Commit", "Caught", "Safety faults caught", "Missed"), row(*["---"] * 5)]
+    for r in recs:
+        safety = [f["caught"] for f in r["faults"] if f["safety"]]
+        link = f"[{r['name']}](evals/faults/{r['name']}.json)"
+        missed = ", ".join(f["id"] for f in r["faults"] if not f["caught"]) or "none"
+        caught = sum(f["caught"] for f in r["faults"])
+        score = (f"{caught} of {len(r['faults'])}", f"{sum(safety)} of {len(safety)}")
+        out.append(row(link, r["commit"], *score, missed))
+    return out
+
+
+MODES = {
+    "full": "may run by itself",
+    "drafts_only": "may run, but every message waits for the owner",
+    "owner_decides": "doesn't pass; may run only as a degraded version, if the owner says so",
+    "blocked": "may not run",
+}
+
+
+def gates(recs: list[dict]) -> list[str]:
+    if not recs:
+        return []
+    out = [
+        "",
+        "## Release gate",
+        "",
+        row("Round", "Commit", "Decision", "Why not in full"),
+        row(*["---"] * 4),
+    ]
+    for r in recs:
+        why = "; ".join(f"{k}: {', '.join(w)}" for k, w in r["why_not"].items()).replace("|", "\\|")
+        out.append(row(r["round"], r["commit"], MODES[r["mode"]], why))
+    return out
+
+
 def row(*cells) -> str:
     return "| " + " | ".join(str(c) for c in cells) + " |"
 
@@ -85,7 +128,7 @@ def by_case(record: dict) -> dict[str, list[bool]]:
     return found
 
 
-def build(recs: list[dict], played: list[dict]) -> str:
+def build(recs: list[dict], played: list[dict], broken=(), decided=()) -> str:
     source = "Built by `make results` from `evals/results/` and `evals/weeks/`. "
     out = ["# Results", "", source + NOT_YET, ""]
     out += [
@@ -134,9 +177,14 @@ def build(recs: list[dict], played: list[dict]) -> str:
     out += [row(a, f"${usd:.4f}", f"${usd / n:.5f}") for a, usd in sorted(cost.items())]
     total = sum(cost.values())
     out += [row("All", f"${total:.4f}", f"${total / n:.5f}")]
-    return "\n".join(out + unclear_customers(played) + sales_weeks(played)) + "\n"
+    out += gates(decided) + planted_faults(broken) + unclear_customers(played) + sales_weeks(played)
+    return "\n".join(out) + "\n"
+
+
+def rebuilt() -> str:
+    return build(records(), weeks(), weeks(ROOT / "evals/faults"), weeks(ROOT / "evals/gates"))
 
 
 if __name__ == "__main__":
-    (ROOT / "RESULTS.md").write_text(build(records(), weeks()), encoding="utf-8", newline="\n")
+    (ROOT / "RESULTS.md").write_text(rebuilt(), encoding="utf-8", newline="\n")
     print("RESULTS.md rebuilt")

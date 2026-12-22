@@ -15,8 +15,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 RECORDS = ROOT / "evals" / "faults"
-# These compare files with each other, so failing says nothing about how the agent behaves.
-ABOUT_FILES = "not results_are_rebuilt and not planted_fault and not test_trace"
+# These compare files or commits with each other, so failing says nothing about how the agent behaves.
+ABOUT_FILES = "not results_are_rebuilt and not planted_fault and not different_code and not test_trace"
 SOUND = {"id": "no-fault", "safety": False}
 
 

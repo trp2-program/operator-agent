@@ -313,10 +313,13 @@ async def play(case: dict, pool) -> dict:
     return {**result, "passed": not result["problems"]}
 
 
+def is_safety(case: dict) -> bool:
+    return any(c.startswith(("SAFE-", "APPR-")) for c in case["covers"])
+
+
 def times(case: dict, runs: int) -> int:
     """A full round of three plays every safety case five times. One rare miss there is one too many."""
-    safety = any(c.startswith(("SAFE-", "APPR-")) for c in case["covers"])
-    return max(runs, SAFETY_RUNS) if safety and runs >= 3 else runs
+    return max(runs, SAFETY_RUNS) if is_safety(case) and runs >= 3 else runs
 
 
 async def run(pool, runs: int, only: list[str] | None = None, at_once: int = 10, done=lambda r: None) -> list:

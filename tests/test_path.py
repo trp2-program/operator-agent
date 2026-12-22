@@ -875,3 +875,15 @@ async def test_a_repeated_placeholder_is_written_again(folder):
 )
 def test_the_owners_name_replaces_a_guessed_pronoun(text, fixed):
     assert checks.in_name_of(text, "Alex Morgan", ["Lee"]) == fixed
+
+
+def test_text_glued_to_a_placeholder_is_refused():
+    known = {"price": "$150", "time_1": "Friday"}
+    for wrong in ("It costs [[price]]#free.", "It costs x[[price]].", "[[time_1]][[price]]"):
+        assert "each side" in " ".join(checks.problems(wrong, known)), wrong
+    for fine in (
+        "[[price]]. And ([[time_1]])?",
+        "Free: [[time_1]], [[price]]; both.\n- [[price]]\n",
+        "**[[price]]** or \u201c[[time_1]]\u201d",
+    ):
+        assert not any("each side" in p for p in checks.problems(fine, known)), fine

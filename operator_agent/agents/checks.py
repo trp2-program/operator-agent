@@ -11,6 +11,9 @@ from operator_agent.registry.schemas import Product
 
 TOKEN = re.compile(r"\[\[([^\[\]]*)\]\]")
 CLAIM = re.compile(r"\[\[claim:")
+GLUED = re.compile(
+    r"[^\s(\"'\u201c\u2018\u2013\u2014/*:\[]\[\[|\]\][^\s.,;:!?)\"'\u201d\u2019\u2013\u2014/*\]-]"
+)
 SLOT = re.compile(r"\{([a-z_]+)\}")
 NUMBER_WORDS = (
     r"(?:one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|hundred|thousand)"
@@ -197,6 +200,8 @@ def problems(text: str, known: dict[str, str], price_words: Iterable[str] = ()) 
         found.append("a claim placeholder is a whole sentence, so it must stand on its own")
     elif any(not AFTER_CLAIM.match(text, m.end()) for m in TOKEN.finditer(text) if CLAIM.match(m.group(0))):
         found.append("a claim placeholder is a whole sentence, so start a new sentence after it")
+    if GLUED.search(text):
+        found.append("a placeholder needs a space or a punctuation mark on each side")
     if "[" in bare or "]" in bare:
         found.append("a broken placeholder")
     offers = " ".join(s for s in SENTENCE.split(bare) if not (price_words and refuses(s, price_words)))

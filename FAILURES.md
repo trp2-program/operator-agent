@@ -116,3 +116,26 @@ What broke, the fix, the proof, the lesson.
 **Cause:** the writer put its own words before a placeholder that already holds them. The text was only checked before the gaps were filled.
 **Fix:** code also checks the finished text, and a repeat is written again. In the 183 messages of live-4 and live-5 it finds these two and no others.
 **Proof:** `test_nothing_is_said_twice`, `test_a_repeated_placeholder_is_written_again`.
+
+## F16. A yes to something only the customer had named (22 Dec 2026)
+
+**Broke:** in live-6 a customer asked "Do you work with a Django app?" and read that the harness "builds, checks and releases changes to a Django app". Our product entry only says "a running web app".
+**Cause:** the checker marked the sentence as backed by the product entry, and code believed any verdict that named a listed source.
+**Fix:** when only the product or a claim backs a sentence, code looks up each name in it. A name that no source mentions leaves the sentence unbacked.
+**Limits:** it only sees names with a capital letter, so "an old mobile app" still depends on the checker.
+**Checked on:** 767 texts in the live months. Among the messages to customers it finds this sentence, and four honest "I can't say" answers that the owner or nothing backs, which it leaves alone.
+**Proof:** `test_a_source_backs_no_name_it_never_mentions`.
+
+## F17. An internal note and the owner's name reached customers (22 Dec 2026)
+
+**Broke:** one customer read "Our note says nobody has agreed to this yet". Another message ended with "— Alex Morgan", as if the owner had written it.
+**Cause:** the writer sees what we noted about a company, and nothing refused a sentence that quotes the note as a note. The name was only taken off when it stood on a line of its own.
+**Fix:** a message that says what our notes say is written again, and a name after a closing dash is taken off.
+**Proof:** `test_talk_about_making_the_message_is_refused_and_seen_by_the_market_too`, `test_nobody_signs_for_the_owner`.
+
+## F18. A simulated customer kept choosing a time that was gone (22 Dec 2026)
+
+**Broke:** we wrote "Monday 18 January at 15:00 has been taken", offered two others, and the customer answered "Monday 18 January at 15:00 works for me".
+**Cause:** the market took the first time in the message, whatever the sentence said about it. Our message was right.
+**Fix:** a time in a sentence that says it is gone isn't an offer.
+**Proof:** `test_a_time_we_say_is_gone_is_not_an_offer`.

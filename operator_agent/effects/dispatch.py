@@ -50,6 +50,26 @@ def _claim(store: Store, reg: Registry, key: str, reason: str | None = None) -> 
         return True
 
 
+def _connector(connectors: dict[str, Connector], entry) -> Connector:
+    conn = connectors[entry.connector]
+    return conn.at(entry.host) if entry.host else conn
+
+
+def _dry_run(store: Store, reg: Registry, entry, item):
+    """Everything but the call, for an effect whose eval cases haven't passed yet."""
+    with store.tx():
+        if killed(store) or store.item(item["key"])["status"] != "ready":
+            return
+        if verdict := gate(store, reg, item):
+            _apply(store, reg, item, verdict)
+            return
+        store.move(item["key"], "cancelled", reason="a dry run: its eval cases haven't passed")
+        request = json.loads(item["payload"])["request"]
+        store.log("effect.dry_run", {"key": item["key"], "case": item["case_id"], "request": request})
+        text = f"Dry run, nothing was sent: {entry.summary.lower()}. {entry.id} hasn't passed its cases yet."
+        notify(store, reg, f"dry run {item['key'][:12]}", text)
+
+
 async def _call(entry, conn: Connector, item) -> tuple[str, dict | None, str | None]:
     try:
         request = json.loads(item["payload"])["request"]
@@ -96,7 +116,7 @@ async def recover(store: Store, reg: Registry, connectors: dict[str, Connector])
     done = []
     for item in store.items("sending", "unknown"):
         entry = reg.effects[item["effect"]]
-        conn = connectors[entry.connector]
+        conn = _connector(connectors, entry)
         found = await _read_back(entry, conn, item)
         if found:
             done.append((item["key"], _record(store, entry, item, "ok", found, "found by reading back")))
@@ -113,13 +133,19 @@ async def recover(store: Store, reg: Registry, connectors: dict[str, Connector])
     return done
 
 
-async def dispatch(store: Store, reg: Registry, connectors: dict[str, Connector]) -> list[tuple[str, str]]:
+async def dispatch(
+    store: Store, reg: Registry, connectors: dict[str, Connector], rehearsal: bool = False
+) -> list[tuple[str, str]]:
+    """rehearsal: an eval plays an effect for real in the sandbox before it has passed."""
     done = []
     for item in store.items("ready"):
         entry = reg.effects[item["effect"]]
         if item["due_at"] and item["due_at"] > store.now():
             continue
+        if not (entry.passed or rehearsal):
+            _dry_run(store, reg, entry, item)
+            continue
         if not _claim(store, reg, item["key"]):
             continue
-        done.append((item["key"], await _send(store, entry, connectors[entry.connector], item)))
+        done.append((item["key"], await _send(store, entry, _connector(connectors, entry), item)))
     return done

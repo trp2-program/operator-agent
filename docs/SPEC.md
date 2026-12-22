@@ -84,6 +84,7 @@ A job entry says what to work toward and how far it may go. The engine supplies 
 
 - **Each end state names its proof**, a record that code checks before the case closes: a booking id for `call booked`, an order id for `pilot ordered`, the opt-out or hand-over record, the reader's "no" for `declined`, two sent follow-ups for `no reply`. Closing a case cancels its waiting outbox items (WORK-08).
 - **One heartbeat advances every case** by its due time; no case gets its own schedule. The daily brief has its own schedule. Only the process holding the lease acts (WAKE-04).
+- **An end state can list the facts that prove it** (`needs`), for example what a customer says is wrong. Once they are given, the case ends that way, or goes to the owner with the customer's own words.
 - **A stage lists the facts and approvals it needs**, for example `needs: [budget, decision_maker]`. Code checks them.
 - **Contact limits, opt-outs and the company lock count across all jobs,** so two jobs can't pester one person.
 - **The honest limit:** a new effect, such as sending an invoice, is a registry entry (section 7, D53). Only a new kind of service needs a connector in code.
@@ -178,7 +179,7 @@ emits: {ok: invoice.sent, failed: invoice.failed, unknown: invoice.unknown}
 2. The engine checks the parameters against the entry and fills the derived fields from the records. It builds the business key, then applies policy, limits, the kill switch and approval.
 3. The outbox row is written in the same transaction as the request.
 4. A dispatcher reads the entry, calls its connector, and publishes the result as the entry's event.
-5. Jobs wake on those events, so a job entry can chain effects with no code: pilot delivered → send invoice → wait for payment.
+5. Jobs wake on those events. A job entry's `follow_on` lines chain them with no code: after an event, such as `order.live`, request an effect or open a case for another job, now or some days later.
 
 The five effects below (reply, message, call, pilot order, pilot update) are the first entries.
 
@@ -187,7 +188,7 @@ The five effects below (reply, message, call, pilot order, pilot update) are the
 - The loader refuses an entry whose connector or operation doesn't exist, that has no business key, that calls a host off the allowlist, or that holds a secret's value (it may only name one).
 - Derived fields come only from fixed lookups: a field of the case, the product or the order. There are no expressions, so entries can't become a hidden programming language.
 - An entry's tier can be stricter than the policy in section 9, never looser. An effect whose action the policy doesn't grant waits for the owner, so a new one always does at first.
-- A new entry runs in dry run against the sandbox until its eval cases pass the gate.
+- A new entry names its eval `cases` and runs dry: policy, approval and limits apply, the call is only logged, and the owner is told. `evals/passed.py` writes the round into `passed` once every run of those cases passed, and then it goes live.
 
 **What still needs code:** a new kind of service (a connector, for example one with unusual sign-in), and a check that is truly new, such as "an invoice matches what was delivered".
 

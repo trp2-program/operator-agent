@@ -17,3 +17,5 @@ confirm: sent
 tier: act
 undo: none
 emits: {ok: update.sent, failed: update.failed, unknown: update.unknown}
+cases: [orders-a-pilot]
+passed: m3-2

@@ -15,3 +15,5 @@ tier: act_and_tell
 limits: {per_case: 1}
 undo: none
 emits: {ok: call.booked, failed: call.failed, unknown: call.unknown}
+cases: [books-a-call]
+passed: m3-2

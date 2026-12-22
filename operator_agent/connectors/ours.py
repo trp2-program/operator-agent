@@ -4,7 +4,10 @@ import json
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import httpx
+
 from operator_agent.connectors.base import CATALOG, CallFailed, Op
+from operator_agent.connectors.http import Http
 from operator_agent.core.store import connect
 
 
@@ -13,7 +16,7 @@ class SandboxService:
 
     def __init__(self, path: Path | str, service: str):
         self.service = service
-        self.operations: dict[str, Op] = CATALOG[service]
+        self.operations: dict[str, Op] = CATALOG.get(service, {})
         self.db = connect(path)
         self.db.execute(
             "CREATE TABLE IF NOT EXISTS done (id INTEGER PRIMARY KEY, service TEXT, operation TEXT, key TEXT,"
@@ -79,8 +82,39 @@ class Calendar(SandboxService):
         return {b["slot"] for b in self.all()}
 
 
+class Billing(Http):
+    """A stand-in for a billing service, reached over HTTP like a real one but never over a network."""
+
+    HOST = "billing.example"
+    NEEDS = {"create_invoice": {"customer", "amount_cents", "currency", "for"}, "void_invoice": {"invoice"}}
+
+    def __init__(self, path: Path | str):
+        self.books = SandboxService(path, "billing")
+        super().__init__(httpx.AsyncClient(transport=httpx.MockTransport(self._answer)), [self.HOST])
+
+    async def _answer(self, request: httpx.Request) -> httpx.Response:
+        operation, _, ref = request.url.path.strip("/").partition("/")
+        if request.method == "GET":
+            found = await self.books.read(operation, ref) if operation == "get_invoice" else None
+            return httpx.Response(200, json=found) if found else httpx.Response(404)
+        body, key = json.loads(request.content), request.headers.get("Idempotency-Key")
+        if not key or operation not in self.NEEDS or self.NEEDS[operation] - body.keys():
+            return httpx.Response(422, text="a key and every field are needed")
+        return httpx.Response(200, json=await self.books.call(operation, body, key))
+
+    def all(self) -> list[dict]:
+        return self.books.all()
+
+    def erase(self, keys: list[str]):
+        self.books.erase(keys)
+
+    def close(self):
+        self.books.close()
+
+
 def sandbox(path: Path | str, now=lambda: "2027-01-04T09:00:00", timelines=None) -> dict:
     from operator_agent.connectors.factory import Delivery, FactoryStandIn  # it builds on SandboxService
 
-    services = {n: (Calendar if n == "calendar" else SandboxService)(path, n) for n in CATALOG}
-    return services | {"delivery": Delivery({"factory-v1": FactoryStandIn(path, now, timelines)})}
+    services = {n: (Calendar if n == "calendar" else SandboxService)(path, n) for n in CATALOG if n != "http"}
+    delivery = Delivery({"factory-v1": FactoryStandIn(path, now, timelines)})
+    return services | {"delivery": delivery, "http": Billing(path)}

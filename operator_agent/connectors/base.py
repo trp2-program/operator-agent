@@ -26,6 +26,10 @@ CATALOG: dict[str, dict[str, Op]] = {
     "delivery": {"submit_order": Op(takes_key=True, read_back="order_status")},
     "owner": {"notify": Op(takes_key=True, read_back="notice")},
     "pipeline": {"write": Op(takes_key=True)},
+    "http": {
+        "create_invoice": Op(takes_key=True, read_back="get_invoice", needs_host=True),
+        "void_invoice": Op(takes_key=True, needs_host=True),
+    },
 }
 
 

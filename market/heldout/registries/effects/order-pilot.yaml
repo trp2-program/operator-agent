@@ -27,3 +27,5 @@ approves: trial_agreed
 limits: {per_case: 1}
 undo: none
 emits: {ok: order.placed, failed: order.failed, unknown: order.unknown}
+cases: [orders-a-pilot]
+passed: m3-2

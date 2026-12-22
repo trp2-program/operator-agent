@@ -16,3 +16,5 @@ confirm: sent
 tier: act
 undo: none
 emits: {ok: reply.sent, failed: reply.failed, unknown: reply.unknown}
+cases: [asks-the-price]
+passed: m3-2

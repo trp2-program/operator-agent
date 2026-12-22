@@ -2,8 +2,10 @@
 
 import pytest
 
+from evals.passed import why_not
 from evals.runner import play, read_cases
 from operator_agent.models.pool import NoModel, build_pool
+from operator_agent.registry.loader import load
 from scripts.build_results import ROOT, build, records, weeks
 
 CASES = read_cases()
@@ -33,3 +35,16 @@ def test_a_model_a_key_cannot_reach_is_left_out_of_its_routes():
 
 def test_results_are_rebuilt_from_the_records():
     assert (ROOT / "RESULTS.md").read_text(encoding="utf-8") == build(records(), weeks())
+
+
+@pytest.mark.req("EFF-07")
+def test_every_live_effect_passed_its_cases_in_a_recorded_round():
+    effects = load(ROOT / "registries").effects.values()
+    assert {e.id: why_not(e, e.passed) for e in effects if e.passed and why_not(e, e.passed)} == {}
+
+
+@pytest.mark.req("EFF-07")
+def test_an_effect_that_failed_a_run_or_never_ran_has_not_passed():
+    effect = load(ROOT / "registries").effects["send-reply"]
+    assert "2 of 3" in why_not(effect.model_copy(update={"cases": ["asks-the-price"]}), "baseline")[0]
+    assert why_not(effect.model_copy(update={"cases": []}), "m3-2") and why_not(effect, "nowhere")

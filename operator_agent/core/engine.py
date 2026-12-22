@@ -38,9 +38,10 @@ class Engine:
         *,
         holder: str,
         ttl_s: float = 60,
+        rehearsal: bool = False,
     ):
         self.store, self.load, self.connectors, self.handler = store, load, connectors, handler
-        self.holder, self.ttl_s = holder, ttl_s
+        self.holder, self.ttl_s, self.rehearsal = holder, ttl_s, rehearsal
         self.reg = load()
 
     def _reload(self):
@@ -159,7 +160,7 @@ class Engine:
                 if killed(self.store):
                     return True
                 self._reload()
-                if not await dispatch(self.store, self.reg, self.connectors) and not events:
+                if not await dispatch(self.store, self.reg, self.connectors, self.rehearsal) and not events:
                     break
             return True
         finally:

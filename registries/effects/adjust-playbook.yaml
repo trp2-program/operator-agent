@@ -16,3 +16,5 @@ tier: wait
 # The owner takes it back with: operator-agent drop-change
 undo: none
 emits: {ok: change.applied, failed: change.not_applied, unknown: change.unknown}
+cases: [learns-from-a-missed-forecast]
+passed: m3-2

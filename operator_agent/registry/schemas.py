@@ -127,6 +127,23 @@ class EndState(Entry):
     proof: str
     final: bool = True
     reopens: bool = False
+    # facts that end the case as soon as the customer has given them all
+    needs: list[str] = []
+
+
+class FollowOn(Entry):
+    """What happens by itself after an event of the case: an effect, or a case for another job."""
+
+    on: str
+    effect: str | None = None
+    opens: str | None = None
+    after_days: int = Field(default=0, ge=0)
+
+    @model_validator(mode="after")
+    def _one(self):
+        if bool(self.effect) == bool(self.opens):
+            raise ValueError("name an effect or a job to open, not both")
+        return self
 
 
 class Closing(Entry):
@@ -218,6 +235,7 @@ class Job(Entry):
     closing: Closing | None = None
     planning: Planning | None = None
     ordering: Ordering | None = None
+    follow_on: list[FollowOn] = []
     interview: list[Topic] = []
     outreach: list[str] = []
     brief: list[str] = []
@@ -322,3 +340,6 @@ class Effect(Entry):
     limits: EffectLimits = EffectLimits()
     undo: str
     emits: Emits
+    # the eval cases that prove it, and the round in which they passed; without one it only runs dry
+    cases: list[str] = []
+    passed: str | None = None

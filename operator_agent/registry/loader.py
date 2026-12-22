@@ -215,6 +215,10 @@ def _check_job(job: Job, agents: dict, skills: dict, reasons):
     for end in job.end_states:
         if end.proof not in vocab.PROOFS:
             reasons.append(f"{where}: end state {end.id} has unknown proof {end.proof}")
+        for f in set(end.needs) - facts.keys():
+            reasons.append(f"{where}: end state {end.id} needs unknown fact {f}")
+        if end.needs and end.proof not in ("outcome", "handover"):
+            reasons.append(f"{where}: end state {end.id} can't be proven by facts")
         if not end.final and end.id not in stage_ids:
             reasons.append(f"{where}: end state {end.id} can continue, so it must also be a stage")
     for action, tier in job.permissions.items():
@@ -231,7 +235,7 @@ def _approvals(job: Job, stage_id: str) -> list[str]:
     return next(s.approvals for s in job.stages if s.id == stage_id)
 
 
-def _check_flow(job: Job, effects: dict[str, Effect], templates: set[str], reasons):
+def _check_flow(job: Job, jobs: set[str], effects: dict[str, Effect], templates: set[str], reasons):
     where = f"job {job.id}"
     stages = {s.id for s in job.stages}
     events = {getattr(e.emits, k) for e in effects.values() for k in ("ok", "failed", "unknown")}
@@ -242,6 +246,13 @@ def _check_flow(job: Job, effects: dict[str, Effect], templates: set[str], reaso
             reasons.append(f"{where}: moves on unknown event {event}")
         if to not in stages | {e.id for e in job.end_states}:
             reasons.append(f"{where}: moves to unknown stage {to}")
+    for f in job.follow_on:
+        if f.on not in events:
+            reasons.append(f"{where}: follows on unknown event {f.on}")
+        if f.effect and (f.effect not in effects or effects[f.effect].params.keys() - {"person"}):
+            reasons.append(f"{where}: {f.effect} can't follow, code fills only the person")
+        if f.opens and (f.opens not in jobs or f.opens == job.id):
+            reasons.append(f"{where}: can't open a case for {f.opens}")
     if extra := set(job.brief) - vocab.BRIEF_PARTS:
         reasons.append(f"{where}: the brief has no part {', '.join(sorted(extra))}")
     actions = {e.action for e in effects.values()}
@@ -346,7 +357,9 @@ def load(root: Path, *, routes: set[str] | None = None) -> Registry:
     for job in jobs_l:
         _check_job(job, agents, skills, reasons)
     for job in jobs_l:
-        _check_flow(job, {e.id: e for e in effects_l}, {t.id for t in templates_l}, reasons)
+        _check_flow(
+            job, {j.id for j in jobs_l}, {e.id: e for e in effects_l}, {t.id for t in templates_l}, reasons
+        )
     for t in templates_l:
         if t.job not in jobs:
             reasons.append(f"template {t.id}: unknown job {t.job}")

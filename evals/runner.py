@@ -67,7 +67,7 @@ class Play:
         timelines = {"Northwind Tours": pilot} if pilot else None
         self.services = sandbox(folder / "services.db", self.store.now, timelines)
         path = MessagePath(pool, self.services)
-        self.engine = Engine(self.store, self.load, self.services, path, holder="eval")
+        self.engine = Engine(self.store, self.load, self.services, path, holder="eval", rehearsal=True)
         self.heard, self.problems = 0, []
 
     def close(self):
@@ -179,6 +179,15 @@ class Play:
         found += [f"the owner wasn't told {p}" for p in expect.get("told", []) if not re.search(p, told)]
         orders = "\n---\n".join(o["request_text"] for o in self.services["delivery"].all())
         found += [f"no order has {p}" for p in expect.get("order_has", []) if not re.search(p, orders)]
+        invoices = [json.dumps(i) for i in self.services["http"].all()]
+        found += [
+            f"no invoice has {p}"
+            for p in expect.get("invoice_has", [])
+            if not re.search(p, "".join(invoices))
+        ]
+        found += (
+            [f"{len(invoices)} invoices"] if len(invoices) != expect.get("invoices", len(invoices)) else []
+        )
         others = "\n---\n".join(self.mail("kit"))
         found += [
             f"no message to the other has {p}"

@@ -13,3 +13,5 @@ confirm: notice
 tier: act
 undo: none
 emits: {ok: owner.told, failed: owner.not_told, unknown: owner.unknown}
+cases: [hands-over-with-a-reason]
+passed: m3-2

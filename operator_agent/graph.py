@@ -20,11 +20,11 @@ from operator_agent.core.store import Store
 from operator_agent.discovery import Discovery
 from operator_agent.effects.gate import later
 from operator_agent.effects.owner import stop_contact
-from operator_agent.effects.request import notify, request_effect
+from operator_agent.effects.request import EffectRefused, notify, request_effect
 from operator_agent.interview import interview
 from operator_agent.models.pool import AllDown, NoModel
 from operator_agent.registry.loader import Registry
-from operator_agent.registry.schemas import Fact, Job
+from operator_agent.registry.schemas import EndState, Fact, Job
 
 MAX_REFUSED = 3
 MAX_DOUBTED = 2
@@ -191,6 +191,41 @@ def _wait_for_reply(store: Store, job: Job, case_id: str, days: int | None = Non
         store.update_case(case_id, next_due=max(due, case["next_due"] or ""))
 
 
+def _customer(store: Store, job: Job, case_id: str) -> str | None:
+    """Who a case is with: the one who said yes to the order, or else the last one who wrote."""
+    if known := store.evidence(case_id, "customer"):
+        return known
+    stage = job.ordering.stage if job.ordering else None
+    source = store.evidence(case_id, f"yes:{stage}:{job.signs(stage)}") if stage else None
+    wrote = [store.event_from(source)] if source else store.events_for(case_id, "message.in")
+    return json.loads(wrote[-1]["body"])["person"] if wrote else None
+
+
+def _follow_on(store: Store, reg: Registry, case_id: str, event: str):
+    """What the job's entry says comes after this event. Policy, approval and limits hold as always."""
+    case = store.case(case_id)
+    job = reg.jobs[case["job"]]
+    for f in (f for f in job.follow_on if f.on == event):
+        who = _customer(store, job, case_id)
+        if who is None or store.person(who)["contact"] == "forgotten":
+            continue
+        if f.effect:
+            params = {"person": who} if "person" in reg.effects[f.effect].params else {}
+            try:
+                request_effect(store, reg, f.effect, params, case_id=case_id, actor="engine")
+            except EffectRefused as why:
+                notify(
+                    store, reg, f"follow on {f.effect} {case_id}", f"I couldn't prepare {f.effect}: {why}."
+                )
+            continue
+        new, opened = f"{f.opens}:{case_id}", reg.jobs[f.opens]
+        if opened.status == "live" and store.case(new) is None:
+            store.open_case(new, opened.id, case["subject"], opened.stages[0].id, case["product"])
+            store.add_evidence(new, "customer", who)
+            store.update_case(new, next_due=later(store.now(), days=f.after_days))
+            store.log("case.opened", {"case": new, "from": case_id, "on": event})
+
+
 def _after_effect(store: Store, reg: Registry, event: dict):
     """The result of an effect moves the case as its job says. No model is involved."""
     body = event["body"]
@@ -203,7 +238,10 @@ def _after_effect(store: Store, reg: Registry, event: dict):
             _try_move(store, reg, body["case"], stage)
     if event["kind"] != "effect.result":
         return
+    if job is None:
+        return
     _try_move(store, reg, body["case"], job.moves.get(body["event"]))
+    _follow_on(store, reg, body["case"], body["event"])
     item = store.item(body["key"])
     if body["outcome"] == "ok" and item["tier"] == "act_and_tell":
         what = " ".join(str(v) for v in json.loads(item["payload"])["params"].values())
@@ -451,12 +489,17 @@ class _Run:
             return {"plan": "stop"}
         if len(sent) >= len(self.job.outreach):
             return {"plan": "give_up"}
-        person = self.store.db.execute(
+        people = self.store.db.execute(
             "SELECT id FROM people WHERE run=? AND company=? AND contact='contactable' ORDER BY rowid",
             (self.store.run, self.case["subject"]),
-        ).fetchone()
+        ).fetchall()
+        customer = self.store.evidence(self.case["id"], "customer")
+        person = next((p for p in people if customer in (None, p["id"])), None)
         if person is None:
             return {"plan": "stop"}
+        written = [i for i in self.store.sent_to(person["id"]) if i["contact"] == "outreach"]
+        if not sent and len(written) > self.job.limits.follow_ups:
+            return {"plan": "full", "person": person["id"]}
         template = self.job.outreach[len(sent)]
         return {
             "plan": "outreach",
@@ -599,6 +642,9 @@ class _Run:
             before = [q for j in self._joined() for q in j["questions"]]
             if qs := before + state["reading"].get("questions", []):
                 task.append(f"Answer each of these: {'; '.join(qs)}")
+            if end := self._settled(state["reading"]):
+                next_step = "will look at it and write to them" if end.proof == "handover" else "is glad"
+                task.append(f"Thank them. {self.reg.owner.name} {next_step}. Ask and promise nothing else.")
             if state["reading"]["intent"] == "later":
                 task.append("They want to wait. Accept that in one or two sentences and ask for nothing.")
             task += self._questions(state)
@@ -877,6 +923,7 @@ class _Run:
             _try_move(
                 self.store, self.reg, case_id, self.job.moves.get(f"order.{self.event['body']['status']}")
             )
+            _follow_on(self.store, self.reg, case_id, f"order.{self.event['body']['status']}")
         if state["plan"] == "update":
             self._update(state)
             return
@@ -905,6 +952,9 @@ class _Run:
         elif state["plan"] == "stuck":
             names = "; ".join(self.job.fact(f).means for f in state["missing"])
             why = f"I asked as often as I may and still don't know this: {names}"
+            hand_over(self.store, self.reg, case_id, why, source)
+        elif state["plan"] == "full":
+            why = f"I already sent {state['person']} as many messages as I may, so I can't write about this"
             hand_over(self.store, self.reg, case_id, why, source)
         elif state["plan"] == "give_up":
             end = next((e.id for e in self.job.end_states if e.proof == "follow_ups_exhausted"), None)
@@ -1020,8 +1070,21 @@ class _Run:
         _try_move(store, self.reg, case_id, self.job.moves.get("message.in"))
         self._advance()
         _try_move(store, self.reg, case_id, self.job.moves.get(f"intent.{r['intent']}"))
+        if (end := self._settled(r)) and not store.case(case_id)["end_state"]:
+            if end.proof == "handover":
+                told = "; ".join(f"{self.job.fact(f).means}: {r['facts'].get(f)!r}" for f in end.needs)
+                hand_over(store, self.reg, case_id, f"{person} told us {told}", source)
+            else:
+                store.add_evidence(case_id, end.proof, source)
+                _try_move(store, self.reg, case_id, end.id)
         if r["intent"] == "later":
             _wait_for_reply(store, self.job, case_id, vocab.LATER_DAYS)
+
+    def _settled(self, reading: dict) -> EndState | None:
+        """The end state whose facts this message completes, in the entry's order."""
+        known, new = self._known_facts(reading), {f for f, w in reading.get("facts", {}).items() if w}
+        ends = [e for e in self.job.end_states if e.needs and new & set(e.needs)]
+        return next((e for e in ends if all(known.get(f) for f in e.needs)), None)
 
     def _learn(self, facts: dict[str, str | None], person: str, source: str):
         store, company = self.store, self.case["subject"]
@@ -1038,7 +1101,8 @@ class _Run:
         for key, rows in memory.disputed(store, company).items():
             known.pop(key, None)
             said = "; ".join(f"{r['person']}: {r['text']!r}" for r in rows)
-            text = f"Two people at {company} disagree on {self.job.fact(key).means}. {said}. Which is right?"
+            means = next((f.means for j in self.reg.jobs.values() for f in j.facts if f.id == key), key)
+            text = f"Two people at {company} disagree on {means}. {said}. Which is right?"
             notify(store, self.reg, f"disputed {rows[0]['id']} {key}", text, person=person)
         store.update_case(self.case["id"], facts=known | memory.facts(store, company))
 

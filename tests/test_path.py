@@ -337,6 +337,25 @@ async def test_an_unbacked_claim_gets_one_retry_then_waits_for_the_owner(folder)
     assert w.mail() == [] and w.waiting() == [["checker_unsure"]]
 
 
+async def test_a_doubt_about_the_owners_own_template_text_is_ignored(folder):
+    def answer(doubted=()):
+        verdicts = {n: "unbacked" if n in doubted else "not_a_claim" for n in range(1, 13)}
+        return {"sentences": [{"n": n, "verdict": v, "by": None} for n, v in verdicts.items()]}
+
+    nudge = {"nudge": "Did my note reach you?"}
+    checker = [answer(), answer(), answer([2])]
+    w = World(folder, ScriptedPool(conversation=[OPENING, nudge], checker=checker))
+    await w.start()
+    for day in ("07", "10"):
+        await w.approve_all()
+        w.store.advance(f"2027-01-{day}T10:00:00")
+        await w.engine.tick()
+    assert w.waiting() == [["new_template"]]
+    [a] = w.store.approvals(open_only=True)
+    text = json.loads(w.store.item(a["key"])["payload"])["params"]["text"]
+    assert checks.sentences(text)[1] == "This is my last note about this."
+
+
 @pytest.mark.req("WORK-06")
 async def test_a_case_nobody_can_answer_is_handed_over_with_the_reason(folder):
     w = World(folder, ScriptedPool(reader=[read()], conversation=[{"text": "It is $120."}] * 3))

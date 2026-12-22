@@ -1,6 +1,7 @@
 """The path of one event: read, decide, draft, check, then hand code a list of things to write."""
 
 import json
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Literal, TypedDict
@@ -649,11 +650,19 @@ class _Run:
         doubts = checks.unbacked(
             parts, answer, {*sources, *facts, *self._known(state), "company", "owner", "order", "terms"}
         )
+        doubts = [s for s in doubts if s not in self._fixed_text(state)]
         self._step("verify", "doubted" if doubts else "backed", doubts)
         doubted = state.get("doubted", 0) + bool(doubts)
         if doubted >= MAX_DOUBTED:
             return {"complaints": [], "doubted": doubted, "flags": self._unsure(state)}
         return {"complaints": [f"no approved claim backs: {s}" for s in doubts], "doubted": doubted}
+
+    def _fixed_text(self, state: State) -> set[str]:
+        """The owner's own template sentences without a placeholder, which no writer can change."""
+        if state["plan"] != "outreach":
+            return set()
+        text = self.reg.templates[state["template"]].text
+        return {s for s in checks.sentences(text) if not re.search(r"\[\[|\{", s)}
 
     def _unsure(self, state: State) -> list[str]:
         """The last draft that passed the code checks goes to the owner, who decides."""

@@ -1,0 +1,18 @@
+id: update-customer
+version: 1
+summary: Tell a customer how their pilot is going
+action: update_customer
+params:
+  person: {type: string}
+  order: {type: string}
+  status: {type: string}
+  text: {type: text}
+derived: {to: person.address}
+connector: mail
+operation: send
+request: {to: "{to}", text: "{text}"}
+key: [order, status]
+confirm: sent
+tier: act
+undo: none
+emits: {ok: update.sent, failed: update.failed, unknown: update.unknown}

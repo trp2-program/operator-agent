@@ -1,0 +1,103 @@
+"""Turns an agent's request for an effect into an outbox item, or refuses it. Nothing here calls out."""
+
+import json
+import re
+import sqlite3
+
+from operator_agent.core.policy import tier_for
+from operator_agent.core.store import Store, business_key
+from operator_agent.registry.loader import Registry
+from operator_agent.registry.schemas import Effect
+
+SLOT = re.compile(r"\{([^{}]+)\}")
+COUNTED = ("draft", "waiting", "ready", "sending", "sent", "unknown")
+STATUS = {"act": "ready", "act_and_tell": "ready", "wait": "waiting", "never": "cancelled"}
+
+
+class EffectRefused(Exception):
+    pass
+
+
+def lookup(path: str, records: dict[str, dict]):
+    """Walks a fixed path such as product.pilot.price_cents through our own records."""
+    value = records
+    for part in path.split("."):
+        value = value.get(part) if isinstance(value, dict) else None
+    if value is None or isinstance(value, dict | list):
+        raise EffectRefused(f"{path} is unknown")
+    return value
+
+
+def _check_params(entry: Effect, params: dict):
+    if extra := params.keys() - entry.params.keys():
+        if derived := sorted(extra & entry.derived.keys()):
+            raise EffectRefused(f"only code fills {', '.join(derived)}")
+        raise EffectRefused(f"unknown parameter {', '.join(sorted(extra))}")
+    for name, spec in entry.params.items():
+        value = params.get(name)
+        kind = int if spec.type == "integer" else str
+        if type(value) is not kind or value == "":
+            raise EffectRefused(f"parameter {name} must be a {spec.type}")
+
+
+def _records(store: Store, reg: Registry, case, person) -> dict[str, dict]:
+    product = reg.products.get(case["product"]) if case else None
+    return {
+        "case": {**dict(case), "facts": json.loads(case["facts"])} if case else {},
+        "product": product.model_dump() if product else {},
+        "person": dict(person) if person else {},
+        "owner": reg.owner.model_dump(),
+    }
+
+
+def _build(store: Store, reg: Registry, effect_id: str, params: dict, case_id: str | None):
+    entry = reg.effects.get(effect_id)
+    if entry is None:
+        raise EffectRefused(f"no effect {effect_id}")
+    _check_params(entry, params)
+    case = store.case(case_id) if case_id else None
+    if case_id and case is None:
+        raise EffectRefused(f"unknown case {case_id}")
+    person = None
+    if "person" in params:
+        person = store.person(params["person"])
+        if person is None or (case and person["company"] != case["subject"]):
+            raise EffectRefused(f"{params['person']} is not a person in this case")
+    records = _records(store, reg, case, person)
+    derived = {name: lookup(path, records) for name, path in entry.derived.items()}
+    job = reg.jobs.get(case["job"]) if case else None
+    values = {"run": store.run, "job": job.id if job else "", "case": case_id or "", **derived, **params}
+    key = business_key(store.run, entry.id, *(str(values[k]) for k in entry.key))
+    values["key"] = key
+    request = {k: SLOT.sub(lambda m: str(values[m.group(1)]), v) for k, v in entry.request.items()}
+    if entry.limits.per_case and case_id and store.item(key) is None:
+        used = [i for i in store.items(*COUNTED, case_id=case_id) if i["effect"] == entry.id]
+        if len(used) >= entry.limits.per_case:
+            raise EffectRefused(f"{entry.id} is limited to {entry.limits.per_case} per case")
+    return entry, job, key, {"request": request, "params": params, "derived": derived}
+
+
+def request_effect(
+    store: Store,
+    reg: Registry,
+    effect_id: str,
+    params: dict,
+    *,
+    case_id: str | None,
+    actor: str,
+    flags: frozenset[str] = frozenset(),
+) -> sqlite3.Row:
+    """Writes one outbox item, inside the caller's transaction if there is one."""
+    seen = {"effect": effect_id, "case": case_id, "actor": actor}
+    try:
+        with store.tx():
+            entry, job, key, payload = _build(store, reg, effect_id, params, case_id)
+            tier = tier_for(entry.action, entry.tier, job, flags)
+            store.enqueue(
+                key, entry.id, payload, tier=tier, versions=reg.versions, case_id=case_id, status=STATUS[tier]
+            )
+            store.log("effect.requested", {**seen, "key": key, "tier": tier, "flags": sorted(flags)})
+            return store.item(key)
+    except EffectRefused as why:
+        store.log("effect.refused", {**seen, "why": str(why)})
+        raise

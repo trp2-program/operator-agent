@@ -25,6 +25,11 @@ CREATE TABLE IF NOT EXISTS outbox (
   attempts INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS leases (name TEXT PRIMARY KEY, holder TEXT NOT NULL, expires REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS switches (name TEXT PRIMARY KEY, value TEXT NOT NULL, at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS people (
+  id TEXT NOT NULL, run TEXT NOT NULL, company TEXT NOT NULL, name TEXT NOT NULL, address TEXT NOT NULL,
+  role TEXT, segment TEXT, contact TEXT NOT NULL DEFAULT 'contactable', PRIMARY KEY (run, id));
+CREATE TABLE IF NOT EXISTS log (
+  id INTEGER PRIMARY KEY, run TEXT NOT NULL, at TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL);
 """
 
 TRANSITIONS = {
@@ -231,3 +236,28 @@ class Store:
     def switch(self, name: str) -> str | None:
         row = self.db.execute("SELECT value FROM switches WHERE name=?", (name,)).fetchone()
         return row["value"] if row else None
+
+    # people
+    def add_person(self, pid: str, company: str, name: str, address: str, role=None, segment=None):
+        self.db.execute(
+            "INSERT OR IGNORE INTO people (id, run, company, name, address, role, segment)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (pid, self.run, company, name, address, role, segment),
+        )
+
+    def person(self, pid: str) -> sqlite3.Row | None:
+        return self.db.execute("SELECT * FROM people WHERE run=? AND id=?", (self.run, pid)).fetchone()
+
+    def set_contact(self, pid: str, contact: str):
+        self.db.execute("UPDATE people SET contact=? WHERE run=? AND id=?", (contact, self.run, pid))
+
+    # trace
+    def log(self, kind: str, body: dict):
+        self.db.execute(
+            "INSERT INTO log (run, at, kind, body) VALUES (?, ?, ?, ?)",
+            (self.run, self.now(), kind, json.dumps(body)),
+        )
+
+    def logged(self, kind: str) -> list[dict]:
+        rows = self.db.execute("SELECT body FROM log WHERE run=? AND kind=? ORDER BY id", (self.run, kind))
+        return [json.loads(r["body"]) for r in rows]

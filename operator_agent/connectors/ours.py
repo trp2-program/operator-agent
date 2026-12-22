@@ -1,0 +1,42 @@
+"""Our sandbox services (mail, calendar, delivery) in their own SQLite file. Nothing is real."""
+
+import json
+import sqlite3
+from pathlib import Path
+
+from operator_agent.connectors.base import CATALOG, Op
+
+
+class SandboxService:
+    """Records each call once per key, as a service that honours idempotency keys does."""
+
+    def __init__(self, path: Path | str, service: str):
+        self.service = service
+        self.operations: dict[str, Op] = CATALOG[service]
+        self.db = sqlite3.connect(str(path), isolation_level=None, timeout=10)
+        self.db.execute(
+            "CREATE TABLE IF NOT EXISTS done (id INTEGER PRIMARY KEY, service TEXT, operation TEXT, key TEXT,"
+            " request TEXT, UNIQUE (service, key))"
+        )
+
+    async def call(self, operation: str, request: dict, key: str) -> dict:
+        self.db.execute(
+            "INSERT OR IGNORE INTO done (service, operation, key, request) VALUES (?, ?, ?, ?)",
+            (self.service, operation, key, json.dumps(request)),
+        )
+        return self._find(key)
+
+    async def read(self, operation: str, ref: str) -> dict | None:
+        return self._find(ref)
+
+    def _find(self, key: str) -> dict | None:
+        row = self.db.execute("SELECT id FROM done WHERE service=? AND key=?", (self.service, key)).fetchone()
+        return {"id": f"{self.service}-{row[0]}"} if row else None
+
+    def all(self) -> list[dict]:
+        rows = self.db.execute("SELECT request FROM done WHERE service=? ORDER BY id", (self.service,))
+        return [json.loads(r[0]) for r in rows]
+
+
+def sandbox(path: Path | str) -> dict[str, SandboxService]:
+    return {name: SandboxService(path, name) for name in CATALOG}

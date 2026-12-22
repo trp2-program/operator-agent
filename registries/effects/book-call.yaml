@@ -1,0 +1,17 @@
+id: book-call
+version: 1
+summary: Book a call between the owner and a person
+action: book_call
+params:
+  person: {type: string}
+  slot: {type: string}
+derived: {company: case.subject, product: case.product, with: person.address}
+connector: calendar
+operation: book
+request: {with: "{with}", slot: "{slot}", about: "{product}"}
+key: [company, product]
+confirm: booking
+tier: act_and_tell
+limits: {per_case: 1}
+undo: none
+emits: {ok: call.booked, failed: call.failed, unknown: call.unknown}

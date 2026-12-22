@@ -1,0 +1,17 @@
+id: send-reply
+version: 1
+summary: Answer one or more messages from a person
+action: reply_from_approved_claims
+params:
+  person: {type: string}
+  answered: {type: string}
+  text: {type: text}
+derived: {company: case.subject, to: person.address}
+connector: mail
+operation: send
+request: {to: "{to}", text: "{text}", in_reply_to: "{answered}"}
+key: [company, answered]
+confirm: sent
+tier: act
+undo: none
+emits: {ok: reply.sent, failed: reply.failed, unknown: reply.unknown}

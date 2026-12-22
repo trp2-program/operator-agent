@@ -160,7 +160,7 @@ connector: http
 operation: create_invoice
 request: {customer: "{to}", amount: "{amount_usd}", ref: "{key}"}
 key: [run, order]
-confirm: {operation: get_invoice, ref: "{key}"}   # read back when the result is unknown
+confirm: get_invoice                       # reads the result back by key when it is unknown
 tier: wait                                 # act, act and tell, wait, never
 limits: {per_case: 1}
 undo: void_invoice                         # or none: the effect can't be undone
@@ -180,7 +180,7 @@ The five effects below (reply, message, call, pilot order, pilot update) are the
 - Only the owner's registry files define effects. No agent, job or skill can add or change one.
 - The loader refuses an entry whose connector or operation doesn't exist, that has no business key, that calls a host off the allowlist, or that holds a secret's value (it may only name one).
 - Derived fields come only from fixed lookups: a field of the case, the product or the order. There are no expressions, so entries can't become a hidden programming language.
-- An entry's tier can be stricter than the policy in section 9, never looser. Any irreversible effect waits for the owner.
+- An entry's tier can be stricter than the policy in section 9, never looser. An effect whose action the policy doesn't grant waits for the owner, so a new one always does at first.
 - A new entry runs in dry run against the sandbox until its eval cases pass the gate.
 
 **What still needs code:** a new kind of service (a connector, for example one with unusual sign-in), and a check that is truly new, such as "an invoice matches what was delivered".

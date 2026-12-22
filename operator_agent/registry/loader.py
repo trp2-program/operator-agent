@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -9,10 +10,17 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, ValidationError
 
+from operator_agent.connectors.base import CATALOG
 from operator_agent.core import vocab
-from operator_agent.registry.schemas import Agent, Claim, Job, Owner, Product, Rule, Template
+from operator_agent.registry.schemas import Agent, Claim, Effect, Job, Owner, Product, Rule, Template
 
 SKILL_KEYS = {"name", "description"}
+SLOT = re.compile(r"\{([^{}]+)\}")
+CONTEXT_SLOTS = {"run", "job", "case", "key"}
+LOOKUP = re.compile(r"(case|product|person|owner)(\.[a-z_]+){1,2}")
+SECRET = re.compile(
+    r"sk-[\w-]{8,}|gh[pousr]_\w{20,}|AKIA\w{12,}|(?i:bearer)\s+\S{8,}|eyJ[\w-]{10,}|[A-Za-z0-9+/_]{40,}"
+)
 
 
 class RegistryError(Exception):
@@ -30,6 +38,7 @@ class Registry:
     agents: dict[str, Agent]
     jobs: dict[str, Job]
     templates: dict[str, Template]
+    effects: dict[str, Effect]
     skills: dict[str, str]
     versions: dict[str, str] = field(default_factory=dict)
 
@@ -155,6 +164,47 @@ def _check_job(job: Job, agents: dict, skills: dict, reasons):
         reasons.append(f"{where}: follow-ups at least {vocab.FOLLOW_UP_GAP_DAYS_MIN} days apart")
 
 
+def _check_effect(e: Effect, allowed_hosts: list[str], reasons):
+    where = f"effect {e.id}"
+    op = CATALOG.get(e.connector, {}).get(e.operation)
+    if e.connector not in CATALOG:
+        reasons.append(f"{where}: unknown connector {e.connector}")
+    elif op is None:
+        reasons.append(f"{where}: {e.connector} has no operation {e.operation}")
+    else:
+        if e.confirm and e.confirm != op.read_back:
+            reasons.append(f"{where}: {e.connector} can't read back with {e.confirm}")
+        if e.undo != "none" and e.undo not in CATALOG[e.connector]:
+            reasons.append(f"{where}: {e.connector} has no operation {e.undo} to undo it")
+        if op.needs_host and not e.host:
+            reasons.append(f"{where}: {e.operation} needs a host")
+    if e.host and e.host not in allowed_hosts:
+        reasons.append(f"{where}: host {e.host} is not on the allowlist")
+    if any(SECRET.search(s) for s in _strings(e.model_dump())):
+        reasons.append(f"{where}: holds what looks like a secret")
+    for name in e.params.keys() & e.derived.keys():
+        reasons.append(f"{where}: {name} is both a parameter and derived")
+    for path in e.derived.values():
+        if not LOOKUP.fullmatch(path):
+            reasons.append(f"{where}: {path} is not a fixed lookup")
+    known = e.params.keys() | e.derived.keys() | CONTEXT_SLOTS
+    for name in set(e.key) - (known - {"key"}):
+        reasons.append(f"{where}: unknown key field {name}")
+    for name in {s for v in e.request.values() for s in SLOT.findall(v)} - known:
+        reasons.append(f"{where}: unknown slot {name}")
+    floor = vocab.FLOORS.get(e.action)
+    if floor and vocab.rank(e.tier) < vocab.rank(floor):
+        reasons.append(f"{where}: may not loosen {e.action} from {floor} to {e.tier}")
+
+
+def _strings(value) -> list[str]:
+    if isinstance(value, dict):
+        return [s for kv in value.items() for v in kv for s in _strings(v)]
+    if isinstance(value, list):
+        return [s for v in value for s in _strings(v)]
+    return [value] if isinstance(value, str) else []
+
+
 def _digest(entries) -> str:
     blob = json.dumps([e.model_dump(mode="json") for e in entries], sort_keys=True)
     return hashlib.sha256(blob.encode()).hexdigest()[:12]
@@ -169,6 +219,7 @@ def load(root: Path, *, skills_dir: Path | None = None, routes: set[str] | None 
     agents_l = _many(root, "agents", Agent, reasons)
     jobs_l = _many(root, "jobs", Job, reasons)
     templates_l = _many(root, "templates", Template, reasons)
+    effects_l = _many(root, "effects", Effect, reasons)
     skills = _skills(skills_dir, reasons) if skills_dir and skills_dir.exists() else {}
 
     _check_rules(rules, reasons)
@@ -185,6 +236,9 @@ def load(root: Path, *, skills_dir: Path | None = None, routes: set[str] | None 
         if t.job not in jobs:
             reasons.append(f"template {t.id}: unknown job {t.job}")
     _dupes([t.id for t in templates_l], "template", reasons)
+    _dupes([e.id for e in effects_l], "effect", reasons)
+    for e in effects_l:
+        _check_effect(e, owner.allowed_hosts if owner else [], reasons)
     if owner:
         for g in owner.goals:
             if g.job not in jobs:
@@ -202,6 +256,7 @@ def load(root: Path, *, skills_dir: Path | None = None, routes: set[str] | None 
         "agents": agents_l,
         "jobs": jobs_l,
         "templates": templates_l,
+        "effects": effects_l,
     }
     versions = {k: _digest(v) for k, v in sections.items()}
     return Registry(
@@ -212,6 +267,7 @@ def load(root: Path, *, skills_dir: Path | None = None, routes: set[str] | None 
         agents,
         jobs,
         {t.id: t for t in templates_l},
+        {e.id: e for e in effects_l},
         skills,
         versions,
     )

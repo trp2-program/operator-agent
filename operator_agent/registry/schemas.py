@@ -26,6 +26,7 @@ class Owner(Entry):
     version: int
     voice: str
     goals: list[Goal]
+    allowed_hosts: list[str] = []
 
 
 class Rule(Entry):
@@ -129,3 +130,36 @@ class Template(Entry):
     segment: str
     status: Literal["draft", "approved", "retired"]
     text: str
+
+
+class Param(Entry):
+    type: Literal["string", "text", "integer"]
+
+
+class EffectLimits(Entry):
+    per_case: int | None = Field(default=None, gt=0)
+
+
+class Emits(Entry):
+    ok: str
+    failed: str
+    unknown: str
+
+
+class Effect(Entry):
+    id: str
+    version: int
+    summary: str
+    action: str
+    params: dict[str, Param] = {}
+    derived: dict[str, str] = {}
+    connector: str
+    operation: str
+    host: str | None = None
+    request: dict[str, str]
+    key: list[str] = Field(min_length=1)
+    confirm: str | None = None
+    tier: Tier
+    limits: EffectLimits = EffectLimits()
+    undo: str
+    emits: Emits

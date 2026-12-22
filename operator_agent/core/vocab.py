@@ -14,7 +14,6 @@ FLOORS = {
     "first_message_new_segment": "wait",
     "legal_or_security_question": "wait",
     "checker_unsure": "wait",
-    "irreversible_effect": "wait",
 }
 
 FOLLOW_UPS_MAX = 2

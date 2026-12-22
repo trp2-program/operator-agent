@@ -43,7 +43,16 @@ def test_the_real_registries_load():
     r = load(REG, skills_dir=ROOT / "skills", routes=routes())
     assert r.jobs["sales"].stages[0].id == "new"
     assert r.products["harness-changes"].price_cents == 15000
-    assert set(r.versions) == {"owner", "rules", "claims", "products", "agents", "jobs", "templates"}
+    assert set(r.versions) == {
+        "owner",
+        "rules",
+        "claims",
+        "products",
+        "agents",
+        "jobs",
+        "templates",
+        "effects",
+    }
 
 
 def test_an_unknown_field_is_refused(reg):

@@ -193,9 +193,14 @@ The five effects below (reply, message, call, pilot order, pilot update) are the
 
 The core talks only to connectors, so our market and Sim Hours are two sets of connectors for the same system.
 
-The Sim Hours tool names are **not published yet** (checked again 21 Dec, 17:00 EAT). The adapter logs the shape of each answer, and refuses a field it doesn't know rather than guessing.
+The Sim Hours operator contract was published on 22 Dec: `operator` 1.0.0 with `describe`, `start_session`, `deliver`, `status` and `stop`. Its **input shapes aren't**. The adapter logs the shape of each answer, and refuses a field it doesn't know rather than guessing.
 
-**Owner's command line:** `chat`, `brief`, `run`, `approvals`, `approve`, `edit`, `reject`, `change`, `memory show`, `memory correct`, `forget`, `kill`, `resume`.
+**Owner's command line** (`python -m operator_agent.cli <command>`):
+- Deciding: `approvals`, `approve`, `edit`, `reject`, `settle` (what became of a send nobody could confirm)
+- Stopping: `kill`, `resume`, `opt-out`, `forget`
+- Seeing: `brief`, `goal`, `memory`, `rules`, `changes`
+- Correcting: `correct`, `drop-rule`, `drop-change`
+- Planned for M3b: `chat`
 
 **One conversation (`chat`):** the owner asks or instructs in plain words. A model turns that into one of the commands above, code shows the exact command, and it runs only after the owner confirms. Approval texts are shown by code. Every command also works without a model.
 
@@ -308,6 +313,7 @@ An unknown action gets **wait**. No registry entry can loosen a **never**.
 ## 10. Non-functional requirements
 
 - **Recovery:** killed at any step, a restart finishes the work with no repeat and no loss.
+- **Speed:** up to eight companies are handled at once, but one company's messages always one after the other. A checked message takes 15 to 40 seconds, most of it the claim checker.
 - **Kill switch:** the last effect starts no later than 2 seconds after the command.
 - **Cost:** $2.50 per key, counted from the provider's real charge, failed calls included, and kept across restarts.
 - **Every model call is logged:** role, model, tokens, cached tokens, charge, time, outcome, key name (never the key).

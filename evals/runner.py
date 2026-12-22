@@ -12,6 +12,7 @@ from pathlib import Path
 
 import yaml
 
+import market.files
 from market.engine import read_prospects
 from market.oddities import oddities
 from market.staff import ScriptedStaff
@@ -300,7 +301,7 @@ def main():
         # every case plays with the entries as they were at the start, whatever is edited meanwhile
         frozen = Path(start) / "registries"
         shutil.copytree(REGISTRIES, frozen)
-        Play.source = frozen
+        Play.source = market.files.REGISTRIES = frozen
         asyncio.run(run(build_pool(a.key, "evals", log), a.runs, a.only, done=done))
     passed, spent = sum(r["passed"] for r in results), log.spent(a.key) - before
     print(f"{passed} of {len(results)} passed, ${spent:.4f} charged")

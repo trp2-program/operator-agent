@@ -103,7 +103,7 @@ def request_effect(
             entry, job, key, payload = _build(store, reg, effect_id, params, case_id)
             flags = _flags(store, entry, params, flags)
             payload["about"] = dict(about or {})
-            if rules := found_rules(store, job.id, entry.action) if job else []:
+            if rules := found_rules(store, entry.action):
                 flags |= {"unwritten_rule"}
                 payload["about"]["rules"] = [f'{r["who"]} says: "{r["quote"]}"' for r in rules]
             tier = tier_for(entry.action, entry.tier, job, flags)

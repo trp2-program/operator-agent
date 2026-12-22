@@ -5,9 +5,10 @@ import sqlite3
 from operator_agent.core.store import Store
 
 
-def found_rules(store: Store, job: str, action: str | None = None) -> list[sqlite3.Row]:
+def found_rules(store: Store, action: str | None = None) -> list[sqlite3.Row]:
+    """They hold for the whole business, whichever job's interview brought them up."""
     rows = store.db.execute(
-        "SELECT * FROM found_rules WHERE run=? AND job=? AND status='active' ORDER BY id", (store.run, job)
+        "SELECT * FROM found_rules WHERE run=? AND status='active' ORDER BY id", (store.run,)
     ).fetchall()
     return [r for r in rows if action is None or r["action"] == action]
 
@@ -16,7 +17,7 @@ def keep_rule(
     store: Store, job: str, topic: str, action: str | None, rule: str, quote: str, who: str
 ) -> bool:
     """False when the same words were already kept, whatever topic they came up under."""
-    known = next((r for r in found_rules(store, job) if r["quote"] == quote), None)
+    known = next((r for r in found_rules(store) if r["quote"] == quote), None)
     if known:
         if action and not known["action"]:
             store.db.execute("UPDATE found_rules SET action=? WHERE id=?", (action, known["id"]))

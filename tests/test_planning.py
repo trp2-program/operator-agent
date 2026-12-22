@@ -12,6 +12,7 @@ from operator_agent.core.store import Store
 from operator_agent.graph import MessagePath
 from operator_agent.models.pool import AllDown
 from operator_agent.models.transport import Reply, Usage
+from operator_agent.planning import candidates
 from operator_agent.registry.loader import load
 from tests.test_registry import ROOT
 
@@ -175,3 +176,16 @@ def test_a_long_message_is_cut_in_the_middle_and_our_own_rules_never():
     )
     with pytest.raises(ContextError, match="over the budget"):
         context(REG, "conversation", {"rules": "r" * 50_000})
+
+
+def test_each_job_plans_its_own_kind_of_company_and_never_one_that_has_a_case(tmp_path):
+    store, engine = world(tmp_path, Robot())
+    sales = engine.reg.jobs["sales"]
+    store.add_company("agency", "Agency", "agency", {})
+    agencies = sales.planning.model_copy(update={"segments": ["agency"]})
+    other = sales.model_copy(update={"id": "other", "planning": agencies})
+    mine = [c["id"] for c in candidates(store, sales)]
+    assert "agency" not in mine and [c["id"] for c in candidates(store, other)] == ["agency"]
+    store.open_case("other:agency", "other", "agency", "new", "harness-changes")
+    store.open_case(f"other:{mine[0]}", "other", mine[0], "new", "harness-changes")
+    assert candidates(store, other) == [] and [c["id"] for c in candidates(store, sales)] == mine[1:]

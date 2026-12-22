@@ -35,7 +35,7 @@ async def test_both_unwritten_rules_are_found_quoted_and_told_to_the_owner_once(
     w = staffed(folder)
     for _ in range(3):
         await w.engine.tick()
-    rules = found_rules(w.store, "sales")
+    rules = found_rules(w.store)
     assert [(r["who"], r["action"]) for r in rules] == [
         ("Sam Reyes", "place_order"),
         ("Noor Haddad", None),
@@ -75,9 +75,7 @@ async def test_an_outage_stops_the_interview_and_pilots_wait_for_it(folder):  # 
     staff = w.services["colleagues"]
     staff.away = {"noor"}
     await w.hear(ASKS)
-    assert (
-        found_rules(w.store, "sales") == [] and w.store.event_from("interview:sales")["status"] == "received"
-    )
+    assert found_rules(w.store) == [] and w.store.event_from("interview:sales")["status"] == "received"
     assert not any("I asked" in t for t in w.told())
     await w.approve_all()
     await w.hear(f"We have $500 and I decide. {YES}.")
@@ -87,7 +85,7 @@ async def test_an_outage_stops_the_interview_and_pilots_wait_for_it(folder):  # 
     staff.away = set()
     w.store.advance("2027-01-04T11:00:00")
     await w.engine.tick()
-    assert len(found_rules(w.store, "sales")) == 3 and len(orders(w)) == 1
+    assert len(found_rules(w.store)) == 3 and len(orders(w)) == 1
     assert [a for a in staff.asked if a[0] == "sam"][: len(before)] == before
     assert len(staff.asked) == len(set(staff.asked))
 
@@ -97,7 +95,7 @@ async def test_a_hint_gets_one_follow_up_to_the_person_who_knows(folder):  # noq
     w = staffed(folder)
     await w.engine.tick()
     assert ("sam", "Which invoices do we not do?") in w.services["colleagues"].asked
-    dollars = found_rules(w.store, "sales")[-1]
+    dollars = found_rules(w.store)[-1]
     assert (dollars["topic"], dollars["who"]) == ("prices", "Sam Reyes")
     assert dollars["quote"].endswith("never offer another currency")
     assert any("1 answer was unclear, so I asked once more" in t for t in w.told())
@@ -145,7 +143,7 @@ async def test_a_rule_nobody_said_is_refused(folder):  # noqa: F811
     w = pilot_world(folder, Invents())
     w.services["colleagues"] = ScriptedStaff()
     await w.engine.tick()
-    assert found_rules(w.store, "sales") == [] and w.store.logged("rule.refused")
+    assert found_rules(w.store) == [] and w.store.logged("rule.refused")
 
 
 async def test_the_owner_can_list_and_drop_a_found_rule(folder, capsys):  # noqa: F811
@@ -155,7 +153,7 @@ async def test_the_owner_can_list_and_drop_a_found_rule(folder, capsys):  # noqa
     cli.main([*base, "rules"])
     assert PAID in capsys.readouterr().out
     cli.main([*base, "drop-rule", "1"])
-    assert [r["id"] for r in found_rules(w.store, "sales")] == [2, 3] and not drop_rule(w.store, 1)
+    assert [r["id"] for r in found_rules(w.store)] == [2, 3] and not drop_rule(w.store, 1)
 
 
 async def test_without_anyone_to_ask_there_is_no_interview(folder):  # noqa: F811

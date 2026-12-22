@@ -20,11 +20,12 @@ from operator_agent.registry.schemas import Agent, Job
 
 # when
 def candidates(store: Store, job: Job) -> list:
-    """Companies this job hasn't opened a case for."""
+    """Companies of the job's kind that nobody has written to yet, whichever job it would be."""
+    marks = ",".join("?" * len(job.planning.segments))
     return store.db.execute(
-        "SELECT * FROM companies c WHERE run=? AND NOT EXISTS"
-        " (SELECT 1 FROM cases WHERE run=c.run AND job=? AND subject=c.id) ORDER BY rowid",
-        (store.run, job.id),
+        f"SELECT * FROM companies c WHERE run=? AND segment IN ({marks}) AND NOT EXISTS"
+        " (SELECT 1 FROM cases WHERE run=c.run AND subject=c.id) ORDER BY rowid",
+        (store.run, *job.planning.segments),
     ).fetchall()
 
 

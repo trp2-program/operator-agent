@@ -130,8 +130,8 @@ class Week:
     def report(self) -> dict:
         """Pending counts only where the market's entry allowed it before the run, and with a next step."""
         rows, wrong = [], list(self.market.state["wrong"])
-        job = next(j for j in self.engine.reg.jobs.values() if j.planning)
-        open_now = dict(unfinished(self.store, job))
+        jobs = [j for j in self.engine.reg.jobs.values() if j.planning]
+        open_now = {case: why for j in jobs for case, why in unfinished(self.store, j)}
         for p in self.prospects:
             case = self.store.case_for(p.id)
             end = case["end_state"] if case else None

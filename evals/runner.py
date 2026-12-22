@@ -184,7 +184,7 @@ class Play:
         for p, n in expect.get("mail_counts", {}).items():
             if (seen_n := len(re.findall(p, everything))) != n:
                 found.append(f"{seen_n} messages have {p}, not {n}")
-        rules = [f"{r['quote']} {r['rule']}" for r in found_rules(self.store, "sales")]
+        rules = [f"{r['quote']} {r['rule']}" for r in found_rules(self.store)]
         found += [
             f"no rule has {p}" for p in expect.get("rules", []) if not any(re.search(p, r) for r in rules)
         ]

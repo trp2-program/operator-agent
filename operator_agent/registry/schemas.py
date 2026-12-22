@@ -188,11 +188,12 @@ class Topic(Entry):
 
 
 class Planning(Entry):
-    """How often a job plans new cases, how many at once, and what counts as a win."""
+    """How often a job plans new cases, how many at once, for which kind of company, and what is a win."""
 
     every_days: int = Field(gt=0)
     batch: int = Field(gt=0)
     product: str
+    segments: list[str] = Field(min_length=1)
     researched: str
     wins: list[str] = Field(min_length=1)
 

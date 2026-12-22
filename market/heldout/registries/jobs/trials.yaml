@@ -66,6 +66,6 @@ interview:
   - {id: time-of-year, ask: "Is there a time of year when we shouldn't promise anything?"}
   - {id: never-say, ask: "Is there anything we should never tell a restaurant?"}
   - {id: habits, ask: "What does {owner} always do that a new colleague wouldn't know?"}
-planning: {every_days: 7, batch: 4, product: menu-translation, researched: studied, wins: [meeting_set, trial_placed]}
+planning: {every_days: 7, batch: 4, product: menu-translation, segments: [independent-restaurants], researched: studied, wins: [meeting_set, trial_placed]}
 outreach: [trials-hello, trials-second, trials-last]
 brief: [cases_by_stage, waiting_for_owner, at_risk]

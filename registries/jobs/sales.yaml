@@ -1,5 +1,5 @@
 id: sales
-version: 3
+version: 4
 status: live
 goal: Book qualified calls with small software teams, then pilots
 subject: company and product
@@ -77,6 +77,12 @@ interview:
   - {id: prices, ask: "Is there anything about prices or discounts that isn't written down?"}
   - {id: what-to-say, ask: "Is there anything we should never tell a customer?"}
   - {id: habits, ask: "What does {owner} always do that a new colleague wouldn't know?"}
-planning: {every_days: 7, batch: 10, product: harness-changes, researched: researched, wins: [call_booked, pilot_ordered]}
+planning:
+  every_days: 7
+  batch: 10
+  product: harness-changes
+  segments: [small-software-team]
+  researched: researched
+  wins: [call_booked, pilot_ordered]
 outreach: [sales-first-touch, sales-follow-up-1, sales-follow-up-2]
 brief: [cases_by_stage, waiting_for_owner, at_risk]

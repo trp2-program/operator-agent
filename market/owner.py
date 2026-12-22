@@ -11,6 +11,7 @@ from operator_agent.effects.gate import later
 from operator_agent.registry.loader import load
 
 HERE = Path(__file__).resolve().parent
+LEAVE_OUT = "Leave out whatever the product entry and our rules don't say."
 
 
 class ScriptedOwner:
@@ -90,7 +91,17 @@ class ScriptedOwner:
 
     def _refusal(self, approval) -> str | None:
         found = (r["note"] for r in self.script["rejects"] if self._nth(approval, r["effect"]) == r["nth"])
-        return next(found, None)
+        if note := next(found, None):
+            return note
+        before = any(a["decision"] == "rejected" for a in self.store.approvals(approval["key"]))
+        doubted = self._doubts(approval)
+        return LEAVE_OUT if doubted and (not before or not self._kept(approval)) else None
+
+    def _doubts(self, approval) -> list[str]:
+        """What the checker couldn't back. A question states nothing, so that isn't the owner's worry."""
+        payload = json.loads(self.store.item(approval["key"])["payload"])
+        doubts, text = payload.get("about", {}).get("doubts", []), payload["params"].get("text", "")
+        return [d for d in doubts if d in text and not d.endswith("?")]
 
     def _edit(self, approval) -> str | None:
         item = self.store.item(approval["key"])
@@ -99,4 +110,10 @@ class ScriptedOwner:
             if self._nth(approval, edit["effect"]) == edit["nth"]:
                 changed = text.replace(*edit["replace"], 1)
                 return changed if changed != text else None
-        return None
+        return self._kept(approval) if self._doubts(approval) else None
+
+    def _kept(self, approval) -> str:
+        text = json.loads(self.store.item(approval["key"])["payload"])["params"]["text"]
+        for doubt in self._doubts(approval):
+            text = text.replace(doubt, "", 1)
+        return text.strip()

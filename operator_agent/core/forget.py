@@ -89,7 +89,11 @@ def _erase_content(store: Store, pid: str, cases: list[str], gone: str) -> list[
     for r in store.db.execute("SELECT * FROM log WHERE run=?", (run,)).fetchall():
         body = json.loads(r["body"])
         # A model's context holds the whole thread, so every step of the case goes, colleagues' included.
-        if body.get("case") in cases or body.get("person") == pid or body.get("key") in keys:
+        if (
+            body.get("case") in cases
+            or pid in (body.get("person"), *body.get("people", []))
+            or body.get("key") in keys
+        ):
             if touched := {k: gone for k in WORDS if k in body}:
                 _set(store, "log", r["id"], body=json.dumps(body | touched))
     return keys

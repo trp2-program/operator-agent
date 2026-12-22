@@ -59,6 +59,11 @@ def reply(open_promises: list[int], say_back: Iterable[str] = ()) -> dict:
     return _object(text=TEXT, **said, **_keeps(open_promises))
 
 
+def command(names: list[str], fields: list[str]) -> dict:
+    which = {"type": ["string", "null"], "enum": [*names, None]}
+    return _object(command=which, fields=_object(**dict.fromkeys(fields, MAYBE)))
+
+
 def brief() -> dict:
     return _object(brief=TEXT)
 

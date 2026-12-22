@@ -93,6 +93,7 @@ MOMENTS = {
     "outreach": Moment(_parts("company", "rules"), WRITING, proposes="propose_draft"),
     "reply": Moment(_parts("rules", "last_messages"), WRITING, proposes="propose_draft"),
     "order": Moment(_parts("deal", "rules"), _parts("order", "channel"), proposes="propose_order"),
+    "command": Moment(_parts("message", "commands", "at_hand"), proposes="propose_command"),
     "update": Moment(_parts("order", "rules"), _parts("deal", "channel"), proposes="propose_update"),
 }
 # The moments that keep a job safe. No job may leave them out.

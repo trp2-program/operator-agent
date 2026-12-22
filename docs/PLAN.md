@@ -109,7 +109,7 @@ Covers every requirement marked M3b. In this order (D55 to D59):
 - [x] Memory view and correction, as commands.
 - [ ] HTTP connector and a sandbox billing service in one commit; then an invoice effect from entries only, in dry run until its cases pass (EFF-06, EFF-07). *Test:* the second commit touches registry and test files only.
 - [ ] Second job, pilot check-in, from entries only. *Test:* the commit that adds it touches no code, and it reaches an end state.
-- [ ] Plain-language chat with the owner. *Test:* nothing runs without the owner's confirmation.
+- [x] Plain-language chat with the owner. *Test:* nothing runs without the owner's confirmation.
 
 The second product stays whatever happens, because the rubric asks for it.
 

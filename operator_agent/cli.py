@@ -1,6 +1,7 @@
-"""The owner's commands. None of them needs a model, so they work when every provider is down."""
+"""The owner's commands. Only chat needs a model, so the rest work when every provider is down."""
 
 import argparse
+import asyncio
 import json
 from pathlib import Path
 
@@ -14,8 +15,9 @@ from operator_agent.registry.loader import load
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def show(store: Store):
-    for a in store.approvals(open_only=True):
+def show(store: Store, only: int | None = None) -> bool:
+    waiting = [a for a in store.approvals(open_only=True) if only in (None, a["id"])]
+    for a in waiting:
         item = store.item(a["key"])
         why = ", ".join(json.loads(a["flags"])).replace("_", " ")
         who = item["person"] or item["case_id"] or "the job"
@@ -27,6 +29,7 @@ def show(store: Store):
             print(f"    Not backed: {doubt}")
         for rule in payload.get("about", {}).get("rules", []):
             print(f"    Only if this is met. {rule}")
+    return bool(waiting)
 
 
 def parser() -> argparse.ArgumentParser:
@@ -38,8 +41,13 @@ def parser() -> argparse.ArgumentParser:
     sub.add_parser("kill", help="stop every effect now")
     sub.add_parser("resume", help="lift the kill switch")
     sub.add_parser("approvals", help="list what waits for you")
-    for name in ("approve", "edit", "reject"):
-        c = sub.add_parser(name)
+    deciding = {
+        "approve": "let one thing that waits go out",
+        "edit": "let it go out with your own text in place of its text",
+        "reject": "stop it, with a note on what is wrong",
+    }
+    for name, does in deciding.items():
+        c = sub.add_parser(name, help=does)
         c.add_argument("id", type=int)
         if name == "edit":
             c.add_argument("text")
@@ -63,7 +71,23 @@ def parser() -> argparse.ArgumentParser:
     c = sub.add_parser("settle", help="say what became of a send nobody could confirm")
     c.add_argument("key")
     c.add_argument("outcome", choices=["sent", "not-sent"])
+    c = sub.add_parser("chat", help="say it in plain words, and confirm the command it becomes")
+    c.add_argument("--key", default="A", help="which model key to use")
     return p
+
+
+def _chat(a: argparse.Namespace, store: Store):
+    # only here, so that no other command can fail with the model code
+    from operator_agent import chat
+    from operator_agent.models.calllog import CallLog
+    from operator_agent.models.pool import build_pool
+
+    pool = build_pool(a.key, "chat", CallLog(ROOT / "state/calls.db"))
+    base = ["--db", a.db, "--run", a.run, "--registries", a.registries]
+    entries = claims.loader(Path(a.registries), claims.Git())
+    asyncio.run(
+        chat.talk(pool, store, entries, parser(), lambda c: main([*base, *c]), lambda n: show(store, n))
+    )
 
 
 def main(argv: list[str] | None = None):
@@ -76,6 +100,8 @@ def main(argv: list[str] | None = None):
         case "resume":
             owner.resume(store)
             print("Running again.")
+        case "chat":
+            _chat(a, store)
         case "approvals":
             show(store)
         case "approve" | "edit":

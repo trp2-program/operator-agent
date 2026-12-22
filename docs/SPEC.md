@@ -212,7 +212,7 @@ What the contract pages do say (read 22 Dec), and what we do about it:
 - Stopping: `kill`, `resume`, `opt-out`, `forget`
 - Seeing: `brief`, `goal`, `memory`, `rules`, `changes`
 - Correcting: `correct`, `drop-rule`, `drop-change`
-- Planned for M3b: `chat`
+- Talking: `chat`, the only one that needs a model
 
 **One conversation (`chat`):** the owner asks or instructs in plain words. A model turns that into one of the commands above, code shows the exact command, and it runs only after the owner confirms. Approval texts are shown by code. Every command also works without a model.
 

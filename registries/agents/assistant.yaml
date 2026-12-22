@@ -1,0 +1,20 @@
+id: assistant
+version: 1
+route: reader
+does: Turns what the owner writes into one command, which runs only after the owner says yes
+runs: [command]
+instructions: >-
+  The owner wrote a message. Pick the one command that does what it asks, and fill the fields that command needs.
+  command: the name of the command, or null when none fits, when the message asks for more than one thing, or when
+  it only chats. Someone who wants no more messages is opt-out; someone whose data must be deleted is forget.
+  fields: null for every field the command doesn't have. An id, person, company or key is copied exactly from the
+  at_hand part. text and note are the owner's own words, copied exactly from the message and never improved. A field
+  that is a choice between yes and no is "yes" only when the owner asks for it. When the message doesn't say which
+  one is meant and several fit, leave the field null.
+tools: [propose_command]
+context:
+- message
+- commands
+- at_hand
+max_output_tokens: 1500
+context_tokens: 3000

@@ -144,6 +144,12 @@ def _in_full(fact: str | None, text: str) -> str | None:
     )
 
 
+def unread(text: str, used: Iterable[str]) -> list[str]:
+    """Statements in the message that no answer about it quotes."""
+    said = [s for s in sentences(text) if not s.endswith("?") and len(s.split()) > 2]
+    return [s for s in said if not any(quoted(u, s) or quoted(s, u) for u in used)]
+
+
 def grounded(reading: dict, text: str) -> dict:
     """Keeps only what the message says, and no fact from words that try to direct the assistant."""
     told = reading["instruction_to_assistant"] or ""
@@ -158,6 +164,8 @@ def grounded(reading: dict, text: str) -> dict:
             facts[f] = " ... ".join(s for s in sentences(text) if any(quoted(q, s) for q in given)) or None
         elif not facts.get(f):
             facts[f] = next((q for q in judged[f].values() if q), None)
+        if quoted(facts.get(f), reading.get("accepted_offer") or ""):
+            facts[f] = None  # a yes to our offer says nothing about what they want
     topics = reading["topics"]
     topics = [t for t, yes in topics.items() if yes] if isinstance(topics, dict) else topics
     reading = {**reading, "facts": facts, "topics": topics}

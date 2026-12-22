@@ -50,6 +50,7 @@ class ScriptedPool:
 
     def __init__(self, **scripts):
         self.scripts, self.calls = {k: list(v) for k, v in scripts.items()}, []
+        self.second = None
 
     async def complete(self, role, messages, *, max_tokens, schema):
         self.calls.append((role, messages))
@@ -57,6 +58,8 @@ class ScriptedPool:
         if role == "checker" and not script:
             n = messages[1]["content"].split("</message>")[0].count("\n") - 1
             answer = {"sentences": [{"n": i, "verdict": "not_a_claim", "by": None} for i in range(1, n + 1)]}
+        elif role == "reader" and "Look again" in messages[1]["content"]:
+            answer = self.second or {"facts": {}}
         else:
             answer = script.pop(0)
         if isinstance(answer, Exception):
@@ -173,7 +176,7 @@ async def test_no_call_is_booked_while_a_needed_fact_is_missing(folder):
     w = World(folder, pool)
     await w.hear("Sounds good, let's talk Tuesday.")
     assert w.services["calendar"].all() == []
-    task = pool.calls[1][1][1]["content"]
+    [task] = [m[1]["content"] for r, m in pool.calls if r == "conversation"]
     assert (
         "We still need to know: what they would want changed first in their app; the money" in task
         and "[[time:1]]" not in task

@@ -321,10 +321,31 @@ class _Run:
             dropped.append(f"intent: {answer['intent']}")
         if dropped:
             self._step("read", "dropped what the message doesn't say", dropped)
-        reading = find.sort_out(reading)
+        reading = find.sort_out(await self._look_again(answer, reading, text))
         if reading["vague"] or reading["confirmed"]:
             self._step("read", "sorted out", {k: reading[k] for k in ("vague", "confirmed")})
         return {"reading": reading}
+
+    async def _look_again(self, answer: dict, reading: dict, text: str) -> dict:
+        """One narrower look, when a fact we still need may be in a sentence nobody accounted for."""
+        if reading.get("unclear") or reading["intent"] in (*STOPS, "refusal", "later"):
+            return reading
+        find, known = self._discovery(), self._known_facts(reading)
+        goals = [self.job.ordering and self.job.ordering.stage, self.job.closing and self.job.closing.after]
+        stages = [s for g in goals if g for s in self.job.upto(g)]
+        wanted = {f for s in stages for f in (*s.needs, *s.asks)} | set(find.just_asked())
+        left = [f for f in self.job.facts if f.id in wanted and not known.get(f.id)]
+        used = [*reading["facts"].values(), answer.get("accepted_offer"), *reading["confirmed"].values()]
+        if not left or not checks.unread(text, [u for u in used if u]):
+            return reading
+        fields = "Look again, only for these.\n" + facts_to_find(left, {}, find.just_asked())
+        parts = {"message": text, "field_list": fields}
+        got, _ = await self._ask("read", parts, formats.second_look(left))
+        more = checks.grounded({**answer, "clarity": {}, **got}, text)
+        found = {f: w for f, w in more["facts"].items() if w}
+        if found:
+            self._step("read", "found on a second look", found)
+        return {**reading, "facts": reading["facts"] | found, "vague": [*reading["vague"], *more["vague"]]}
 
     def _discovery(self) -> Discovery:
         return Discovery(self.store, self.job, self.case, self.event["body"]["person"])

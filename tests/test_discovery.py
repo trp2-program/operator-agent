@@ -220,3 +220,20 @@ def test_a_need_is_clear_only_when_every_part_of_it_was_said():
     assert got["facts"]["need"] == "The totals page is wrong for refunds." and got["vague"] == []
     one = read(need="We like small steps") | {"clarity": {"need": both | {"part": None}}}
     assert checks.grounded(one, text)["vague"] == ["need"]
+
+
+@pytest.mark.req("DISC-02")
+async def test_what_the_first_reading_missed_is_found_on_a_second_look(folder):  # noqa: F811
+    w = world(folder, [read(need=NEED)], [says("Would [[time:1]] suit you?")])
+    w.pool.second = {"facts": {"budget": "$500", "decision_maker": "I decide"}}
+    await w.hear(f"{NEED}. {TOLD}")
+    assert w.pool.roles().count("reader") == 2
+    kept = json.loads(w.case["facts"])
+    assert "$500" in kept["budget"] and kept["decision_maker"] == "I decide"
+
+
+@pytest.mark.req("DISC-02")
+async def test_there_is_no_second_look_without_an_unread_statement(folder):  # noqa: F811
+    w = world(folder, [read(need=NEED)], [says("What can you spend?")])
+    await w.hear(f"{NEED}. Is that possible?")
+    assert w.pool.roles().count("reader") == 1

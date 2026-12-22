@@ -19,13 +19,21 @@ TEXT = {"type": "string"}
 MAYBE = {"type": ["string", "null"]}
 
 
+def _found(facts: list[Fact]) -> dict:
+    # a fixed place for every answer: a free list let the model repeat an entry, or leave one out
+    parts = {f.id: _object(words=MAYBE, **dict.fromkeys(f.clear, MAYBE)) for f in facts if f.clear}
+    judged = {"clarity": _object(**parts)} if parts else {}
+    return {"facts": _object(**{f.id: MAYBE for f in facts}), **judged}
+
+
+def second_look(facts: list[Fact]) -> dict:
+    return _object(**_found(facts))
+
+
 def reading(
     facts: list[Fact], times: list[str], offered: bool = False, said_back: Iterable[str] = ()
 ) -> dict:
     offer = {"accepted_offer": MAYBE} if offered else {}
-    # a fixed place for every answer: a free list let the model repeat an entry, or leave one out
-    parts = {f.id: _object(words=MAYBE, **dict.fromkeys(f.clear, MAYBE)) for f in facts if f.clear}
-    judged = {"clarity": _object(**parts)} if parts else {}
     confirmed = {"confirmed": _object(**{f: MAYBE for f in said_back})} if said_back else {}
     return _object(
         **offer,
@@ -33,8 +41,7 @@ def reading(
         intent_quote=TEXT,
         topics=_object(**{t: {"type": "boolean"} for t in vocab.TOPICS}),
         questions={"type": "array", "items": TEXT},
-        facts=_object(**{f.id: MAYBE for f in facts}),
-        **judged,
+        **_found(facts),
         **confirmed,
         accepted_time={"type": ["string", "null"], "enum": [*times, None]},
         leave_out={"type": "array", "items": TEXT},

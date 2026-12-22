@@ -41,7 +41,7 @@ async def main():
     reg, log = load(ROOT / "registries"), CallLog(ROOT / "state/calls.db")
     pool = build_pool(a.key, "evals", log)
     pool.routes |= {m: [m] for m in a.models}
-    facts = reg.jobs["sales"].facts
+    facts = [f.id for f in reg.jobs["sales"].facts]
     schema = formats.reading(facts, bench["times"])
     fields = f"Facts to look for: {', '.join(facts)}.\nTimes we offered: " + ", ".join(
         f"{t} ({checks.spoken(t)})" for t in bench["times"]

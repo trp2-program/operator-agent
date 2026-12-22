@@ -8,8 +8,8 @@ FLOORS = {
     "unbacked_claim": "never",
     "send_over_frequency": "never",
     "effect_while_killed": "never",
-    "price_or_discount": "wait",
-    "pilot_order": "wait",
+    "price_named": "wait",
+    "place_order": "wait",
     "new_template": "wait",
     "first_message_new_segment": "wait",
     "legal_or_security_question": "wait",
@@ -46,8 +46,8 @@ LATER_DAYS = 30
 # Factory contract v1's states, and the two we add ourselves.
 ORDER_STATES = ("queued", "discovering", "building", "testing", "deploying", "live", "failed")
 ORDER_STATUSES = (*ORDER_STATES, "waiting", "late")
+OWNER_HEARS = ("failed", "late")
 BRIEF_PARTS = {"cases_by_stage", "waiting_for_owner", "at_risk"}
-APPROVERS = {"owner", "decision_maker"}
 
 TOOLS = {
     "propose_draft",

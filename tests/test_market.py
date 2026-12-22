@@ -4,7 +4,7 @@ import pytest
 
 from market.engine import Market, Prospect, hear, read_prospects
 from market.files import market_files
-from operator_agent.registry.loader import RegistryError, load
+from operator_agent.registry.loader import load
 from tests.test_registry import ROOT
 
 T0 = "2027-01-04T09:00:00"
@@ -178,7 +178,7 @@ def test_the_held_out_market_is_complete_and_shares_nothing_with_the_first(tmp_p
     assert jobs == ["trials.yaml"]
 
 
-@pytest.mark.xfail(raises=RegistryError, strict=True, reason="the engine still names who decides (JOB-09)")
+@pytest.mark.req("JOB-09")
 def test_the_engine_takes_the_held_out_business(tmp_path):
     files = market_files("heldout")
     files.copy_registries(tmp_path / "registries")

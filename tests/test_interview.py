@@ -36,7 +36,7 @@ async def test_both_unwritten_rules_are_found_quoted_and_told_to_the_owner_once(
     for _ in range(3):
         await w.engine.tick()
     rules = found_rules(w.store, "sales")
-    assert [(r["who"], r["action"]) for r in rules] == [("Sam Reyes", "pilot_order"), ("Noor Haddad", None)]
+    assert [(r["who"], r["action"]) for r in rules] == [("Sam Reyes", "place_order"), ("Noor Haddad", None)]
     assert rules[0]["quote"] == PAID and FIVE in rules[1]["quote"]
     asked = w.services["colleagues"].asked
     assert len(asked) == len(set(asked)) == 3 * len(w.engine.reg.jobs["sales"].interview)

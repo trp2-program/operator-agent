@@ -154,7 +154,7 @@ class _Desk:
             raise
 
     async def propose_plan(
-        self, company_ids: list[str], expected_replies: int, expected_calls: int, why: str
+        self, company_ids: list[str], expected_replies: int, expected_wins: int, why: str
     ) -> str:
         """Propose this week's batch, best fit first, with your forecast for it. Call it once, at the end."""
         wrong = [c for c in company_ids if c not in self.open]
@@ -162,12 +162,12 @@ class _Desk:
             return f"refused: {', '.join(wrong)} can't be planned"
         if len(set(company_ids)) != self.size or len(company_ids) != self.size:
             return f"refused: the batch needs {self.size} different companies"
-        if not 0 <= expected_calls <= expected_replies <= self.size:
-            return f"refused: a forecast lies between 0 and {self.size}, with no more calls than replies"
+        if not 0 <= expected_wins <= expected_replies <= self.size:
+            return f"refused: a forecast lies between 0 and {self.size}, with no more wins than replies"
         self.plan = {
             "companies": company_ids,
             "replies": expected_replies,
-            "wins": expected_calls,
+            "wins": expected_wins,
             "why": why,
         }
         return "recorded, you are done"
@@ -175,7 +175,7 @@ class _Desk:
     async def propose_change(self, target: str, change: str, why: str) -> str:
         """Propose one change after a forecast that was missed. target: first_message, follow_up or reply.
         change: one short instruction for whoever writes those messages. The owner decides on it."""
-        if refused := learning.refuse(target, change):
+        if refused := learning.refuse(target, change, self.reg.owner.price_words):
             return f"refused: {refused}"
         self.change = (target, change, why)
         return "recorded for the owner"

@@ -67,7 +67,7 @@ async def test_a_refused_draft_is_written_again_with_the_reason_and_a_second_ref
 # a missed forecast
 def first_plan(companies, replies=5, wins=2):
     return call(
-        "propose_plan", company_ids=companies, expected_replies=replies, expected_calls=wins, why="Fit."
+        "propose_plan", company_ids=companies, expected_replies=replies, expected_wins=wins, why="Fit."
     )
 
 

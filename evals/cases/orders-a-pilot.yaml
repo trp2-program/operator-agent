@@ -8,7 +8,7 @@ steps:
   - say: "What is in the pilot, and what does it cost? We have $500 for this and I'm the one who decides."
   - approve
   - say: "Yes, please go ahead and order the pilot."
-  - waiting: pilot_order
+  - waiting: place_order
   - approve
   - days: 4
 expect:

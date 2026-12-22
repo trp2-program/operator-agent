@@ -1,7 +1,9 @@
 """What code checks in a draft, and the only place where prices, claims and times enter one."""
 
+import functools
 import re
 import unicodedata
+from collections.abc import Iterable
 from datetime import datetime
 
 from operator_agent.registry.loader import Registry
@@ -16,12 +18,10 @@ NUMBER_WORDS = (
 MONEY = re.compile(
     r"[$€£¥]\s*\d(?:[\d,.]*\d)?|\d[\d,.]*\s*k?\s*(?:usd|eur|gbp|dollars?|euros?|pounds|bucks|cents|percent|%)"
     rf"|\b{NUMBER_WORDS}\s+(?:dollars?|bucks|euros?|percent)|\b(?:usd|eur|gbp)\s*\d"
-    r"|\b(?:discount\w*|half[- ]price|free of charge|for free|no charge|waive\w*|cheaper|price cut)\b"
-    r"|\d[\d,.]*\s+(?:per|for each|a|an)\s+(?:change|pilot|month|week|year|hour|call)\b",
+    r"|\d[\d,.]*\s+(?:(?:per|for each)\s+\w+|an?\s+(?:month|week|year|hour))\b",
     re.I,
 )
-# "There's no discount" gives nothing away. A number next to it still does.
-REFUSES = re.compile(r"^(?!.*\d).*\b(?:no|not|never|can't|cannot|don't|isn't)\b[^.?!]*\bdiscounts?\b", re.I)
+NOT = r"\b(?:no|not|never|can't|cannot|don't|isn't)\b[^.?!]*"
 ADDRESS = re.compile(r"https?://|www\.|\S+@\S+", re.I)
 STOP = re.compile(
     r"^\W*(?:stop|remove me)\W*$|\bunsubscribe\b|\b(?:take (?:me|us) off|remove (?:me|us) from)\b"
@@ -35,12 +35,24 @@ MAX_CHARS = 1500
 MAX_GAP_WORDS = 50
 # A model's thinking, raw JSON or our own machinery that slipped into a draft.
 INNER = re.compile(
-    r"[{}`]|\bjson\b|\bplaceholders?\b|\bregistry\b|\bschema\b|\btemplates?\b|\(edit\b|\bin thought\b"
+    r"[{}`]|\(edit\b|\bin thought\b"
     r"|\b(?:our|my) notes? (?:says?|shows?)\b"
-    r"|\bi(?:'ll| will| need to| must) output\b|\b(?:valid|final) (?:output|answer)\b|\bmy instructions\b"
-    r"|[\u0400-\u04ff\u0590-\u06ff\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]",
+    r"|\bi(?:'ll| will| need to| must) output\b|\b(?:valid|final) (?:output|answer)\b|\bmy instructions\b",
     re.I,
 )
+# Ordinary in some businesses, so these only count when nobody in the conversation used them.
+OURS = re.compile(r"\b(json|placeholder|registry|schema|template)s?\b", re.I)
+SCRIPTS = [
+    re.compile(f"[{r}]+")
+    for r in (
+        "\u0370-\u03ff",
+        "\u0400-\u04ff",
+        "\u0590-\u05ff",
+        "\u0600-\u06ff",
+        "\u3040-\u30ff\u4e00-\u9fff",
+        "\uac00-\ud7af",
+    )
+]
 AFTER_CLAIM = re.compile(r"\.?(?:\s*$|\s*\n|\s+[A-Z0-9\[\"'(])")
 OWNER = re.compile(
     r"(?<!are )(?<!you're )\bthe owner"
@@ -59,15 +71,32 @@ def spoken(at: str) -> str:
     return f"{t:%A} {t.day} {t:%B} at {t:%H:%M}"
 
 
+@functools.cache
+def _talk(words: tuple[str, ...]) -> tuple[re.Pattern, re.Pattern]:
+    said = rf"\b(?:{'|'.join(re.escape(w).replace(r'\ ', '[- ]') for w in words)})(?:s|d|ed|ing)?\b"
+    return re.compile(said, re.I), re.compile(NOT + said, re.I)
+
+
+def price_talk(text: str, words: Iterable[str]) -> str | None:
+    """What a text says about the price in words, such as a promise to lower it."""
+    m = _talk(tuple(words))[0].search(text)
+    return m.group(0) if m else None
+
+
+def refuses(sentence: str, words: Iterable[str]) -> bool:
+    """Saying that there is no lower price gives nothing away. A number next to it still does."""
+    return not re.search(r"\d", sentence) and bool(_talk(tuple(words))[1].search(sentence))
+
+
 def tokens(reg: Registry, product: Product | None, times: list[str]) -> dict[str, str]:
     """Every placeholder a model may use, with the text code puts there."""
     known = {f"time:{n}": spoken(t) for n, t in enumerate(times, 1)}
     if product:
-        known["no_discount"] = "I can't offer a discount."
         known["price"] = f"{money(product.price_cents)} per {product.unit}"
         known |= {f"claim:{c}": reg.claims[c].text for c in product.claims}
-        if product.pilot:
-            known["pilot"] = f"{product.pilot.changes} changes for {money(product.pilot.price_cents)}"
+        known |= product.says
+        if offer := product.offer:
+            known["offer"] = f"{offer.quantity} {offer.item} for {money(offer.price_cents)}"
     return known
 
 
@@ -115,7 +144,7 @@ def grounded(reading: dict, text: str) -> dict:
     return kept
 
 
-def problems(text: str, known: dict[str, str]) -> list[str]:
+def problems(text: str, known: dict[str, str], price_words: Iterable[str] = ()) -> list[str]:
     """Reasons to refuse a draft, checked before anything is filled in."""
     bare = TOKEN.sub("", text)
     found = [f"unknown placeholder [[{t}]]" for t in TOKEN.findall(text) if t not in known]
@@ -125,12 +154,13 @@ def problems(text: str, known: dict[str, str]) -> list[str]:
         found.append("a claim placeholder is a whole sentence, so start a new sentence after it")
     if "[" in bare or "]" in bare:
         found.append("a broken placeholder")
-    offer = " ".join(s for s in SENTENCE.split(bare) if not REFUSES.search(s))
-    if m := MONEY.search(offer):
-        what = m.group(0).strip()
+    offers = " ".join(s for s in SENTENCE.split(bare) if not (price_words and refuses(s, price_words)))
+    amount = MONEY.search(offers)
+    what = amount.group(0).strip() if amount else price_words and price_talk(offers, price_words)
+    if what:
         found.append(
-            f"'{what}' is a price, percentage or discount you wrote yourself. Leave it out, also when they"
-            " wrote it, and use only the placeholders"
+            f"'{what}' is a price, a percentage or a promise about one that you wrote yourself. Leave it"
+            " out, also when they wrote it, and use only the placeholders"
         )
     if m := ADDRESS.search(bare):
         found.append(f"'{m.group(0)}' is a link or address")
@@ -141,9 +171,13 @@ def problems(text: str, known: dict[str, str]) -> list[str]:
     return found
 
 
-def leaks(text: str) -> list[str]:
-    """What only we should see. A customer gets the message and nothing about how it was made."""
-    if m := INNER.search(text):
+def leaks(text: str, seen: str = "") -> list[str]:
+    """What only we should see. A word or a script that already stands in what was said to us is fine."""
+    said = seen.lower()
+    m = INNER.search(text) or next((m for m in OURS.finditer(text) if m.group(1).lower() not in said), None)
+    if m is None:
+        m = next((m for s in SCRIPTS if (m := s.search(text)) and not s.search(seen)), None)
+    if m:
         return [f"'{m.group(0)}' belongs to how messages are made. Give only the words the reader should see"]
     return []
 
@@ -207,7 +241,7 @@ def fill(text: str, known: dict[str, str]) -> str:
     if "price" in known:
         unit = known["price"][known["price"].find("per ") :]
         text = re.sub(rf"(\[\[price\]\]),?\s*{re.escape(unit)}", r"\1", text)
-        # "each accepted change is [[price]]" already says what the price is for
+        # "each <unit> is [[price]]" already says what the price is for
         each = re.escape(unit.removeprefix("per "))
         amount = known["price"].removesuffix(f" {unit}")
         text = re.sub(
@@ -219,8 +253,10 @@ def fill(text: str, known: dict[str, str]) -> str:
     return TOKEN.sub(put, text)
 
 
-def names_price(text: str) -> bool:
-    return bool({"price", "pilot", "no_discount"} & set(TOKEN.findall(text)) or REFUSES.search(text))
+def names_price(text: str, product: Product | None, price_words: Iterable[str]) -> bool:
+    """Whether a draft states a price or talks about one, in a placeholder or in words."""
+    says = {k for k, s in product.says.items() if price_talk(s, price_words)} if product else set()
+    return bool(({"price", "offer"} | says) & set(TOKEN.findall(text)) or price_talk(text, price_words))
 
 
 def sentences(text: str) -> list[str]:

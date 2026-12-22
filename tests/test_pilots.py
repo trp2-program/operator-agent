@@ -2,10 +2,12 @@ import pytest
 
 from operator_agent.connectors.ours import sandbox
 from operator_agent.effects.request import request_effect
-from operator_agent.pilots import MEANS
+from operator_agent.registry.loader import load
 from tests.test_path import ScriptedPool, World, folder, read  # noqa: F401
+from tests.test_registry import REG
 
-OFFER = {"text": "A pilot is [[pilot]]. You review each release."}
+SAYS = load(REG).jobs["sales"].ordering.says
+OFFER = {"text": "A pilot is [[offer]]. You review each release."}
 YES = "Yes, please order the pilot"
 
 
@@ -36,7 +38,7 @@ def orders(w):
 @pytest.mark.req("APPR-06", "PILOT-01")
 async def test_a_pilot_is_ordered_only_after_both_yeses(folder):  # noqa: F811
     w = await ordered(folder, "It is ordered and waiting to start.")
-    assert orders(w) == [] and w.waiting() == [["pilot_order"]]
+    assert orders(w) == [] and w.waiting() == [["place_order"]]
     await w.approve_all()
     [order] = orders(w)
     assert (order["client_name"], order["kind"]) == ("Northwind Tours", "new_product")
@@ -63,7 +65,7 @@ async def test_a_yes_from_someone_who_does_not_decide_orders_nothing(folder):  #
     await w.hear("What is the pilot?")
     await w.approve_all()
     await w.hear(f"We have $500. Lee decides. {YES}.")
-    assert "someone else decides" in pool.calls[-2][1][1]["content"]
+    assert "someone else approves it" in pool.calls[-2][1][1]["content"]
     assert [i["effect"] for i in w.store.items("waiting", "ready")] == [] and len(w.mail()) == 2
 
 
@@ -115,9 +117,9 @@ async def test_a_late_and_then_failed_pilot_is_told_to_the_owner_and_honestly_to
         w.store.advance(f"2027-01-{day}T12:00:00")
         await w.engine.tick()
     told = " ".join(w.told())
-    assert told.count(MEANS["late"]) == 1 and told.count(MEANS["failed"]) == 1
+    assert told.count(SAYS["late"]) == 1 and told.count(SAYS["failed"]) == 1
     updates = [m["text"] for m in w.mail()[1:]]
-    assert "taking longer" in updates[1] and MEANS["failed"] in updates[2] and len(updates) == 3
+    assert "taking longer" in updates[1] and SAYS["failed"] in updates[2] and len(updates) == 3
 
 
 async def test_a_second_pilot_waits_for_its_turn_and_says_so(folder):  # noqa: F811

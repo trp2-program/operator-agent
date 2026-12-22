@@ -20,7 +20,7 @@ class EffectRefused(Exception):
 
 
 def lookup(path: str, records: dict[str, dict]):
-    """Walks a fixed path such as product.pilot.price_cents through our own records."""
+    """Walks a fixed path such as product.offer.price_cents through our own records."""
     value = records
     for part in path.split("."):
         value = value.get(part) if isinstance(value, dict) else None

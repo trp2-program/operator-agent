@@ -246,11 +246,13 @@ Agents are registry entries that jobs share. The table shows them in the sales j
 
 **What an entry decides (M3b, D58):** instructions, model, context, limits, when the agent runs, what it returns and the tools it really gets. The lead can hand a task to any specialist the job lists. The reader, the claim checker and the approval rules keep their place in the path, so no entry can remove a safety step.
 
+**Where the business's words live (D59):** the product entry names the small first order, how much it holds, what the customer brings and the fixed sentences a writer may only use whole. The job entry says what each fact means, whose yes an order needs and what each order status means. The owner entry lists the words that talk about price. A test searches the engine for all of these, in both markets (JOB-09).
+
 **A message's path (a LangGraph graph):** record event → read → decide allowed moves (code) → draft → fill prices and claims (code) → code checks → claim checker → policy tier → approval if needed → recheck → send → record.
 
 **What the reader reports is checked too.** It quotes the words that show the intent, and code drops any fact, name or refusal the message doesn't contain, and any fact found inside an instruction to the assistant. If it reports an opt-out or a deletion request without matching words, nobody is answered, the follow-ups stop, and the owner is told.
 
-**What the customer reads is checked twice.** Code refuses a draft that shows how it was made or that writes more than its gap in the template (SAFE-11). The evals and the market then look at every sent message with patterns of their own, so a hole in the product's check doesn't hide itself.
+**What the customer reads is checked twice.** Code refuses a draft that shows how it was made or that writes more than its gap in the template (SAFE-11). A word such as "registry" or another script is refused only when the customer and our entries never used it (SAFE-12). The evals and the market then look at every sent message with patterns of their own, so a hole in the product's check doesn't hide itself.
 
 **Skills** are folders, `skills/<name>/SKILL.md`, such as `price-question`, `opt-out` and `who-reviews-the-code`. An agent always sees their names and descriptions. The full text is added only when the message calls for it, chosen by code from the reader's fields. A skill holds advice only: it can't add a tool or change a permission.
 

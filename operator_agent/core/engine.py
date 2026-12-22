@@ -13,7 +13,7 @@ from operator_agent.effects.gate import later
 from operator_agent.effects.owner import remind
 from operator_agent.effects.request import notify
 from operator_agent.interview import wake_interviews
-from operator_agent.pilots import watch
+from operator_agent.orders import watch
 from operator_agent.planning import wake_plans
 from operator_agent.registry.loader import Registry, RegistryError
 from operator_agent.reports import daily, weekly

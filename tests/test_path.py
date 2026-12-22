@@ -136,7 +136,7 @@ async def test_one_prospect_from_first_message_to_a_booked_call(folder):
     assert w.case["stage"] == "contacted" and w.case["next_due"] == "2027-01-07T09:00:00"
 
     await w.hear("What does it cost?")
-    assert len(w.mail()) == 1 and w.waiting() == [["price_or_discount"]]
+    assert len(w.mail()) == 1 and w.waiting() == [["price_named"]]
     await w.approve_all()
     assert "$150 per accepted change" in w.mail()[1]["text"]
 
@@ -159,7 +159,10 @@ async def test_no_call_is_booked_while_a_needed_fact_is_missing(folder):
     await w.hear("Sounds good, let's talk Tuesday.")
     assert w.services["calendar"].all() == []
     task = pool.calls[1][1][1]["content"]
-    assert "We still need to know: budget, decision maker" in task and "[[time:1]]" not in task
+    assert (
+        "We still need to know: the money they can spend on this; who decides" in task
+        and "[[time:1]]" not in task
+    )
 
 
 async def test_a_taken_time_is_replaced_by_new_ones(folder):
@@ -232,7 +235,7 @@ async def test_a_newer_message_replaces_an_answer_that_still_waits(folder):
     w.store.advance("2027-01-04T10:00:00")
     await w.hear("Do we keep the code?")
     assert "What does it cost?; Do we keep the code?" in pool.calls[-2][1][1]["content"]
-    assert w.waiting() == [["legal_or_security_question", "price_or_discount"]]
+    assert w.waiting() == [["legal_or_security_question", "price_named"]]
     await w.approve_all()
     assert len(w.mail()) == 1
 
@@ -322,7 +325,10 @@ async def test_a_refused_draft_gets_one_more_try_with_the_reason(folder):
     w = World(folder, pool)
     await w.hear("What does it cost?")
     assert len(w.mail()) == 1
-    assert "'$120' is a price, percentage or discount you wrote yourself" in pool.calls[2][1][1]["content"]
+    assert (
+        "'$120' is a price, a percentage or a promise about one that you wrote yourself"
+        in pool.calls[2][1][1]["content"]
+    )
 
 
 def test_ordinary_sentences_pass_the_price_check():
@@ -496,7 +502,7 @@ async def test_a_refused_discount_is_worded_by_code_and_waits_for_the_owner(fold
         folder, ScriptedPool(reader=[read()], conversation=[{"text": "[[no_discount]] Anything else?"}])
     )
     await w.hear("Can you go lower?")
-    assert w.mail() == [] and w.waiting() == [["price_or_discount"]]
+    assert w.mail() == [] and w.waiting() == [["price_named"]]
     await w.approve_all()
     assert w.mail()[0]["text"].startswith("I can't offer a discount. Anything else?")
 
@@ -631,17 +637,21 @@ def test_a_short_or_oddly_typed_fact_is_kept_when_the_message_says_it(model_said
     assert facts.get("decision_maker") == kept
 
 
+WORDS = load(ROOT / "registries").owner.price_words
+PRODUCT = load(ROOT / "registries").products["harness-changes"]
+
+
 def test_saying_no_to_a_discount_is_not_an_offer_but_a_number_is():
     known = {"price": "$150", "no_discount": "I can't offer a discount."}
     for fine in ("There's no discount I can agree to. It is [[price]].", "[[no_discount]] It is [[price]]."):
-        assert checks.problems(fine, known) == [] and checks.names_price(fine)
+        assert checks.problems(fine, known, WORDS) == [] and checks.names_price(fine, PRODUCT, WORDS)
     for wrong in (
         "I can't do 20 percent.",
         "No discount over 5% then.",
         "You get a discount.",
         "No. A discount is fine.",
     ):
-        assert checks.problems(wrong, known), wrong
+        assert checks.problems(wrong, known, WORDS), wrong
 
 
 async def test_a_gap_the_owner_makes_longer_moves_the_end_of_a_waiting_case(folder):
@@ -812,7 +822,7 @@ def test_nothing_is_said_twice(text, twice):
 
 
 async def test_a_repeated_placeholder_is_written_again(folder):
-    drafts = [{"text": "A pilot is 2 changes for [[pilot]]."}, {"text": "A pilot is [[pilot]]."}]
+    drafts = [{"text": "A pilot is 2 changes for [[offer]]."}, {"text": "A pilot is [[offer]]."}]
     w = World(folder, ScriptedPool(reader=[read()], conversation=drafts))
     await w.hear("Can we start small?")
     await w.approve_all()

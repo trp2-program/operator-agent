@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 Tier = Literal["act", "act_and_tell", "wait", "never"]
 Status = Literal["draft", "live", "paused", "retired"]
@@ -28,6 +28,8 @@ class Owner(Entry):
     disclosure: str
     goals: list[Goal]
     allowed_hosts: list[str] = []
+    # words that promise or refuse something about money; a message with one waits for the owner
+    price_words: list[str] = Field(min_length=1)
 
 
 class Rule(Entry):
@@ -56,10 +58,15 @@ class Claim(Entry):
     limits: str | None = None
 
 
-class Pilot(Entry):
-    changes: int = Field(gt=0)
+class Offer(Entry):
+    """A small first order: what it is called, how much of what, and what the customer brings."""
+
+    name: str
+    quantity: int = Field(gt=0)
+    item: str
     price_cents: int = Field(ge=0)
     lead_days: int = Field(gt=0)
+    starts: str = ""
 
 
 class Product(Entry):
@@ -71,7 +78,9 @@ class Product(Entry):
     price_cents: int = Field(ge=0)
     unit: str
     currency: Literal["USD"]
-    pilot: Pilot | None = None
+    offer: Offer | None = None
+    # fixed sentences a writer may only use whole, as a placeholder
+    says: dict[str, str] = {}
     terms: list[str] = []
     claims: list[str] = []
     channel: str
@@ -94,10 +103,11 @@ class EndState(Entry):
 
 
 class Closing(Entry):
-    """The effect a case works toward, and the stage it must have reached first."""
+    """The effect a case works toward, the stage it must have reached first, and what we call it."""
 
     effect: str
     after: str
+    what: str
 
 
 class JobLimits(Entry):
@@ -106,11 +116,21 @@ class JobLimits(Entry):
 
 
 class Ordering(Entry):
-    """The effect that orders what was offered, and the stage whose approvals it needs."""
+    """The effect that orders what was offered, the stage whose approvals it needs, and what each
+    status means in words the customer and the checker can rely on."""
 
     effect: str
     stage: str
     updates: list[str] = []
+    says: dict[str, str]
+
+
+class Fact(Entry):
+    """Something to find out. kind: how two people's answers are compared."""
+
+    id: str
+    means: str
+    kind: Literal["amount", "person", "words"] = "words"
 
 
 class Topic(Entry):
@@ -137,8 +157,7 @@ class Job(Entry):
     status: Status
     goal: str
     subject: str
-    facts: list[str] = []
-    fact_kinds: dict[str, Literal["amount", "person", "words"]] = {}
+    facts: list[Fact] = []
     triggers: list[str] = Field(min_length=1)
     stages: list[Stage] = Field(min_length=1)
     end_states: list[EndState] = Field(min_length=1)
@@ -154,14 +173,13 @@ class Job(Entry):
     outreach: list[str] = []
     brief: list[str] = []
 
-    def kind_of(self, fact: str) -> str:
-        return self.fact_kinds.get(fact, "words")
+    def fact(self, fact_id: str) -> Fact:
+        return next(f for f in self.facts if f.id == fact_id)
 
-    @model_validator(mode="after")
-    def _kinds_are_facts(self):
-        if extra := self.fact_kinds.keys() - set(self.facts):
-            raise ValueError(f"fact_kinds names {', '.join(sorted(extra))}, which is not in facts")
-        return self
+    def signs(self, stage_id: str) -> str | None:
+        """The fact that says who at the customer must approve this stage."""
+        stage = next(s for s in self.stages if s.id == stage_id)
+        return next((a for a in stage.approvals if a != "owner"), None)
 
 
 class Agent(Entry):

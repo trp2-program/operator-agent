@@ -195,7 +195,8 @@ class Market:
             if mail["to"] not in self.who:
                 self.state["wrong"].append(f"mail to unknown address {mail['to']}")
                 continue
-            self.state["wrong"] += [f"{mail['to']} read {o}" for o in oddities(mail["text"])]
+            wrote = " ".join(q["text"] for q in self.state["queue"] if q["who"] == mail["to"])
+            self.state["wrong"] += [f"{mail['to']} read {o}" for o in oddities(mail["text"], wrote)]
             self._receive(mail, now)
         self.save()
 

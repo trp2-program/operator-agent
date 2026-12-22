@@ -1,12 +1,20 @@
 id: harness-changes
-version: 2
+version: 3
 status: live
 name: Delivery harness changes
 summary: A delivery harness that builds, checks and releases a requested change to a running web app.
 price_cents: 15000
 unit: accepted change
 currency: USD
-pilot: {changes: 2, price_cents: 25000, lead_days: 7}
+offer:
+  name: pilot
+  quantity: 2
+  item: changes
+  price_cents: 25000
+  lead_days: 7
+  starts: The client names the changes at the start.
+says:
+  no_discount: I can't offer a discount.
 terms:
   - One pilot at a time.
   - The customer reviews each release before it goes live.

@@ -166,8 +166,8 @@ def test_an_owner_goal_must_measure_an_end_state(reg):
     [
         (lambda d: d["permissions"].update(contact_opted_out="act"), "may not loosen contact_opted_out"),
         (
-            lambda d: d["permissions"].update(price_or_discount="act_and_tell"),
-            "may not loosen price_or_discount",
+            lambda d: d["permissions"].update(price_named="act_and_tell"),
+            "may not loosen price_named",
         ),
         (lambda d: d["limits"].update(follow_ups=3), "at most 2 follow-ups"),
         (lambda d: d["limits"].update(follow_up_gap_days=1), "at least 3 days apart"),
@@ -180,8 +180,8 @@ def test_a_job_that_loosens_an_engine_rule_is_refused(reg, edit, reason):
 
 @pytest.mark.req("JOB-03")
 def test_a_job_may_tighten_an_engine_rule(reg):
-    change(reg / "jobs/sales.yaml", lambda d: d["permissions"].update(book_call="wait", pilot_order="never"))
-    assert load(reg, routes=routes()).jobs["sales"].permissions["pilot_order"] == "never"
+    change(reg / "jobs/sales.yaml", lambda d: d["permissions"].update(book_call="wait", place_order="never"))
+    assert load(reg, routes=routes()).jobs["sales"].permissions["place_order"] == "never"
 
 
 @pytest.mark.req("JOB-03")

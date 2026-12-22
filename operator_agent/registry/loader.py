@@ -145,10 +145,13 @@ def _check_job(job: Job, agents: dict, skills: dict, reasons):
         reasons.append(f"{where}: unknown agent {a}")
     for s in set(job.skills) - skills.keys():
         reasons.append(f"{where}: unknown skill {s}")
+    facts = {f.id: f for f in job.facts}
+    _dupes([f.id for f in job.facts], f"{where}: fact", reasons)
+    people = {f.id for f in job.facts if f.kind == "person"}
     for stage in job.stages:
-        for f in set(stage.needs) - set(job.facts):
+        for f in set(stage.needs) - facts.keys():
             reasons.append(f"{where}: stage {stage.id} needs unknown fact {f}")
-        for a in set(stage.approvals) - vocab.APPROVERS:
+        for a in set(stage.approvals) - people - {"owner"}:
             reasons.append(f"{where}: stage {stage.id} needs approval from unknown {a}")
     for end in job.end_states:
         if end.proof not in vocab.PROOFS:
@@ -163,6 +166,10 @@ def _check_job(job: Job, agents: dict, skills: dict, reasons):
         reasons.append(f"{where}: at most {vocab.FOLLOW_UPS_MAX} follow-ups, not {job.limits.follow_ups}")
     if job.limits.follow_up_gap_days < vocab.FOLLOW_UP_GAP_DAYS_MIN:
         reasons.append(f"{where}: follow-ups at least {vocab.FOLLOW_UP_GAP_DAYS_MIN} days apart")
+
+
+def _approvals(job: Job, stage_id: str) -> list[str]:
+    return next(s.approvals for s in job.stages if s.id == stage_id)
 
 
 def _check_flow(job: Job, effects: dict[str, Effect], templates: set[str], reasons):
@@ -188,8 +195,12 @@ def _check_flow(job: Job, effects: dict[str, Effect], templates: set[str], reaso
         effect = effects.get(job.ordering.effect)
         if effect is None or effect.approves != job.ordering.stage or job.ordering.stage not in stages:
             reasons.append(f"{where}: {job.ordering.effect} must approve the stage {job.ordering.stage}")
-        if extra := set(job.ordering.updates) - set(vocab.ORDER_STATUSES):
+        elif not job.signs(job.ordering.stage) or "owner" not in _approvals(job, job.ordering.stage):
+            reasons.append(f"{where}: an order needs a yes from someone at the customer and from the owner")
+        if extra := (set(job.ordering.updates) | job.ordering.says.keys()) - set(vocab.ORDER_STATUSES):
             reasons.append(f"{where}: updates on unknown status {', '.join(sorted(extra))}")
+        if silent := {*vocab.OWNER_HEARS, *job.ordering.updates} - job.ordering.says.keys():
+            reasons.append(f"{where}: no words for status {', '.join(sorted(silent))}")
     if job.closing and job.closing.after not in stages:
         reasons.append(f"{where}: closes after unknown stage {job.closing.after}")
     for t in set(job.outreach) - templates:

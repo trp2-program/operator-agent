@@ -144,7 +144,7 @@ def _risks(store: Store, reg: Registry, since: str, until: str) -> list[str]:
             found.append(f"goal {goal.id}: {facts['count']} of {facts['target']}, pace {facts['pace']}")
     for i in store.items("sent"):
         if store.event_from(f"order:{i['key']}:late") and not store.order_ended(i["key"]):
-            found.append(f"the pilot of {i['case_id']} is late")
+            found.append(f"the order for {i['case_id']} is late")
     for p in store.db.execute(
         "SELECT * FROM commitments WHERE run=? AND status='broken' AND due>=? AND due<?",
         (store.run, later(since, days=-1), until),

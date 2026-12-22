@@ -168,9 +168,9 @@ async def test_a_dispute_goes_to_the_owner_and_the_fact_is_asked_again(folder): 
     await w.hear("We have $300. Dana decides.")
     await w.hear("We have $900.", person="lee")
     assert "budget" not in json.loads(w.case["facts"])
-    assert sum("disagree on budget" in t for t in w.told()) == 1
+    assert sum("disagree on the money" in t for t in w.told()) == 1
     asked = [m for r, m in pool.calls if r == "conversation"][-1][1]["content"]
-    assert "We still need to know: budget" in asked
+    assert "We still need to know: the money" in asked
 
 
 SECRETS = ("Dana", "Reyes", "dana@northwind.example", "purple ferry", "yellow lantern", "Ferry budget")

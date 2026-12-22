@@ -91,8 +91,8 @@ def test_a_bad_effect_entry_is_refused_with_the_reason(tmp_path, changes, reason
 
 @pytest.mark.req("EFF-08")
 def test_an_effect_entry_looser_than_the_policy_is_refused(tmp_path):
-    why = broken(tmp_path, action="pilot_order", tier="act")
-    assert "may not loosen pilot_order from wait to act" in why
+    why = broken(tmp_path, action="place_order", tier="act")
+    assert "may not loosen place_order from wait to act" in why
 
 
 @pytest.mark.req("EFF-08")
@@ -139,7 +139,7 @@ def test_a_model_cannot_set_a_derived_field_or_an_unknown_one(store, reg, extra,
 def test_derived_fields_come_from_the_records(store, reg):
     item = ask(store, reg, "order-pilot", {"brief": "Two changes to the returns page"})
     payload = json.loads(item["payload"])
-    assert (payload["derived"]["changes"], payload["derived"]["price_cents"]) == (2, 25000)
+    assert (payload["derived"]["quantity"], payload["derived"]["price_cents"]) == (2, 25000)
     assert (payload["request"]["client_name"], payload["request"]["order_id"]) == (
         "Northwind Tours",
         item["key"],
@@ -166,7 +166,7 @@ def test_an_action_the_policy_does_not_know_waits(store, reg):
 
 
 def test_a_price_in_a_reply_makes_it_wait(store, reg):
-    assert ask(store, reg, flags=frozenset({"price_or_discount"}))["status"] == "waiting"
+    assert ask(store, reg, flags=frozenset({"price_named"}))["status"] == "waiting"
 
 
 # sending

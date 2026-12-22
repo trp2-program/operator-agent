@@ -3,8 +3,13 @@ version: 1
 status: live
 goal: Set up first meetings with independent restaurants, then trials
 subject: company and product
-facts: [need, languages, pages, spend, approver, season]
-fact_kinds: {spend: amount, pages: amount, approver: person}
+facts:
+  - {id: need, means: what they want translated and what bothers them now}
+  - {id: languages, means: the languages they want}
+  - {id: pages, kind: amount, means: how many pages}
+  - {id: spend, kind: amount, means: the money they have set aside}
+  - {id: approver, kind: person, means: who approves spending there}
+  - {id: season, means: when the menu is printed}
 triggers: [interview.due, plan.due, case.new, message.in, follow_up.due, owner.decision, order.status, effect.result]
 stages:
   - {id: new}
@@ -40,10 +45,20 @@ moves:
   intent.refusal: not_interested
   intent.opt_out: stopped
   intent.forget: stopped
-closing: {effect: book-call, after: ready}
-ordering: {effect: order-pilot, stage: trial_agreed, updates: [waiting, queued, live, late, failed]}
+closing: {effect: book-call, after: ready, what: "a talk with {owner}"}
+ordering:
+  effect: order-pilot
+  stage: trial_agreed
+  updates: [waiting, queued, live, late, failed]
+  # what each status means, in words the customer and the checker can rely on
+  says:
+    waiting: The trial is approved. We do one at a time, so it starts when the current one is done.
+    queued: The trial is on our list and waiting to start.
+    live: The trial pages are translated and checked, and ready for you to read.
+    late: The trial is taking longer than planned and isn't done yet.
+    failed: The trial didn't work out. Nothing was printed.
 interview:
-  - {id: trial-start, action: pilot_order, ask: "What has to be in place before a trial starts?"}
+  - {id: trial-start, action: place_order, ask: "What has to be in place before a trial starts?"}
   - {id: time-of-year, ask: "Is there a time of year when we shouldn't promise anything?"}
   - {id: never-say, ask: "Is there anything we should never tell a restaurant?"}
   - {id: habits, ask: "What does {owner} always do that a new colleague wouldn't know?"}

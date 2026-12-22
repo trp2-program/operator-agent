@@ -1,7 +1,7 @@
 id: order-pilot
-version: 2
+version: 3
 summary: Order a paid pilot from the delivery channel
-action: pilot_order
+action: place_order
 params:
   brief: {type: text}
 derived:
@@ -9,8 +9,8 @@ derived:
   client: company.name
   channel: product.channel
   product: case.product
-  changes: product.pilot.changes
-  price_cents: product.pilot.price_cents
+  quantity: product.offer.quantity
+  price_cents: product.offer.price_cents
 connector: delivery
 operation: submit_order
 request:

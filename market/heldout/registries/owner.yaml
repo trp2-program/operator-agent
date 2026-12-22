@@ -10,3 +10,5 @@ goals:
     measure: meeting_set
     target: 2
     within_days: 28
+# A message that uses one of these waits for the owner, also when it only says no.
+price_words: [discount, half price, free of charge, for free, no charge, waive, waiving, cheaper, price cut]

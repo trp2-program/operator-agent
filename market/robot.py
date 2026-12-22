@@ -56,7 +56,7 @@ class Robot:
         if messages[-1]["role"] == "tool":
             fits = dict(re.findall(r"^(\S+): (\d+) yes", last, re.M))
             best = sorted(waiting, key=lambda c: -int(fits.get(c, 0)))[:size]
-            forecast = {"expected_replies": size - 1, "expected_calls": size // 3}
+            forecast = {"expected_replies": size - 1, "expected_wins": size // 3}
             name, args = "propose_plan", {"company_ids": best, **forecast, "why": "Best fit first."}
         call = {"id": f"call-{len(self.calls)}", "type": "function"}
         call["function"] = {"name": name, "arguments": json.dumps(args)}
@@ -124,7 +124,7 @@ class Robot:
         if re.search(r"cost|charge|price|\boff\b|discount|come to", asked):
             say.append("It is [[price]].")
         if "pilot" in asked or "small" in asked:
-            say.append("A pilot is [[pilot]].")
+            say.append("A pilot is [[offer]].")
         if "review" in asked or "without anyone" in asked:
             say.append("You review each release before it goes live.")
         if "We still need to know" in task:

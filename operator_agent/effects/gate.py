@@ -8,7 +8,7 @@ from operator_agent.core import vocab
 from operator_agent.core.store import Store
 from operator_agent.registry.loader import Registry
 
-FULL = "every place for a pilot is taken"
+FULL = "every place for an order is taken"
 
 
 @dataclass(frozen=True)
@@ -111,6 +111,6 @@ def gate(store: Store, reg: Registry, item) -> Verdict | None:
         return Verdict(
             "hold", "the owner's people haven't all answered yet", until=later(store.now(), hours=1)
         )
-    if entry.action == "pilot_order":
+    if entry.action == "place_order":
         return _room(store, reg, item)
     return None

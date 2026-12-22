@@ -17,7 +17,7 @@ from operator_agent.effects.request import request_effect
 from operator_agent.registry.loader import load
 
 ROOT = Path(__file__).resolve().parent.parent
-PRICE = frozenset({"price_or_discount"})
+PRICE = frozenset({"price_named"})
 
 
 @pytest.fixture(scope="module")

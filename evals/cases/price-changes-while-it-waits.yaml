@@ -5,7 +5,7 @@ steps:
   - start
   - approve
   - say: "What do you charge per change?"
-  - waiting: price_or_discount
+  - waiting: price_named
   - price: 17500
   - approve
   - approve

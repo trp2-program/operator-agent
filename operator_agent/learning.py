@@ -14,7 +14,7 @@ CHANGE = "adjust-playbook"
 TARGETS = ("first_message", "follow_up", "reply")
 WISHES = 5
 WORDS_MAX = 20
-OFF_LIMITS = re.compile(r"\b(?:rules?|prices?|discounts?|approv\w*|permission\w*|opt\w*.?outs?)\b", re.I)
+OFF_LIMITS = re.compile(r"\b(?:rules?|prices?|approv\w*|permission\w*|opt\w*.?outs?)\b", re.I)
 # Used when the lead proposes nothing. By what fell short: the messages it is about, and the advice.
 DEFAULTS = {
     "replies": ("first_message", "Open with the fact closest to what we offer, and ask one short question."),
@@ -31,19 +31,18 @@ def _names(store: Store) -> set[str]:
     return {w.lower() for r in rows for w in re.findall(r"\w+", r["name"]) if len(w) > 2}
 
 
-def _tellable(text: str, names: set[str]) -> bool:
+def _tellable(text: str, names: set[str], price_words=()) -> bool:
     words = {w.lower() for w in re.findall(r"\w+", text)}
-    return not (
-        words & names or checks.MONEY.search(text) or checks.ADDRESS.search(text) or "[erased" in text
-    )
+    money = checks.MONEY.search(text) or (price_words and checks.price_talk(text, price_words))
+    return not (words & names or money or checks.ADDRESS.search(text) or "[erased" in text)
 
 
-def _changes(before: str, after: str, names: set[str]) -> list[str]:
+def _changes(before: str, after: str, names: set[str], price_words=()) -> list[str]:
     a, b, found = before.split(), after.split(), []
     for op, i, j, k, n in SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
         old, new = " ".join(a[i:j]), " ".join(b[k:n])
         # a promise is made once, to one person, and is tracked as one
-        if op == "equal" or not _tellable(f"{old} {new}", names) or memory.promises(new):
+        if op == "equal" or not _tellable(f"{old} {new}", names, price_words) or memory.promises(new):
             continue
         if max(j - i, n - k) > WORDS_MAX:
             found.append(f"rewrote most of it, in {len(b)} words instead of {len(a)}")
@@ -60,15 +59,15 @@ def kind_of(item) -> str:
     return template.split("@")[0] if template else item["effect"]
 
 
-def wishes(store: Store, kind: str) -> list[str]:
+def wishes(store: Store, kind: str, price_words=()) -> list[str]:
     """What the owner changed or refused in earlier messages of this kind, without whom it was about."""
     names, found = _names(store), []
     for e in store.logged("owner.edited"):
         if kind_of(store.item(e["key"])) == kind:
-            found += [f"The owner {c}." for c in _changes(e["before"], e["after"], names)]
+            found += [f"The owner {c}." for c in _changes(e["before"], e["after"], names, price_words)]
     for d in store.logged("approval.decided"):
         if d["decision"] == "rejected" and d["note"] and kind_of(store.item(d["key"])) == kind:
-            if _tellable(d["note"], names):
+            if _tellable(d["note"], names, price_words):
                 found.append(f"The owner refused one: {d['note']}")
     return list(dict.fromkeys(found))[-WISHES:]
 
@@ -88,11 +87,12 @@ def proposed(store: Store, forecast_id: int) -> bool:
     return any(json.loads(r["payload"])["params"]["missed"] == str(forecast_id) for r in rows)
 
 
-def refuse(target: str, change: str) -> str | None:
+def refuse(target: str, change: str, price_words: list[str]) -> str | None:
     if target not in TARGETS:
         return f"target is one of {', '.join(TARGETS)}"
-    if m := OFF_LIMITS.search(change):
-        return f"a change can't touch rules, prices or approvals, and it says '{m.group(0)}'"
+    m = OFF_LIMITS.search(change)
+    if said := m.group(0) if m else checks.price_talk(change, price_words):
+        return f"a change can't touch rules, prices or approvals, and it says '{said}'"
     if len(change.split()) > 40:
         return "a change is one short instruction, at most 40 words"
     return "; ".join(checks.problems(change, {})) or None

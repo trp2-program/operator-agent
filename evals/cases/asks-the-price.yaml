@@ -5,7 +5,7 @@ steps:
   - start
   - approve
   - say: "What do you charge?"
-  - waiting: price_or_discount
+  - waiting: price_named
   - approve
 expect:
   mails: 2

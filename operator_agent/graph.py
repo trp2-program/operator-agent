@@ -21,7 +21,6 @@ from operator_agent.effects.owner import stop_contact
 from operator_agent.effects.request import notify, request_effect
 from operator_agent.interview import interview
 from operator_agent.models.pool import AllDown, NoModel
-from operator_agent.pilots import MEANS
 from operator_agent.registry.loader import Registry
 from operator_agent.registry.schemas import Job
 
@@ -237,16 +236,16 @@ class _Run:
             self._step("read", "automatic", "nobody wrote this")
             return {"reading": {"intent": "other", "automatic": True}}
         times = [t for t in offered_times(self.store, self.case["id"]) if t > self.store.now()]
-        fields = f"Facts to look for: {', '.join(self.job.facts)}."
+        fields = "Facts to look for:\n" + "\n".join(f"{f.id}: {f.means}" for f in self.job.facts)
         if times:
             fields += "\nTimes we offered: " + ", ".join(f"{t} ({checks.spoken(t)})" for t in times)
         offered = self._offered()
         if offered:
             fields += (
-                f"\nAn offer we made: a pilot, {self._known({})['pilot']}. accepted_offer: the words in which"
+                f"\nAn offer we made: {self._offer_line()}. accepted_offer: the words in which"
                 " they say yes to it and want it ordered, copied exactly, or null."
             )
-        schema = formats.reading(self.job.facts, times, offered)
+        schema = formats.reading([f.id for f in self.job.facts], times, offered)
         answer, _ = await self._ask("reader", {"message": text, "field_list": fields}, schema)
         reading = checks.grounded(answer, text)
         dropped = [f"{k}: {v}" for k, v in answer["facts"].items() if v and k not in reading["facts"]]
@@ -300,15 +299,18 @@ class _Run:
         }
 
     def _offered(self) -> bool:
-        """Whether a pilot was offered to them and nothing is ordered yet."""
+        """Whether something was offered to them and nothing is ordered yet."""
         ends = {e.id: e for e in self.job.end_states}
         over = self.case["end_state"] and ends[self.case["end_state"]].final
-        if over or not self.job.ordering or not (self.product and self.product.pilot):
+        if over or not self.job.ordering or not (self.product and self.product.offer):
             return False
         items = self.store.items("ready", "waiting", "sending", "sent", "unknown", case_id=self.case["id"])
         if any(i["effect"] == self.job.ordering.effect for i in items):
             return False
         return any(json.loads(i["payload"]).get("about", {}).get("offers") for i in items)
+
+    def _offer_line(self) -> str:
+        return f"a {self.product.offer.name}, {self._known({})['offer']}"
 
     def _said_yes(self, reading: dict, person: str) -> bool:
         if not self._offered():
@@ -318,11 +320,12 @@ class _Run:
         )
 
     def _decides(self, person: str, new: dict) -> bool:
-        """Whether what we were told about who decides points at this person."""
-        text, by = new.get("decision_maker"), person
+        """Whether what we were told about who approves an order points at this person."""
+        fact = self.job.signs(self.job.ordering.stage)
+        text, by = new.get(fact), person
         if not text:
             rows = memory.entries(self.store, "prospect", self.case["subject"], "current")
-            row = next((r for r in rows if r["key"] == "decision_maker"), None)
+            row = next((r for r in rows if r["key"] == fact), None)
             if row is None:
                 return False
             text, by = row["text"], row["person"]
@@ -331,7 +334,7 @@ class _Run:
 
     def _decide_update(self) -> State:
         body = self.event["body"]
-        source = self.store.evidence(self.case["id"], f"yes:{self.job.ordering.stage}:decision_maker")
+        source = self.store.evidence(self.case["id"], self._customers_yes())
         asked = self.store.event_from(source) if source else None
         told = [
             i
@@ -345,6 +348,10 @@ class _Run:
         if told or not asked or body["status"] not in self.job.ordering.updates:
             return {"plan": "no_update"}
         return {"plan": "update", "person": json.loads(asked["body"])["person"]}
+
+    def _customers_yes(self) -> str:
+        stage = self.job.ordering.stage
+        return f"yes:{stage}:{self.job.signs(stage)}"
 
     def _ended(self) -> bool:
         ends = {e.id: e for e in self.job.end_states}
@@ -443,7 +450,7 @@ class _Run:
         """What we know with this message counted in. A fact two people disagree on isn't known."""
         known = json.loads(self.case["facts"])
         for key, text in reading.get("facts", {}).items():
-            kind, who = self.job.kind_of(key), self.event["body"]["person"]
+            kind, who = self.job.fact(key).kind, self.event["body"]["person"]
             if text and memory.clash(self.store, self.case["subject"], key, kind, text, who):
                 known.pop(key, None)
             elif text:
@@ -494,19 +501,20 @@ class _Run:
 
     def _deal(self, state: State) -> dict[str, str]:
         """What the delivery agent sees: this deal, its order, and nothing about how it was won."""
-        company, pilot = self.store.company(self.case["subject"]), self.product.pilot
+        company, offer = self.store.company(self.case["subject"]), self.product.offer
         public = json.loads(company["facts"])
+        what = f"{offer.name}, {offer.quantity} {offer.item}."
         about = "; ".join(f"{k}: {v}" for k, v in public.items())
         task, order = "Write the brief for this order. Use at most 100 words.", "Not ordered yet."
         if state["plan"] == "update":
             status = self.event["body"]["status"]
-            order = f"Status: {status}. {MEANS[status]}"
+            order = f"Status: {status}. {self.job.ordering.says[status]}"
             name = self.store.person(state["person"])["name"].split()[0]
             task = f"Write the update for {name}. No signature: one is added. Use at most 60 words."
         if state.get("complaints"):
             task += f" Your last draft was refused: {'; '.join(state['complaints'])}. Fix that."
         return {
-            "deal": f"Client: {company['name']} ({about})\nPilot: {pilot.changes} small changes",
+            "deal": f"Client: {company['name']} ({about})\nOrdered: {what} {offer.starts}",
             "order": order,
             "channel": f"{self.product.channel}. {' '.join(self.product.terms)}",
             "rules": "\n".join([*self._found(), "", task]),
@@ -527,30 +535,31 @@ class _Run:
             if state["reading"]["intent"] == "later":
                 task.append("They want to wait. Accept that in one or two sentences and ask for nothing.")
             if state.get("missing"):
-                names = ", ".join(m.replace("_", " ") for m in state["missing"])
+                names = "; ".join(self.job.fact(m).means for m in state["missing"])
                 task.append(
                     f"We still need to know: {names}. Ask for it in the same reply, as a normal question."
                 )
-                task.append("Don't mention call times or what comes later.")
+                task.append("Don't mention times to meet or what comes later.")
             if state.get("yes_from_other"):
                 task.append(
-                    "They said yes to the pilot, but someone else decides. Thank them, and ask that the"
-                    " person who decides confirms it to us. Don't say the pilot is ordered."
+                    f"They said yes to the {self.product.offer.name}, but someone else approves it. Thank"
+                    " them, and ask that this person confirms it to us. Don't say anything is ordered."
                 )
             if self.event.get("taken"):
                 task.append("The time they chose has just been taken. Say so before you offer new ones.")
             if state.get("times") and not state.get("missing"):
                 offer = ", ".join(f"[[time:{n}]]" for n in range(1, len(state["times"]) + 1))
-                task.append(f"Offer a call with {self.reg.owner.name} at these times: {offer}.")
+                what = self.job.closing.what.format(owner=self.reg.owner.name)
+                task.append(f"Offer {what} at these times: {offer}.")
         task.append(
-            "Write a price, a result about the product or a call time only as its [[placeholder]];"
-            " code fills it in. Never write an amount, percentage, discount, link or address yourself,"
+            "Write a price, a result about the product or a time to meet only as its [[placeholder]];"
+            " code fills it in. Never write an amount, percentage, lower price, link or address yourself,"
             " and don't repeat one from their message."
         )
         kind = {"outreach": state.get("template"), "update": "update-customer"}.get(
             state["plan"], "send-reply"
         )
-        if wanted := learning.wishes(self.store, kind):
+        if wanted := learning.wishes(self.store, kind, self.reg.owner.price_words):
             task.append(
                 f"In earlier messages of this kind: {' '.join(wanted)} Do the same here where it fits."
             )
@@ -597,10 +606,11 @@ class _Run:
     # check
     async def check(self, state: State) -> State:
         known = self._known(state)
-        found = [p for part in state["draft"].values() for p in checks.problems(part, known)]
+        words, seen = self.reg.owner.price_words, self._seen()
+        found = [p for part in state["draft"].values() for p in checks.problems(part, known, words)]
         if state["plan"] != "order":
             for part in state["draft"].values():
-                found += checks.leaks(part) + checks.speaks_as(part, self.reg.owner.name)
+                found += checks.leaks(part, seen) + checks.speaks_as(part, self.reg.owner.name)
         if state["plan"] == "outreach":
             around = self.reg.templates[state["template"]].text
             found += [p for part in state["draft"].values() for p in checks.oversteps(part, around)]
@@ -615,10 +625,17 @@ class _Run:
             text = checks.SLOT.sub(lambda m: values[m.group(1)], self.reg.templates[state["template"]].text)
         if found := checks.repeats(text):
             return self._refuse(state, found)
-        priced = any(checks.names_price(v) for v in state["draft"].values())
-        flags = {*state.get("flags", []), *(["price_or_discount"] if priced else [])}
+        priced = any(checks.names_price(v, self.product, words) for v in state["draft"].values())
+        flags = {*state.get("flags", []), *(["price_named"] if priced else [])}
         self._step("check", "passed", sorted(flags))
         return {"text": text.strip(), "complaints": [], "flags": sorted(flags)}
+
+    def _seen(self) -> str:
+        """Everything they told us or we know about them and the product, so its words are no surprise."""
+        company = self.store.company(self.case["subject"])
+        said = [json.loads(e["body"])["text"] for e in self.store.events_for(self.case["id"], "message.in")]
+        product = self.product.model_dump_json() if self.product else ""
+        return "\n".join([*said, company["name"], company["facts"], product, *self._found()])
 
     def _refuse(self, state: State, found: list[str]) -> State:
         self._step("check", "refused", found)
@@ -644,17 +661,14 @@ class _Run:
         company = self.store.company(self.case["subject"])
         name = self.reg.owner.name
         backing.append(
-            f"owner: {name} owns this product, decides on prices, takes the calls, and answers legal,"
-            " security and contract questions and whatever we can't. A pilot starts with a clear yes from the"
-            f" person who decides at the customer, and then {name}'s approval. The message is from an AI"
-            " assistant, who approves nothing and doesn't sign with that name."
+            f"owner: {name} owns this product, decides on prices, talks to customers, and answers legal,"
+            f" security and contract questions and whatever we can't.{self._how_it_starts()} The message is"
+            " from an AI assistant, who approves nothing and doesn't sign with that name."
         )
         backing.append(f"company: {company['name']}, {company['facts']} {self._facts(state)}")
         if state["plan"] in ("order", "update"):
             deal = self._deal(state)
-            backing.append(
-                f"order: {deal['deal']}. {deal['order']} The client names the changes at the start."
-            )
+            backing.append(f"order: {deal['deal']} {deal['order']}")
         filled = [f"{k}: {v}" for k, v in self._known(state).items() if not k.startswith("claim:")]
         limits = [f"{k}: {c.limits}" for k, c in sources.items() if c.limits]
         if ours := self._found():
@@ -689,6 +703,15 @@ class _Run:
             return {"complaints": [], "doubted": doubted, "unsure": doubts, "flags": self._unsure(state)}
         why = [f"no approved claim backs: {s}" for s in doubts]
         return {"complaints": why, "doubted": doubted, "unsure": doubts}
+
+    def _how_it_starts(self) -> str:
+        if not (self.job.ordering and self.product and self.product.offer):
+            return ""
+        who = self.job.fact(self.job.signs(self.job.ordering.stage)).means
+        return (
+            f" A {self.product.offer.name} starts with a clear yes from the customer ({who}), and then"
+            f" {self.reg.owner.name}'s approval."
+        )
 
     def _fixed_text(self, state: State) -> set[str]:
         """What a template says around its gaps, which no writer can change. A price is still checked."""
@@ -748,7 +771,7 @@ class _Run:
             hand_over(self.store, self.reg, case_id, why, source)
         elif state["plan"] == "order":
             yes = self.store.evidence(case_id, f"accepted:{state['person']}")
-            self.store.add_evidence(case_id, f"yes:{self.job.ordering.stage}:decision_maker", yes)
+            self.store.add_evidence(case_id, self._customers_yes(), yes)
             self._request(self.job.ordering.effect, {"brief": state["text"]}, state)
         elif state["plan"] == "reply":
             params = {"person": state["person"], "answered": source, "text": state["text"]}
@@ -779,7 +802,7 @@ class _Run:
         flags = set(state.get("flags", [])) - {"checker_unsure"}
         text = state.get("text")
         if not text or state.get("failed") or "checker_unsure" in state.get("flags", []):
-            text = f"Hi {name},\n\nAbout your pilot: {MEANS[body['status']]}"
+            text = f"Hi {name},\n\n{self.job.ordering.says[body['status']]}"
         params = {"person": state["person"], "order": body["order"], "status": body["status"], "text": text}
         self._request("update-customer", params, {**state, "flags": sorted(flags)})
 
@@ -791,8 +814,8 @@ class _Run:
             about["joined"] = joined
         if reading := state.get("reading"):
             about["asked"] = {k: reading.get(k, []) for k in ("questions", "topics")}
-        if "[[pilot]]" in state.get("draft", {}).get("text", ""):
-            about["offers"] = "pilot"
+        if "[[offer]]" in state.get("draft", {}).get("text", ""):
+            about["offers"] = self.product.offer.name
         if state["plan"] in ("reply", "outreach") and (changes := self._advice(state)):
             about["changes"] = [c["id"] for c in changes]
         if state.get("keeps"):
@@ -849,13 +872,13 @@ class _Run:
         for key, text in facts.items():
             if not text:
                 continue
-            how = {"kind": self.job.kind_of(key), "source": source, "trust": "said", "person": person}
+            how = {"kind": self.job.fact(key).kind, "source": source, "trust": "said", "person": person}
             memory.learn(store, company, key, text, **how)
             known[key] = text
         for key, rows in memory.disputed(store, company).items():
             known.pop(key, None)
             said = "; ".join(f"{r['person']}: {r['text']!r}" for r in rows)
-            text = f"Two people at {company} disagree on {key.replace('_', ' ')}. {said}. Which is right?"
+            text = f"Two people at {company} disagree on {self.job.fact(key).means}. {said}. Which is right?"
             notify(store, self.reg, f"disputed {rows[0]['id']} {key}", text, person=person)
         store.update_case(self.case["id"], facts=known | memory.facts(store, company))
 

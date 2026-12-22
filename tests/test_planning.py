@@ -112,9 +112,9 @@ async def test_each_agent_sees_only_its_recipe_and_the_lead_no_prospect_text(tmp
 @pytest.mark.req("LEARN-01")
 async def test_a_plan_that_breaks_a_rule_is_refused_and_code_plans_instead(tmp_path):
     wrong = [
-        call("propose_plan", company_ids=["co-1", "who"], expected_replies=1, expected_calls=0, why="x"),
-        call("propose_plan", company_ids=NAMES[:3], expected_replies=1, expected_calls=0, why="x"),
-        call("propose_plan", company_ids=NAMES[:10], expected_replies=2, expected_calls=9, why="x"),
+        call("propose_plan", company_ids=["co-1", "who"], expected_replies=1, expected_wins=0, why="x"),
+        call("propose_plan", company_ids=NAMES[:3], expected_replies=1, expected_wins=0, why="x"),
+        call("propose_plan", company_ids=NAMES[:10], expected_replies=2, expected_wins=9, why="x"),
     ]
     store, engine = world(tmp_path, Lead(*wrong))
     await engine.tick()
@@ -127,7 +127,7 @@ async def test_an_outage_during_planning_waits_and_nothing_is_planned_blind(tmp_
     store, engine = world(tmp_path, pool)
     await engine.tick()
     assert forecasts(store) == [] and len(store.pending_events()) == 1
-    pool.turns = [call("propose_plan", company_ids=NAMES[:10], expected_replies=3, expected_calls=1, why="x")]
+    pool.turns = [call("propose_plan", company_ids=NAMES[:10], expected_replies=3, expected_wins=1, why="x")]
     await engine.tick()
     assert [f["author"] for f in forecasts(store)] == ["lead"]
 

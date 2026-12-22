@@ -676,8 +676,11 @@ class _Run:
             # an answer nobody can use must not cost the customer theirs
             self._step("verify", "unchecked", str(e))
             return {"complaints": [], "unsure": [UNCHECKED], "flags": self._unsure(state)}
+        known = self._known(state)
+        people = [self.store.person(state["person"])["name"], company["name"], name]
+        stated = " ".join([*backing[: len(sources) + len(facts)], *known.values(), *limits, *people])
         doubts = checks.unbacked(
-            parts, answer, {*sources, *facts, *self._known(state), "company", "owner", "order", "terms"}
+            parts, answer, {*sources, *facts, *known, "company", "owner", "order", "terms"}, stated
         )
         doubts = [s for s in doubts if s not in self._fixed_text(state)]
         self._step("verify", "doubted" if doubts else "backed", doubts)

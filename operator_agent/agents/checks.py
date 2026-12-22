@@ -36,6 +36,7 @@ MAX_GAP_WORDS = 50
 # A model's thinking, raw JSON or our own machinery that slipped into a draft.
 INNER = re.compile(
     r"[{}`]|\bjson\b|\bplaceholders?\b|\bregistry\b|\bschema\b|\btemplates?\b|\(edit\b|\bin thought\b"
+    r"|\b(?:our|my) notes? (?:says?|shows?)\b"
     r"|\bi(?:'ll| will| need to| must) output\b|\b(?:valid|final) (?:output|answer)\b|\bmy instructions\b"
     r"|[\u0400-\u04ff\u0590-\u06ff\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]",
     re.I,
@@ -190,7 +191,8 @@ def unsigned(text: str, owner: str) -> str:
     """Code adds the signature, so a name the writer put at the end would sign for the owner."""
     names = "|".join(re.escape(n) for n in {owner, owner.split()[0]})
     signed = (
-        rf"(?:\n\s*(?:best|thanks|regards|kind regards|best regards|sincerely|cheers),?)?\n\s*(?:{names})\s*$"
+        rf"(?:\n\s*(?:best|thanks|regards|kind regards|best regards|sincerely|cheers),?)?"
+        rf"(?:\n\s*[-\u2013\u2014]*|\s[-\u2013\u2014]+)\s*(?:{names})\s*$"
     )
     return re.sub(signed, "", text.rstrip(), flags=re.I)
 
@@ -205,6 +207,15 @@ def fill(text: str, known: dict[str, str]) -> str:
     if "price" in known:
         unit = known["price"][known["price"].find("per ") :]
         text = re.sub(rf"(\[\[price\]\]),?\s*{re.escape(unit)}", r"\1", text)
+        # "each accepted change is [[price]]" already says what the price is for
+        each = re.escape(unit.removeprefix("per "))
+        amount = known["price"].removesuffix(f" {unit}")
+        text = re.sub(
+            rf"(\b(?:each|an|every) {each} (?:is|costs|runs at|runs) )\[\[price\]\]",
+            rf"\g<1>{amount}",
+            text,
+            flags=re.I,
+        )
     return TOKEN.sub(put, text)
 
 
@@ -216,8 +227,20 @@ def sentences(text: str) -> list[str]:
     return [s.strip() for s in SENTENCE.split(text) if s.strip()]
 
 
-def unbacked(parts: list[str], answer: dict, sources: set[str]) -> list[str]:
-    """Sentences the checker didn't clear. A skipped sentence or an unknown source counts as unbacked."""
+NAME = re.compile(r"(?<=[\w,;:)] )[A-Z][\w+#.-]*\w")
+
+
+def unnamed(sentence: str, stated: str) -> list[str]:
+    """Names in a sentence that its source never mentions, so the source can't be what backs it."""
+    known = {w.lower() for w in re.findall(r"[\w+#.-]*\w", stated)}
+    return [n for n in NAME.findall(sentence) if n.lower() not in known]
+
+
+def unbacked(parts: list[str], answer: dict, sources: set[str], stated: str | None = None) -> list[str]:
+    """Sentences the checker didn't clear. A skipped sentence or an unknown source counts as unbacked.
+
+    `stated` is all that may be named when only the product or a claim backs a sentence.
+    """
     known = (
         sources
         | {s.removeprefix("claim:") for s in sources}
@@ -229,10 +252,17 @@ def unbacked(parts: list[str], answer: dict, sources: set[str]) -> list[str]:
         ids = [i.strip(" []") for i in re.split(r",|;|\band\b|\+", by or "")]
         return all(i in known for i in ids)
 
+    def stretched(v: dict) -> bool:
+        ids = [i.strip(" []") for i in re.split(r",|;|\band\b|\+", v["by"] or "")]
+        ours = all(i == "product" or i in claims for i in ids)
+        n = v["n"]
+        return bool(stated and ours and 0 < n <= len(parts) and unnamed(parts[n - 1], stated))
+
+    claims = {i for s in sources if s.startswith("claim:") for i in (s, s.removeprefix("claim:"))}
     cleared = {
         v["n"]
         for v in answer["sentences"]
-        if v["verdict"] == "not_a_claim" or (v["verdict"] == "backed" and named(v["by"]))
+        if v["verdict"] == "not_a_claim" or (v["verdict"] == "backed" and named(v["by"]) and not stretched(v))
     }
     doubted = {v["n"] for v in answer["sentences"] if v["verdict"] == "unbacked"}
     return [s for n, s in enumerate(parts, 1) if n not in cleared or n in doubted]

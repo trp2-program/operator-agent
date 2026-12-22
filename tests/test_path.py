@@ -404,6 +404,24 @@ def test_a_checker_that_skips_or_invents_a_source_clears_nothing(answer):
     ]
 
 
+@pytest.mark.parametrize(
+    ("sentence", "by", "doubted"),
+    [
+        ("Yes, it runs on a Kubernetes cluster.", "product", True),
+        ("Yes, it works with your Rails app.", "claim:halden-scores", True),
+        ("It releases changes to a running web app.", "product", False),
+        ("Dana, Halden scored it 81.", "halden-scores", False),
+        ("Whether it runs on Kubernetes is for Alex Morgan to say.", "owner", False),
+        ("You run Rails today.", "company", False),
+    ],
+)
+def test_a_source_backs_no_name_it_never_mentions(sentence, by, doubted):
+    listed = {"claim:halden-scores", "product", "company", "owner"}
+    stated = "It releases changes to a running web app. Halden scored it 81. Dana Alex Morgan"
+    answer = {"sentences": [{"n": 1, "verdict": "backed", "by": by}]}
+    assert bool(checks.unbacked([sentence], answer, listed, stated)) is doubted
+
+
 @pytest.mark.parametrize("by", ["price, product", "time:1,time:2", "time", "price and claim:halden-scores"])
 def test_a_sentence_may_rest_on_several_listed_sources(by):
     listed = {"claim:halden-scores", "price", "product", "time:1", "time:2"}
@@ -505,6 +523,7 @@ def test_a_quote_may_skip_words_but_not_add_any(quote, found):
         ("It is [[price]] per accepted change.", "It is $150 per accepted change."),
         ("It is [[price]], per accepted change.", "It is $150 per accepted change."),
         ("It is [[price]].", "It is $150 per accepted change."),
+        ("An accepted change is [[price]], no more.", "An accepted change is $150, no more."),
         ("[[claim:c]].", "It took 155 seconds."),
     ],
 )
@@ -653,6 +672,7 @@ LEAKED = [
     "Would a short call with {owner} be useful?",
     "It rests on our own runs with evidence in the registry.",
     "It's $150 per accepted change] per accepted change.",
+    "My notes show you turned this down last year.",
 ]
 
 
@@ -765,6 +785,9 @@ async def test_the_simulated_owner_reads_the_doubts_before_saying_yes(folder, do
     [
         ("It is live.\n\nAlex Morgan", "It is live."),
         ("It is live.\n\nBest,\nAlex", "It is live."),
+        ("It is live. \u2014 Alex Morgan", "It is live."),
+        ("It is live.\n- Alex", "It is live."),
+        ("That one is for Alex Morgan", "That one is for Alex Morgan"),
         ("Your call is with\nAlex Morgan on Friday.", "Your call is with\nAlex Morgan on Friday."),
     ],
 )

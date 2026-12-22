@@ -134,6 +134,16 @@ async def test_a_promise_survives_the_summary_and_is_kept(folder):  # noqa: F811
     assert memory.commitments(w.store) == []
 
 
+@pytest.mark.req("MEM-04")
+async def test_repeating_an_open_promise_does_not_make_a_second_one(folder):  # noqa: F811
+    said = "I'll send you the list of steps on Thursday."
+    talk = [{"text": said}, {"text": f"Yes. {said}", "keeps": []}]
+    w = World(folder, ScriptedPool(reader=[read(), read()], conversation=talk))
+    await w.hear("Point 1 please")
+    await w.hear("Point 2 please")
+    assert len(w.mail()) == 2 and len(memory.commitments(w.store)) == 1
+
+
 async def test_what_the_owner_has_to_do_and_a_late_promise_reach_the_owner_once(folder):  # noqa: F811
     pool = ScriptedPool(reader=[read()], conversation=[{"text": "Alex will send you the contract."}])
     w = World(folder, pool)

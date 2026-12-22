@@ -43,6 +43,8 @@ def test_a_wish_never_carries_a_price_a_link_or_a_rewritten_message():
     names = {"dana"}
     assert learning._changes("It is fine", "It is $150 per change", names) == []
     assert learning._changes("Write to us", "Write to Dana", names) == []
+    promised = "Thanks. I'll explain the review after Thursday."
+    assert learning._changes("Thanks.", promised, names) == []
     long = " ".join(f"word{n}" for n in range(60))
     assert learning._changes(long, "Short.", names) == ["rewrote most of it, in 1 words instead of 60"]
 

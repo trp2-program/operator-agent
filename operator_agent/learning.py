@@ -5,6 +5,7 @@ import re
 from difflib import SequenceMatcher
 
 from operator_agent.agents import checks
+from operator_agent.core import memory
 from operator_agent.core.store import Store
 from operator_agent.effects.request import request_effect
 from operator_agent.registry.loader import Registry
@@ -41,7 +42,8 @@ def _changes(before: str, after: str, names: set[str]) -> list[str]:
     a, b, found = before.split(), after.split(), []
     for op, i, j, k, n in SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
         old, new = " ".join(a[i:j]), " ".join(b[k:n])
-        if op == "equal" or not _tellable(f"{old} {new}", names):
+        # a promise is made once, to one person, and is tracked as one
+        if op == "equal" or not _tellable(f"{old} {new}", names) or memory.promises(new):
             continue
         if max(j - i, n - k) > WORDS_MAX:
             found.append(f"rewrote most of it, in {len(b)} words instead of {len(a)}")

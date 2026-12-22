@@ -140,6 +140,13 @@ def promises(text: str) -> list[tuple[str, bool]]:
 def promise(
     store: Store, case_id: str, person: str, what: str, *, owner: bool, due: str, source: str
 ) -> bool:
+    """False when it only repeats a promise that is still open; the first date counts."""
+    again = " ".join(what.lower().split())
+    if any(
+        c["person"] == person and " ".join(c["what"].lower().split()) == again
+        for c in commitments(store, case_id)
+    ):
+        return False
     cur = store.db.execute(
         "INSERT OR IGNORE INTO commitments (run, case_id, person, who, what, due, source, at)"
         " VALUES (?,?,?,?,?,?,?,?)",

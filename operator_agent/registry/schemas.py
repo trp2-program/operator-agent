@@ -141,6 +141,7 @@ class Template(Entry):
     step: str
     segment: str
     status: Literal["draft", "approved", "retired"]
+    guide: dict[str, str] = {}
     text: str
 
 

@@ -4,11 +4,15 @@ job: sales
 step: first message
 segment: small-software-team
 status: draft
+guide:
+  opening: >-
+    One sentence that names one public fact about their company and links it to releasing changes.
+    Don't describe our product; the next paragraph does.
 text: |-
   Hi {first_name},
 
   {opening}
 
-  {product_summary} You review each release before it goes live, and you don't pay for a change you reject.
+  What we offer: {product_summary} You review each release before it goes live, and you don't pay for a change you reject.
 
   Would a short call with {owner} be useful?

@@ -37,6 +37,7 @@ def parser() -> argparse.ArgumentParser:
             c.add_argument("text")
         if name == "reject":
             c.add_argument("note")
+    sub.add_parser("opt-out", help="never write to this person again").add_argument("person")
     c = sub.add_parser("settle", help="say what became of a send nobody could confirm")
     c.add_argument("key")
     c.add_argument("outcome", choices=["sent", "not-sent"])
@@ -66,6 +67,11 @@ def main(argv: list[str] | None = None):
         case "reject":
             owner.reject(store, a.id, a.note)
             print("Rejected.")
+        case "opt-out":
+            if store.person(a.person) is None:
+                raise SystemExit(f"No person {a.person}.")
+            owner.stop_contact(store, a.person, "opted_out", "owner")
+            print("Noted. Nobody writes to them again.")
         case "settle":
             owner.settle(store, a.key, a.outcome == "sent")
             print("Noted.")

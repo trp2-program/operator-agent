@@ -149,7 +149,9 @@ def build_pool(key_name: str, purpose: str, log: CallLog, env=os.environ, transp
         transport=transport or OpenRouter(),
         log=log,
         models=cfg["models"],
-        routes=cfg["routes"],
+        routes={
+            r: [m for m in route if m not in k.get("unreachable", [])] for r, route in cfg["routes"].items()
+        },
         budget=KeyBudget(key_name, k["cap_usd"], k.get("reserve_usd", 0.0), reserved_for),
         key=secret,
         purpose=purpose,

@@ -4,6 +4,9 @@ job: sales
 step: first follow-up
 segment: small-software-team
 status: draft
+guide:
+  nudge: >-
+    One sentence that refers to our first message, without pressing or repeating it.
 text: |-
   Hi {first_name},
 

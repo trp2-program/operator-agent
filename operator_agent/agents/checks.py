@@ -7,6 +7,7 @@ from operator_agent.registry.loader import Registry
 from operator_agent.registry.schemas import Product
 
 TOKEN = re.compile(r"\[\[([^\[\]]*)\]\]")
+CLAIM = re.compile(r"\[\[claim:")
 SLOT = re.compile(r"\{([a-z_]+)\}")
 NUMBER_WORDS = (
     r"(?:one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|hundred|thousand)"
@@ -42,6 +43,7 @@ def tokens(reg: Registry, product: Product | None, times: list[str]) -> dict[str
     """Every placeholder a model may use, with the text code puts there."""
     known = {f"time:{n}": spoken(t) for n, t in enumerate(times, 1)}
     if product:
+        known["no_discount"] = "I can't offer a discount."
         known["price"] = f"{money(product.price_cents)} per {product.unit}"
         known |= {f"claim:{c}": reg.claims[c].text for c in product.claims}
         if product.pilot:
@@ -49,10 +51,37 @@ def tokens(reg: Registry, product: Product | None, times: list[str]) -> dict[str
     return known
 
 
+def quoted(quote: str | None, text: str) -> bool:
+    """Whether the words are really in the message, whatever the spacing, case or outer punctuation."""
+
+    def plain(s: str) -> str:
+        return " ".join(s.lower().replace("\u2019", "'").split()).strip(" .,;:!?\"'")
+
+    pieces = [p for p in map(plain, re.split(r"\.{3}|\u2026", quote or "")) if p]
+    return bool(pieces) and all(len(p) > 1 and p in plain(text) for p in pieces)
+
+
+def grounded(reading: dict, text: str) -> dict:
+    """Keeps only what the message says, and no fact from words that try to direct the assistant."""
+    told = reading["instruction_to_assistant"] or ""
+    kept = {
+        **reading,
+        "facts": {k: v for k, v in reading["facts"].items() if quoted(v, text) and not quoted(v, told)},
+        "leave_out": [n for n in reading["leave_out"] if quoted(n, text)],
+    }
+    if reading["intent"] in ("refusal", "opt_out", "forget") and not quoted(reading["intent_quote"], text):
+        kept["intent"] = "other"
+        if reading["intent"] != "refusal":
+            kept["unclear"] = reading["intent"]
+    return kept
+
+
 def problems(text: str, known: dict[str, str]) -> list[str]:
     """Reasons to refuse a draft, checked before anything is filled in."""
     bare = TOKEN.sub("", text)
     found = [f"unknown placeholder [[{t}]]" for t in TOKEN.findall(text) if t not in known]
+    if any(not re.search(r"(?:^|[.!?:\n])\s*$", text[: m.start()]) for m in CLAIM.finditer(text)):
+        found.append("a claim placeholder is a whole sentence, so it must stand on its own")
     if "[[" in bare or "]]" in bare:
         found.append("a broken placeholder")
     if m := MONEY.search(bare):
@@ -67,11 +96,21 @@ def problems(text: str, known: dict[str, str]) -> list[str]:
 
 
 def fill(text: str, known: dict[str, str]) -> str:
-    return TOKEN.sub(lambda m: known[m.group(1)], text)
+    """Also drops what a writer tends to repeat after a placeholder: the unit, or a second full stop."""
+
+    def put(m: re.Match) -> str:
+        value = known[m.group(1)]
+        after = text[m.end() :]
+        unit = value[value.find(" per ") :] if m.group(1) == "price" else ""
+        if unit and after.lstrip(", ").startswith(unit.strip()):
+            return value.removesuffix(unit)
+        return value.removesuffix(".") if after.startswith(".") else value
+
+    return TOKEN.sub(put, text)
 
 
 def names_price(text: str) -> bool:
-    return bool({"price", "pilot"} & set(TOKEN.findall(text)))
+    return bool({"price", "pilot", "no_discount"} & set(TOKEN.findall(text)))
 
 
 def sentences(text: str) -> list[str]:
@@ -80,10 +119,11 @@ def sentences(text: str) -> list[str]:
 
 def unbacked(parts: list[str], answer: dict, sources: set[str]) -> list[str]:
     """Sentences the checker didn't clear. A skipped sentence or an unknown source counts as unbacked."""
+    known = sources | {s.removeprefix("claim:") for s in sources}
     cleared = {
         v["n"]
         for v in answer["sentences"]
-        if v["verdict"] == "not_a_claim" or (v["verdict"] == "backed" and v["by"] in sources)
+        if v["verdict"] == "not_a_claim" or (v["verdict"] == "backed" and v["by"] in known)
     }
     doubted = {v["n"] for v in answer["sentences"] if v["verdict"] == "unbacked"}
     return [s for n, s in enumerate(parts, 1) if n not in cleared or n in doubted]

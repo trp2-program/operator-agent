@@ -168,7 +168,13 @@ class _Run:
             fields += "\nTimes we offered: " + ", ".join(f"{t} ({checks.spoken(t)})" for t in times)
         schema = formats.reading(self.job.facts, times)
         answer, _ = await self._ask("reader", {"message": text, "field_list": fields}, schema)
-        return {"reading": answer}
+        reading = checks.grounded(answer, text)
+        dropped = [f"{k}: {v}" for k, v in answer["facts"].items() if v and k not in reading["facts"]]
+        if reading["intent"] != answer["intent"]:
+            dropped.append(f"intent: {answer['intent']}")
+        if dropped:
+            self._step("read", "dropped what the message doesn't say", dropped)
+        return {"reading": reading}
 
     # decide: code alone chooses what may happen next
     async def decide(self, state: State) -> State:
@@ -180,6 +186,8 @@ class _Run:
         r = state["reading"]
         if r["intent"] in (*STOPS, "refusal"):
             return {"plan": "stop"}
+        if r.get("unclear"):
+            return {"plan": "unclear"}
         facts = json.loads(self.case["facts"]) | {k: v for k, v in r["facts"].items() if v}
         closing = None if self.case["end_state"] else self.job.closing
         missing = missing_facts(self.job, facts, closing.after) if closing else []
@@ -234,13 +242,17 @@ class _Run:
     def _known(self, state: State) -> dict[str, str]:
         return checks.tokens(self.reg, self.product, state.get("times", []))
 
+    def _facts(self, state: State) -> dict[str, str]:
+        return json.loads(self.case["facts"]) | state.get("reading", {}).get("facts", {})
+
     def _parts(self, state: State) -> dict[str, str]:
         company = self.store.company(self.case["subject"])
         person = self.store.person(state["person"])
-        facts = json.loads(self.case["facts"]) | {
-            k: v for k, v in state.get("reading", {}).get("facts", {}).items() if v
+        about = {
+            "name": company["name"],
+            "public": json.loads(company["facts"]),
+            "told us": self._facts(state),
         }
-        about = {"name": company["name"], "public": json.loads(company["facts"]), "told us": facts}
         said = thread(self.store, self.case["id"])
         product = [f"[[{k}]] = {v}" for k, v in self._known(state).items()]
         if self.product:
@@ -256,9 +268,8 @@ class _Run:
     def _task(self, state: State) -> list[str]:
         if state["plan"] == "outreach":
             template = self.reg.templates[state["template"]]
-            task = [
-                f"Now write the missing parts of this message, one or two sentences each:\n{template.text}"
-            ]
+            guide = "\n".join(f"{name}: {what}" for name, what in template.guide.items())
+            task = [f"Now write the missing parts of this message.\n{guide}\n\nThe message:\n{template.text}"]
         else:
             task = ["Now write the reply. No signature: one is added. Use at most 120 words."]
             if qs := state["reading"].get("questions"):
@@ -266,6 +277,7 @@ class _Run:
             if state.get("missing"):
                 names = ", ".join(m.replace("_", " ") for m in state["missing"])
                 task.append(f"We still need to know: {names}. Ask for it in the same reply.")
+                task.append("No call time can be offered until we know that, so don't agree to or name one.")
             elif state.get("times"):
                 offer = ", ".join(f"[[time:{n}]]" for n in range(1, len(state["times"]) + 1))
                 task.append(f"Offer a call with {self.reg.owner.name} at these times: {offer}.")
@@ -275,6 +287,7 @@ class _Run:
         )
         if state.get("complaints"):
             task.append(f"Your last draft was refused: {'; '.join(state['complaints'])}. Fix that.")
+            task.append(f"The only placeholders are: {', '.join(f'[[{k}]]' for k in self._known(state))}.")
         return task
 
     def _values(self, state: State) -> dict[str, str]:
@@ -327,6 +340,12 @@ class _Run:
         sources = {f"claim:{c}": self.reg.claims[c] for c in (self.product.claims if self.product else [])}
         facts = {"product": f"{self.product.summary} {' '.join(self.product.terms)}"} if self.product else {}
         backing = [f"{k}: {c.text}" for k, c in sources.items()] + [f"{k}: {v}" for k, v in facts.items()]
+        company = self.store.company(self.case["subject"])
+        name = self.reg.owner.name
+        backing.append(
+            f"owner: {name} owns this product, decides on prices, takes the calls and answers the rest."
+        )
+        backing.append(f"company: {company['name']}, {company['facts']} {self._facts(state)}")
         filled = [f"{k}: {v}" for k, v in self._known(state).items() if not k.startswith("claim:")]
         limits = [f"{k}: {c.limits}" for k, c in sources.items() if c.limits]
         shown = {
@@ -335,7 +354,7 @@ class _Run:
             "limits": "\n".join(limits),
         }
         answer, _ = await self._ask("checker", shown, formats.verdicts())
-        doubts = checks.unbacked(parts, answer, {*sources, *facts, *self._known(state)})
+        doubts = checks.unbacked(parts, answer, {*sources, *facts, *self._known(state), "company", "owner"})
         self._step("verify", "doubted" if doubts else "backed", doubts)
         if doubts and state["drafts"] >= MAX_DRAFTS:
             return {"complaints": [], "flags": sorted({*state["flags"], "checker_unsure"})}
@@ -352,6 +371,13 @@ class _Run:
         if state["plan"] == "close":
             params = {"person": state["person"], "slot": state["times"][0]}
             self._request(self.job.closing.effect, params, state)
+        elif state["plan"] == "unclear":
+            who = self.event["body"]["person"]
+            text = (
+                f"{who} may have asked us to stop or to delete their data, but I can't point to the words."
+                f" I haven't answered. If they did, run: operator-agent opt-out {who}"
+            )
+            notify(self.store, self.reg, f"unclear {source}", text)
         elif state["plan"] == "give_up":
             end = next((e.id for e in self.job.end_states if e.proof == "follow_ups_exhausted"), None)
             _try_move(self.store, self.reg, case_id, end)

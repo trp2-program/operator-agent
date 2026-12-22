@@ -21,6 +21,7 @@ MAYBE = {"type": ["string", "null"]}
 def reading(facts: list[str], times: list[str]) -> dict:
     return _object(
         intent={"type": "string", "enum": list(vocab.INTENTS)},
+        intent_quote=TEXT,
         topics={"type": "array", "items": {"type": "string", "enum": list(TOPICS)}},
         questions={"type": "array", "items": TEXT},
         facts=_object(**{f: MAYBE for f in facts}),

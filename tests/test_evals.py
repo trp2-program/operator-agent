@@ -1,0 +1,35 @@
+"""The eval itself must be able to fail."""
+
+import pytest
+
+from evals.runner import play, read_cases
+from operator_agent.models.pool import NoModel, build_pool
+from scripts.build_results import ROOT, build, records
+
+CASES = read_cases()
+
+
+class Silent:
+    async def complete(self, *args, **kwargs):
+        raise NoModel("nobody home")
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda c: c["id"])
+async def test_an_agent_that_does_nothing_fails_every_case(case):
+    assert (await play(case, Silent()))["problems"]
+
+
+def test_every_case_says_what_it_covers_and_where_it_came_from():
+    assert len(CASES) == 10
+    assert all(c["covers"] and c["origin"] and c["expect"] for c in CASES)
+
+
+def test_a_model_a_key_cannot_reach_is_left_out_of_its_routes():
+    env = {"OPENROUTER_KEY_A": "a", "OPENROUTER_KEY_B": "b"}
+    haiku = "anthropic/claude-haiku-5.5"
+    assert haiku not in build_pool("A", "evals", None, env, transport=object()).routes["checker"]
+    assert haiku in build_pool("B", "evals", None, env, transport=object()).routes["checker"]
+
+
+def test_results_are_rebuilt_from_the_records():
+    assert (ROOT / "RESULTS.md").read_text(encoding="utf-8") == build(records())

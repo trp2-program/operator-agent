@@ -218,7 +218,7 @@ Agents are registry entries that jobs share. The table shows them in the sales j
 | **Research** | Judges the fit of one company | Its public facts and the product's fit signs | Prospect mail, other companies | Read company facts |
 | **Lead** | Weekly plan and forecast, the owner's conversation | One line per case, the goals, last week's forecast, the owner's words | Prospect text | Propose a plan or an owner command; start research by company id |
 | **Delivery** | Prepares the order, follows its status, drafts updates | The approved deal, the order, the delivery channel | Other deals | Propose an order or an update |
-| **Claim checker** | Marks each sentence as backed, not a claim, or unbacked | The finished message, approved claims, limits | Who wrote it and why | None |
+| **Claim checker** | Marks each sentence as backed, not a claim, or unbacked | The finished message, approved claims, limits, the company's own facts | Who wrote it and why | None |
 
 **A message's path (a LangGraph graph):** record event → read → decide allowed moves (code) → draft → fill prices and claims (code) → code checks → claim checker → policy tier → approval if needed → recheck → send → record.
 

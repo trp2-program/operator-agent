@@ -30,5 +30,6 @@ routes:
   prospect: [qwen/qwen4-35b-a3b]
 
 keys:
-  A: {env: OPENROUTER_KEY_A, cap_usd: 2.50}
+  # Haiku is refused on this key with a terms-of-service error (EXPERIMENTS E1).
+  A: {env: OPENROUTER_KEY_A, cap_usd: 2.50, unreachable: [anthropic/claude-haiku-5.5]}
   B: {env: OPENROUTER_KEY_B, cap_usd: 2.50, reserve_usd: 0.60, reserved_for: [practice, graded]}

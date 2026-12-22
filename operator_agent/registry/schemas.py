@@ -233,6 +233,15 @@ class Job(Entry):
         return next((a for a in stage.approvals if a != "owner"), None)
 
 
+class Skill(Entry):
+    """Advice for one kind of message. when: the signals that call for the full text."""
+
+    name: str
+    description: str = Field(max_length=160)
+    when: list[str] = Field(min_length=1)
+    text: str = Field(min_length=1, max_length=1200)
+
+
 class Finding(Entry):
     """One thing a specialist returns about a company.
 

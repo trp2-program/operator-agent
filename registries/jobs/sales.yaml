@@ -1,5 +1,5 @@
 id: sales
-version: 4
+version: 5
 status: live
 goal: Book qualified calls with small software teams, then pilots
 subject: company and product
@@ -39,6 +39,7 @@ end_states:
   - {id: pilot_ordered, proof: order, final: false}
   - {id: no_reply, proof: follow_ups_exhausted, reopens: true}
 agents: [interviewer, reader, conversation, research, lead, delivery, checker]
+skills: [price-question, vague-need, security-question]
 permissions:
   reply_from_approved_claims: act
   follow_up_on_approved_template: act

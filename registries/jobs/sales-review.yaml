@@ -29,6 +29,7 @@ end_states:
   - {id: handed_to_owner, proof: handover}
   - {id: no_reply, proof: follow_ups_exhausted, reopens: true}
 agents: [reader, conversation, research, lead, checker]
+skills: [price-question, vague-need, security-question]
 permissions:
   reply_from_approved_claims: act
   follow_up_on_approved_template: act

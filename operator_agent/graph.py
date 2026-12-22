@@ -523,7 +523,25 @@ class _Run:
                 [*(r.text for r in self.reg.active_rules().values()), *self._found(), "", *task]
             ),
             "last_messages": "\n\n".join(said + self._last_draft(state)) or "None yet.",
-        }
+        } | self._skills(state)
+
+    def _skills(self, state: State) -> dict[str, str]:
+        """The name of every skill the job has, and the full text of those this message calls for."""
+        mine = [self.reg.skills[s] for s in self.job.skills]
+        signals = self._signals(state)
+        lines = [f"{s.name}: {s.description}" for s in mine]
+        lines += [f"\n{s.name}, needed now:\n{s.text}" for s in mine if signals & set(s.when)]
+        return {"skills": "\n".join(lines)} if mine else {}
+
+    def _signals(self, state: State) -> set[str]:
+        reading = state.get("reading")
+        if not reading:
+            return set()
+        topics = {t for j in self._joined() for t in j["topics"]} | set(reading["topics"])
+        find, asks = self._discovery(), state.get("asks", [])
+        found = {f"topic.{t}" for t in topics} | {f"intent.{reading['intent']}"}
+        found |= {k for k in ("asks", "say_back", "times") if state.get(k)}
+        return found | ({"vague"} if any(find.vague(f, reading) for f in asks) else set())
 
     def _last_draft(self, state: State) -> list[str]:
         if not state.get("complaints"):

@@ -36,7 +36,6 @@ operator_agent/
   effects/     effect loader and dispatcher (the effects themselves are entries)
   cli.py       commands and the owner's conversation
 registries/    owner, jobs, products, claims, rules, agents, templates, effects (YAML)
-skills/        one folder per skill
 market/        prospects, owner's script, held-out market, engine
 evals/         cases, runner, planted faults, results
 memory/  traces/  tests/  scripts/ (rebuild RESULTS.md, trace requirements)
@@ -104,10 +103,10 @@ Covers every requirement marked M3b. In this order (D55 to D59):
 - [x] Stale claims: tested commit and files per claim, the check command, the block and the recheck. *Test:* a change to a file a claim depends on stops a waiting message; a README change doesn't (CLAIM-01 to CLAIM-04). Comes before the second product, whose claims need it too.
 - [x] Agents fully from entries: when they run, output, tools, limits on work at once (AGENT-04 to AGENT-06).
 - [ ] Discovery: measure today's version on customers with vague needs, then build it, then measure again. Includes the interview's follow-ups (DISC-01 to DISC-05).
-- [ ] Second product from registry entries only. *Test:* the commit that adds it touches no code.
+- [x] Second product from registry entries only. *Test:* the commit that adds it touches no code.
 - [x] New specialist agent from an entry only (JOB-08).
-- [ ] Skills: loader and three skills. *Test:* only the needed skill's full text enters the context.
-- [ ] Memory view and correction, as commands.
+- [x] Skills: loader and three skills. *Test:* only the needed skill's full text enters the context.
+- [x] Memory view and correction, as commands.
 - [ ] HTTP connector and a sandbox billing service in one commit; then an invoice effect from entries only, in dry run until its cases pass (EFF-06, EFF-07). *Test:* the second commit touches registry and test files only.
 - [ ] Second job, pilot check-in, from entries only. *Test:* the commit that adds it touches no code, and it reaches an end state.
 - [ ] Plain-language chat with the owner. *Test:* nothing runs without the owner's confirmation.

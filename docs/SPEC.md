@@ -259,7 +259,7 @@ Agents are registry entries that jobs share. The table shows them in the sales j
 
 **What the customer reads is checked twice.** Code refuses a draft that shows how it was made or that writes more than its gap in the template (SAFE-11). A word such as "registry" or another script is refused only when the customer and our entries never used it (SAFE-12). The evals and the market then look at every sent message with patterns of their own, so a hole in the product's check doesn't hide itself.
 
-**Skills** are folders, `skills/<name>/SKILL.md`, such as `price-question`, `opt-out` and `who-reviews-the-code`. An agent always sees their names and descriptions. The full text is added only when the message calls for it, chosen by code from the reader's fields. A skill holds advice only: it can't add a tool or change a permission.
+**Skills** are folders among the registries, `registries/skills/<name>/SKILL.md`: `price-question`, `vague-need` and `security-question` so far. A writer always sees the names and descriptions of its job's skills. The full text is added only when the message calls for it. Each skill names its signals (`when`, such as `topic.price` or `vague`), and code finds those in the reader's fields and in the reply it plans. A skill holds advice only: it can't add a tool or change a permission, and the rules win where they differ.
 
 **Why this split:** see D18. The rubric wants a measured effect for each split, so two are measured on identical cases: outreach and replies as one agent or two, and research per company or all at once (D44). The reader and checker are separate for safety, which the injection and planted-claim cases measure. The cost of every agent is recorded.
 

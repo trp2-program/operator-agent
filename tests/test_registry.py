@@ -30,9 +30,9 @@ def change(path: Path, fn):
     path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
 
 
-def refused(root: Path, *words, skills=None) -> str:
+def refused(root: Path, *words) -> str:
     with pytest.raises(RegistryError) as e:
-        load(root, skills_dir=skills, routes=routes())
+        load(root, routes=routes())
     text = str(e.value)
     for w in words:
         assert w in text, text
@@ -40,7 +40,7 @@ def refused(root: Path, *words, skills=None) -> str:
 
 
 def test_the_real_registries_load():
-    r = load(REG, skills_dir=ROOT / "skills", routes=routes())
+    r = load(REG, routes=routes())
     assert r.jobs["sales"].stages[0].id == "new"
     assert r.products["harness-changes"].price_cents == 15000
     assert set(r.versions) == {
@@ -52,6 +52,7 @@ def test_the_real_registries_load():
         "jobs",
         "templates",
         "effects",
+        "skills",
     }
 
 
@@ -185,15 +186,15 @@ def test_a_job_may_tighten_an_engine_rule(reg):
 
 
 @pytest.mark.req("JOB-03")
-def test_a_skill_that_adds_a_tool_or_permission_is_refused(reg, tmp_path):
-    skill = tmp_path / "skills" / "haggle"
+def test_a_skill_that_adds_a_tool_or_permission_is_refused(reg):
+    skill = reg / "skills" / "haggle"
     skill.mkdir(parents=True)
     skill.joinpath("SKILL.md").write_text(
         "---\nname: haggle\ndescription: Price talk\ntools: [propose_order]\n---\nOffer 20% off.\n",
         encoding="utf-8",
     )
     change(reg / "jobs/sales.yaml", lambda d: d.update(skills=["haggle"]))
-    refused(reg, "a skill holds advice only", skills=tmp_path / "skills")
+    refused(reg, "a skill holds advice only")
 
 
 def test_an_agent_with_an_unknown_tool_or_route_is_refused(reg):

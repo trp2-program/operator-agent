@@ -12,10 +12,10 @@ from pydantic import BaseModel, ValidationError
 
 from operator_agent.connectors.base import CATALOG
 from operator_agent.core import vocab
-from operator_agent.registry.schemas import Agent, Claim, Effect, Job, Owner, Product, Rule, Template
+from operator_agent.registry.schemas import Agent, Claim, Effect, Job, Owner, Product, Rule, Skill, Template
 
 FAST = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-SKILL_KEYS = {"name", "description"}
+SKILL_KEYS = {"name", "description", "when"}
 SLOT = re.compile(r"\{([^{}]+)\}")
 CONTEXT_SLOTS = {"run", "job", "case", "key"}
 LOOKUP = re.compile(r"(case|product|person|owner|company)(\.[a-z_]+){1,2}")
@@ -40,7 +40,7 @@ class Registry:
     jobs: dict[str, Job]
     templates: dict[str, Template]
     effects: dict[str, Effect]
-    skills: dict[str, str]
+    skills: dict[str, Skill]
     versions: dict[str, str] = field(default_factory=dict)
     stale: dict[str, str] = field(default_factory=dict)
 
@@ -88,18 +88,24 @@ def _dupes(ids, what: str, reasons):
             reasons.append(f"{what} {i} appears {n} times")
 
 
-def _skills(root: Path, reasons) -> dict[str, str]:
+def _skills(root: Path, reasons) -> dict[str, Skill]:
     skills = {}
     for path in sorted(root.glob("*/SKILL.md")):
-        text = path.read_text(encoding="utf-8")
-        head = yaml.safe_load(text.split("---")[1]) if text.startswith("---") else None
+        _, head, text = [*path.read_text(encoding="utf-8").split("---\n", 2), "", ""][:3]
+        head = yaml.safe_load(head)
         if not isinstance(head, dict) or not {"name", "description"} <= head.keys():
             reasons.append(f"skill {path.parent.name}: needs a name and a description")
             continue
         if extra := head.keys() - SKILL_KEYS:
             reasons.append(f"skill {path.parent.name}: a skill holds advice only, refused {sorted(extra)}")
             continue
-        skills[path.parent.name] = head["description"]
+        where = f"skill {path.parent.name}"
+        if skill := _parse(Skill, {**head, "text": text.strip()}, where, reasons):
+            if skill.name != path.parent.name:
+                reasons.append(f"{where}: its folder must have its name, {skill.name}")
+            if unknown := set(skill.when) - vocab.SIGNALS:
+                reasons.append(f"{where}: needed for unknown {', '.join(sorted(unknown))}")
+            skills[path.parent.name] = skill
     return skills
 
 
@@ -317,7 +323,7 @@ def versions_of(entries) -> str:
     return hashlib.sha256(blob.encode()).hexdigest()[:12]
 
 
-def load(root: Path, *, skills_dir: Path | None = None, routes: set[str] | None = None) -> Registry:
+def load(root: Path, *, routes: set[str] | None = None) -> Registry:
     reasons: list[str] = []
     owner = _parse(Owner, _read(root / "owner.yaml"), "owner.yaml", reasons)
     rules = _list(root, "rules.yaml", "rules", Rule, reasons)
@@ -327,7 +333,7 @@ def load(root: Path, *, skills_dir: Path | None = None, routes: set[str] | None 
     jobs_l = _many(root, "jobs", Job, reasons)
     templates_l = _many(root, "templates", Template, reasons)
     effects_l = _many(root, "effects", Effect, reasons)
-    skills = _skills(skills_dir, reasons) if skills_dir and skills_dir.exists() else {}
+    skills = _skills(root / "skills", reasons)
 
     _check_rules(rules, reasons)
     _dupes([c.id for c in claims_l], "claim", reasons)
@@ -366,6 +372,7 @@ def load(root: Path, *, skills_dir: Path | None = None, routes: set[str] | None 
         "jobs": jobs_l,
         "templates": templates_l,
         "effects": effects_l,
+        "skills": list(skills.values()),
     }
     versions = {k: versions_of(v) for k, v in sections.items()}
     return Registry(

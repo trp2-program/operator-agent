@@ -54,7 +54,7 @@ async def test_a_clear_need_is_said_back_with_the_times_and_then_confirmed(folde
     reader = [m[1]["content"] for r, m in w.pool.calls if r == "reader"]
     assert SAID_BACK["need"] in reader[2] and SAID_BACK["need"] not in reader[1]
     assert memory.entry(w.store, "work", "case-northwind", "confirmed need") == SAID_BACK["need"]
-    assert "Say back" not in tasks(w)[2] and "vague" not in tasks(w)[2]
+    assert "Say back" not in tasks(w)[2] and "still vague" not in tasks(w)[2]
 
 
 @pytest.mark.req("DISC-02")

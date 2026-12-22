@@ -43,6 +43,7 @@ TRIGGERS = {
 }
 PROOFS = {"booking", "order", "opt_out", "handover", "refusal", "follow_ups_exhausted", "outcome"}
 # What a message can mean. "forget" erases as well as stopping contact.
+TOPICS = ("price", "legal_or_security", "product", "times", "other")
 INTENTS = ("question", "interested", "refusal", "later", "opt_out", "forget", "other")
 LATER_DAYS = 30
 # Factory contract v1's states, and the two we add ourselves.
@@ -74,7 +75,7 @@ def _parts(*names: str) -> frozenset[str]:
     return frozenset(names)
 
 
-WRITING = _parts("company", "commitments", "product", "last_messages")
+WRITING = _parts("company", "commitments", "product", "last_messages", "skills")
 # Every tool proposes. Sending, approving and ordering stay with the engine, so no entry can grant them.
 MOMENTS = {
     "read": Moment(_parts("message", "field_list")),
@@ -103,6 +104,12 @@ CONTEXT_PARTS = frozenset().union(*(m.context for m in MOMENTS.values()))
 
 # Parts that may be cut when a context is over its agent's budget.
 MAY_SHORTEN = {"message", "last_messages", "company", "public_facts", "case_lines"}
+
+
+# What code can see in a message or in the reply it plans, and a skill can be needed for.
+SIGNALS = frozenset(
+    [*(f"topic.{t}" for t in TOPICS), *(f"intent.{i}" for i in INTENTS), "vague", "say_back", "asks", "times"]
+)
 
 
 def rank(tier: str) -> int:

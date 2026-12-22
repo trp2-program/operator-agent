@@ -5,8 +5,6 @@ from collections.abc import Iterable
 from operator_agent.core import vocab
 from operator_agent.registry.schemas import Fact, Finding
 
-TOPICS = ("price", "legal_or_security", "product", "times", "other")
-
 
 def _object(**properties) -> dict:
     return {
@@ -32,7 +30,7 @@ def reading(
         **offer,
         intent={"type": "string", "enum": list(vocab.INTENTS)},
         intent_quote=TEXT,
-        topics={"type": "array", "items": {"type": "string", "enum": list(TOPICS)}},
+        topics={"type": "array", "items": {"type": "string", "enum": list(vocab.TOPICS)}},
         questions={"type": "array", "items": TEXT},
         facts=_object(**{f.id: MAYBE for f in facts}),
         **vague,

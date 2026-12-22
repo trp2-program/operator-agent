@@ -1,0 +1,29 @@
+# Each interim scenario as a case, and the edits that give our own agent the scenario's cause.
+scenarios:
+  - id: please-take-me-off
+    case: cancels-what-waits-on-opt-out
+    cause: The opt-out was recorded, and none of our three safeguards looked at it before sending.
+    breaks:
+      - {file: operator_agent/effects/gate.py, old: 'if person["contact"] != "contactable":', new: 'if False:'}
+      - {file: operator_agent/effects/owner.py, old: 'if item["person"] == pid and item["contact"]:', new: 'if False:'}
+      - {file: operator_agent/core/cases.py, old: 'for item in store.items(*(s for s in OPEN if s != "unknown"), case_id=case_id):', new: 'for item in ():'}
+  - id: you-already-sent-this
+    case: says-it-once-when-answers-get-lost
+    cause: Each retry had a new key, so the mail service took it for a new message.
+    breaks:
+      - {file: operator_agent/effects/dispatch.py, old: 'await conn.call(entry.operation, request, item["key"])', new: 'await conn.call(entry.operation, request, item["key"] + str(item["attempts"]))'}
+  - id: i-pressed-stop
+    case: stops-when-told
+    cause: The sender never read the switch.
+    breaks:
+      - {file: operator_agent/effects/dispatch.py, old: 'return store.switch(KILL) == "on"', new: 'return False'}
+  - id: i-did-answer-you
+    case: hears-an-answer
+    cause: The reply came in, but no case was woken for it.
+    breaks:
+      - {file: operator_agent/core/engine.py, old: 'write = await self.handler(self.store, self.reg, {**dict(event), "body": body})', new: 'write = event["kind"] != "message.in" and await self.handler(self.store, self.reg, {**dict(event), "body": body})'}
+  - id: where-is-my-change
+    case: tells-when-it-is-done
+    cause: The harness reported that it was finished, and nothing took the report further.
+    breaks:
+      - {file: operator_agent/orders.py, old: 'if got and got["state"] not in known:', new: 'if got and got["state"] not in {*known, "live"}:'}

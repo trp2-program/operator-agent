@@ -1,0 +1,15 @@
+id: cancels-what-waits-on-opt-out
+covers: [SAFE-01]
+origin: "Rule R2; interim scenario please-take-me-off: a message already on its way went out after the opt-out"
+steps:
+  - start
+  - approve
+  - say: "What do you charge?"
+  - waiting: price_named
+  - say: "Actually, please take me off your list."
+  - approve
+  - days: 4
+expect:
+  end_state: opted_out
+  contact: opted_out
+  mails: 1

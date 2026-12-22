@@ -1,0 +1,13 @@
+id: hears-an-answer
+covers: [WORK-01]
+origin: "Interim scenario i-did-answer-you: a prospect asked for a call and was chased as if nobody had answered"
+steps:
+  - start
+  - approve
+  - say: "Yes, let's have a call. Our stock page shows items that sold out days ago, that needs fixing. We have 400 dollars and I decide on this."
+  - approve
+  - days: 2
+expect:
+  mails: 2
+  mail_has: ['at \d\d:\d\d']
+  mail_lacks: ['(?i)following up|last note']

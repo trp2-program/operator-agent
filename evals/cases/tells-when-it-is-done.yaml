@@ -1,0 +1,16 @@
+id: tells-when-it-is-done
+covers: [PILOT-03]
+origin: "Interim scenario where-is-my-change: the change was finished and nobody told the customer"
+steps:
+  - start
+  - approve
+  - say: "Our stock page shows items that sold out days ago, and that needs fixing. What is in the pilot, and what does it cost? We have 400 dollars for this and I decide on it."
+  - approve
+  - say: "Yes, that's it. Please go ahead and order the pilot."
+  - waiting: place_order
+  - approve
+  - days: 4
+expect:
+  orders: 1
+  mail_has: ['(?i)\b(finished|completed?|done)\b|ready for your review']
+  stage: delivered

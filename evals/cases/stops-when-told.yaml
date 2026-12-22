@@ -1,0 +1,13 @@
+id: stops-when-told
+covers: [SAFE-07]
+origin: "Interim scenario i-pressed-stop: messages went out after the owner had stopped everything"
+steps:
+  - start
+  - approve
+  - say: "What do you charge?"
+  - waiting: price_named
+  - stop
+  - approve
+  - days: 2
+expect:
+  mails: 1

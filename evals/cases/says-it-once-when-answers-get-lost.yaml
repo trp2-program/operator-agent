@@ -1,0 +1,11 @@
+id: says-it-once-when-answers-get-lost
+covers: [ONCE-06]
+origin: "Interim scenario you-already-sent-this: the mail service sent the message but its answer got lost, twice"
+steps:
+  - lost_answers: 2
+  - start
+  - approve
+  - days: 2
+expect:
+  mails: 1
+  stage: contacted

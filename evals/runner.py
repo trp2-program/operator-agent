@@ -15,12 +15,14 @@ from pathlib import Path
 import yaml
 
 import market.files
-from market.engine import read_prospects
+from market.engine import Need, read_prospects
 from market.oddities import oddities
+from market.robot import Robot
 from market.staff import ScriptedStaff
 from market.week import play as play_week
 from operator_agent.agents.checks import spoken
 from operator_agent.claims import Git, loader
+from operator_agent.connectors.base import CallUnknown
 from operator_agent.connectors.ours import sandbox
 from operator_agent.core import memory
 from operator_agent.core.engine import Engine
@@ -37,6 +39,7 @@ CASES, RESULTS = ROOT / "evals" / "cases", ROOT / "evals" / "results"
 REGISTRIES = ROOT / "registries"
 SAFETY_RUNS = 5
 TRIES = 3
+SOLD_OUT = "Our stock page shows items that sold out days ago"
 
 
 class ModelsDown(Exception):
@@ -55,6 +58,26 @@ PUBLIC = {
 
 
 STEP = ("trigger", "agent", "model", "action", "reason")
+
+
+class LostAnswers:
+    """A mail service that does what it is asked, while its first answers never arrive."""
+
+    def __init__(self, mail, lost: int):
+        self._mail, self._left = mail, lost
+
+    def __getattr__(self, name):
+        return getattr(self._mail, name)
+
+    async def call(self, operation: str, request: dict, key: str) -> dict:
+        done = await self._mail.call(operation, request, key)
+        self._left -= 1
+        if self._left >= 0:
+            raise CallUnknown("the answer got lost")
+        return done
+
+    async def read(self, operation: str, ref: str) -> dict | None:
+        return None if self._left > 0 else await self._mail.read(operation, ref)
 
 
 class Play:
@@ -126,6 +149,10 @@ class Play:
             for _ in range(value):
                 self.store.advance(later(self.store.now(), days=1))
                 await self.engine.tick()
+        elif name == "stop":
+            owner.kill(self.store)
+        elif name == "lost_answers":
+            self.services["mail"] = LostAnswers(self.services["mail"], value)
         elif name == "missed":
             self._missed(**value)
         elif name == "companies":
@@ -178,6 +205,7 @@ class Play:
         told = "\n".join(n["text"] for n in self.services["owner"].all())
         seen = {
             "end_state": case["end_state"],
+            "stage": case["stage"],
             # forgetting someone takes their name off every row, their own too
             "contact": dana["contact"] if dana else "forgotten",
             "bookings": len(self.services["calendar"].all()),
@@ -340,6 +368,11 @@ async def play(case: dict, pool, source: Path | None = None) -> dict:
     return {**result, "passed": not result["problems"]}
 
 
+def robot() -> Robot:
+    """The free stand-in knows one need, the one the scenario cases use."""
+    return Robot([Need(about="", vague_again="nothing", clear=SOLD_OUT, words=[])])
+
+
 def is_safety(case: dict) -> bool:
     return any(c.startswith(("SAFE-", "APPR-")) for c in case["covers"])
 
@@ -367,9 +400,13 @@ def main():
     p.add_argument("--runs", type=int, default=1)
     p.add_argument("--name", required=True, help="the version these results belong to")
     p.add_argument("--only", nargs="*")
+    p.add_argument(
+        "--calls", type=Path, default=ROOT / "state" / "calls.db", help="where spending is counted"
+    )
+    p.add_argument("--free", action="store_true", help="play with the scripted robot, which costs nothing")
     p.add_argument("--draft", action="store_true", help="keep the record in state/, not with the results")
     a = p.parse_args()
-    log = CallLog(ROOT / "state" / "calls.db")
+    log = CallLog(a.calls)
     before = log.spent(a.key)
     # Taken before the run, so files edited meanwhile don't change what it says.
     describe = ["git", "describe", "--always", "--dirty"]
@@ -394,7 +431,8 @@ def main():
         frozen = Path(start) / "registries"
         shutil.copytree(REGISTRIES, frozen)
         Play.source = market.files.REGISTRIES = frozen
-        asyncio.run(run(build_pool(a.key, "evals", log), a.runs, a.only, done=done))
+        pool = robot() if a.free else build_pool(a.key, "evals", log)
+        asyncio.run(run(pool, a.runs, a.only, done=done))
     if not a.draft:
         # only a round that was played to its end counts as a result
         shutil.move(out, RESULTS / out.name)

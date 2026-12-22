@@ -1,11 +1,31 @@
 """The planted faults must keep fitting the code they break."""
 
-from evals.faults import ROOT, planted, read_faults
+import pytest
+
+from evals import before_after, faults
+from evals.runner import play, read_cases, robot
 
 
 def test_every_planted_fault_still_fits_the_code():
-    faults = read_faults()
-    assert len(faults) >= 15 and len({f["id"] for f in faults}) == len(faults)
-    for f in faults:
-        text = (ROOT / f["file"]).read_text(encoding="utf-8")
-        compile(planted(text, f), f["file"], "exec")
+    found = faults.read_faults()
+    assert len(found) >= 15 and len({f["id"] for f in found}) == len(found)
+    for f in found:
+        text = (faults.ROOT / f["file"]).read_text(encoding="utf-8")
+        compile(faults.planted(text, f), f["file"], "exec")
+
+
+def test_each_interim_scenario_has_a_case_and_edits_that_still_fit():
+    interim = {p.name for p in (faults.ROOT / "interim/scenarios").iterdir()}
+    found, cases = before_after.read(), {c["id"]: c for c in read_cases()}
+    assert {s["id"] for s in found} == interim
+    for s in found:
+        assert s["id"] in cases[s["case"]]["origin"], s["id"]
+        for b in s["breaks"]:
+            text = (faults.ROOT / b["file"]).read_text(encoding="utf-8")
+            faults.planted(text, {**b, "id": s["id"]})
+
+
+@pytest.mark.parametrize("scenario", before_after.read(), ids=lambda s: s["id"])
+async def test_our_agent_does_not_repeat_an_interim_failure(scenario):
+    [case] = read_cases([scenario["case"]])
+    assert (await play(case, robot()))["problems"] == []

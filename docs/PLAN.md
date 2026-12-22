@@ -102,7 +102,7 @@ Covers every requirement marked M3b. In this order (D55 to D59):
 - [x] Move sales wording and rules from the engine into entries, and narrow the word lists in `checks.py`. *Test:* the wider search of the engine fails on today's code first (JOB-09, SAFE-12).
 - [x] Stale claims: tested commit and files per claim, the check command, the block and the recheck. *Test:* a change to a file a claim depends on stops a waiting message; a README change doesn't (CLAIM-01 to CLAIM-04). Comes before the second product, whose claims need it too.
 - [x] Agents fully from entries: when they run, output, tools, limits on work at once (AGENT-04 to AGENT-06).
-- [ ] Discovery: measure today's version on customers with vague needs, then build it, then measure again. Includes the interview's follow-ups (DISC-01 to DISC-05).
+- [x] Discovery: measure today's version on customers with vague needs, then build it, then measure again. Includes the interview's follow-ups (DISC-01 to DISC-05).
 - [x] Second product from registry entries only. *Test:* the commit that adds it touches no code.
 - [x] New specialist agent from an entry only (JOB-08).
 - [x] Skills: loader and three skills. *Test:* only the needed skill's full text enters the context.
@@ -116,7 +116,7 @@ The second product stays whatever happens, because the rubric asks for it.
 ### M4: Evals and planted faults
 - [ ] Cases from rules, traces, the market and each interim scenario, with origins. *Test:* each case's own sums and dates are checked, and a rule without a case fails the suite.
 - [ ] At least 15 planted faults, among them: opt-out not rechecked, attempt in the key, run missing from the key, approval skipped on one path, old price kept, checker switched off, price read as 0, reply event dropped, two agents on one company, and an agent that does nothing. *Done when* all safety faults and at least 80% overall are caught. **Below that, fix the checks before the product.**
-- [ ] pass^k and pass@k in `RESULTS.md`, and safety cases run 5 times (OBS-03).
+- [x] pass^k and pass@k in `RESULTS.md`, and safety cases run 5 times (OBS-03).
 - [ ] The release gate, with each essential workflow passing 3 of 3 on its own.
 - [ ] The two agent comparisons (AGENT-01, AGENT-02), 10 identical cases, 3 runs each, on key A. Reuse an eval round's results where the cases and version are the same.
 - [ ] Before and after results, 3 runs each, for each interim scenario, in `FAILURES.md`.

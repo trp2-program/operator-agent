@@ -238,3 +238,23 @@ What broke, the fix, the proof, the lesson.
 **Cause:** the model wrote `[[price]]#free`. We checked which placeholders a draft uses, not what is glued to them.
 **Fix:** a placeholder needs a space or a punctuation mark on each side, or the draft is written again.
 **Proof:** `test_text_glued_to_a_placeholder_is_refused`.
+
+## F33. "I decide" didn't count as an answer (22 Dec 2026)
+
+**Broke:** in both unclear runs of version `056cd18`, customers were asked who decides again and again after they had said it. In `unclear-after-9` it cost three of the four that ended wrong, in `unclear-after-8` two of four. One was even closed as a refusal for saying it was their decision.
+**Cause:** for a fact about a person, the reader looked for a name and answered nothing when the writer meant themself. The call that judges the intent also didn't know what we had asked.
+**Fix:** every fact of the kind "person" now has a fixed verdict (the writer, someone else, not said) next to the quote. The intent call is told what our last message asked.
+**Proof:** ten new labelled messages, four runs each: 25 of 40 right before, 31 with new wording alone, 36 with the verdict. `test_who_a_person_fact_names_needs_a_verdict_and_their_own_words`. Not yet measured on a whole run of the market.
+
+## F34. A planted fault that no test noticed (22 Dec 2026)
+
+**Broke:** nothing live. With the engine's own rule for learned changes loosened, every test still passed (`faults-1`: 26 of 27 caught, 19 of 20 for safety).
+**Cause:** the registry entry asks for approval too, so the entry hid that the engine's rule was gone. My first test for it had the same flaw.
+**Fix:** the test uses an action that every entry lets go, so only the engine's rule can stop it.
+**Proof:** the fault is caught when planted again. The full set is run again on the version we freeze.
+
+## F35. Open: customers who want to start small are offered a call instead (22 Dec 2026)
+
+**Broke:** in both unclear runs, customers who asked what a small start costs, and then gave their budget and said they decide, never got a pilot (`oakhurst-fleet`, `larkmoor-tools`).
+**Cause:** once a customer qualifies, one message asks two things: a yes to the pilot, and which time suits for a call. "OK. So what's the next step?" answers neither, and the next message asks both again.
+**Fix:** none yet. The likely one is a single next step per message, chosen by what they asked for.

@@ -2,14 +2,14 @@
 
 - **Type:** build
 - **Deadlines (EAT):** Interim Wed 23 Dec 2026, 23:00 · Market week opens Fri 25 Dec, 09:00 · Finals Sat 26 Dec, 23:00
-- **Phase:** 4. Implementation. M0, M2 and M3 finished; M1 (interim world) waits for your review and submission; M3b (generality) is under way
+- **Phase:** 4. Implementation. M0, M2 and M3 finished; M1 (interim world) waits for your review and submission; M3b (generality) is built; M4 (evals and planted faults) is under way
 - **Gates:** G1 ☑ (21 Dec) G2 ☑ (21 Dec) G3 ☐
 - **Skills available:** callable: requirements-check, grill-session, model-selection, claude-api, code-review, simplify, security-review, humanizer, docx, pdf, dataviz, interview-prep, mattpocock-skills (tdd, diagnosing-bugs, prototype, domain-modeling); manual-only: none needed
 - **Outputs by phase:** see [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
 
 ## Next actions
 1. **You:** review the world and scenarios on Sim Hours, then submit the interim before Wed 23 Dec, 23:00. Five scenarios are admitted, none submitted, five submissions left.
-2. M3b is built: second product, invoice effect and pilot check-in from entries only, skills, discovery, owner chat. Left: the measured runs, then M4.
+2. M4 is under way. Left: F35, the two agent comparisons, before and after for the interim scenarios, the held-out market once, a full month and a round on the final version, the gate, reviews, then tag `freeze` (Fri 25 Dec, 08:00).
 3. The operator tools' input shapes aren't published. An endpoint is registered (relay, key in `.env` as `SIMHOURS_RELAY_KEY`). `uv run --env-file .env python -m scripts.record_contract` records the inputs while **Check contract** runs. You stopped this on 22 Dec, so it only runs when you ask.
 4. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1), so gpt-oss-120b checks claims on key A. Only OpenRouter support can say why.
 5. Keep checking Sim Hours for a practice scenario that uses the operator contract.
@@ -39,8 +39,10 @@
 - 22 Dec: M3b built. From entries only, each in its own commit: a second product (`1fce746`), an invoice effect (`06a7e1e`) and a second job, the pilot check-in (`ccdd6b5`). Engine work: agents from entries, skills, discovery, follow-ups between jobs, an HTTP connector with dry runs, and `chat`.
 - 22 Dec: the unclear market found faults the free robot couldn't (F26 to F28). The reader now gets two narrow calls per message.
 - 22 Dec: held-out market: a search across the folder printed four of its customers' sentences by accident. They weren't used for any change. Searches now leave that folder out.
-- 22 Dec, 18:06: paused at your request. Two measured runs were stopped minutes after they started, and nothing from them counts. To resume, start both again on key A ($1.84 of $2.50 spent):
-  1. `market.week --market unclear --days 14`, twice, as `unclear-after-8` and `unclear-after-9`, then `market.record` and `scripts/build_results.py` (DISC-04).
-  2. `evals.runner --name m3b-3 --runs 3`. If `invoices-a-finished-pilot` passes 3 of 3, `python -m evals.passed send-invoice m3b-3` takes the invoice out of dry run.
-  3. Then M4, starting with pass@k beside pass^k.
+- 22 Dec, 18:06: paused at your request; resumed at 19:58.
 - 22 Dec: you accepted the new wording of the five claims. They are kept as history (`kept_as`), so the agent may use them again.
+- 22 Dec: eval round `m3b-3` was stopped and thrown out: our pool rested the main model for ten minutes after a passing refusal, so half of it measured an outage (F31, fixed).
+- 22 Dec: `m3b-4` on key B, with Claude Haiku checking claims as planned: 90 of 93 runs, 22 of 25 cases every time, every safety case 5 of 5, $0.34. The invoice effect passed 3 of 3 and is out of dry run.
+- 22 Dec: customers with unclear needs, version `056cd18`: 7 and 5 of 9 needs came out (1 and 2 before the discovery work), no rule broken. Prospects right stayed at 6 of 10, for two shared causes: F33 (fixed, not yet measured on a whole run) and F35 (open). `unclear-after-8` met the outage of F31 on its second day.
+- 22 Dec: M4 started. 27 planted faults, 26 caught, all 20 safety faults since the F34 fix. The release gate (`evals/gate.py`) decides from the records. Nothing calls it before a run yet (OBS-02), and no version has been put through it.
+- 22 Dec: spent so far: key A $2.26 and key B $0.34 of $2.50 each. $0.60 of key B is reserved.

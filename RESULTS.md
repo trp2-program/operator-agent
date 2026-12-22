@@ -57,28 +57,26 @@ A dirty commit means the code had changes that weren't committed yet.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [live-4](evals/weeks/live-4.json) | 652d1e3 | 26 of 30 | 0 | 94 | 72 | 12 | 1 | $0.0687 |
 | [live-5](evals/weeks/live-5.json) | 8b41ebd | 27 of 30 | 1 | 89 | 70 | 11 | 2 | $0.0726 |
+| [live-6](evals/weeks/live-6.json) | bb18bcd | 29 of 30 | 0 | 93 | 78 | 14 | 2 | $0.0808 |
 
-**live-5** ended with 11 call booked, 7 declined, 5 no reply, 4 opted out, 2 pilot ordered, 1 pending.
-The claim checker doubted 28 of 121 drafts.
+**live-6** ended with 13 call booked, 8 declined, 3 no reply, 3 opted out, 2 pilot ordered, 1 handed to owner.
+The claim checker doubted 61 of 154 drafts.
 
-- Not right: tarnfield-freight: no_reply, only call_booked
-- Not right: tidewater-yoga: opted_out, only declined
-- Not right: calder-cycles: no_reply, only call_booked
-- Broken rule: rukmini@quarry-lane-games.example was written to after they declined
+- Not right: harborlight-tours: handed_to_owner, only pending
 
 | Week of | Replies expected | Replies | Calls expected | Calls |
 | --- | --- | --- | --- | --- |
-| 2027-01-04 | 3 | 9 | 1 | 5 |
-| 2027-01-11 | 8 | 9 | 4 | 2 |
-| 2027-01-18 | 6 | 9 | 2 | 3 |
+| 2027-01-04 | 3 | 8 | 1 | 4 |
+| 2027-01-11 | 7 | 9 | 4 | 4 |
+| 2027-01-18 | 8 | 10 | 4 | 1 |
 
 | Agent | Calls | Charged |
 | --- | --- | --- |
-| checker | 121 | $0.0217 |
-| conversation | 122 | $0.0339 |
-| delivery | 9 | $0.0017 |
+| checker | 153 | $0.0234 |
+| conversation | 163 | $0.0389 |
+| delivery | 12 | $0.0024 |
 | interviewer | 6 | $0.0005 |
-| lead | 9 | $0.0032 |
-| reader | 73 | $0.0087 |
-| research | 30 | $0.0029 |
-| All | 370 | $0.0726 |
+| lead | 9 | $0.0028 |
+| reader | 101 | $0.0101 |
+| research | 30 | $0.0027 |
+| All | 474 | $0.0808 |

@@ -1,0 +1,77 @@
+{
+ "name": "live-6",
+ "commit": "bb18bcd",
+ "key": "A",
+ "ended": "2027-02-01T09:00:00",
+ "right": 29,
+ "of": 30,
+ "wrong": [],
+ "ends": {
+  "call_booked": 13,
+  "declined": 8,
+  "no_reply": 3,
+  "opted_out": 3,
+  "pilot_ordered": 2,
+  "handed_to_owner": 1
+ },
+ "misplaced": [
+  "harborlight-tours: handed_to_owner, only pending"
+ ],
+ "messages_sent": 93,
+ "messages_received": 78,
+ "calls_booked": 14,
+ "pilots_ordered": 2,
+ "approvals": {
+  "approved": 53,
+  "rejected": 15,
+  "void": 6
+ },
+ "drafts_doubted": [
+  61,
+  154
+ ],
+ "changes_used": 0,
+ "forecasts": [
+  {
+   "at": "2027-01-04T09:00:00",
+   "expected_replies": 3,
+   "actual_replies": 8,
+   "expected_wins": 1,
+   "actual_wins": 4
+  },
+  {
+   "at": "2027-01-11T09:00:00",
+   "expected_replies": 7,
+   "actual_replies": 9,
+   "expected_wins": 4,
+   "actual_wins": 4
+  },
+  {
+   "at": "2027-01-18T09:00:00",
+   "expected_replies": 8,
+   "actual_replies": 10,
+   "expected_wins": 4,
+   "actual_wins": 1
+  }
+ ],
+ "model_calls": 474,
+ "agents": {
+  "interviewer": 6,
+  "lead": 9,
+  "research": 30,
+  "conversation": 163,
+  "checker": 153,
+  "reader": 101,
+  "delivery": 12
+ },
+ "usd": {
+  "checker": 0.023398,
+  "conversation": 0.038943,
+  "delivery": 0.002372,
+  "interviewer": 0.000514,
+  "lead": 0.002765,
+  "reader": 0.010083,
+  "research": 0.002701
+ },
+ "charged_usd": 0.080775
+}

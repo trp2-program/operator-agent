@@ -101,7 +101,8 @@ class Robot:
         unclear = next((n.vague_again for n in self.needs if n.vague_again in honest), None)
         if "need" in facts:
             facts["need"] = clear or unclear
-        judged = {"vague": ["need"] if unclear and not clear else []} if "vague" in said else {}
+        verdict = "clear" if clear else "vague" if unclear else "not said"
+        judged = {"clarity": {"need": verdict}} if "clarity" in said else {}
         if "confirmed" in said:
             agreed = _find(r"Yes, that's it", honest)
             judged["confirmed"] = dict.fromkeys(said["confirmed"]["properties"], agreed)

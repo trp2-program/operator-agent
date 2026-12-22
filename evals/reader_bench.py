@@ -21,6 +21,10 @@ def wrong(want: dict, got: dict) -> list[str]:
     intents = want["intent"] if isinstance(want["intent"], list) else [want["intent"]]
     found = [] if got["intent"] in intents else [f"intent {got['intent']}"]
     found += [f"missed {f}" for f in want.get("facts", []) if f not in got["facts"]]
+    if need := want.get("need"):
+        need = need if isinstance(need, list) else [need]
+        said = "vague" if "need" in got["vague"] else "clear" if "need" in got["facts"] else "missing"
+        found += [f"need {said}, not {need}"] if said not in need else []
     if "topic" in want and want["topic"] not in got["topics"]:
         found.append(f"missed topic {want['topic']}")
     if got["accepted_time"] != want.get("time"):
@@ -37,8 +41,10 @@ async def main():
     p.add_argument("--key", default="A")
     p.add_argument("--runs", type=int, default=2)
     p.add_argument("--models", nargs="+", required=True)
+    p.add_argument("--needs", action="store_true", help="only the messages that name a need")
     a = p.parse_args()
     bench = yaml.safe_load((ROOT / "evals/reader_bench.yaml").read_text(encoding="utf-8"))
+    messages = [m for m in bench["messages"] if "need" in m or not a.needs]
     reg, log = load(ROOT / "registries"), CallLog(ROOT / "state/calls.db")
     pool = build_pool(a.key, "evals", log)
     pool.routes |= {m: [m] for m in a.models}
@@ -50,16 +56,16 @@ async def main():
     gate = asyncio.Semaphore(16)
 
     async def one(model, want):
-        messages = context(reg, "reader", {"message": want["text"], "field_list": fields})
+        prompt = context(reg, "reader", {"message": want["text"], "field_list": fields})
         async with gate:
             try:
-                reply = await pool.complete(model, messages, max_tokens=1500, schema=schema)
+                reply = await pool.complete(model, prompt, max_tokens=1500, schema=schema)
             except Exception as e:
                 return model, want, [f"{type(e).__name__}: {str(e)[:80]}"], 0, 0
         got = checks.grounded(json.loads(reply.text), want["text"])
         return model, want, wrong(want, got), reply.usage.charged_usd or 0, reply.usage.output_tokens
 
-    jobs = [one(m, w) for m in a.models for w in bench["messages"] for _ in range(a.runs)]
+    jobs = [one(m, w) for m in a.models for w in messages for _ in range(a.runs)]
     done = await asyncio.gather(*jobs)
     for model in a.models:
         mine = [d for d in done if d[0] == model]

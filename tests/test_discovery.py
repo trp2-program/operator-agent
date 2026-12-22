@@ -20,7 +20,7 @@ def tasks(w):
 
 
 def vague(words, **facts):
-    return read("interested", need=words, **facts) | {"vague": ["need"]}
+    return read("interested", need=words, **facts) | {"clarity": {"need": "vague"}}
 
 
 def world(folder, reader, conversation, **more):  # noqa: F811
@@ -165,7 +165,7 @@ async def test_a_summary_that_says_nothing_is_written_again(folder, says_back, w
 
 
 def test_only_words_in_the_message_confirm_anything():
-    r = read(need="made up") | {"vague": ["need"], "confirmed": {"need": "yes, right"}}
+    r = read(need="made up") | {"clarity": {"need": "vague"}, "confirmed": {"need": "yes, right"}}
     got = checks.grounded(r, "What does it cost?")
     assert got["vague"] == [] and got["confirmed"] == {}
 
@@ -190,3 +190,18 @@ def test_the_unclear_market_reads_like_the_first():
     files = market_files("unclear")
     assert len(files.prospects()) == 10
     assert yaml.safe_load(files.script("owner.yaml").read_text(encoding="utf-8"))
+
+
+@pytest.mark.req("DISC-02")
+@pytest.mark.parametrize(
+    ("fact", "kept"),
+    [
+        ("report mail arrives twice, wants it to stop", "The report mail arrives twice each Monday."),
+        ("They pay $450 for each report mail on Monday", None),
+        ("the login page is slow on phones", None),
+    ],
+)
+def test_reworded_facts_become_the_sentence_they_came_from(fact, kept):
+    text = "Hello. The report mail arrives twice each Monday. Can you fix that?"
+    r = {"instruction_to_assistant": None, "facts": {"need": fact}, "leave_out": [], "intent": "question"}
+    assert checks.grounded(r, text)["facts"] == ({"need": kept} if kept else {})

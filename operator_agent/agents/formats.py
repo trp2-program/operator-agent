@@ -23,8 +23,10 @@ def reading(
     facts: list[Fact], times: list[str], offered: bool = False, said_back: Iterable[str] = ()
 ) -> dict:
     offer = {"accepted_offer": MAYBE} if offered else {}
-    judged = [f.id for f in facts if f.clear]
-    vague = {"vague": {"type": "array", "items": {"type": "string", "enum": judged}}} if judged else {}
+    # one fixed verdict for each fact: a free list let the model repeat an entry until it was cut off
+    verdict = {"type": "string", "enum": ["clear", "vague", "not said"]}
+    judged = {"clarity": _object(**{f.id: verdict for f in facts if f.clear})}
+    judged = judged if any(f.clear for f in facts) else {}
     confirmed = {"confirmed": _object(**{f: MAYBE for f in said_back})} if said_back else {}
     return _object(
         **offer,
@@ -33,7 +35,7 @@ def reading(
         topics={"type": "array", "items": {"type": "string", "enum": list(vocab.TOPICS)}},
         questions={"type": "array", "items": TEXT},
         facts=_object(**{f.id: MAYBE for f in facts}),
-        **vague,
+        **judged,
         **confirmed,
         accepted_time={"type": ["string", "null"], "enum": [*times, None]},
         leave_out={"type": "array", "items": TEXT},

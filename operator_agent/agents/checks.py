@@ -118,10 +118,27 @@ def quoted(quote: str | None, text: str) -> bool:
     return bool(pieces) and all(len(p) > 1 and p in plain(text) for p in pieces)
 
 
+def _telling(s: str) -> set[str]:
+    return {w[:5] for w in re.findall(r"[^\W\d_]{4,}|\d+", _ascii(s).lower())} - {"that", "with", "they"}
+
+
+def _reworded(fact: str, text: str) -> str | None:
+    """The one sentence of theirs that holds most of a reworded fact and every number in it."""
+    said, best = _telling(fact), None
+    for s in sentences(text):
+        shared = said & _telling(s)
+        numbers = {w for w in said if w.isdigit()}
+        if len(shared) >= 3 and 2 * len(shared) >= len(said) and numbers <= shared:
+            best = max(best or (0, ""), (len(shared), s), key=lambda x: x[0])
+    return best[1] if best else None
+
+
 def _in_full(fact: str | None, text: str) -> str | None:
-    """A word such as "I" says little by itself, so every sentence it stands in is kept instead."""
-    if not fact or len(fact.split()) > 1:
+    """Their own sentence, when a word such as "I" says too little by itself or the words were changed."""
+    if not fact:
         return fact
+    if len(fact.split()) > 1:
+        return fact if quoted(fact, text) else _reworded(fact, text) or fact
     return (
         " ... ".join(s for s in sentences(text) if re.search(rf"(?<!\w){re.escape(fact)}(?!\w)", s)) or fact
     )
@@ -136,7 +153,9 @@ def grounded(reading: dict, text: str) -> dict:
         "facts": {k: v for k, v in reading["facts"].items() if quoted(v, text) and not quoted(v, told)},
         "leave_out": [n for n in reading["leave_out"] if quoted(n, text)],
     }
-    kept["vague"] = [f for f in reading.get("vague", []) if f in kept["facts"]]
+    kept["vague"] = [
+        f for f, v in (reading.get("clarity") or {}).items() if v == "vague" and f in kept["facts"]
+    ]
     agreed = reading.get("confirmed") or {}
     kept["confirmed"] = {f: q for f, q in agreed.items() if quoted(q, text) and not quoted(q, told)}
     yes = reading.get("accepted_offer")
@@ -230,11 +249,7 @@ def repeats(text: str, times: Iterable[str] = ()) -> list[str]:
 
 def echoes(sentence: str, words: str) -> bool:
     """Whether a sentence that says something back shares any telling word with what was said."""
-
-    def telling(s: str) -> set[str]:
-        return {w[:5] for w in re.findall(r"[^\W\d_]{4,}|\d+", _ascii(s).lower())} - {"that", "with", "they"}
-
-    return bool(telling(sentence) & telling(words))
+    return bool(_telling(sentence) & _telling(words))
 
 
 def unsigned(text: str, owner: str) -> str:

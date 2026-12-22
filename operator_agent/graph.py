@@ -61,8 +61,12 @@ def facts_to_find(facts: list[Fact], said_back: dict[str, str], asked: list[str]
     """What the reader looks for in a message."""
     lines = ["Facts to look for:"]
     lines += [f"{f.id}: {f.means}." + (f" Clear when it {f.clear}." if f.clear else "") for f in facts]
-    if any(f.clear for f in facts):
-        lines.append("vague: the facts above whose words in this message aren't clear yet.")
+    if judged := [f.id for f in facts if f.clear]:
+        lines.append(
+            f'clarity, for {", ".join(judged)}: clear when their words meet every part of its "Clear when",'
+            " even in passing; vague when a wish, a complaint or an opinion touches it and a part is still"
+            " open; not said when nothing touches it. Clear or vague, copy their words into facts."
+        )
     if asked:
         lines.append(
             f"Our last message asked them for: {', '.join(asked)}. A short answer to that counts, such as"

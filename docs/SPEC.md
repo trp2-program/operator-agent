@@ -77,7 +77,7 @@ A job entry says what to work toward and how far it may go. The engine supplies 
 | Goal | 5 qualified calls in 4 weeks | Every finished pilot has an outcome on record |
 | Subject | A company and a product | A finished pilot order |
 | Wakes on | New prospect, reply, follow-up due, owner's decision | Pilot delivered, reply, follow-up due |
-| Stages | As above | `due → asked → answered` |
+| Stages | As above | `pilot finished → customer asked → customer answered` |
 | End states | As above | `satisfied`, `problem handed to owner`, `no reply`, `opted out` |
 | Agents | Research, conversation, delivery | Conversation |
 | Waits for the owner | As section 9 | Its first message template |

@@ -180,7 +180,9 @@ class Play:
         orders = "\n---\n".join(o["request_text"] for o in self.services["delivery"].all())
         found += [f"no order has {p}" for p in expect.get("order_has", []) if not re.search(p, orders)]
         if after := expect.get("after"):
-            rows = self.store.db.execute("SELECT id, end_state FROM cases WHERE subject='northwind'").fetchall()
+            rows = self.store.db.execute(
+                "SELECT id, end_state FROM cases WHERE subject='northwind'"
+            ).fetchall()
             ends = [r["end_state"] for r in rows if r["id"] != "northwind"]
             found += [f"the later case ended as {ends}, not {after}"] if ends != [after] else []
         invoices = [json.dumps(i) for i in self.services["http"].all()]

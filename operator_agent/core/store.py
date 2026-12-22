@@ -58,6 +58,14 @@ CREATE TABLE IF NOT EXISTS forecasts (
 CREATE TRIGGER IF NOT EXISTS forecast_is_fixed
   BEFORE UPDATE OF companies, expected_replies, expected_wins, why, at ON forecasts
   BEGIN SELECT RAISE(ABORT, 'a forecast can not be changed'); END;
+CREATE TABLE IF NOT EXISTS answers (
+  id INTEGER PRIMARY KEY, run TEXT NOT NULL, job TEXT NOT NULL, who TEXT NOT NULL, name TEXT NOT NULL,
+  topic TEXT NOT NULL, question TEXT NOT NULL, answer TEXT, at TEXT NOT NULL,
+  UNIQUE (run, job, who, question));
+CREATE TABLE IF NOT EXISTS found_rules (
+  id INTEGER PRIMARY KEY, run TEXT NOT NULL, job TEXT NOT NULL, topic TEXT NOT NULL, action TEXT,
+  rule TEXT NOT NULL, quote TEXT NOT NULL, who TEXT NOT NULL, at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active');
 CREATE TABLE IF NOT EXISTS log (
   id INTEGER PRIMARY KEY, run TEXT NOT NULL, at TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL);
 """

@@ -1,12 +1,12 @@
 id: sales
-version: 1
+version: 2
 status: live
 goal: Book qualified calls with small software teams, then pilots
 subject: company and product
 facts: [stack, team_size, change_volume, budget, decision_maker, timeline]
 # How two people's answers are compared: by the amounts or the person they mean, else by the words.
 fact_kinds: {budget: amount, team_size: amount, change_volume: amount, decision_maker: person}
-triggers: [plan.due, case.new, message.in, follow_up.due, owner.decision, order.status, effect.result]
+triggers: [interview.due, plan.due, case.new, message.in, follow_up.due, owner.decision, order.status, effect.result]
 stages:
   - {id: new}
   - {id: researched}
@@ -24,7 +24,7 @@ end_states:
   - {id: handed_to_owner, proof: handover}
   - {id: pilot_ordered, proof: order, final: false}
   - {id: no_reply, proof: follow_ups_exhausted, reopens: true}
-agents: [reader, conversation, research, lead, delivery, checker]
+agents: [interviewer, reader, conversation, research, lead, delivery, checker]
 permissions:
   reply_from_approved_claims: act
   follow_up_on_approved_template: act
@@ -43,6 +43,14 @@ moves:
   intent.forget: opted_out
 closing: {effect: book-call, after: qualified}
 ordering: {effect: order-pilot, stage: pilot_approved, updates: [waiting, queued, live, late, failed]}
+# Asked of the owner's people when a run starts. A rule found under a topic with an action holds that action back.
+interview:
+  - {id: pilot-start, action: pilot_order, ask: "What has to happen before we start a pilot?"}
+  - {id: pilot-timing, ask: "How soon can a pilot be ready, and is there a time we should never promise?"}
+  - {id: who-to-contact, ask: "Is there anyone, or any kind of company, we shouldn't write to?"}
+  - {id: prices, ask: "Is there anything about prices or discounts that isn't written down?"}
+  - {id: what-to-say, ask: "Is there anything we should never tell a customer?"}
+  - {id: habits, ask: "What does {owner} always do that a new colleague wouldn't know?"}
 planning: {every_days: 7, batch: 10, product: harness-changes, researched: researched, wins: [call_booked, pilot_ordered]}
 outreach: [sales-first-touch, sales-follow-up-1, sales-follow-up-2]
 brief: [cases_by_stage, waiting_for_owner, at_risk]

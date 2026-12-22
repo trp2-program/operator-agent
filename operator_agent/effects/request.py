@@ -5,6 +5,7 @@ import re
 import sqlite3
 
 from operator_agent.core.policy import tier_for
+from operator_agent.core.rules import found_rules
 from operator_agent.core.store import Store, business_key
 from operator_agent.registry.loader import Registry
 from operator_agent.registry.schemas import Effect
@@ -101,7 +102,10 @@ def request_effect(
         with store.tx():
             entry, job, key, payload = _build(store, reg, effect_id, params, case_id)
             flags = _flags(store, entry, params, flags)
-            payload["about"] = about or {}
+            payload["about"] = dict(about or {})
+            if rules := found_rules(store, job.id, entry.action) if job else []:
+                flags |= {"unwritten_rule"}
+                payload["about"]["rules"] = [f'{r["who"]} says: "{r["quote"]}"' for r in rules]
             tier = tier_for(entry.action, entry.tier, job, flags)
             before = store.item(key)
             item = store.enqueue(
@@ -138,5 +142,8 @@ def notify(store: Store, reg: Registry, subject: str, text: str, person: str | N
 def ask_owner(store: Store, reg: Registry, item, flags: list[str]) -> int:
     n = store.ask_approval(item, flags)
     why = ", ".join(f.replace("_", " ") for f in flags)
-    notify(store, reg, f"approval {n}", f"{item['effect']} is waiting for your approval ({why}).")
+    text = f"{item['effect']} is waiting for your approval ({why})."
+    if rules := json.loads(item["payload"]).get("about", {}).get("rules"):
+        text += f" {' '.join(rules)} Approve it only if that is met."
+    notify(store, reg, f"approval {n}", text)
     return n

@@ -1,0 +1,40 @@
+"""Rules the owner's people told us. They add to the owner's written rules and only make us stricter."""
+
+import sqlite3
+
+from operator_agent.core.store import Store
+
+
+def found_rules(store: Store, job: str, action: str | None = None) -> list[sqlite3.Row]:
+    rows = store.db.execute(
+        "SELECT * FROM found_rules WHERE run=? AND job=? AND status='active' ORDER BY id", (store.run, job)
+    ).fetchall()
+    return [r for r in rows if action is None or r["action"] == action]
+
+
+def keep_rule(
+    store: Store, job: str, topic: str, action: str | None, rule: str, quote: str, who: str
+) -> bool:
+    """False when the same words were already kept, whatever topic they came up under."""
+    known = next((r for r in found_rules(store, job) if r["quote"] == quote), None)
+    if known:
+        if action and not known["action"]:
+            store.db.execute("UPDATE found_rules SET action=? WHERE id=?", (action, known["id"]))
+        return False
+    store.db.execute(
+        "INSERT INTO found_rules (run, job, topic, action, rule, quote, who, at) VALUES (?,?,?,?,?,?,?,?)",
+        (store.run, job, topic, action, rule, quote, who, store.now()),
+    )
+    store.log("rule.found", {"job": job, "topic": topic, "rule": rule, "quote": quote, "who": who})
+    return True
+
+
+def drop_rule(store: Store, rule_id: int) -> bool:
+    with store.tx():
+        done = store.db.execute(
+            "UPDATE found_rules SET status='dropped' WHERE run=? AND id=? AND status='active'",
+            (store.run, rule_id),
+        ).rowcount
+        if done:
+            store.log("rule.dropped", {"rule": rule_id, "by": "owner"})
+    return bool(done)

@@ -1,0 +1,16 @@
+id: interviewer
+version: 1
+route: reader
+does: Finds rules nobody wrote down in what the owner's people say
+instructions: >-
+  The owner's people answered one question about how work is done here. Find every working rule in their answers:
+  something we must do, must wait for, or must never do, say or promise. Leave out rules the rules part already
+  has, facts and habits that change nothing we send, order or promise, and answers that only point to somebody
+  else. who: whose answer it is in. rule: the rule in one short sentence, with every number and condition they
+  gave. quote: their words that state it, copied exactly. Return an empty list when there is none.
+tools: []
+context:
+- rules
+- answers
+max_output_tokens: 1500
+context_tokens: 2000

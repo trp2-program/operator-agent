@@ -15,6 +15,7 @@ FLOORS = {
     "legal_or_security_question": "wait",
     "checker_unsure": "wait",
     "colleague_opted_out": "wait",
+    "unwritten_rule": "wait",
 }
 
 # Actions the engine takes for itself, whatever the job.
@@ -28,6 +29,7 @@ FOLLOW_UPS_MAX = 2
 FOLLOW_UP_GAP_DAYS_MIN = 3
 
 TRIGGERS = {
+    "interview.due",
     "plan.due",
     "case.new",
     "message.in",
@@ -75,6 +77,7 @@ CONTEXT_PARTS = {
     "channel",
     "claims",
     "limits",
+    "answers",
 }
 
 # Parts that may be cut when a context is over its agent's budget.

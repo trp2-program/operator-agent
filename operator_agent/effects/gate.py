@@ -71,6 +71,16 @@ def _yes(store: Store, reg: Registry, item, stage_id: str) -> Verdict | None:
     return None
 
 
+def _still_asking(store: Store, reg: Registry, item, action: str) -> bool:
+    """An unfinished interview isn't an empty one, so what its topics are about waits."""
+    case = store.case(item["case_id"]) if item["case_id"] else None
+    job = reg.jobs.get(case["job"]) if case else None
+    if job is None or action not in {t.action for t in job.interview}:
+        return False
+    asked = store.event_from(f"interview:{job.id}")
+    return asked is not None and asked["status"] == "received"
+
+
 def _room(store: Store, reg: Registry, item) -> Verdict | None:
     """One order more than the product can take waits for its turn."""
     product = json.loads(item["payload"])["derived"]["product"]
@@ -97,6 +107,10 @@ def gate(store: Store, reg: Registry, item) -> Verdict | None:
         return Verdict("draft", "it is not the text that was approved")
     if entry.approves and (v := _yes(store, reg, item, entry.approves)):
         return v
+    if _still_asking(store, reg, item, entry.action):
+        return Verdict(
+            "hold", "the owner's people haven't all answered yet", until=later(store.now(), hours=1)
+        )
     if entry.action == "pilot_order":
         return _room(store, reg, item)
     return None

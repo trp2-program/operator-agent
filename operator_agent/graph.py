@@ -14,10 +14,12 @@ from operator_agent.connectors.base import Connector
 from operator_agent.core import forget, memory, vocab
 from operator_agent.core.cases import MoveRefused, hand_over, move_case, reopen
 from operator_agent.core.export import export_weeks
+from operator_agent.core.rules import found_rules
 from operator_agent.core.store import Store
 from operator_agent.effects.gate import later
 from operator_agent.effects.owner import stop_contact
 from operator_agent.effects.request import notify, request_effect
+from operator_agent.interview import interview
 from operator_agent.pilots import MEANS
 from operator_agent.registry.loader import Registry
 from operator_agent.registry.schemas import Job
@@ -84,6 +86,8 @@ class MessagePath:
     async def __call__(self, store: Store, reg: Registry, event: dict) -> Callable[[], None]:
         if event["kind"] == "plan.due":
             return await planning.plan(self, store, reg, event)
+        if event["kind"] == "interview.due":
+            return await interview(self, store, reg, event)
         origin = _origin(store, event)
         if origin is None:
             return lambda: _after_effect(store, reg, event)
@@ -458,9 +462,14 @@ class _Run:
             "company": f"{json.dumps(about)}\nWriting to: {person['name']}, {person['role']}",
             "commitments": "\n".join(owed) or "None.",
             "product": "\n".join(product),
-            "rules": "\n".join([*(r.text for r in self.reg.active_rules().values()), "", *task]),
+            "rules": "\n".join(
+                [*(r.text for r in self.reg.active_rules().values()), *self._found(), "", *task]
+            ),
             "last_messages": "\n\n".join(said) or "None yet.",
         }
+
+    def _found(self) -> list[str]:
+        return [r["rule"] for r in found_rules(self.store, self.job.id)]
 
     def _owed(self, state: State) -> list:
         mine = memory.commitments(self.store, self.case["id"])
@@ -483,7 +492,7 @@ class _Run:
             "deal": f"Client: {company['name']} ({about})\nPilot: {pilot.changes} small changes",
             "order": order,
             "channel": f"{self.product.channel}. {' '.join(self.product.terms)}",
-            "rules": task,
+            "rules": "\n".join([*self._found(), "", task]),
         }
 
     def _task(self, state: State) -> list[str]:
@@ -603,6 +612,9 @@ class _Run:
             )
         filled = [f"{k}: {v}" for k, v in self._known(state).items() if not k.startswith("claim:")]
         limits = [f"{k}: {c.limits}" for k, c in sources.items() if c.limits]
+        if ours := self._found():
+            backing.append(f"terms: {' '.join(ours)}")
+            limits += [f"A sentence that breaks this is unbacked: {rule}" for rule in ours]
         shown = {
             "message": "\n".join(f"{n}. {s}" for n, s in enumerate(parts, 1)),
             "claims": "\n".join(backing + filled),
@@ -610,7 +622,7 @@ class _Run:
         }
         answer, _ = await self._ask("checker", shown, formats.verdicts())
         doubts = checks.unbacked(
-            parts, answer, {*sources, *facts, *self._known(state), "company", "owner", "order"}
+            parts, answer, {*sources, *facts, *self._known(state), "company", "owner", "order", "terms"}
         )
         self._step("verify", "doubted" if doubts else "backed", doubts)
         doubted = state.get("doubted", 0) + bool(doubts)

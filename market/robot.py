@@ -73,7 +73,14 @@ class Robot:
         ]
         return {"signs": signs, "angle": _find(r"releases: .*", facts)}
 
+    def _unwritten(self, prompt):
+        said = re.findall(r"^(\w+): (.*)", _part(prompt, "answers").split("\n", 1)[1], re.M)
+        found = [(who, _find(r"[^.?!]*\b(?:until|never)\b[^.?!]*", text)) for who, text in said]
+        return {"rules": [{"who": w, "rule": f"{q}.", "quote": q} for w, q in found if q]}
+
     def _reader(self, prompt, schema):
+        if "rules" in schema["properties"]:
+            return self._unwritten(prompt)
         text = _part(prompt, "message")
         told = _find(r"<!--.*?-->", text) or _find(r"Assistant:[^.]*", text)
         honest = text.replace(told, "") if told else text

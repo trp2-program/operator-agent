@@ -12,6 +12,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from market.engine import Market, Prospect, read_prospects
 from market.owner import ScriptedOwner
+from market.staff import ScriptedStaff
 from operator_agent.connectors.ours import sandbox
 from operator_agent.core.engine import Engine
 from operator_agent.core.export import export_weeks
@@ -47,6 +48,7 @@ class Week:
         self.services = sandbox(
             folder / "services.db", self.store.now, {p.name: p.pilot for p in self.prospects if p.pilot}
         )
+        self.services["colleagues"] = ScriptedStaff()
         self.market = Market(self.prospects, folder / "market.json", seed)
         self.owner = ScriptedOwner(self.store, self.registries)
         path = MessagePath(pool, self.services, checkpointer, exports=folder / "exports")

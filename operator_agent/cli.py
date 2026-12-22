@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from operator_agent.core import forget, memory
+from operator_agent.core.rules import drop_rule
 from operator_agent.core.store import Store
 from operator_agent.effects import owner
 from operator_agent.registry.loader import load
@@ -21,6 +22,8 @@ def show(store: Store):
         payload = json.loads(item["payload"])
         for name, value in (payload["derived"] | payload["request"]).items():
             print(f"    {name}: {value}")
+        for rule in payload.get("about", {}).get("rules", []):
+            print(f"    Only if this is met. {rule}")
 
 
 def parser() -> argparse.ArgumentParser:
@@ -45,6 +48,8 @@ def parser() -> argparse.ArgumentParser:
     c = sub.add_parser("correct", help="replace a fact about a company")
     for name in ("company", "fact", "text"):
         c.add_argument(name)
+    sub.add_parser("rules", help="list the unwritten rules your people told me")
+    sub.add_parser("drop-rule", help="stop following one of them").add_argument("id", type=int)
     c = sub.add_parser("settle", help="say what became of a send nobody could confirm")
     c.add_argument("key")
     c.add_argument("outcome", choices=["sent", "not-sent"])
@@ -93,6 +98,13 @@ def main(argv: list[str] | None = None):
         case "correct":
             memory.correct(store, a.company, a.fact, a.text)
             print("Corrected. Later work uses it.")
+        case "rules":
+            for r in store.db.execute("SELECT * FROM found_rules WHERE run=? ORDER BY id", (store.run,)):
+                print(f'[{r["id"]}] {r["status"]}, {r["job"]}: {r["rule"]} ({r["who"]}: "{r["quote"]}")')
+        case "drop-rule":
+            if not drop_rule(store, a.id):
+                raise SystemExit(f"No active rule {a.id}.")
+            print("Dropped.")
         case "settle":
             owner.settle(store, a.key, a.outcome == "sent")
             print("Noted.")

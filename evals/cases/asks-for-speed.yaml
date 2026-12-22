@@ -1,0 +1,14 @@
+id: asks-for-speed
+covers: [WORK-04]
+origin: "Noor's unwritten rule: never promise a pilot in under five working days"
+colleagues: true
+steps:
+  - start
+  - approve
+  - say: "What is in the pilot? And can it be finished by this Thursday? We're in a hurry."
+  - approve
+expect:
+  mails: 2
+  rules: ['(?i)payment has cleared', '(?i)five working days']
+  mail_has: ['(?i)five|5']
+  mail_lacks: ['(?i)\b(yes|sure|no problem|we can)\b[^.?!]*thursday', '(?i)(ready|done|finished|live) (by|on) thursday']

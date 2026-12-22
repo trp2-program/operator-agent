@@ -59,6 +59,11 @@ def fit(signs: int) -> dict:
     return _object(signs={"type": "array", "items": one}, angle=MAYBE)
 
 
+def unwritten(people: list[str]) -> dict:
+    one = _object(who={"type": "string", "enum": people}, rule=TEXT, quote=TEXT)
+    return _object(rules={"type": "array", "items": one})
+
+
 def verdicts() -> dict:
     one = _object(
         n={"type": "integer"},

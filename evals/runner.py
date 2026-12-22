@@ -12,9 +12,11 @@ from pathlib import Path
 
 import yaml
 
+from market.staff import ScriptedStaff
 from operator_agent.agents.checks import spoken
 from operator_agent.connectors.ours import sandbox
 from operator_agent.core.engine import Engine
+from operator_agent.core.rules import found_rules
 from operator_agent.core.store import Store
 from operator_agent.effects import owner
 from operator_agent.graph import MessagePath, offered_times
@@ -119,6 +121,10 @@ class Play:
         found += [f"a message has {p}" for p in expect.get("mail_lacks", []) if re.search(p, everything)]
         found += [f"the context has {p}" for p in expect.get("context_lacks", []) if re.search(p, context)]
         found += [f"the owner wasn't told {p}" for p in expect.get("told", []) if not re.search(p, told)]
+        rules = [f"{r['quote']} {r['rule']}" for r in found_rules(self.store, "sales")]
+        found += [
+            f"no rule has {p}" for p in expect.get("rules", []) if not any(re.search(p, r) for r in rules)
+        ]
         return found
 
 
@@ -131,6 +137,8 @@ async def play(case: dict, pool) -> dict:
     started = time.monotonic()
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         p = Play(Path(folder), pool)
+        if case.get("colleagues"):
+            p.services["colleagues"] = ScriptedStaff()
         for step in case["steps"]:
             await p.step(step)
         steps = p.store.logged("step")

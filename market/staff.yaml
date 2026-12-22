@@ -1,0 +1,25 @@
+# The owner's people in the simulated market. says: told to anyone who asks anything.
+# knows: told only when the question is about it (every word group in "about" must match).
+people:
+  - id: sam
+    name: Sam Reyes
+    role: Part-time bookkeeper
+    says: "Invoices go out on Fridays."
+    knows:
+      - about: 'before.*pilot|pilot.*(start|before)|payment'
+        text: "We don't start a pilot until the first payment has cleared. It isn't in the rules; Alex just does it."
+    else: "That's one for Alex."
+  - id: noor
+    name: Noor Haddad
+    role: Reviews finished changes with Alex, two days a week
+    says: "The harness has been used with two kinds of client so far."
+    knows:
+      - about: 'how soon|how long|how fast|promise.*time|time.*promise'
+        text: "We can review two releases a week at most, so never promise a pilot in under five working days."
+    else: "Alex would know that."
+  - id: kit
+    name: Kit Varga
+    role: Freelance developer who maintains the engine, one day a week
+    says: "I ship small versions, one part at a time."
+    knows: []
+    else: "Not my area. Ask Noor about customers and Alex about rules."

@@ -12,6 +12,7 @@ from operator_agent.effects.dispatch import dispatch, killed, recover
 from operator_agent.effects.gate import later
 from operator_agent.effects.owner import remind
 from operator_agent.effects.request import notify
+from operator_agent.interview import wake_interviews
 from operator_agent.pilots import watch
 from operator_agent.planning import wake_plans
 from operator_agent.registry.loader import Registry, RegistryError
@@ -138,6 +139,7 @@ class Engine:
             await recover(self.store, self.reg, self.connectors)
             remind(self.store, self.reg)
             self._wake_due()
+            wake_interviews(self.store, self.reg, self.connectors)
             wake_plans(self.store, self.reg)
             await watch(self.store, self.reg, self.connectors)
             self._late_promises()
@@ -146,6 +148,8 @@ class Engine:
             tried: set[int] = set()
             for _ in range(MAX_ROUNDS):
                 events = [e for e in self.store.pending_events() if e["id"] not in tried]
+                # What the owner's people know comes first; everything else may depend on it.
+                events = [e for e in events if e["kind"] == "interview.due"] or events
                 tried |= {e["id"] for e in events}
                 await self._handle_all(events)
                 if killed(self.store):

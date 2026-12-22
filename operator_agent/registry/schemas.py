@@ -113,6 +113,14 @@ class Ordering(Entry):
     updates: list[str] = []
 
 
+class Topic(Entry):
+    """One question for the owner's people. action: what a rule found this way must hold back."""
+
+    id: str
+    ask: str
+    action: str | None = None
+
+
 class Planning(Entry):
     """How often a job plans new cases, how many at once, and what counts as a win."""
 
@@ -142,6 +150,7 @@ class Job(Entry):
     closing: Closing | None = None
     planning: Planning | None = None
     ordering: Ordering | None = None
+    interview: list[Topic] = []
     outreach: list[str] = []
     brief: list[str] = []
 

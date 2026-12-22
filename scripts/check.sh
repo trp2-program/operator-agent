@@ -5,7 +5,7 @@ uv run python -c "import market.week, evals.runner, operator_agent.cli" || exit 
 out=$(mktemp -d)
 uv run ruff check . --output-format concise >"$out/lint" 2>&1 & a=$!
 uv run python scripts/trace_requirements.py >"$out/trace" 2>&1 & b=$!
-uv run pytest -q -n 6 --color=no "$@" >"$out/tests" 2>&1 & c=$!
+uv run pytest -q -n 6 --dist loadgroup --color=no "$@" >"$out/tests" 2>&1 & c=$!
 wait $a; ra=$?; wait $b; rb=$?; wait $c; rc=$?
 tail -15 "$out/lint"
 tail -1 "$out/trace"

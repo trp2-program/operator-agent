@@ -15,6 +15,7 @@ from operator_agent.connectors.base import CallFailed, CallUnknown
 from operator_agent.connectors.factory import Delivery, FactoryStandIn, FactoryV1
 
 ROOT = Path(__file__).resolve().parent.parent
+pytestmark = pytest.mark.xdist_group("front-door")
 WEEK2 = Path(os.environ.get("WEEK2_HARNESS", ROOT.parent.parent / "week-2" / "technical-challenge"))
 COMMIT = "29660f5"
 NOW = "2027-01-08T12:00:00"

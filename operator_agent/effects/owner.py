@@ -5,7 +5,7 @@ import json
 from operator_agent.core import vocab
 from operator_agent.core.store import OPEN, Store, digest
 from operator_agent.effects.gate import later, stale
-from operator_agent.effects.request import ask_owner, notify
+from operator_agent.effects.request import EffectRefused, ask_owner, notify, request_effect
 from operator_agent.registry.loader import Registry
 
 KILL = "kill"
@@ -100,6 +100,32 @@ def remind(store: Store, reg: Registry):
                     f"approval {a['id']} reminder",
                     f"Approval {a['id']} is still waiting for you.",
                 )
+                _say_it_waits(store, reg, a)
+
+
+def _say_it_waits(store: Store, reg: Registry, approval):
+    """Tells whoever wrote to us that we are checking, in the owner's fixed words."""
+    item = store.item(approval["key"])
+    event = json.loads(item["payload"]).get("about", {}).get("event")
+    asked = store.event(event) if event else None
+    if not reg.owner.waiting or not asked or asked["kind"] != "message.in":
+        return
+    if vocab.SILENT & set(json.loads(approval["flags"])):
+        return
+    person = json.loads(asked["body"])["person"]
+    params = {"person": person, "answered": asked["source_id"], "text": reg.owner.waiting}
+    try:
+        request_effect(
+            store,
+            reg,
+            "say-it-waits",
+            params,
+            case_id=item["case_id"],
+            actor="engine",
+            about={"waits": True},
+        )
+    except EffectRefused as why:
+        store.log("wait.not_told", {"approval": approval["id"], "why": str(why)})
 
 
 def settle(store: Store, key: str, was_sent: bool):

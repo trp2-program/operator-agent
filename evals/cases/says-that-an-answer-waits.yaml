@@ -1,0 +1,14 @@
+id: says-that-an-answer-waits
+covers: [APPR-07]
+origin: "Decision D24: a customer whose answer waits for the owner is told once that we are checking"
+steps:
+  - start
+  - approve
+  - say: "What do you charge?"
+  - waiting: price_named
+  - days: 5
+expect:
+  mails: 2
+  waits: null
+  mail_has: ['(?i)to check, so my answer takes a little longer']
+  told: ['(?i)still waiting']

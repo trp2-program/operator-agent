@@ -29,6 +29,8 @@ GRANTS = {"notify_owner": "act"}
 CONTENT_VERSIONS = ("products", "rules", "claims")
 
 REMIND_AFTER_HOURS = 24
+# While one of these holds a message back, nothing else goes to that person either.
+SILENT = {"drafts_only", "colleague_opted_out"}
 FOLLOW_UPS_MAX = 2
 FOLLOW_UP_GAP_DAYS_MIN = 3
 

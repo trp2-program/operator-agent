@@ -276,7 +276,8 @@ def _after_effect(store: Store, reg: Registry, event: dict):
         what = " ".join(str(v) for v in json.loads(item["payload"])["params"].values())
         done = f"Done without asking you: {reg.effects[item['effect']].summary.lower()} ({what})."
         notify(store, reg, f"did {item['key'][:12]}", done, person=item["person"])
-    if body["outcome"] == "ok" and item["contact"]:
+    waits = json.loads(item["payload"]).get("about", {}).get("waits")
+    if body["outcome"] == "ok" and item["contact"] and not waits:  # nobody has to answer that we are checking
         _wait_for_reply(store, job, body["case"])
         due = store.case(body["case"])["next_due"] or later(store.now(), days=job.limits.follow_up_gap_days)
         for n, what in enumerate(memory.sent(store, item, due)):

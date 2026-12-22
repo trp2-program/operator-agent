@@ -27,7 +27,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B6 Evidence-backed claims | SAFE-04, SAFE-05, WORK-03, CLAIM-01 to CLAIM-04 |
 | B7 Persists and recovers | ONCE-01 to ONCE-07 |
 | B8 Events, schedules, heartbeat | WAKE-01 to WAKE-04 |
-| B9 Policy | APPR-01 to APPR-03, APPR-06, SAFE-01 to SAFE-03 |
+| B9 Policy | APPR-01 to APPR-03, APPR-06, APPR-07, SAFE-01 to SAFE-03 |
 | B10 Pilots through the delivery channel | PILOT-01 to PILOT-04, ONCE-04, DISC-03 |
 | B11 Observable and tested | OBS-01 to OBS-03, COST-03 |
 | B12 Learns from outcomes | LEARN-01 to LEARN-03 |
@@ -88,6 +88,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | APPR-04 | The owner changes a price or rule | Any message is sent after that moment | It uses the new value | T, E | M2 |
 | APPR-05 | A new rule contradicts an active one | It is loaded | It is refused until the old one is replaced | T | M2 |
 | APPR-06 | A pilot order | It is placed | A clear yes from the decision maker and the owner's approval are both on record | T, E | M3 |
+| APPR-07 | A person's answer has waited 24 simulated hours for the owner | The reminder goes out | They are told once, in the owner's fixed words, that we are checking. Nobody is told while messages are held back on purpose | T, E | M4 |
 
 ## General engine
 

@@ -33,6 +33,8 @@ class Owner(Entry):
     version: int
     voice: str
     disclosure: str
+    # sent once to a person whose answer has waited a day for the owner
+    waiting: str | None = None
     goals: list[Goal]
     allowed_hosts: list[str] = []
     at_once: AtOnce = AtOnce()

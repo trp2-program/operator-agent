@@ -1,0 +1,19 @@
+id: say-it-waits
+version: 1
+summary: Tell a person that the answer to their message waits for the owner
+action: reply_from_approved_claims
+contact: update
+params:
+  person: {type: string}
+  answered: {type: string}
+  text: {type: text}
+derived: {to: person.address, disclosure: owner.disclosure}
+connector: mail
+operation: send
+request: {to: "{to}", text: "{text}\n\n{disclosure}", in_reply_to: "{answered}"}
+key: [person, answered]
+confirm: sent
+tier: act
+undo: none
+emits: {ok: wait.sent, failed: wait.failed, unknown: wait.unknown}
+cases: [says-that-an-answer-waits]

@@ -22,7 +22,8 @@ class Discovery:
     def __init__(self, store: Store, job: Job, case, person: str):
         self.store, self.job, self.case, self.person = store, job, case, person
         items = store.items("sent", "sending", "unknown", case_id=case["id"])
-        self.sent = [json.loads(i["payload"]).get("about", {}) for i in items if i["person"] == person]
+        abouts = [json.loads(i["payload"]).get("about", {}) for i in items if i["person"] == person]
+        self.sent = [a for a in abouts if not a.get("waits")]
 
     def _kept(self, what: str, fact: str):
         rows = memory.entries(self.store, "work", self.case["id"], "current")

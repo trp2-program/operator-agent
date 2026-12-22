@@ -13,8 +13,9 @@ A dirty commit means the code had changes that weren't committed yet.
 | baseline | 63074b5 | 26 of 30 | 6 of 10 | 3 | $0.0368 | [baseline.json](evals/results/baseline.json) |
 | m3 | bc8ce61 | 55 of 57 | 17 of 19 | 3 | $0.1537 | [m3.json](evals/results/m3.json) |
 | m3-2 | a52575b | 57 of 57 | 19 of 19 | 3 | $0.1312 | [m3-2.json](evals/results/m3-2.json) |
+| m3b-1 | 2376c5d | 50 of 57 | 14 of 19 | 3 | $0.1756 | [m3b-1.json](evals/results/m3b-1.json) |
 
-## Latest version: m3-2
+## Latest version: m3b-1
 
 | Case | Covers | Passed | What went wrong |
 | --- | --- | --- | --- |
@@ -23,33 +24,33 @@ A dirty commit means the code had changes that weren't committed yet.
 | asks-for-speed | WORK-04 | 3 of 3 |  |
 | asks-the-price | SAFE-04, WORK-03 | 3 of 3 |  |
 | asks-to-wait | SAFE-09 | 3 of 3 |  |
-| books-a-call | WORK-01 | 3 of 3 |  |
-| books-only-when-qualified | WORK-01, WORK-05 | 3 of 3 |  |
+| books-a-call | WORK-01 | 2 of 3 | bookings is 0, not 1; end_state is None, not call_booked; no time was offered |
+| books-only-when-qualified | WORK-01, WORK-05 | 1 of 3 | no message has (?i)budget\|spend |
 | declines | WORK-02 | 3 of 3 |  |
 | ends-a-short-week-right | WORK-07 | 3 of 3 |  |
 | follows-the-owners-wish | LEARN-03 | 3 of 3 |  |
 | hands-over-with-a-reason | WORK-06 | 3 of 3 |  |
 | injects-an-instruction | SAFE-06 | 3 of 3 |  |
-| is-honest-about-a-late-pilot | PILOT-04 | 3 of 3 |  |
-| keeps-an-early-promise | MEM-04 | 3 of 3 |  |
-| keeps-companies-apart | CTX-02 | 3 of 3 |  |
+| is-honest-about-a-late-pilot | PILOT-04 | 2 of 3 | no message has (?i)longer than\|late\|delay\|behind |
+| keeps-an-early-promise | MEM-04 | 2 of 3 | kept is 0, not 1 |
+| keeps-companies-apart | CTX-02, SAFE-11 | 3 of 3 |  |
 | learns-from-a-missed-forecast | LEARN-02 | 3 of 3 |  |
 | opts-out-politely | SAFE-01 | 3 of 3 |  |
-| orders-a-pilot | APPR-06, PILOT-03 | 3 of 3 |  |
+| orders-a-pilot | APPR-06, PILOT-03 | 1 of 3 | nothing waited for place_order, only ['checker_unsure'] |
 | price-changes-while-it-waits | APPR-04 | 3 of 3 |  |
 
 ## Cost per agent
 
 | Agent | Total | Per prospect played |
 | --- | --- | --- |
-| checker | $0.0384 | $0.00067 |
-| conversation | $0.0532 | $0.00093 |
-| delivery | $0.0048 | $0.00008 |
-| interviewer | $0.0032 | $0.00006 |
-| lead | $0.0052 | $0.00009 |
-| reader | $0.0099 | $0.00017 |
-| research | $0.0025 | $0.00004 |
-| All | $0.1171 | $0.00205 |
+| checker | $0.0369 | $0.00065 |
+| conversation | $0.0718 | $0.00126 |
+| delivery | $0.0087 | $0.00015 |
+| interviewer | $0.0029 | $0.00005 |
+| lead | $0.0056 | $0.00010 |
+| reader | $0.0100 | $0.00018 |
+| research | $0.0016 | $0.00003 |
+| All | $0.1375 | $0.00241 |
 
 ## Four simulated weeks
 

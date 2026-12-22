@@ -4,6 +4,7 @@ import json
 
 from operator_agent.core.store import OPEN, Store
 from operator_agent.effects.gate import later
+from operator_agent.effects.request import notify
 from operator_agent.registry.loader import Registry
 
 
@@ -89,3 +90,14 @@ def move_case(store: Store, reg: Registry, case_id: str, to: str, *, actor: str)
                     store.mark_approval(a["id"], decision="void", decided_at=store.now())
         store.update_case(case_id, **fields)
         store.log("case.moved", {"case": case_id, "from": case["stage"], "to": to, "actor": actor})
+
+
+def hand_over(store: Store, reg: Registry, case_id: str, why: str, source: str):
+    """The owner takes the case, with the reason. A case that already ended keeps its end."""
+    with store.tx():
+        store.add_evidence(case_id, "handover", source)
+        store.log("case.handed_over", {"case": case_id, "why": why, "source": source})
+        ends = [e.id for e in reg.jobs[store.case(case_id)["job"]].end_states if e.proof == "handover"]
+        if ends and not store.case(case_id)["end_state"]:
+            move_case(store, reg, case_id, ends[0], actor="engine")
+        notify(store, reg, f"handover {case_id} {source}", f"Case {case_id} is yours: {why}")

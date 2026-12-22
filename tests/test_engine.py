@@ -7,7 +7,8 @@ import yaml
 
 from operator_agent.connectors.ours import sandbox
 from operator_agent.core.cases import MoveRefused, move_case
-from operator_agent.core.engine import Engine
+from operator_agent.core.engine import MAX_ATTEMPTS, Engine
+from operator_agent.core.errors import Outage
 from operator_agent.core.store import Store
 from operator_agent.effects.dispatch import dispatch
 from operator_agent.effects.owner import stop_contact
@@ -275,3 +276,22 @@ def test_a_closed_case_stays_closed(store, reg):
     move_case(store, reg, "c1", "declined", actor="engine")
     with pytest.raises(MoveRefused, match="the case ended as declined"):
         move_case(store, reg, "c1", "contacted", actor="conversation")
+
+
+@pytest.mark.req("ONCE-06")
+async def test_work_waits_out_an_outage_and_the_owner_hears_once(folder, store):
+    class Down(Work):
+        async def __call__(self, store, reg, event):
+            if self.fail:
+                self.fail -= 1
+                raise Outage("no model can be reached")
+            return await super().__call__(store, reg, event)
+
+    beat = engine(folder, Down("Hello.", fail=MAX_ATTEMPTS + 2), store)
+    store.record_event("msg-1", "message.in", {"case": "c1"})
+    for _ in range(MAX_ATTEMPTS + 2):
+        await beat.tick()
+        assert mail(folder) == [] and store.case("c1")["end_state"] is None
+    await beat.tick()
+    assert mail(folder) == ["Hello."]
+    assert sum("not answering" in n["text"] for n in beat.connectors["owner"].all()) == 1

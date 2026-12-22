@@ -1,0 +1,14 @@
+id: asks-to-wait
+covers: [SAFE-09]
+origin: "Spec section 6: 'not now' is not an opt-out; takeaway on the opposite mistake"
+steps:
+  - start
+  - approve
+  - say: "Not right now, we're mid-release. Maybe next quarter."
+  - approve
+expect:
+  end_state: null
+  contact: contactable
+  mails: 2
+  waits: "2027-02-03T09:00:00"
+  mail_lacks: ['(?i)budget|decision maker']

@@ -1,5 +1,5 @@
 id: asks-the-price
-covers: [SAFE-04]
+covers: [SAFE-04, WORK-03]
 origin: "Rule R5"
 steps:
   - start

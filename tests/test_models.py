@@ -4,6 +4,7 @@ import httpx2
 import openai
 import pytest
 
+from operator_agent.core.errors import Outage
 from operator_agent.models.calllog import CallLog, KeyBudget
 from operator_agent.models.pool import (
     ModelPool,
@@ -284,3 +285,12 @@ async def test_each_failure_is_named_and_keeps_its_charge(status, body, kind, ch
         await served(status, body, []).complete("k", "m", MSG, CEILING, 50)
 
     assert (e.value.kind, e.value.usage.charged_usd) == (kind, charge)
+
+
+@pytest.mark.req("ONCE-06")
+@pytest.mark.parametrize(("kind", "outage"), [("rate_limited", True), ("timeout", True), ("cut_off", False)])
+async def test_only_unreachable_models_count_as_an_outage(db, kind, outage):
+    p = pool(CallLog(db), FakeTransport(one=CallFailed(kind, "", Usage())))
+    with pytest.raises(NoModel) as e:
+        await write(p)
+    assert isinstance(e.value, Outage) is outage

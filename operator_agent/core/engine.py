@@ -4,7 +4,8 @@ import asyncio
 import json
 from collections.abc import Awaitable, Callable
 
-from operator_agent.connectors.base import Connector
+from operator_agent.connectors.base import CallUnknown, Connector
+from operator_agent.core.errors import Outage
 from operator_agent.core.store import Store, digest
 from operator_agent.effects.dispatch import dispatch, killed, recover
 from operator_agent.effects.owner import remind
@@ -14,6 +15,7 @@ from operator_agent.registry.loader import Registry, RegistryError
 LEASE = "engine"
 MAX_ATTEMPTS = 3
 MAX_ROUNDS = 50
+WAITS = (Outage, CallUnknown, TimeoutError, OSError)
 
 # Does the slow work first and returns what to write; the engine writes it with the event's own record.
 Handler = Callable[[Store, Registry, dict], Awaitable[Callable[[], None] | None]]
@@ -68,8 +70,17 @@ class Engine:
                 self.store.finish_event(event["id"])
             if after := getattr(self.handler, "after", None):
                 await after(self.store, event["id"])
+        except WAITS as e:
+            self._waits(event, e)
         except Exception as e:
             self._failed(event, e)
+
+    def _waits(self, event, error: Exception):
+        why = f"{type(error).__name__}: {error}"
+        with self.store.tx():
+            self.store.note_event(event["id"], why)
+            text = f"A service I need is not answering, so some work waits. First seen: {why}"
+            notify(self.store, self.reg, f"outage {self.store.now()[:10]}", text)
 
     def _failed(self, event, error: Exception):
         why = f"{type(error).__name__}: {error}"

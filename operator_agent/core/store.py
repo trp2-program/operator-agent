@@ -139,6 +139,9 @@ class Store:
     def finish_event(self, event_id: int, status: str = "done", note: str | None = None):
         self.db.execute("UPDATE events SET status=?, note=? WHERE id=?", (status, note, event_id))
 
+    def note_event(self, event_id: int, note: str):
+        self.db.execute("UPDATE events SET note=? WHERE id=?", (note, event_id))
+
     def fail_event(self, event_id: int, note: str) -> int:
         self.db.execute("UPDATE events SET attempts=attempts+1, note=? WHERE id=?", (note, event_id))
         return self.db.execute("SELECT attempts FROM events WHERE id=?", (event_id,)).fetchone()["attempts"]

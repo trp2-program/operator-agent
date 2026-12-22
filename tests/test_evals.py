@@ -20,7 +20,7 @@ async def test_an_agent_that_does_nothing_fails_every_case(case):
 
 
 def test_every_case_says_what_it_covers_and_where_it_came_from():
-    assert len(CASES) == 10
+    assert len(CASES) >= 11
     assert all(c["covers"] and c["origin"] and c["expect"] for c in CASES)
 
 

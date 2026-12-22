@@ -111,6 +111,7 @@ class Play:
             "contact": self.store.person("dana")["contact"],
             "bookings": len(self.services["calendar"].all()),
             "mails": len(mail),
+            "waits": case["next_due"],
         }
         found = list(self.problems)
         found += [f"{k} is {seen[k]}, not {v}" for k, v in expect.items() if k in seen and seen[k] != v]

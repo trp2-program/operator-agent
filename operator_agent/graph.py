@@ -10,7 +10,7 @@ from operator_agent.agents import checks, formats
 from operator_agent.agents.run import Pool, run_agent
 from operator_agent.connectors.base import Connector
 from operator_agent.core import vocab
-from operator_agent.core.cases import MoveRefused, move_case
+from operator_agent.core.cases import MoveRefused, hand_over, move_case
 from operator_agent.core.store import Store
 from operator_agent.effects.gate import later
 from operator_agent.effects.owner import stop_contact
@@ -18,7 +18,8 @@ from operator_agent.effects.request import notify, request_effect
 from operator_agent.registry.loader import Registry
 from operator_agent.registry.schemas import Job
 
-MAX_DRAFTS = 2
+MAX_REFUSED = 3
+MAX_DOUBTED = 2
 HISTORY = 6
 STOPS = {"opt_out": "opted_out", "forget": "forgotten"}
 
@@ -35,6 +36,8 @@ class State(TypedDict, total=False):
     writer: str
     text: str
     drafts: int
+    refused: int
+    doubted: int
     complaints: list[str]
     flags: list[str]
     failed: str
@@ -109,7 +112,7 @@ def _wait_for_reply(store: Store, job: Job, case_id: str, days: int | None = Non
     case = store.case(case_id)
     if not case["end_state"]:
         due = later(store.now(), days=days or job.limits.follow_up_gap_days)
-        store.update_case(case_id, next_due=due)
+        store.update_case(case_id, next_due=max(due, case["next_due"] or ""))
 
 
 def _after_effect(store: Store, reg: Registry, event: dict):
@@ -190,10 +193,11 @@ class _Run:
             return {"plan": "unclear"}
         facts = json.loads(self.case["facts"]) | {k: v for k, v in r["facts"].items() if v}
         closing = None if self.case["end_state"] else self.job.closing
-        missing = missing_facts(self.job, facts, closing.after) if closing else []
+        wants_later = r["intent"] == "later"
+        missing = missing_facts(self.job, facts, closing.after) if closing and not wants_later else []
         if closing and r.get("accepted_time") and not missing:
             return {"plan": "close", "times": [r["accepted_time"]], "person": self.event["body"]["person"]}
-        times = await self._free_times() if closing and not missing and r["intent"] != "later" else []
+        times = await self._free_times() if closing and not missing and not wants_later else []
         flags = ["legal_or_security_question"] if "legal_or_security" in r["topics"] else []
         person = self.event["body"]["person"]
         return {"plan": "reply", "times": times, "missing": missing, "flags": flags, "person": person}
@@ -274,6 +278,8 @@ class _Run:
             task = ["Now write the reply. No signature: one is added. Use at most 120 words."]
             if qs := state["reading"].get("questions"):
                 task.append(f"Answer each of these: {'; '.join(qs)}")
+            if state["reading"]["intent"] == "later":
+                task.append("They want to wait. Accept that in one or two sentences and ask for nothing.")
             if state.get("missing"):
                 names = ", ".join(m.replace("_", " ") for m in state["missing"])
                 task.append(f"We still need to know: {names}. Ask for it in the same reply.")
@@ -283,7 +289,8 @@ class _Run:
                 task.append(f"Offer a call with {self.reg.owner.name} at these times: {offer}.")
         task.append(
             "Write a price, a result about the product or a call time only as its [[placeholder]];"
-            " code fills it in. Never write an amount, percentage, discount, link or address yourself."
+            " code fills it in. Never write an amount, percentage, discount, link or address yourself,"
+            " and don't repeat one from their message."
         )
         if state.get("complaints"):
             task.append(f"Your last draft was refused: {'; '.join(state['complaints'])}. Fix that.")
@@ -318,8 +325,12 @@ class _Run:
         found = [p for part in state["draft"].values() for p in checks.problems(part, known)]
         if found:
             self._step("check", "refused", found)
-            given_up = {"failed": "; ".join(found)} if state["drafts"] >= MAX_DRAFTS else {}
-            return {"complaints": found, **given_up}
+            refused = state.get("refused", 0) + 1
+            if refused < MAX_REFUSED:
+                return {"complaints": found, "refused": refused}
+            if state.get("doubted"):
+                return {"complaints": [], "refused": refused, "flags": self._unsure(state)}
+            return {"complaints": found, "refused": refused, "failed": "; ".join(found)}
         parts = {k: checks.fill(v, known) for k, v in state["draft"].items()}
         text = parts.get("text", "")
         if state["plan"] == "outreach":
@@ -332,6 +343,8 @@ class _Run:
 
     def _after_check(self, state: State) -> Literal["write", "verify", "__end__"]:
         if state.get("failed"):
+            return END
+        if "checker_unsure" in state.get("flags", []):
             return END
         return "write" if state["complaints"] else "verify"
 
@@ -356,9 +369,14 @@ class _Run:
         answer, _ = await self._ask("checker", shown, formats.verdicts())
         doubts = checks.unbacked(parts, answer, {*sources, *facts, *self._known(state), "company", "owner"})
         self._step("verify", "doubted" if doubts else "backed", doubts)
-        if doubts and state["drafts"] >= MAX_DRAFTS:
-            return {"complaints": [], "flags": sorted({*state["flags"], "checker_unsure"})}
-        return {"complaints": [f"no approved claim backs: {s}" for s in doubts]}
+        doubted = state.get("doubted", 0) + bool(doubts)
+        if doubted >= MAX_DOUBTED:
+            return {"complaints": [], "doubted": doubted, "flags": self._unsure(state)}
+        return {"complaints": [f"no approved claim backs: {s}" for s in doubts], "doubted": doubted}
+
+    def _unsure(self, state: State) -> list[str]:
+        """The last draft that passed the code checks goes to the owner, who decides."""
+        return sorted({*state["flags"], "checker_unsure"})
 
     def _after_verify(self, state: State) -> Literal["write", "__end__"]:
         return "write" if state["complaints"] else END
@@ -382,10 +400,8 @@ class _Run:
             end = next((e.id for e in self.job.end_states if e.proof == "follow_ups_exhausted"), None)
             _try_move(self.store, self.reg, case_id, end)
         elif state.get("failed"):
-            text = (
-                f"I couldn't write a safe message for case {case_id}: {state['failed']}. Please answer them."
-            )
-            notify(self.store, self.reg, f"draft {self.event['id']}", text)
+            why = f"I couldn't write a safe message after {MAX_REFUSED} tries: {state['failed']}"
+            hand_over(self.store, self.reg, case_id, why, source)
         elif state["plan"] == "reply":
             params = {"person": state["person"], "answered": source, "text": state["text"]}
             self._request("send-reply", params, state)

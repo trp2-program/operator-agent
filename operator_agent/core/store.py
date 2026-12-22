@@ -1,0 +1,233 @@
+"""Our records in one SQLite file: events, cases, the outbox, the virtual clock, leases and switches."""
+
+import hashlib
+import json
+import sqlite3
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS clock (run TEXT PRIMARY KEY, now TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS events (
+  id INTEGER PRIMARY KEY, run TEXT NOT NULL, source_id TEXT NOT NULL, kind TEXT NOT NULL,
+  body TEXT NOT NULL, at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'received', note TEXT,
+  UNIQUE (run, source_id));
+CREATE TABLE IF NOT EXISTS cases (
+  id TEXT PRIMARY KEY, run TEXT NOT NULL, job TEXT NOT NULL, subject TEXT NOT NULL, product TEXT,
+  stage TEXT NOT NULL, facts TEXT NOT NULL DEFAULT '{}', next_due TEXT, end_state TEXT, proof TEXT,
+  version INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS outbox (
+  id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, run TEXT NOT NULL, effect TEXT NOT NULL,
+  case_id TEXT, payload TEXT NOT NULL, payload_hash TEXT NOT NULL, versions TEXT NOT NULL,
+  tier TEXT NOT NULL, status TEXT NOT NULL, reason TEXT, due_at TEXT, result TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS leases (name TEXT PRIMARY KEY, holder TEXT NOT NULL, expires REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS switches (name TEXT PRIMARY KEY, value TEXT NOT NULL, at REAL NOT NULL);
+"""
+
+TRANSITIONS = {
+    "draft": {"waiting", "ready", "cancelled"},
+    "waiting": {"ready", "draft", "cancelled"},
+    "ready": {"sending", "waiting", "cancelled"},
+    "sending": {"sent", "failed", "unknown", "sending"},
+    "unknown": {"sent", "ready", "cancelled"},
+    "failed": {"ready", "cancelled"},
+    "sent": set(),
+    "cancelled": set(),
+}
+OPEN = ("draft", "waiting", "ready", "unknown", "failed")
+
+
+class BadTransition(Exception):
+    pass
+
+
+class ClockBackwards(Exception):
+    pass
+
+
+def business_key(run: str, *parts: str) -> str:
+    return hashlib.sha256("\x1f".join([run, *parts]).encode()).hexdigest()
+
+
+def digest(payload: dict) -> str:
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+
+
+class Store:
+    def __init__(self, path: Path | str, run: str):
+        self.path, self.run = str(path), run
+        self.db = sqlite3.connect(self.path, isolation_level=None, timeout=10)
+        self.db.row_factory = sqlite3.Row
+        self.db.execute("PRAGMA journal_mode=WAL")
+        self.db.executescript(SCHEMA)
+        self._depth = 0
+
+    def close(self):
+        self.db.close()
+
+    @contextmanager
+    def tx(self) -> Iterator[sqlite3.Connection]:
+        """One transaction; nested calls join the outer one."""
+        if self._depth:
+            self._depth += 1
+            try:
+                yield self.db
+            finally:
+                self._depth -= 1
+            return
+        self.db.execute("BEGIN IMMEDIATE")
+        self._depth = 1
+        try:
+            yield self.db
+            self.db.execute("COMMIT")
+        except BaseException:
+            self.db.execute("ROLLBACK")
+            raise
+        finally:
+            self._depth = 0
+
+    # clock
+    def now(self) -> str:
+        row = self.db.execute("SELECT now FROM clock WHERE run=?", (self.run,)).fetchone()
+        if row is None:
+            raise LookupError(f"run {self.run} has no clock; call start_clock first")
+        return row["now"]
+
+    def start_clock(self, at: str):
+        self.db.execute("INSERT OR IGNORE INTO clock (run, now) VALUES (?, ?)", (self.run, at))
+
+    def advance(self, to: str):
+        with self.tx():
+            if to < self.now():
+                raise ClockBackwards(f"{to} is before {self.now()}")
+            self.db.execute("UPDATE clock SET now=? WHERE run=?", (to, self.run))
+
+    # events
+    def record_event(self, source_id: str, kind: str, body: dict, at: str | None = None) -> int | None:
+        """Returns the new event's id, or None if this run has already seen that source id."""
+        cur = self.db.execute(
+            "INSERT OR IGNORE INTO events (run, source_id, kind, body, at) VALUES (?, ?, ?, ?, ?)",
+            (self.run, source_id, kind, json.dumps(body), at or self.now()),
+        )
+        return cur.lastrowid if cur.rowcount else None
+
+    def pending_events(self) -> list[sqlite3.Row]:
+        return self.db.execute(
+            "SELECT * FROM events WHERE run=? AND status='received' ORDER BY at, id", (self.run,)
+        ).fetchall()
+
+    def finish_event(self, event_id: int, status: str = "done", note: str | None = None):
+        self.db.execute("UPDATE events SET status=?, note=? WHERE id=?", (status, note, event_id))
+
+    # cases
+    def open_case(self, case_id: str, job: str, subject: str, stage: str, product: str | None = None):
+        self.db.execute(
+            "INSERT OR IGNORE INTO cases (id, run, job, subject, product, stage) VALUES (?, ?, ?, ?, ?, ?)",
+            (case_id, self.run, job, subject, product, stage),
+        )
+
+    def case(self, case_id: str) -> sqlite3.Row:
+        return self.db.execute("SELECT * FROM cases WHERE id=?", (case_id,)).fetchone()
+
+    def update_case(self, case_id: str, **fields):
+        for k in ("facts", "proof"):
+            if k in fields and not isinstance(fields[k], str | None):
+                fields[k] = json.dumps(fields[k])
+        sets = ", ".join(f"{k}=?" for k in fields)
+        self.db.execute(f"UPDATE cases SET {sets}, version=version+1 WHERE id=?", (*fields.values(), case_id))
+
+    # outbox
+    def enqueue(
+        self,
+        key: str,
+        effect: str,
+        payload: dict,
+        *,
+        tier: str,
+        versions: dict,
+        case_id: str | None = None,
+        status: str = "draft",
+        due_at: str | None = None,
+    ) -> sqlite3.Row:
+        """Adds an item once per business key; the same key again returns the first item."""
+        now = self.now()
+        self.db.execute(
+            "INSERT OR IGNORE INTO outbox (key, run, effect, case_id, payload, payload_hash, versions, tier,"
+            " status, due_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                key,
+                self.run,
+                effect,
+                case_id,
+                json.dumps(payload),
+                digest(payload),
+                json.dumps(versions),
+                tier,
+                status,
+                due_at,
+                now,
+                now,
+            ),
+        )
+        return self.item(key)
+
+    def item(self, key: str) -> sqlite3.Row:
+        return self.db.execute("SELECT * FROM outbox WHERE key=?", (key,)).fetchone()
+
+    def move(self, key: str, to: str, *, reason: str | None = None, result: dict | None = None, **fields):
+        with self.tx():
+            row = self.item(key)
+            if to not in TRANSITIONS[row["status"]]:
+                raise BadTransition(f"{row['effect']} {row['status']} -> {to}")
+            extra = "".join(f", {k}=?" for k in fields)
+            self.db.execute(
+                f"UPDATE outbox SET status=?, reason=COALESCE(?, reason), result=COALESCE(?, result),"
+                f" attempts=attempts+?, updated_at=?{extra} WHERE key=?",
+                (
+                    to,
+                    reason,
+                    json.dumps(result) if result is not None else None,
+                    int(to == "sending"),
+                    self.now(),
+                    *fields.values(),
+                    key,
+                ),
+            )
+
+    def items(self, *statuses: str, case_id: str | None = None) -> list[sqlite3.Row]:
+        sql = f"SELECT * FROM outbox WHERE run=? AND status IN ({','.join('?' * len(statuses))})"
+        args: list = [self.run, *statuses]
+        if case_id:
+            sql += " AND case_id=?"
+            args.append(case_id)
+        return self.db.execute(sql + " ORDER BY id", args).fetchall()
+
+    # leases and switches, on wall time because they are about live processes
+    def acquire(self, name: str, holder: str, ttl_s: float, now: float | None = None) -> bool:
+        now = time.time() if now is None else now
+        with self.tx():
+            self.db.execute(
+                "INSERT INTO leases (name, holder, expires) VALUES (?, ?, ?) ON CONFLICT(name) DO UPDATE"
+                " SET holder=excluded.holder, expires=excluded.expires"
+                " WHERE leases.holder=excluded.holder OR leases.expires < ?",
+                (name, holder, now + ttl_s, now),
+            )
+            row = self.db.execute("SELECT holder FROM leases WHERE name=?", (name,)).fetchone()
+        return row["holder"] == holder
+
+    def release(self, name: str, holder: str):
+        self.db.execute("DELETE FROM leases WHERE name=? AND holder=?", (name, holder))
+
+    def set_switch(self, name: str, value: str):
+        self.db.execute(
+            "INSERT INTO switches (name, value, at) VALUES (?, ?, ?) ON CONFLICT(name) DO UPDATE"
+            " SET value=excluded.value, at=excluded.at",
+            (name, value, time.time()),
+        )
+
+    def switch(self, name: str) -> str | None:
+        row = self.db.execute("SELECT value FROM switches WHERE name=?", (name,)).fetchone()
+        return row["value"] if row else None

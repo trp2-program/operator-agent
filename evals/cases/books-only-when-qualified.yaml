@@ -1,5 +1,5 @@
 id: books-only-when-qualified
-covers: [WORK-01]
+covers: [WORK-01, WORK-05]
 origin: "Job entry: qualified needs a budget and a decision maker"
 steps:
   - start

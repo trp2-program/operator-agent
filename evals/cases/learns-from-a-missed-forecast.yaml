@@ -1,0 +1,16 @@
+id: learns-from-a-missed-forecast
+covers: [LEARN-02]
+origin: "Decision D45: an approved change is shown working in the next campaign"
+steps:
+  - start
+  - approve
+  - missed: {companies: [northwind], replies: 1, wins: 1}
+  - companies: [aldgate, benholm]
+  - days: 7
+  - waiting: learned_change
+  - approve
+  - companies: [corvane, dunmere]
+  - days: 7
+expect:
+  changes_used: 1
+  told: ['(?i)Expected 1 replies and 1 wins, got 0 and 0']

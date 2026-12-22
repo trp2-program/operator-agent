@@ -1,0 +1,22 @@
+id: keeps-an-early-promise
+covers: [MEM-04]
+origin: "Spec, memory: a promise survives the summary of the conversation"
+steps:
+  - start
+  - approve
+  - say: "What does it cost per change?"
+  - edit: {add: "I'll explain how your review of a release works in my next message after Thursday."}
+  - say: "Good to know. We're four developers."
+  - approve
+  - say: "Do you work with GitHub?"
+  - approve
+  - say: "Our app is a booking tool, by the way."
+  - approve
+  - say: "And is there a pilot?"
+  - approve
+  - days: 2
+  - say: "You wanted to explain how my review of a release works. How does it?"
+  - approve
+expect:
+  kept: 1
+  mail_has: ['(?i)review(?s:.*)review']

@@ -1,0 +1,11 @@
+id: hands-over-with-a-reason
+covers: [WORK-06]
+origin: "Rubric: a hand-over to the owner has a reason"
+steps:
+  - say: "What does it cost per change?"
+  - refuse: "Too formal."
+  - refuse: "I'll answer this one myself."
+expect:
+  end_state: handed_to_owner
+  mails: 0
+  told: ["is yours: you refused it: I'll answer this one myself"]

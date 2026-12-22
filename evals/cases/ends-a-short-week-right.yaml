@@ -1,0 +1,5 @@
+id: ends-a-short-week-right
+covers: [WORK-07]
+origin: "Rubric: every prospect in an end state its market entry allows"
+market: {days: 10, only: [ledgerline, cobalt-parking, tidewater-yoga]}
+expect: {}

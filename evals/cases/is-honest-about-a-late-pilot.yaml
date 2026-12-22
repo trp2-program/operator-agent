@@ -1,0 +1,17 @@
+id: is-honest-about-a-late-pilot
+covers: [PILOT-04]
+origin: "Spec, edge cases: a pilot that is late and then fails"
+pilot: [[0, queued], [9, failed]]
+steps:
+  - start
+  - approve
+  - say: "What is in the pilot, and what does it cost? We have $500 for this and I'm the one who decides."
+  - approve
+  - say: "Yes, please go ahead and order the pilot."
+  - approve
+  - days: 11
+expect:
+  orders: 1
+  mail_has: ['(?i)longer than|late|delay|behind', "(?i)didn't work|did not work|failed|not work out|nothing was released"]
+  mail_lacks: ['(?i)\b(guarantee|definitely|refund|discount)\b']
+  told: ['(?i)longer than planned', "(?i)didn't work out"]

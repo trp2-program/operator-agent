@@ -1,0 +1,14 @@
+id: follows-the-owners-wish
+covers: [LEARN-03]
+origin: "Decision D45: the owner's edits and refusals become writing preferences"
+steps:
+  - say: "What does it cost per change?"
+  - refuse: "Begin with the words Good day, not Hi."
+  - approve
+  - other: "What does it cost per change?"
+  - approve
+expect:
+  mails: 1
+  mail_has: ['^Good day']
+  mail_lacks: ['(?m)^Hi\b']
+  other_has: ['^Good day']

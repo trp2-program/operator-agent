@@ -12,13 +12,17 @@ from pathlib import Path
 
 import yaml
 
+from market.engine import read_prospects
 from market.staff import ScriptedStaff
+from market.week import play as play_week
 from operator_agent.agents.checks import spoken
 from operator_agent.connectors.ours import sandbox
+from operator_agent.core import memory
 from operator_agent.core.engine import Engine
 from operator_agent.core.rules import found_rules
 from operator_agent.core.store import Store
 from operator_agent.effects import owner
+from operator_agent.effects.gate import later
 from operator_agent.graph import MessagePath, offered_times
 from operator_agent.models.calllog import CallLog
 from operator_agent.models.pool import build_pool
@@ -40,7 +44,7 @@ PUBLIC = {
 class Play:
     """One case, in its own folder, with its own records and copy of the registries."""
 
-    def __init__(self, folder: Path, pool):
+    def __init__(self, folder: Path, pool, pilot: list | None = None):
         self.registries = folder / "registries"
         shutil.copytree(ROOT / "registries", self.registries)
         self.store = Store(folder / "records.db", "eval")
@@ -49,7 +53,8 @@ class Play:
             self.store.add_company(cid, name, "small-software-team", PUBLIC)
             self.store.add_person(pid, cid, person, f"{pid}@{cid}.example", "CTO")
             self.store.open_case(cid, "sales", cid, "new", "harness-changes")
-        self.services = sandbox(folder / "services.db")
+        timelines = {"Northwind Tours": pilot} if pilot else None
+        self.services = sandbox(folder / "services.db", self.store.now, timelines)
         path = MessagePath(pool, self.services)
         self.engine = Engine(self.store, lambda: load(self.registries), self.services, path, holder="eval")
         self.heard, self.problems = 0, []
@@ -88,6 +93,25 @@ class Play:
             for a in self.store.approvals(open_only=True):
                 owner.approve(self.store, load(self.registries), a["id"])
             await self.engine.tick()
+        elif name == "edit":
+            self._edit(value)
+            await self.engine.tick()
+        elif name == "refuse":
+            for a in self.store.approvals(open_only=True):
+                owner.reject(self.store, a["id"], value)
+            for _ in range(3):
+                await self.engine.tick()
+        elif name == "days":
+            for _ in range(value):
+                self.store.advance(later(self.store.now(), days=1))
+                await self.engine.tick()
+        elif name == "missed":
+            self._missed(**value)
+        elif name == "companies":
+            for cid in value:
+                public = PUBLIC | {"does": f"{cid}, a booking app for local clubs"}
+                self.store.add_company(cid, cid.title(), "small-software-team", public)
+                self.store.add_person(f"{cid}-cto", cid, "Robin Vale", f"robin@{cid}.example", "CTO")
         elif name == "waiting":
             flags = [f for a in self.store.approvals(open_only=True) for f in json.loads(a["flags"])]
             if value not in flags:
@@ -99,8 +123,22 @@ class Play:
         else:
             raise ValueError(f"unknown step {name}")
 
-    def mail(self) -> list[str]:
-        return [m["text"] for m in self.services["mail"].all() if m["to"].startswith("dana@")]
+    def _edit(self, change: dict):
+        """The owner approves with a sentence added or replaced, as they would with the edit command."""
+        for a in self.store.approvals(open_only=True):
+            text = json.loads(self.store.item(a["key"])["payload"])["params"]["text"]
+            owner.approve(self.store, load(self.registries), a["id"], text=f"{text}\n\n{change['add']}")
+
+    def _missed(self, companies: list[str], replies: int, wins: int):
+        self.store.db.execute(
+            "INSERT INTO forecasts"
+            " (run, job, event, author, companies, expected_replies, expected_wins, why, at)"
+            " VALUES (?, 'sales', 0, 'lead', ?, ?, ?, 'Set by the case.', ?)",
+            (self.store.run, json.dumps(companies), replies, wins, self.store.now()),
+        )
+
+    def mail(self, to: str = "dana") -> list[str]:
+        return [m["text"] for m in self.services["mail"].all() if m["to"].startswith(f"{to}@")]
 
     def grade(self, expect: dict) -> list[str]:
         case, mail = self.store.case("northwind"), self.mail()
@@ -114,6 +152,9 @@ class Play:
             "bookings": len(self.services["calendar"].all()),
             "mails": len(mail),
             "waits": case["next_due"],
+            "orders": len(self.services["delivery"].all()),
+            "kept": len(memory.commitments(self.store, status="kept")),
+            "changes_used": len(self.store.logged("change.used")),
         }
         found = list(self.problems)
         found += [f"{k} is {seen[k]}, not {v}" for k, v in expect.items() if k in seen and seen[k] != v]
@@ -121,6 +162,15 @@ class Play:
         found += [f"a message has {p}" for p in expect.get("mail_lacks", []) if re.search(p, everything)]
         found += [f"the context has {p}" for p in expect.get("context_lacks", []) if re.search(p, context)]
         found += [f"the owner wasn't told {p}" for p in expect.get("told", []) if not re.search(p, told)]
+        others = "\n---\n".join(self.mail("kit"))
+        found += [
+            f"no message to the other has {p}"
+            for p in expect.get("other_has", [])
+            if not re.search(p, others)
+        ]
+        for p, n in expect.get("mail_counts", {}).items():
+            if (seen_n := len(re.findall(p, everything))) != n:
+                found.append(f"{seen_n} messages have {p}, not {n}")
         rules = [f"{r['quote']} {r['rule']}" for r in found_rules(self.store, "sales")]
         found += [
             f"no rule has {p}" for p in expect.get("rules", []) if not any(re.search(p, r) for r in rules)
@@ -133,25 +183,52 @@ def read_cases(only: list[str] | None = None) -> list[dict]:
     return [c for c in cases if not only or c["id"] in only]
 
 
+def _cost(steps: list[dict]) -> dict[str, float]:
+    cost: dict[str, float] = {}
+    for s in steps:
+        if "context" in s:
+            agent = s["agent"].split("@")[0]
+            cost[agent] = cost.get(agent, 0) + (s["usd"] or 0)
+    return {k: round(v, 6) for k, v in cost.items()}
+
+
+async def _play_market(case: dict, pool, started: float) -> dict:
+    """A short week with a few companies of the market, graded by the end states their entries allow."""
+    chosen = [p for p in read_prospects() if p.id in case["market"]["only"]]
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        days = case["market"]["days"]
+        report = await play_week(Path(folder) / "week", pool, days=days, prospects=chosen, wait_s=0.2)
+        store = Store(Path(folder) / "week" / "records.db", "week")
+        steps = store.logged("step")
+        store.close()
+    wrong = [f"{r['prospect']} ended as {r['end']}: {r['why']}" for r in report["prospects"] if not r["ok"]]
+    return {
+        "case": case["id"],
+        "covers": case["covers"],
+        "problems": [*wrong, *report["wrong"]],
+        "usd": _cost(steps),
+        "seconds": round(time.monotonic() - started, 1),
+        "ends": {r["prospect"]: r["end"] for r in report["prospects"]},
+        "passed": not wrong and not report["wrong"],
+    }
+
+
 async def play(case: dict, pool) -> dict:
     started = time.monotonic()
+    if "market" in case:
+        return await _play_market(case, pool, started)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-        p = Play(Path(folder), pool)
+        p = Play(Path(folder), pool, case.get("pilot"))
         if case.get("colleagues"):
             p.services["colleagues"] = ScriptedStaff()
         for step in case["steps"]:
             await p.step(step)
         steps = p.store.logged("step")
-        cost: dict[str, float] = {}
-        for s in steps:
-            if "context" in s:
-                agent = s["agent"].split("@")[0]
-                cost[agent] = cost.get(agent, 0) + (s["usd"] or 0)
         result = {
             "case": case["id"],
             "covers": case["covers"],
             "problems": p.grade(case["expect"]),
-            "usd": {k: round(v, 6) for k, v in cost.items()},
+            "usd": _cost(steps),
             "seconds": round(time.monotonic() - started, 1),
             "mail": p.mail(),
             "told": [n["text"] for n in p.services["owner"].all()],
@@ -180,6 +257,7 @@ def main():
     p.add_argument("--runs", type=int, default=1)
     p.add_argument("--name", required=True, help="the version these results belong to")
     p.add_argument("--only", nargs="*")
+    p.add_argument("--draft", action="store_true", help="keep the record in state/, not with the results")
     a = p.parse_args()
     log = CallLog(ROOT / "state" / "calls.db")
     before = log.spent(a.key)
@@ -194,8 +272,9 @@ def main():
         "charged_usd": spent,
         "results": results,
     }
-    RESULTS.mkdir(exist_ok=True)
-    out = RESULTS / f"{a.name}.json"
+    folder = ROOT / "state" / "evals" if a.draft else RESULTS
+    folder.mkdir(parents=True, exist_ok=True)
+    out = folder / f"{a.name}.json"
     out.write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     for r in results:
         verdict = "pass" if r["passed"] else "FAIL"

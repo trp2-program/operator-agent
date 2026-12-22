@@ -8,6 +8,8 @@ from operator_agent.core import vocab
 from operator_agent.core.store import Store
 from operator_agent.registry.loader import Registry
 
+FULL = "every place for a pilot is taken"
+
 
 @dataclass(frozen=True)
 class Verdict:
@@ -60,6 +62,28 @@ def _contact(store: Store, reg: Registry, item) -> Verdict | None:
     return None
 
 
+def _yes(store: Store, reg: Registry, item, stage_id: str) -> Verdict | None:
+    job = reg.jobs[store.case(item["case_id"])["job"]]
+    stage = next(s for s in job.stages if s.id == stage_id)
+    missing = [a for a in stage.approvals if not store.evidence(item["case_id"], f"yes:{stage_id}:{a}")]
+    if missing:
+        return Verdict("cancelled", f"no clear yes from the {' or the '.join(missing).replace('_', ' ')}")
+    return None
+
+
+def _room(store: Store, reg: Registry, item) -> Verdict | None:
+    """One order more than the product can take waits for its turn."""
+    product = json.loads(item["payload"])["derived"]["product"]
+    running = 0
+    for other in store.items("sending", "sent", "unknown"):
+        if other["effect"] == item["effect"] and other["key"] != item["key"]:
+            same = json.loads(other["payload"])["derived"]["product"] == product
+            running += same and not store.order_ended(other["key"])
+    if running >= reg.products[product].capacity:
+        return Verdict("hold", FULL, until=later(store.now(), days=1))
+    return None
+
+
 def gate(store: Store, reg: Registry, item) -> Verdict | None:
     """None means it may go."""
     entry = reg.effects[item["effect"]]
@@ -71,4 +95,8 @@ def gate(store: Store, reg: Registry, item) -> Verdict | None:
         return Verdict("draft", f"{', '.join(changed)} changed after it was written")
     if item["tier"] == "wait" and not _approved(store, item):
         return Verdict("draft", "it is not the text that was approved")
+    if entry.approves and (v := _yes(store, reg, item, entry.approves)):
+        return v
+    if entry.action == "pilot_order":
+        return _room(store, reg, item)
     return None

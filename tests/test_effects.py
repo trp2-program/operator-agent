@@ -45,6 +45,7 @@ def reg():
 def store(tmp_path):
     s = Store(tmp_path / "records.db", "run-1")
     s.start_clock("2027-01-04T09:00:00")
+    s.add_company("northwind", "Northwind Tours", "small-software-team", {})
     s.add_person("dana", "northwind", "Dana Reyes", "dana@northwind.example")
     s.add_person("kit", "otherco", "Kit Moss", "kit@otherco.example")
     s.open_case("c1", "sales", "northwind", "in_conversation", "harness-changes")
@@ -137,8 +138,12 @@ def test_a_model_cannot_set_a_derived_field_or_an_unknown_one(store, reg, extra,
 @pytest.mark.req("EFF-03")
 def test_derived_fields_come_from_the_records(store, reg):
     item = ask(store, reg, "order-pilot", {"brief": "Two changes to the returns page"})
-    request = json.loads(item["payload"])["request"]
-    assert (request["client"], request["changes"], request["price_cents"]) == ("northwind", "2", "25000")
+    payload = json.loads(item["payload"])
+    assert (payload["derived"]["changes"], payload["derived"]["price_cents"]) == (2, 25000)
+    assert (payload["request"]["client_name"], payload["request"]["order_id"]) == (
+        "Northwind Tours",
+        item["key"],
+    )
 
 
 def test_slots_inside_a_models_text_are_not_filled(store, reg):
@@ -157,8 +162,7 @@ def test_an_effect_stops_at_its_limit_per_case(store, reg):
 @pytest.mark.req("APPR-01")
 def test_an_action_the_policy_does_not_know_waits(store, reg):
     assert tier_for("juggle", "act", reg.jobs["sales"]) == "wait"
-    update = {"person": "dana", "order": "o-1", "status": "done", "text": "Your pilot is done."}
-    assert ask(store, reg, "update-customer", update)["status"] == "waiting"
+    assert tier_for("juggle", "act", None) == "wait"
 
 
 def test_a_price_in_a_reply_makes_it_wait(store, reg):

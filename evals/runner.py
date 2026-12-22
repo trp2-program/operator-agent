@@ -55,7 +55,7 @@ class Play:
     def close(self):
         self.store.close()
         for s in self.services.values():
-            s.db.close()
+            s.close()
 
     async def _event(self, source: str, kind: str, body: dict):
         self.store.record_event(source, kind, body)

@@ -1,25 +1,29 @@
 id: order-pilot
-version: 1
+version: 2
 summary: Order a paid pilot from the delivery channel
 action: pilot_order
 params:
   brief: {type: text}
 derived:
   company: case.subject
+  client: company.name
+  channel: product.channel
   product: case.product
   changes: product.pilot.changes
   price_cents: product.pilot.price_cents
 connector: delivery
 operation: submit_order
 request:
-  client: "{company}"
-  product: "{product}"
-  changes: "{changes}"
-  price_cents: "{price_cents}"
-  brief: "{brief}"
+  channel: "{channel}"
+  order_id: "{key}"
+  run_id: "{run}"
+  kind: new_product
+  client_name: "{client}"
+  request_text: "{brief}"
 key: [company, product]
 confirm: order_status
 tier: wait
+approves: pilot_approved
 limits: {per_case: 1}
 undo: none
 emits: {ok: order.placed, failed: order.failed, unknown: order.unknown}

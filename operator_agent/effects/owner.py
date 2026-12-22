@@ -71,6 +71,8 @@ def approve(store: Store, reg: Registry, approval_id: int, *, text: str | None =
             store.log("owner.edited", {"key": item["key"], "before": before, "after": text})
         store.mark_approval(a["id"], decision="approved", decided_at=store.now(), payload_hash=hashed)
         store.move(item["key"], "ready")
+        if stage := reg.effects[item["effect"]].approves:
+            store.add_evidence(item["case_id"], f"yes:{stage}:owner", f"approval:{a['id']}")
         _decided(store, a, item, "edited" if text is not None else "approved", None)
     return "approved"
 

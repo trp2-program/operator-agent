@@ -18,8 +18,10 @@ TEXT = {"type": "string"}
 MAYBE = {"type": ["string", "null"]}
 
 
-def reading(facts: list[str], times: list[str]) -> dict:
+def reading(facts: list[str], times: list[str], offered: bool = False) -> dict:
+    offer = {"accepted_offer": MAYBE} if offered else {}
     return _object(
+        **offer,
         intent={"type": "string", "enum": list(vocab.INTENTS)},
         intent_quote=TEXT,
         topics={"type": "array", "items": {"type": "string", "enum": list(TOPICS)}},
@@ -38,6 +40,10 @@ def _keeps(open_promises: list[int]) -> dict:
 
 def reply(open_promises: list[int]) -> dict:
     return _object(text=TEXT, **_keeps(open_promises))
+
+
+def brief() -> dict:
+    return _object(brief=TEXT)
 
 
 def outreach(slots: list[str], open_promises: list[int]) -> dict:

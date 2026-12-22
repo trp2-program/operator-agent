@@ -288,6 +288,19 @@ class Store:
             args.append(case_id)
         return self.db.execute(sql + " ORDER BY id", args).fetchall()
 
+    def order_ended(self, key: str) -> bool:
+        row = self.db.execute(
+            "SELECT 1 FROM events WHERE run=? AND kind='order.status' AND json_extract(body, '$.order')=?"
+            " AND json_extract(body, '$.status') IN ('live', 'failed')",
+            (self.run, key),
+        ).fetchone()
+        return row is not None
+
+    def event_from(self, source_id: str) -> sqlite3.Row | None:
+        return self.db.execute(
+            "SELECT * FROM events WHERE run=? AND source_id=?", (self.run, source_id)
+        ).fetchone()
+
     # leases and switches, on wall time because they are about live processes
     def acquire(self, name: str, holder: str, ttl_s: float, now: float | None = None) -> bool:
         now = time.time() if now is None else now

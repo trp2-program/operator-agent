@@ -40,6 +40,9 @@ PROOFS = {"booking", "order", "opt_out", "handover", "refusal", "follow_ups_exha
 # What a message can mean. "forget" erases as well as stopping contact.
 INTENTS = ("question", "interested", "refusal", "later", "opt_out", "forget", "other")
 LATER_DAYS = 30
+# Factory contract v1's states, and the two we add ourselves.
+ORDER_STATES = ("queued", "discovering", "building", "testing", "deploying", "live", "failed")
+ORDER_STATUSES = (*ORDER_STATES, "waiting", "late")
 APPROVERS = {"owner", "decision_maker"}
 
 TOOLS = {

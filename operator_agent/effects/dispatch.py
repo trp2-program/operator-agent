@@ -19,7 +19,9 @@ def killed(store: Store) -> bool:
 
 def _apply(store: Store, reg: Registry, item, verdict: Verdict):
     if verdict.to == "hold":
-        store.db.execute("UPDATE outbox SET due_at=? WHERE key=?", (verdict.until, item["key"]))
+        store.db.execute(
+            "UPDATE outbox SET due_at=?, reason=? WHERE key=?", (verdict.until, verdict.reason, item["key"])
+        )
     elif verdict.to == "draft":
         void(store, item, verdict.reason)
     else:

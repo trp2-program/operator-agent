@@ -1,0 +1,155 @@
+import pytest
+
+from operator_agent.connectors.ours import sandbox
+from operator_agent.effects.request import request_effect
+from operator_agent.pilots import MEANS
+from tests.test_path import ScriptedPool, World, folder, read  # noqa: F401
+
+OFFER = {"text": "A pilot is [[pilot]]. You review each release."}
+YES = "Yes, please order the pilot"
+
+
+def buys(**extra):
+    return read("interested", budget="$500", decision_maker="I decide", **extra) | {"accepted_offer": YES}
+
+
+def pilot_world(folder, pool, timelines=None):  # noqa: F811
+    w = World(folder, pool)
+    w.services.update(sandbox(folder / "services.db", w.store.now, timelines))
+    return w
+
+
+async def ordered(folder, *updates, timelines=None):  # noqa: F811
+    delivery = [{"brief": "Two small changes for a booking app."}, *({"text": u} for u in updates)]
+    pool = ScriptedPool(reader=[read(), buys()], conversation=[OFFER], delivery=delivery)
+    w = pilot_world(folder, pool, timelines)
+    await w.hear("What is the pilot?")
+    await w.approve_all()
+    await w.hear(f"We have $500 and I decide. {YES}.")
+    return w
+
+
+def orders(w):
+    return w.services["delivery"].all()
+
+
+@pytest.mark.req("APPR-06", "PILOT-01")
+async def test_a_pilot_is_ordered_only_after_both_yeses(folder):  # noqa: F811
+    w = await ordered(folder, "It is ordered and waiting to start.")
+    assert orders(w) == [] and w.waiting() == [["pilot_order"]]
+    await w.approve_all()
+    [order] = orders(w)
+    assert (order["client_name"], order["kind"]) == ("Northwind Tours", "new_product")
+    assert order.keys() == {"order_id", "run_id", "kind", "client_name", "request_text", "virtual_now"}
+    assert (w.case["stage"], w.case["end_state"]) == ("pilot_ordered", "pilot_ordered")
+    for who in ("decision_maker", "owner"):
+        assert w.store.evidence("case-northwind", f"yes:pilot_approved:{who}")
+
+
+@pytest.mark.req("APPR-06")
+async def test_an_order_without_the_customers_yes_is_stopped_even_if_the_owner_approves(folder):  # noqa: F811
+    w = pilot_world(folder, ScriptedPool())
+    reg = w.engine.reg
+    request_effect(w.store, reg, "order-pilot", {"brief": "x"}, case_id="case-northwind", actor="lead")
+    await w.approve_all()
+    assert orders(w) == []
+    assert "no clear yes from the decision maker" in w.store.items("cancelled")[0]["reason"]
+
+
+async def test_a_yes_from_someone_who_does_not_decide_orders_nothing(folder):  # noqa: F811
+    said = read("interested", budget="$500", decision_maker="Lee decides") | {"accepted_offer": YES}
+    pool = ScriptedPool(reader=[read(), said], conversation=[OFFER, {"text": "Thanks. Can Lee confirm it?"}])
+    w = pilot_world(folder, pool)
+    await w.hear("What is the pilot?")
+    await w.approve_all()
+    await w.hear(f"We have $500. Lee decides. {YES}.")
+    assert "someone else decides" in pool.calls[-2][1][1]["content"]
+    assert [i["effect"] for i in w.store.items("waiting", "ready")] == [] and len(w.mail()) == 2
+
+
+async def test_a_yes_the_message_does_not_contain_orders_nothing(folder):  # noqa: F811
+    pool = ScriptedPool(reader=[read(), buys()], conversation=[OFFER, {"text": "Would [[time:1]] suit you?"}])
+    w = pilot_world(folder, pool)
+    await w.hear("What is the pilot?")
+    await w.approve_all()
+    await w.hear("We have $500 and I decide.")
+    assert w.store.evidence("case-northwind", "accepted:dana") is None and len(w.mail()) == 2
+
+
+@pytest.mark.req("ONCE-04")
+async def test_two_people_and_a_second_request_give_one_order(folder):  # noqa: F811
+    w = await ordered(folder, "It is ordered.")
+    again = {"brief": "Something else, please."}
+    request_effect(w.store, w.engine.reg, "order-pilot", again, case_id="case-northwind", actor="other-job")
+    await w.approve_all()
+    request_effect(w.store, w.engine.reg, "order-pilot", again, case_id="case-northwind", actor="other-job")
+    await w.engine.tick()
+    assert len(orders(w)) == 1
+
+
+@pytest.mark.req("PILOT-03")
+async def test_each_status_reaches_the_customer_once_even_if_it_arrives_twice(folder):  # noqa: F811
+    w = await ordered(folder, "It is ordered and waiting.", "Finished, and ready for your review.")
+    await w.approve_all()
+    await w.engine.tick()
+    key = w.store.items("sent", case_id="case-northwind")[-2]["key"]
+    for day in ("05", "06", "07", "08", "09"):
+        w.store.advance(f"2027-01-{day}T12:00:00")
+        await w.engine.tick()
+        body = {"case": "case-northwind", "order": key, "status": "queued", "note": None}
+        w.store.record_event(f"webhook-{day}", "order.status", body)
+        await w.engine.tick()
+    updates = [m["text"].split("\n")[0] for m in w.mail()[1:]]
+    assert updates == ["It is ordered and waiting.", "Finished, and ready for your review."]
+    assert w.case["stage"] == "delivered"
+
+
+@pytest.mark.req("PILOT-04")
+async def test_a_late_and_then_failed_pilot_is_told_to_the_owner_and_honestly_to_the_customer(folder):  # noqa: F811
+    line = {"Northwind Tours": [(0, "queued"), (9, "failed")]}
+    wrong = [{"text": "It costs $5 more."}] * 3
+    w = await ordered(folder, "Ordered.", "It is taking longer than planned.", timelines=line)
+    w.pool.scripts["delivery"] += wrong
+    await w.approve_all()
+    for day in ("10", "12", "13", "14", "15", "16"):
+        w.store.advance(f"2027-01-{day}T12:00:00")
+        await w.engine.tick()
+    told = " ".join(w.told())
+    assert told.count(MEANS["late"]) == 1 and told.count(MEANS["failed"]) == 1
+    updates = [m["text"] for m in w.mail()[1:]]
+    assert "taking longer" in updates[1] and MEANS["failed"] in updates[2] and len(updates) == 3
+
+
+async def test_a_second_pilot_waits_for_its_turn_and_says_so(folder):  # noqa: F811
+    w = await ordered(
+        folder, "Ordered.", "Yours starts after the current one.", "Done.", "Ordered too.", "Done too."
+    )
+    w.pool.scripts["reader"] += [read(), buys()]
+    w.pool.scripts["conversation"] += [OFFER]
+    w.pool.scripts["delivery"].insert(1, {"brief": "Two small changes for freight."})
+    await w.approve_all()
+    await w.hear("What is the pilot?", person="kit", company="otherco")
+    await w.approve_all()
+    await w.hear(f"We have $500 and I decide. {YES}.", person="kit", company="otherco")
+    await w.approve_all()
+    assert len(orders(w)) == 1 and w.store.case("case-otherco")["end_state"] is None
+    await w.engine.tick()
+    assert "Yours starts after" in w.mail()[-1]["text"] and w.mail()[-1]["to"].startswith("kit")
+    for day in ("08", "09", "10", "13", "14"):
+        w.store.advance(f"2027-01-{day}T12:00:00")
+        await w.engine.tick()
+    assert [o["client_name"] for o in orders(w)] == ["Northwind Tours", "Otherco Freight"]
+    assert w.store.case("case-otherco")["stage"] == "delivered"
+
+
+async def test_what_is_done_without_asking_is_told_to_the_owner(folder):  # noqa: F811
+    ready = read("interested", budget="$300", decision_maker="I decide")
+    pool = ScriptedPool(
+        reader=[ready, read("interested", time="2027-01-05T10:00:00")],
+        conversation=[{"text": "Would [[time:1]] suit you?"}],
+    )
+    w = World(folder, pool)
+    await w.hear("We have $300 and I decide.")
+    await w.hear("Tuesday at 10 works.")
+    await w.engine.tick()
+    assert sum("Done without asking you: book a call" in t and "dana" in t for t in w.told()) == 1

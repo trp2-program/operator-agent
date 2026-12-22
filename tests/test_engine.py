@@ -28,6 +28,7 @@ def folder(tmp_path):
 def open_store(folder) -> Store:
     s = Store(folder / "records.db", "run-1")
     s.start_clock(T0)
+    s.add_company("northwind", "Northwind Tours", "small-software-team", {})
     s.add_person("dana", "northwind", "Dana Reyes", "dana@northwind.example")
     s.open_case("c1", "sales", "northwind", "new", "harness-changes")
     return s

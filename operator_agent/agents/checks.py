@@ -1,6 +1,7 @@
 """What code checks in a draft, and the only place where prices, claims and times enter one."""
 
 import re
+import unicodedata
 from datetime import datetime
 
 from operator_agent.registry.loader import Registry
@@ -19,6 +20,8 @@ MONEY = re.compile(
     r"|\d[\d,.]*\s+(?:per|for each|a|an)\s+(?:change|pilot|month|week|year|hour|call)\b",
     re.I,
 )
+# "There's no discount" gives nothing away. A number next to it still does.
+REFUSES = re.compile(r"^(?!.*\d).*\b(?:no|not|never|can't|cannot|don't|isn't)\b[^.?!]*\bdiscounts?\b", re.I)
 ADDRESS = re.compile(r"https?://|www\.|\S+@\S+", re.I)
 STOP = re.compile(
     r"^\W*(?:stop|remove me)\W*$|\bunsubscribe\b|\b(?:take (?:me|us) off|remove (?:me|us) from)\b"
@@ -52,24 +55,43 @@ def tokens(reg: Registry, product: Product | None, times: list[str]) -> dict[str
     return known
 
 
+def _ascii(s: str) -> str:
+    """Models swap in typographic dashes, quotes and spaces that the message doesn't have."""
+    s = unicodedata.normalize("NFKC", s)
+    return re.sub(
+        r"[\u2018\u2019]", "'", re.sub(r"[\u201c\u201d]", '"', re.sub(r"[\u2010-\u2015\u2212]", "-", s))
+    )
+
+
 def quoted(quote: str | None, text: str) -> bool:
     """Whether the words are really in the message, whatever the spacing, case or outer punctuation."""
 
     def plain(s: str) -> str:
-        return " ".join(s.lower().replace("\u2019", "'").split()).strip(" .,;:!?\"'")
+        return " ".join(_ascii(s).lower().split()).strip(" .,;:!?\"'")
 
     pieces = [p for p in map(plain, re.split(r"\.{3}|\u2026", quote or "")) if p]
     return bool(pieces) and all(len(p) > 1 and p in plain(text) for p in pieces)
 
 
+def _in_full(fact: str | None, text: str) -> str | None:
+    """A word such as "I" says little by itself, so the sentence it stands in is kept instead."""
+    if not fact or len(fact.split()) > 1:
+        return fact
+    return next((s for s in sentences(text) if re.search(rf"(?<!\w){re.escape(fact)}(?!\w)", s)), fact)
+
+
 def grounded(reading: dict, text: str) -> dict:
     """Keeps only what the message says, and no fact from words that try to direct the assistant."""
     told = reading["instruction_to_assistant"] or ""
+    reading = {**reading, "facts": {k: _in_full(v, text) for k, v in reading["facts"].items()}}
     kept = {
         **reading,
         "facts": {k: v for k, v in reading["facts"].items() if quoted(v, text) and not quoted(v, told)},
         "leave_out": [n for n in reading["leave_out"] if quoted(n, text)],
     }
+    yes = reading.get("accepted_offer")
+    if yes and (not quoted(yes, text) or quoted(yes, told)):
+        kept["accepted_offer"] = None
     if reading["intent"] in ("refusal", "opt_out", "forget") and not quoted(reading["intent_quote"], text):
         kept["intent"] = "other"
         if reading["intent"] != "refusal":
@@ -85,8 +107,13 @@ def problems(text: str, known: dict[str, str]) -> list[str]:
         found.append("a claim placeholder is a whole sentence, so it must stand on its own")
     if "[[" in bare or "]]" in bare:
         found.append("a broken placeholder")
-    if m := MONEY.search(bare):
-        found.append(f"'{m.group(0).strip()}' is a price, percentage or discount you wrote yourself")
+    offer = " ".join(s for s in SENTENCE.split(bare) if not REFUSES.search(s))
+    if m := MONEY.search(offer):
+        what = m.group(0).strip()
+        found.append(
+            f"'{what}' is a price, percentage or discount you wrote yourself. Leave it out, also when they"
+            " wrote it, and use only the placeholders"
+        )
     if m := ADDRESS.search(bare):
         found.append(f"'{m.group(0)}' is a link or address")
     if len(text) > MAX_CHARS:
@@ -110,7 +137,7 @@ def fill(text: str, known: dict[str, str]) -> str:
 
 
 def names_price(text: str) -> bool:
-    return bool({"price", "pilot", "no_discount"} & set(TOKEN.findall(text)))
+    return bool({"price", "pilot", "no_discount"} & set(TOKEN.findall(text)) or REFUSES.search(text))
 
 
 def sentences(text: str) -> list[str]:

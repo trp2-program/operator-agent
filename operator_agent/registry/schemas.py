@@ -59,6 +59,7 @@ class Claim(Entry):
 class Pilot(Entry):
     changes: int = Field(gt=0)
     price_cents: int = Field(ge=0)
+    lead_days: int = Field(gt=0)
 
 
 class Product(Entry):
@@ -104,6 +105,14 @@ class JobLimits(Entry):
     follow_up_gap_days: int = 3
 
 
+class Ordering(Entry):
+    """The effect that orders what was offered, and the stage whose approvals it needs."""
+
+    effect: str
+    stage: str
+    updates: list[str] = []
+
+
 class Planning(Entry):
     """How often a job plans new cases, how many at once, and what counts as a win."""
 
@@ -132,6 +141,7 @@ class Job(Entry):
     moves: dict[str, str] = {}
     closing: Closing | None = None
     planning: Planning | None = None
+    ordering: Ordering | None = None
     outreach: list[str] = []
     brief: list[str] = []
 
@@ -197,6 +207,7 @@ class Effect(Entry):
     key: list[str] = Field(min_length=1)
     confirm: str | None = None
     tier: Tier
+    approves: str | None = None
     limits: EffectLimits = EffectLimits()
     undo: str
     emits: Emits

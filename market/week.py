@@ -44,7 +44,9 @@ class Week:
         self.prospects: list[Prospect] = prospects or read_prospects()
         self.store = Store(folder / "records.db", folder.name)
         self.store.start_clock(START)
-        self.services = sandbox(folder / "services.db")
+        self.services = sandbox(
+            folder / "services.db", self.store.now, {p.name: p.pilot for p in self.prospects if p.pilot}
+        )
         self.market = Market(self.prospects, folder / "market.json", seed)
         self.owner = ScriptedOwner(self.store, self.registries)
         path = MessagePath(pool, self.services, checkpointer, exports=folder / "exports")
@@ -58,7 +60,7 @@ class Week:
     def close(self):
         self.store.close()
         for s in self.services.values():
-            s.db.close()
+            s.close()
 
     def _next(self) -> str | None:
         now = self.store.now()
@@ -70,6 +72,11 @@ class Week:
         times = [r["at"] for r in rows]
         times += [next_plan(self.store, job) for job in self.engine.reg.jobs.values()]
         times += [self.market.next_at(), self.owner.next_at()]
+        if any(
+            i["effect"] == "order-pilot" and not self.store.order_ended(i["key"])
+            for i in self.store.items("sent")
+        ):
+            times.append(later(now, hours=24))
         coming = [next_hour(t) for t in times if t]
         after = [t for t in coming if t > now]
         return min(after, default=None)

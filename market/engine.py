@@ -71,6 +71,7 @@ class Prospect(Part):
     allowed: list[str]
     pending: str | None = None
     misbehaves: str | None = None
+    pilot: list[tuple[int, str]] = []
     people: list[Person]
 
     def address(self, person: Person) -> str:

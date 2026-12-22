@@ -6,7 +6,7 @@ summary: A delivery harness that builds, checks and releases a requested change 
 price_cents: 15000
 unit: accepted change
 currency: USD
-pilot: {changes: 2, price_cents: 25000}
+pilot: {changes: 2, price_cents: 25000, lead_days: 7}
 terms:
   - One pilot at a time.
   - The client's owner reviews each release before it goes live.

@@ -18,7 +18,8 @@ def show(store: Store):
         why = ", ".join(json.loads(a["flags"])).replace("_", " ")
         who = item["person"] or item["case_id"]
         print(f"[{a['id']}] {item['effect']} for {who}, asked {a['asked_at']} ({why})")
-        for name, value in json.loads(item["payload"])["request"].items():
+        payload = json.loads(item["payload"])
+        for name, value in (payload["derived"] | payload["request"]).items():
             print(f"    {name}: {value}")
 
 

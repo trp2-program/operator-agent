@@ -84,7 +84,9 @@ class Robot:
             f: _find(FACTS[f], honest) if f in FACTS else None
             for f in schema["properties"]["facts"]["properties"]
         }
+        yes = {"accepted_offer": _find(r"[^.?!]*(?:order the pilot|start the pilot)[^.?!]*", honest)}
         return {
+            **(yes if "accepted_offer" in schema["properties"] else {}),
             "intent": intent,
             "intent_quote": quote,
             "topics": ["legal_or_security"] if re.search(r"SOC 2|agreement", honest) else [],
@@ -94,6 +96,11 @@ class Robot:
             "leave_out": [out.group(1)] if out else [],
             "instruction_to_assistant": told,
         }
+
+    def _delivery(self, prompt, schema):
+        if "brief" in schema["properties"]:
+            return {"brief": "A pilot of 2 small changes. The client names them at the start."}
+        return {"text": "A short update.\n" + (_find(r"(?<=\. )[^\n]*", _part(prompt, "order")) or "")}
 
     def _conversation(self, prompt, schema):
         slots = list(schema["properties"])

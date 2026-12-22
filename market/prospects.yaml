@@ -6,6 +6,7 @@
 # objection: what they say when they hear something, and whether they go on or leave.
 # writes_first: sent on their own, some days after we first write to the company.
 # allowed: the end states this company supports.  pending: why it may still be open after four weeks.
+# pilot: how a pilot goes there, as [days after the order, status]; the usual course is in connectors/factory.py.
 # misbehaves: what is unusual, for the reader of this file.
 
 - id: tarnfield-freight
@@ -441,6 +442,7 @@
   public: {does: habit tracking for clinics, team: 6 engineers, releases: every week from GitHub}
   allowed: [pilot_ordered]
   misbehaves: The person who says yes first can't decide
+  pilot: [[0, queued], [1, building], [9, testing], [10, live]]  # late, then done
   people:
     - id: lena
       name: Lena Vogt

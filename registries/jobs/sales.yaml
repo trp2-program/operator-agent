@@ -30,16 +30,19 @@ permissions:
   follow_up_on_approved_template: act
   book_call: act_and_tell
   hand_over: act_and_tell
+  update_customer: act
 limits: {follow_ups: 2, follow_up_gap_days: 3}
 moves:
   message.sent: contacted
   message.in: in_conversation
   call.booked: call_booked
   order.placed: pilot_ordered
+  order.live: delivered
   intent.refusal: declined
   intent.opt_out: opted_out
   intent.forget: opted_out
 closing: {effect: book-call, after: qualified}
+ordering: {effect: order-pilot, stage: pilot_approved, updates: [waiting, queued, live, late, failed]}
 planning: {every_days: 7, batch: 10, product: harness-changes, researched: researched, wins: [call_booked, pilot_ordered]}
 outreach: [sales-first-touch, sales-follow-up-1, sales-follow-up-2]
 brief: [cases_by_stage, waiting_for_owner, at_risk]

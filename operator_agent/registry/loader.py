@@ -18,7 +18,7 @@ FAST = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 SKILL_KEYS = {"name", "description"}
 SLOT = re.compile(r"\{([^{}]+)\}")
 CONTEXT_SLOTS = {"run", "job", "case", "key"}
-LOOKUP = re.compile(r"(case|product|person|owner)(\.[a-z_]+){1,2}")
+LOOKUP = re.compile(r"(case|product|person|owner|company)(\.[a-z_]+){1,2}")
 SECRET = re.compile(
     r"sk-[\w-]{8,}|gh[pousr]_\w{20,}|AKIA\w{12,}|(?i:bearer)\s+\S{8,}|eyJ[\w-]{10,}|[A-Za-z0-9+/_]{40,}"
 )
@@ -170,6 +170,7 @@ def _check_flow(job: Job, effects: dict[str, Effect], templates: set[str], reaso
     stages = {s.id for s in job.stages}
     events = {getattr(e.emits, k) for e in effects.values() for k in ("ok", "failed", "unknown")}
     events |= vocab.TRIGGERS | {f"intent.{i}" for i in vocab.INTENTS}
+    events |= {f"order.{s}" for s in vocab.ORDER_STATUSES}
     for event, to in job.moves.items():
         if event not in events:
             reasons.append(f"{where}: moves on unknown event {event}")
@@ -177,6 +178,12 @@ def _check_flow(job: Job, effects: dict[str, Effect], templates: set[str], reaso
             reasons.append(f"{where}: moves to unknown stage {to}")
     if job.closing and job.closing.effect not in effects:
         reasons.append(f"{where}: closes with unknown effect {job.closing.effect}")
+    if job.ordering:
+        effect = effects.get(job.ordering.effect)
+        if effect is None or effect.approves != job.ordering.stage or job.ordering.stage not in stages:
+            reasons.append(f"{where}: {job.ordering.effect} must approve the stage {job.ordering.stage}")
+        if extra := set(job.ordering.updates) - set(vocab.ORDER_STATUSES):
+            reasons.append(f"{where}: updates on unknown status {', '.join(sorted(extra))}")
     if job.closing and job.closing.after not in stages:
         reasons.append(f"{where}: closes after unknown stage {job.closing.after}")
     for t in set(job.outreach) - templates:

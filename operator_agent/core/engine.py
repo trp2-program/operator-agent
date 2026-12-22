@@ -12,6 +12,7 @@ from operator_agent.effects.dispatch import dispatch, killed, recover
 from operator_agent.effects.gate import later
 from operator_agent.effects.owner import remind
 from operator_agent.effects.request import notify
+from operator_agent.pilots import watch
 from operator_agent.planning import wake_plans
 from operator_agent.registry.loader import Registry, RegistryError
 
@@ -138,6 +139,7 @@ class Engine:
             remind(self.store, self.reg)
             self._wake_due()
             wake_plans(self.store, self.reg)
+            await watch(self.store, self.reg, self.connectors)
             self._late_promises()
             if clean := getattr(self.handler, "clean", None):
                 await clean(self.store)

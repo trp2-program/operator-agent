@@ -46,6 +46,7 @@ def _records(store: Store, reg: Registry, case, person) -> dict[str, dict]:
         "case": {**dict(case), "facts": json.loads(case["facts"])} if case else {},
         "product": product.model_dump() if product else {},
         "person": dict(person) if person else {},
+        "company": dict(store.company(case["subject"]) or {}) if case else {},
         "owner": reg.owner.model_dump(),
     }
 

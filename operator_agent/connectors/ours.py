@@ -34,6 +34,9 @@ class SandboxService:
         row = self.db.execute("SELECT id FROM done WHERE service=? AND key=?", (self.service, key)).fetchone()
         return {"id": f"{self.service}-{row[0]}"} if row else None
 
+    def close(self):
+        self.db.close()
+
     def erase(self, keys: list[str]):
         """Blanks what was sent under these keys. The rows stay, so nothing is sent again."""
         for key in keys:
@@ -76,5 +79,8 @@ class Calendar(SandboxService):
         return {b["slot"] for b in self.all()}
 
 
-def sandbox(path: Path | str) -> dict[str, SandboxService]:
-    return {name: (Calendar if name == "calendar" else SandboxService)(path, name) for name in CATALOG}
+def sandbox(path: Path | str, now=lambda: "2027-01-04T09:00:00", timelines=None) -> dict:
+    from operator_agent.connectors.factory import Delivery, FactoryStandIn  # it builds on SandboxService
+
+    services = {n: (Calendar if n == "calendar" else SandboxService)(path, n) for n in CATALOG}
+    return services | {"delivery": Delivery({"factory-v1": FactoryStandIn(path, now, timelines)})}

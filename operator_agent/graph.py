@@ -18,11 +18,13 @@ from operator_agent.core.store import Store
 from operator_agent.effects.gate import later
 from operator_agent.effects.owner import stop_contact
 from operator_agent.effects.request import notify, request_effect
+from operator_agent.pilots import MEANS
 from operator_agent.registry.loader import Registry
 from operator_agent.registry.schemas import Job
 
 MAX_REFUSED = 3
 MAX_DOUBTED = 2
+WRITES = ("reply", "outreach", "order", "update")
 STOPS = {"opt_out": "opted_out", "forget": "forgotten"}
 
 
@@ -34,6 +36,7 @@ class State(TypedDict, total=False):
     template: str
     times: list[str]
     missing: list[str]
+    yes_from_other: bool
     draft: dict
     keeps: list[int]
     writer: str
@@ -118,7 +121,7 @@ class MessagePath:
 
 def _origin(store: Store, event: dict) -> dict | None:
     """The event to write for: this one, or the one behind a draft that has to be redone."""
-    if event["kind"] in ("message.in", "case.new", "follow_up.due"):
+    if event["kind"] in ("message.in", "case.new", "follow_up.due", "order.status"):
         return event
     if event["kind"] == "owner.decision" and event["body"]["decision"] == "void":
         about = json.loads(store.item(event["body"]["key"])["payload"]).get("about", {})
@@ -156,11 +159,18 @@ def _wait_for_reply(store: Store, job: Job, case_id: str, days: int | None = Non
 def _after_effect(store: Store, reg: Registry, event: dict):
     """The result of an effect moves the case as its job says. No model is involved."""
     body = event["body"]
+    job = reg.jobs[store.case(body["case"])["job"]] if body.get("case") else None
+    if event["kind"] == "owner.decision" and job:
+        if stage := reg.effects[store.item(body["key"])["effect"]].approves:
+            _try_move(store, reg, body["case"], stage)
     if event["kind"] != "effect.result":
         return
-    job = reg.jobs[store.case(body["case"])["job"]]
     _try_move(store, reg, body["case"], job.moves.get(body["event"]))
     item = store.item(body["key"])
+    if body["outcome"] == "ok" and item["tier"] == "act_and_tell":
+        what = " ".join(str(v) for v in json.loads(item["payload"])["params"].values())
+        done = f"Done without asking you: {reg.effects[item['effect']].summary.lower()} ({what})."
+        notify(store, reg, f"did {item['key'][:12]}", done, person=item["person"])
     if body["outcome"] == "ok" and item["contact"]:
         _wait_for_reply(store, job, body["case"])
         due = store.case(body["case"])["next_due"] or later(store.now(), days=job.limits.follow_up_gap_days)
@@ -189,7 +199,7 @@ class _Run:
         g.add_node("verify", self.verify)
         g.add_edge(START, "read")
         g.add_edge("read", "decide")
-        g.add_conditional_edges("decide", lambda s: "write" if s["plan"] in ("reply", "outreach") else END)
+        g.add_conditional_edges("decide", lambda s: "write" if s["plan"] in WRITES else END)
         g.add_edge("write", "check")
         g.add_conditional_edges("check", self._after_check)
         g.add_conditional_edges("verify", self._after_verify)
@@ -216,7 +226,13 @@ class _Run:
         fields = f"Facts to look for: {', '.join(self.job.facts)}."
         if times:
             fields += "\nTimes we offered: " + ", ".join(f"{t} ({checks.spoken(t)})" for t in times)
-        schema = formats.reading(self.job.facts, times)
+        offered = self._offered()
+        if offered:
+            fields += (
+                f"\nAn offer we made: a pilot, {self._known({})['pilot']}. accepted_offer: the words in which"
+                " they say yes to it and want it ordered, copied exactly, or null."
+            )
+        schema = formats.reading(self.job.facts, times, offered)
         answer, _ = await self._ask("reader", {"message": text, "field_list": fields}, schema)
         reading = checks.grounded(answer, text)
         dropped = [f"{k}: {v}" for k, v in answer["facts"].items() if v and k not in reading["facts"]]
@@ -228,7 +244,10 @@ class _Run:
 
     # decide: code alone chooses what may happen next
     async def decide(self, state: State) -> State:
-        plan = await (self._decide_reply(state) if "reading" in state else self._decide_outreach())
+        if self.event["kind"] == "order.status":
+            plan = self._decide_update()
+        else:
+            plan = await (self._decide_reply(state) if "reading" in state else self._decide_outreach())
         self._step("decide", plan["plan"], {k: v for k, v in plan.items() if k != "plan"})
         return plan
 
@@ -248,11 +267,70 @@ class _Run:
         missing = missing_facts(self.job, facts, closing.after) if closing and not wants_later else []
         if closing and r.get("accepted_time") and not missing and not self.event.get("taken"):
             return {"plan": "close", "times": [r["accepted_time"]], "person": self.event["body"]["person"]}
-        times = await self._free_times() if closing and not missing and not wants_later else []
         person = self.event["body"]["person"]
+        said_yes = not wants_later and self._said_yes(r, person)
+        if said_yes and not missing_facts(self.job, facts, self.job.ordering.stage):
+            if self._decides(person, r["facts"]):
+                return {"plan": "order", "person": person}
+        free = closing and not missing and not wants_later and not said_yes
+        times = await self._free_times() if free else []
         topics = {t for j in self._joined() for t in j["topics"]} | set(r["topics"])
         flags = ["legal_or_security_question"] if "legal_or_security" in topics else []
-        return {"plan": "reply", "times": times, "missing": missing, "flags": flags, "person": person}
+        return {
+            "plan": "reply",
+            "times": times,
+            "missing": missing,
+            "flags": flags,
+            "person": person,
+            "yes_from_other": said_yes and not missing,
+        }
+
+    def _offered(self) -> bool:
+        """Whether a pilot was offered to them and nothing is ordered yet."""
+        ends = {e.id: e for e in self.job.end_states}
+        over = self.case["end_state"] and ends[self.case["end_state"]].final
+        if over or not self.job.ordering or not (self.product and self.product.pilot):
+            return False
+        items = self.store.items("ready", "waiting", "sending", "sent", "unknown", case_id=self.case["id"])
+        if any(i["effect"] == self.job.ordering.effect for i in items):
+            return False
+        return any(json.loads(i["payload"]).get("about", {}).get("offers") for i in items)
+
+    def _said_yes(self, reading: dict, person: str) -> bool:
+        if not self._offered():
+            return False
+        return bool(
+            reading.get("accepted_offer") or self.store.evidence(self.case["id"], f"accepted:{person}")
+        )
+
+    def _decides(self, person: str, new: dict) -> bool:
+        """Whether what we were told about who decides points at this person."""
+        text, by = new.get("decision_maker"), person
+        if not text:
+            rows = memory.entries(self.store, "prospect", self.case["subject"], "current")
+            row = next((r for r in rows if r["key"] == "decision_maker"), None)
+            if row is None:
+                return False
+            text, by = row["text"], row["person"]
+        who = memory.meaning(self.store, self.case["subject"], "person", text, by)
+        return who is not None and person in who
+
+    def _decide_update(self) -> State:
+        body = self.event["body"]
+        source = self.store.evidence(self.case["id"], f"yes:{self.job.ordering.stage}:decision_maker")
+        asked = self.store.event_from(source) if source else None
+        told = [
+            i
+            for i in self.store.items(
+                "sent", "ready", "waiting", "sending", "unknown", case_id=self.case["id"]
+            )
+            if i["contact"] == "update"
+            and json.loads(i["payload"])["params"].get("status") == body["status"]
+            and json.loads(i["payload"])["params"].get("order") == body["order"]
+        ]
+        if told or not asked or body["status"] not in self.job.ordering.updates:
+            return {"plan": "no_update"}
+        return {"plan": "update", "person": json.loads(asked["body"])["person"]}
 
     def _ended(self) -> bool:
         ends = {e.id: e for e in self.job.end_states}
@@ -270,14 +348,30 @@ class _Run:
         """Messages left for this answer."""
         done = {
             n
-            for i in self.store.items(
-                "sent", "ready", "waiting", "sending", "unknown", case_id=self.case["id"]
-            )
+            for i in self.store.items("sent", "sending", "unknown", case_id=self.case["id"])
             for n in json.loads(i["payload"]).get("about", {}).get("joined", [])
         }
         mine = (self.case["id"], self.event["body"].get("person"))
-        logged = self.store.logged("message.joined")
+        logged = [*self.store.logged("message.joined"), *self._overtaken()]
         return [j for j in logged if (j["case"], j["person"]) == mine and j["event"] not in done]
+
+    def _unsent(self) -> list:
+        """Replies to this person that haven't gone out yet. A newer message means one answer to all of it."""
+        items = self.store.items("draft", "waiting", "ready", case_id=self.case["id"])
+        me = self.event["body"].get("person")
+        about = {i["key"]: json.loads(i["payload"]).get("about", {}) for i in items}
+        return [
+            i
+            for i in items
+            if i["contact"] == "reply"
+            and i["person"] == me
+            and about[i["key"]].get("event") != self.event["id"]
+        ]
+
+    def _overtaken(self) -> list[dict]:
+        who = {"case": self.case["id"], "person": self.event["body"].get("person")}
+        abouts = [json.loads(i["payload"]).get("about", {}) for i in self._unsent()]
+        return [who | {"event": a["event"], **a["asked"]} for a in abouts if a.get("asked")]
 
     async def _free_times(self) -> list[str]:
         found = await self.connectors["calendar"].read("slots", self.store.now())
@@ -372,6 +466,26 @@ class _Run:
         mine = memory.commitments(self.store, self.case["id"])
         return [c for c in mine if c["person"] == state["person"] and c["who"] == "agent"]
 
+    def _deal(self, state: State) -> dict[str, str]:
+        """What the delivery agent sees: this deal, its order, and nothing about how it was won."""
+        company, pilot = self.store.company(self.case["subject"]), self.product.pilot
+        public = json.loads(company["facts"])
+        about = "; ".join(f"{k}: {v}" for k, v in public.items())
+        task, order = "Write the brief for this order. Use at most 100 words.", "Not ordered yet."
+        if state["plan"] == "update":
+            status = self.event["body"]["status"]
+            order = f"Status: {status}. {MEANS[status]}"
+            name = self.store.person(state["person"])["name"].split()[0]
+            task = f"Write the update for {name}. No signature: one is added. Use at most 60 words."
+        if state.get("complaints"):
+            task += f" Your last draft was refused: {'; '.join(state['complaints'])}. Fix that."
+        return {
+            "deal": f"Client: {company['name']} ({about})\nPilot: {pilot.changes} small changes",
+            "order": order,
+            "channel": f"{self.product.channel}. {' '.join(self.product.terms)}",
+            "rules": task,
+        }
+
     def _task(self, state: State) -> list[str]:
         if state["plan"] == "outreach":
             template = self.reg.templates[state["template"]]
@@ -386,8 +500,15 @@ class _Run:
                 task.append("They want to wait. Accept that in one or two sentences and ask for nothing.")
             if state.get("missing"):
                 names = ", ".join(m.replace("_", " ") for m in state["missing"])
-                task.append(f"We still need to know: {names}. Ask for it in the same reply.")
-                task.append("No call time can be offered until we know that, so don't agree to or name one.")
+                task.append(
+                    f"We still need to know: {names}. Ask for it in the same reply, as a normal question."
+                )
+                task.append("Don't mention call times or what comes later.")
+            if state.get("yes_from_other"):
+                task.append(
+                    "They said yes to the pilot, but someone else decides. Thank them, and ask that the"
+                    " person who decides confirms it to us. Don't say the pilot is ordered."
+                )
             if self.event.get("taken"):
                 task.append("The time they chose has just been taken. Say so before you offer new ones.")
             if state.get("times") and not state.get("missing"):
@@ -419,6 +540,10 @@ class _Run:
 
     async def draft(self, state: State) -> State:
         drafts, owed = state["drafts"] + 1, [c["id"] for c in self._owed(state)]
+        if state["plan"] in ("order", "update"):
+            schema = formats.brief() if state["plan"] == "order" else formats.reply([])
+            answer, model = await self._ask("delivery", self._deal(state), schema)
+            return {"draft": answer, "drafts": drafts, "writer": model}
         if state["plan"] == "outreach":
             slots = set(checks.SLOT.findall(self.reg.templates[state["template"]].text))
             open_slots = sorted(slots - self._values(state).keys())
@@ -444,7 +569,7 @@ class _Run:
                 return {"complaints": [], "refused": refused, "flags": self._unsure(state)}
             return {"complaints": found, "refused": refused, "failed": "; ".join(found)}
         parts = {k: checks.fill(v, known) for k, v in state["draft"].items()}
-        text = parts.get("text", "")
+        text = parts.get("text") or parts.get("brief", "")
         if state["plan"] == "outreach":
             values = {**self._values(state), **parts}
             text = checks.SLOT.sub(lambda m: values[m.group(1)], self.reg.templates[state["template"]].text)
@@ -471,6 +596,11 @@ class _Run:
             f"owner: {name} owns this product, decides on prices, takes the calls and answers the rest."
         )
         backing.append(f"company: {company['name']}, {company['facts']} {self._facts(state)}")
+        if state["plan"] in ("order", "update"):
+            deal = self._deal(state)
+            backing.append(
+                f"order: {deal['deal']}. {deal['order']} The client names the changes at the start."
+            )
         filled = [f"{k}: {v}" for k, v in self._known(state).items() if not k.startswith("claim:")]
         limits = [f"{k}: {c.limits}" for k, c in sources.items() if c.limits]
         shown = {
@@ -479,7 +609,9 @@ class _Run:
             "limits": "\n".join(limits),
         }
         answer, _ = await self._ask("checker", shown, formats.verdicts())
-        doubts = checks.unbacked(parts, answer, {*sources, *facts, *self._known(state), "company", "owner"})
+        doubts = checks.unbacked(
+            parts, answer, {*sources, *facts, *self._known(state), "company", "owner", "order"}
+        )
         self._step("verify", "doubted" if doubts else "backed", doubts)
         doubted = state.get("doubted", 0) + bool(doubts)
         if doubted >= MAX_DOUBTED:
@@ -498,11 +630,20 @@ class _Run:
         case_id, source = self.case["id"], self.event["source_id"]
         if state["plan"] == "ignore":
             return
+        if self.event["kind"] == "order.status":
+            _try_move(
+                self.store, self.reg, case_id, self.job.moves.get(f"order.{self.event['body']['status']}")
+            )
+        if state["plan"] == "update":
+            self._update(state)
+            return
         if reading := state.get("reading"):
             self._record_reading(reading, source)
             if reading["intent"] == "forget":
                 forget.erase(self.store, self.event["body"]["person"])
                 return
+            if reading.get("accepted_offer"):
+                self.store.add_evidence(case_id, f"accepted:{self.event['body']['person']}", source)
         if state["plan"] == "join":
             kept = {k: reading.get(k, []) for k in ("questions", "topics")}
             who = {"case": case_id, "person": self.event["body"]["person"], "event": self.event["id"]}
@@ -524,13 +665,34 @@ class _Run:
         elif state.get("failed"):
             why = f"I couldn't write a safe message after {MAX_REFUSED} tries: {state['failed']}"
             hand_over(self.store, self.reg, case_id, why, source)
+        elif state["plan"] == "order":
+            yes = self.store.evidence(case_id, f"accepted:{state['person']}")
+            self.store.add_evidence(case_id, f"yes:{self.job.ordering.stage}:decision_maker", yes)
+            self._request(self.job.ordering.effect, {"brief": state["text"]}, state)
         elif state["plan"] == "reply":
             params = {"person": state["person"], "answered": source, "text": state["text"]}
+            old = self._unsent()
             self._request("send-reply", params, state)
+            for item in old:
+                self.store.move(
+                    item["key"], "cancelled", reason="a newer message is answered together with it"
+                )
+                for a in self.store.approvals(item["key"], open_only=True):
+                    self.store.mark_approval(a["id"], decision="void", decided_at=self.store.now())
         elif state["plan"] == "outreach":
             step = self.job.outreach.index(state["template"])
             params = {"person": state["person"], "campaign": self.job.id, "step": step, "text": state["text"]}
             self._request("send-message", params, state)
+
+    def _update(self, state: State):
+        """Never fails for want of words: each status has a fixed sentence to fall back on."""
+        body, name = self.event["body"], self.store.person(state["person"])["name"].split()[0]
+        flags = set(state.get("flags", [])) - {"checker_unsure"}
+        text = state.get("text")
+        if not text or state.get("failed") or "checker_unsure" in state.get("flags", []):
+            text = f"Hi {name},\n\nAbout your pilot: {MEANS[body['status']]}"
+        params = {"person": state["person"], "order": body["order"], "status": body["status"], "text": text}
+        self._request("update-customer", params, {**state, "flags": sorted(flags)})
 
     def _request(self, effect: str, params: dict, state: State):
         about = {"event": self.event["id"], "times": state.get("times", [])}
@@ -538,6 +700,10 @@ class _Run:
             about["closes"] = True
         if joined := [j["event"] for j in self._joined()]:
             about["joined"] = joined
+        if reading := state.get("reading"):
+            about["asked"] = {k: reading.get(k, []) for k in ("questions", "topics")}
+        if "[[pilot]]" in state.get("draft", {}).get("text", ""):
+            about["offers"] = "pilot"
         if state.get("keeps"):
             about["keeps"] = state["keeps"]
         if template := state.get("template"):

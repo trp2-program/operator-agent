@@ -1,9 +1,11 @@
+import re
+
 import pytest
 
 from operator_agent.connectors.ours import sandbox
 from operator_agent.effects.request import request_effect
 from operator_agent.registry.loader import load
-from tests.test_path import ScriptedPool, World, folder, read  # noqa: F401
+from tests.test_path import DOUBT, ScriptedPool, World, folder, read  # noqa: F401
 from tests.test_registry import REG
 
 SAYS = load(REG).jobs["sales"].ordering.says
@@ -155,3 +157,27 @@ async def test_what_is_done_without_asking_is_told_to_the_owner(folder):  # noqa
     await w.hear("Tuesday at 10 works.")
     await w.engine.tick()
     assert sum("Done without asking you: book a call" in t and "dana" in t for t in w.told()) == 1
+
+
+async def test_a_doubted_update_still_tells_the_status_in_the_entrys_own_words(folder):  # noqa: F811
+    line = {"Northwind Tours": [(0, "queued"), (2, "late")]}
+    w = await ordered(folder, "Ordered.", "It is late.", timelines=line)
+    w.pool.scripts["checker"] = [DOUBT] * 6
+    await w.approve_all()
+    for day in ("06", "08", "10"):
+        w.store.advance(f"2027-01-{day}T12:00:00")
+        await w.engine.tick()
+    told = [m["text"] for m in w.mail()]
+    assert any(SAYS["late"] in t for t in told), told
+    assert not any("checker_unsure" in flags for flags in w.waiting())
+
+
+async def test_the_checker_sees_one_name_per_source(folder):  # noqa: F811
+    line = {"Northwind Tours": [(0, "queued")]}
+    w = await ordered(folder, "Ordered.", timelines=line)
+    await w.approve_all()
+    shown = [c[1][1]["content"] for c in w.pool.calls if c[0] == "checker"]
+    listed = re.search(r"<claims>\n(.*?)\n</claims>", shown[-1], re.S).group(1).splitlines()
+    names = [x.split(": ")[0] for x in listed]
+    assert "order" in names and len(names) == len(set(names))
+    assert all(re.fullmatch(r"claim:[\w-]+|time:\d|[a-z_]+", n) for n in names), names

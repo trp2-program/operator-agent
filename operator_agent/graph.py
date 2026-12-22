@@ -482,8 +482,13 @@ class _Run:
             "rules": "\n".join(
                 [*(r.text for r in self.reg.active_rules().values()), *self._found(), "", *task]
             ),
-            "last_messages": "\n\n".join(said) or "None yet.",
+            "last_messages": "\n\n".join(said + self._last_draft(state)) or "None yet.",
         }
+
+    def _last_draft(self, state: State) -> list[str]:
+        if not state.get("complaints"):
+            return []
+        return ["Your last draft, not sent:\n" + "\n".join(state["draft"].values())]
 
     def _found(self) -> list[str]:
         """Their own words. The model's wording of a rule may have left something out."""
@@ -503,7 +508,7 @@ class _Run:
         """What the delivery agent sees: this deal, its order, and nothing about how it was won."""
         company, offer = self.store.company(self.case["subject"]), self.product.offer
         public = json.loads(company["facts"])
-        what = f"{offer.name}, {offer.quantity} {offer.item}."
+        what = f"They ordered a {offer.name} of {offer.quantity} {offer.item}."
         about = "; ".join(f"{k}: {v}" for k, v in public.items())
         task, order = "Write the brief for this order. Use at most 100 words.", "Not ordered yet."
         if state["plan"] == "update":
@@ -511,10 +516,8 @@ class _Run:
             order = f"Status: {status}. {self.job.ordering.says[status]}"
             name = self.store.person(state["person"])["name"].split()[0]
             task = f"Write the update for {name}. No signature: one is added. Use at most 60 words."
-        if state.get("complaints"):
-            task += f" Your last draft was refused: {'; '.join(state['complaints'])}. Fix that."
         return {
-            "deal": f"Client: {company['name']} ({about})\nOrdered: {what} {offer.starts}",
+            "deal": f"Client: {company['name']} ({about})\n{what} {offer.starts}",
             "order": order,
             "channel": f"{self.product.channel}. {' '.join(self.product.terms)}",
             "rules": "\n".join([*self._found(), "", task]),
@@ -572,7 +575,8 @@ class _Run:
                 " message and give its number in keeps. Otherwise leave keeps empty."
             )
         if state.get("complaints"):
-            task.append(f"Your last draft was refused: {'; '.join(state['complaints'])}. Fix that.")
+            task.append(f"Your last draft was refused: {'; '.join(state['complaints'])}.")
+            task.append("Change or leave out only that, and keep the rest of the draft as it was.")
             task.append(f"The only placeholders are: {', '.join(f'[[{k}]]' for k in self._known(state))}.")
         return task
 
@@ -589,6 +593,10 @@ class _Run:
         drafts, owed = state["drafts"] + 1, [c["id"] for c in self._owed(state)]
         if state["plan"] in ("order", "update"):
             schema = formats.brief() if state["plan"] == "order" else formats.reply([])
+            if state.get("complaints"):
+                self._step("write", "used the entry's own words", state["complaints"])
+                part = "brief" if state["plan"] == "order" else "text"
+                return {"draft": {part: self._plainly(state)}, "drafts": drafts, "writer": "code"}
             answer, model = await self._ask("delivery", self._deal(state), schema)
             return {"draft": answer, "drafts": drafts, "writer": model}
         if state["plan"] == "outreach":
@@ -602,6 +610,13 @@ class _Run:
         answer, model = await self._ask("conversation", self._parts(state), schema)
         keeps = [n for n in answer.pop("keeps", []) if n in owed]
         return {"draft": answer, "drafts": drafts, "writer": model, "keeps": keeps}
+
+    def _plainly(self, state: State) -> str:
+        """An order or its status in the entries' own words: always true, and it leaves nothing out."""
+        if state["plan"] == "order":
+            return self._deal(state)["deal"].replace("\n", ". ")
+        name = self.store.person(state["person"])["name"].split()[0]
+        return f"Hi {name},\n\n{self.job.ordering.says[self.event['body']['status']]}"
 
     # check
     async def check(self, state: State) -> State:
@@ -679,7 +694,8 @@ class _Run:
             )
         shown = {
             "message": "\n".join(f"{n}. {s}" for n, s in enumerate(parts, 1)),
-            "claims": "\n".join(backing + filled),
+            # one line per source, so nothing inside a source looks like another source's name
+            "claims": "\n".join(" ".join(s.split()) for s in backing + filled),
             "limits": "\n".join(limits),
         }
         try:
@@ -696,7 +712,8 @@ class _Run:
         doubts = checks.unbacked(
             parts, answer, {*sources, *facts, *known, "company", "owner", "order", "terms"}, stated
         )
-        doubts = [s for s in doubts if s not in self._fixed_text(state)]
+        fixed = set(parts) if state.get("writer") == "code" else self._fixed_text(state)
+        doubts = [s for s in doubts if s not in fixed]
         self._step("verify", "doubted" if doubts else "backed", doubts)
         doubted = state.get("doubted", 0) + bool(doubts)
         if doubted >= MAX_DOUBTED:

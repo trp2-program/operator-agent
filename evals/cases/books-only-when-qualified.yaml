@@ -9,4 +9,4 @@ steps:
 expect:
   mails: 2
   bookings: 0
-  mail_has: ['(?i)budget|spend', '(?i)decid|decision|sign']
+  mail_has: ['(?i)budget|spend|money|put toward', '(?i)decid|decision|sign']

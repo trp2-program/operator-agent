@@ -146,3 +146,10 @@ What broke, the fix, the proof, the lesson.
 **Cause:** the market took the first time in the message, whatever the sentence said about it. Our message was right.
 **Fix:** a time in a sentence that says it is gone isn't an offer.
 **Proof:** `test_a_time_we_say_is_gone_is_not_an_offer`.
+
+## F22. A late pilot was reported without saying it was late (22 Dec 2026)
+
+**Broke:** in eval round m3b-1 the writer said "The pilot is late", the check refused it, and the second draft left the delay out. Two order briefs also ended as "checker unsure".
+**Cause:** our own change that day. The order text had gained a line starting with "Ordered:", and the checker gave that as its source's name, which code didn't know. The rewrite also never showed the writer its last draft, so it started over.
+**Fix:** each source is one line with one name. A doubted update or brief is sent in the entry's own words. A doubted reply is rewritten from the last draft, changing only what was doubted.
+**Proof:** `test_the_checker_sees_one_name_per_source`, `test_a_doubted_update_still_tells_the_status_in_the_entrys_own_words`.

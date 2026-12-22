@@ -1,3 +1,5 @@
+import pytest
+
 from market.engine import Market, hear, read_prospects
 from operator_agent.registry.loader import load
 from tests.test_registry import ROOT
@@ -60,6 +62,21 @@ def test_a_buyer_tells_facts_only_when_asked_and_takes_an_offered_time(tmp_path)
     assert said[2][1] == "Friday 15 January at 10:00 works for me."
 
 
+@pytest.mark.parametrize(
+    "asked",
+    [
+        "Who makes the call on the spend?",
+        "Who makes that call?",
+        "Who besides you makes the final call on it?",
+        "Last time I asked whether the final call on this is yours alone.",
+        "Who signs off on it?",
+    ],
+)
+def test_a_person_knows_who_decides_is_being_asked_however_it_is_put(asked):
+    assert hear(asked)["decision_maker"]
+    assert not hear("Would a short call with Alex Morgan be useful?")["decision_maker"]
+
+
 def test_a_time_that_has_passed_is_not_taken(tmp_path):
     m = market(tmp_path, "ledgerline")
     late = "Does Monday 4 January at 10:00 suit you?"
@@ -88,6 +105,14 @@ def test_a_silent_prospect_comes_back_weeks_later(tmp_path):
     assert [t[:12] for _, t in said] == ["Sounds usefu", "Hi again, so"]
     first, back = (q["at"] for q in m.state["queue"])
     assert first < "2027-01-06" and back > "2027-01-18"
+    assert not m.still_away(m.who["theo@larkfield-press.example"][0])
+
+
+def test_a_return_after_the_run_is_nobodys_failure(tmp_path):
+    m = market(tmp_path, "larkfield-press")
+    m.read_mail([{"to": "theo@larkfield-press.example", "text": "Hi"}], "2027-01-18T09:00:00")
+    theo = m.who["theo@larkfield-press.example"][0]
+    assert m.still_away(theo) and theo.if_back_too_late == ["no_reply"]
 
 
 def test_a_restarted_market_repeats_and_loses_nothing(tmp_path):

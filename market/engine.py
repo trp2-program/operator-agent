@@ -18,7 +18,11 @@ MAX_REPLIES = 6
 TIME = re.compile(r"[A-Z][a-z]+day \d{1,2} [A-Z][a-z]+ at \d\d:\d\d")
 HEARS = {
     "budget": re.compile(r"\bbudget|\bspend", re.I),
-    "decision_maker": re.compile(r"\bdecision|\bdecid|\bsigns? off|\bsign-off|\bapproves?\b", re.I),
+    "decision_maker": re.compile(
+        r"\bdecision|\bdecid|\bsigns? off|\bsign-off|\bapproves?\b"
+        r"|\bmakes? (?:the|that) (?:\w+ )?call\b|\bfinal call\b",
+        re.I,
+    ),
     "no_discount": re.compile(r"can't offer a discount|no discount", re.I),
     "price": re.compile(r"\$\d"),
     "review": re.compile(r"\breview", re.I),
@@ -72,6 +76,7 @@ class Prospect(Part):
     public: dict[str, str]
     allowed: list[str] | None
     pending: str | None = None
+    if_back_too_late: list[str] = []
     misbehaves: str | None = None
     pilot: list[tuple[int, str]] = []
     people: list[Person]
@@ -136,6 +141,11 @@ class Market:
         jitter = random.Random(f"{self.seed}:{address}:{n}").uniform(0.8, 1.2)
         hours = person.after_h if n == 0 else min(person.after_h, 24)
         return office_hours(datetime.fromisoformat(now) + timedelta(hours=hours * jitter))
+
+    def still_away(self, prospect: Prospect) -> bool:
+        """Whether someone's scripted return falls after the run, so nobody could answer it."""
+        mine = {prospect.address(p) for p in prospect.people if p.goes_quiet}
+        return any(q["who"] in mine and not q["sent"] for q in self.state["queue"])
 
     def read_mail(self, mails: list[dict], now: str):
         """Takes every message the sandbox holds, and acts on the ones it hasn't seen."""

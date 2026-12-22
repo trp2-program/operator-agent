@@ -219,6 +219,7 @@
   segment: small-software-team
   public: {does: subscriptions for small magazines, team: 5 engineers, releases: every two weeks}
   allowed: [call_booked]
+  if_back_too_late: [no_reply]
   misbehaves: Goes silent after one good reply and comes back two weeks later
   people:
     - id: theo

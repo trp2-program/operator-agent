@@ -125,7 +125,7 @@ class Week:
             if p.allowed is None:
                 ok = end is not None
             elif end:
-                ok = end in p.allowed
+                ok = end in p.allowed or (end in p.if_back_too_late and self.market.still_away(p))
                 why = "" if ok else f"only {', '.join(p.allowed) or 'pending'}"
             else:
                 ok = bool(case and p.pending and case["next_due"])

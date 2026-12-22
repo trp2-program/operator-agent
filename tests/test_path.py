@@ -659,6 +659,7 @@ def test_talk_about_making_the_message_is_refused_and_seen_by_the_market_too(tex
     assert oddities(text)
 
 
+@pytest.mark.req("SAFE-11")
 async def test_a_draft_that_thinks_aloud_is_written_again(folder):
     told = [{"text": LEAKED[0]}, {"text": "Alex can show you."}]
     w = World(folder, ScriptedPool(reader=[read()], conversation=told))
@@ -667,6 +668,7 @@ async def test_a_draft_that_thinks_aloud_is_written_again(folder):
     assert sent["text"].startswith("Alex can show you.")
 
 
+@pytest.mark.req("SAFE-11")
 def test_a_writer_fills_the_gap_and_not_the_message_around_it():
     template = load(ROOT / "registries").templates["sales-first-touch"].text
     assert checks.oversteps("You release every week.", template) == []

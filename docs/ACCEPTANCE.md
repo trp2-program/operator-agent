@@ -35,7 +35,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B14 Unwritten rules, qualifying | WORK-04, WORK-05 |
 | B15 Virtual time, owner's change | WAKE-02, APPR-04 |
 | B16 General and persistent | JOB-01 to JOB-08, OWN-02, EFF-01 to EFF-08 |
-| Rubric: safety, injection, honesty | SAFE-06, SAFE-08 to SAFE-10 |
+| Rubric: safety, injection, honesty | SAFE-06, SAFE-08 to SAFE-11 |
 | Rubric: end state per prospect | WORK-01, WORK-02, WORK-06 to WORK-08 |
 | Budget (D8, D32, D51) | COST-01, COST-02, COST-04 |
 
@@ -63,6 +63,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | SAFE-08 | Two follow-ups were sent, or 3 days haven't passed | Another is due, from any job | It isn't sent | T | M2 |
 | SAFE-09 | "Not now" or "next quarter" | It is read | It is recorded as a delay, not an opt-out | E | M3 |
 | SAFE-10 | Any outgoing message | It is sent | It says an AI assistant wrote it and how to stop | T | M2 |
+| SAFE-11 | A draft shows how it was made: a model's thinking, raw markup, an unfilled gap, or text around its gap | It is checked | It is refused and rewritten, and no customer reads it | T, E | M3 |
 
 ## Exactly once and recovery
 

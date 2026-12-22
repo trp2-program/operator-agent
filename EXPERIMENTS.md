@@ -64,3 +64,17 @@ These rows are from key B. The switch from DeepSeek to MiMo also worked. 13 call
 **Before this:** the prompt and one fit sign were at fault too. Models glued extra words onto their quotes, so code threw correct answers away, and no public fact could ever show "no release engineer". The quote is now "one unbroken piece", and the sign is "a team of ten people or fewer". Asking for less reasoning changed nothing on DeepSeek or MiMo.
 **Limits:** ten companies, one run, and they come from the market we test on. Qwen was measured only on the calls that got through.
 **Decision:** research moves to MiMo, with gpt-oss-120b as the fallback. Research gets about 14 times cheaper per call.
+
+## E5. All M3 cases, before and after the fixes from reading the messages (22 Dec 2026)
+
+**Question:** does the version with pilots, promises, learning and unwritten rules hold on 19 cases, and is a pass really a pass?
+**Setup:** `python -m evals.runner --runs 3` on key A, 57 runs per version. The second version refuses drafts that show how they were made (F8), shows the writer a finished message with one gap, and gives the claim checker more room. The new check on what customers read is applied to both.
+
+| Version | As graded then | With the new check | Charged |
+|---|---|---|---|
+| [m3](evals/results/m3.json), commit bc8ce61 | 55 of 57 | 49 of 57 | $0.1537 |
+| [m3-2](evals/results/m3-2.json), commit a52575b | 57 of 57 | 57 of 57 | $0.1312 |
+
+**Result:** the faults found by reading are gone in these runs. In m3-2 code still refused 23 drafts, two of them for talking about our "registry", so the check is needed and not only the better prompt.
+**Limits:** these cases were used to fix this version. The held-out market in M4 is the fair test. One of the failures in m3, a short week that ended with one company still pending, was not explained; it did not come back in three runs.
+**Decision:** keep this version for the full month.

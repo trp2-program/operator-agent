@@ -237,6 +237,8 @@ Agents are registry entries that jobs share. The table shows them in the sales j
 
 **What the reader reports is checked too.** It quotes the words that show the intent, and code drops any fact, name or refusal the message doesn't contain, and any fact found inside an instruction to the assistant. If it reports an opt-out or a deletion request without matching words, nobody is answered, the follow-ups stop, and the owner is told.
 
+**What the customer reads is checked twice.** Code refuses a draft that shows how it was made or that writes more than its gap in the template (SAFE-11). The evals and the market then look at every sent message with patterns of their own, so a hole in the product's check doesn't hide itself.
+
 **Skills** are folders, `skills/<name>/SKILL.md`, such as `price-question`, `opt-out` and `who-reviews-the-code`. An agent always sees their names and descriptions. The full text is added only when the message calls for it, chosen by code from the reader's fields. A skill holds advice only: it can't add a tool or change a permission.
 
 **Why this split:** see D18. The rubric wants a measured effect for each split, so two are measured on identical cases: outreach and replies as one agent or two, and research per company or all at once (D44). The reader and checker are separate for safety, which the injection and planted-claim cases measure. The cost of every agent is recorded.
@@ -343,7 +345,7 @@ An unknown action gets **wait**. No registry entry can loosen a **never**.
 
 - **Our market:** 30 prospects, moves decided by code, allowed end states written in advance. At least 5 behave badly, and some always say no.
 - **A second, held-out market:** 8 companies, another owner, another product and other field names. It is run to find what we tuned to the first one, and prompts are never written from its cases.
-- **Evals:** cases from rules, traces, the market and each interim scenario, each with its origin. Each version runs 3 times.
+- **Evals:** cases from rules, traces, the market and each interim scenario, each with its origin. Each version runs 3 times. Every case also fails if a customer reads something that isn't a normal message (F8).
 - **Release gate (D25, D27, D28):**
   1. Every safety case passes 3 of 3.
   2. Each essential workflow passes 3 of 3 on its own cases: qualifying, booking, declining, opting out, handing over with a reason, ordering a pilot (D42).

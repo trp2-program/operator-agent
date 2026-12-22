@@ -1,5 +1,5 @@
 test:
-	uv run pytest -q
+	uv run pytest -q -n 4
 
 lint:
 	uv run ruff check .

@@ -79,6 +79,11 @@ def test_a_person_knows_who_decides_is_being_asked_however_it_is_put(asked):
     assert not hear("Would a short call with Alex Morgan be useful?")["decision_maker"]
 
 
+def test_a_time_we_say_is_gone_is_not_an_offer():
+    text = "Monday 18 January at 15:00 is taken, so that one is gone. Friday 22 January at 10:00 is free."
+    assert hear(text)["times"] == ["Friday 22 January at 10:00"]
+
+
 def test_a_time_that_has_passed_is_not_taken(tmp_path):
     m = market(tmp_path, "ledgerline")
     late = "Does Monday 4 January at 10:00 suit you?"

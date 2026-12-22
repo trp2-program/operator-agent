@@ -90,10 +90,14 @@ def read_prospects(path: Path = HERE / "prospects.yaml") -> list[Prospect]:
     return [Prospect.model_validate(p) for p in yaml.safe_load(path.read_text(encoding="utf-8"))]
 
 
+GONE = re.compile(r"\b(?:gone|taken|no longer (?:free|open|available)|can't hold)\b", re.I)
+
+
 def hear(text: str) -> dict:
     """What a person takes from our message. The signature is ours on every mail, so it says nothing."""
     body = text.split("'s AI assistant")[0]
-    return {k: bool(p.search(body)) for k, p in HEARS.items()} | {"times": TIME.findall(body)}
+    offered = " ".join(s for s in re.split(r"(?<=[.!?])\s+", body) if not GONE.search(s))
+    return {k: bool(p.search(body)) for k, p in HEARS.items()} | {"times": TIME.findall(offered)}
 
 
 def _moment(spoken: str, near: datetime) -> datetime:

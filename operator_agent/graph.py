@@ -72,7 +72,10 @@ def facts_to_find(facts: list[Fact], said_back: dict[str, str], asked: list[str]
     lines += [f"{f.id}: {f.means}.{PERSON if f.kind == 'person' else ''}" for f in facts]
     if judged := [f for f in facts if f.clear]:
         lines.append(
-            "clarity, for each line below: the words in the message that give it, copied exactly, or null."
+            "clarity.says: specific = they name a problem, a fault or a wish, also when they don't ask for"
+            " anything or say yes to something else in the same message; general = only a feeling or an"
+            " opinion; nothing. clarity, for each line below: the words in the message that give it, copied"
+            " exactly, or null."
         )
         for f in judged:
             lines.append(f"{f.id}.words: a wish, complaint or opinion about {f.means}, however unclear.")
@@ -101,8 +104,10 @@ def message_fields(times: list[str], offer: str | None, asked: Iterable[str] = (
         lines.append("Times we offered: " + ", ".join(f"{t} ({checks.spoken(t)})" for t in times))
     if offer:
         lines.append(
-            f"An offer we made: {offer}. accepted_offer: the words in which they say yes to it and want it"
-            " ordered, copied exactly, or null."
+            f"An offer we made: {offer}. accepted_offer.answer: yes = they want it ordered or started, also"
+            " when the message says other things too; no = they turn it down; not_said = they ask, think"
+            " about it, answer another question or talk of something else. accepted_offer.words: the sentence"
+            " that shows it, copied exactly, or null."
         )
     return "\n".join(lines) or "We offered nothing yet."
 
@@ -336,12 +341,12 @@ class _Run:
         answer, _ = await self._ask("read", parts, schema)
         parts, schema = parts | {"field_list": what_it_tells}, formats.telling(self.job.facts, said_back)
         told, _ = await self._ask("read", parts, schema)
-        answer = answer | told
+        answer = checks.accepted(answer | told)
         reading = checks.grounded(answer, text)
         dropped = [
             f"{k}: {w}"
             for k, v in answer["facts"].items()
-            if (w := checks.stated(v)) and k not in reading["facts"]
+            if (w := v["words"] if isinstance(v, dict) else v) and k not in reading["facts"]
         ]
         if reading["intent"] != answer["intent"]:
             dropped.append(f"intent: {answer['intent']}")
@@ -369,24 +374,18 @@ class _Run:
         asked = {f: s for f, s in asked.items() if f not in reading["confirmed"]}
         sure = [w for f, w in reading["facts"].items() if f not in unsure]
         used = [*sure, answer.get("accepted_offer"), *reading["confirmed"].values()]
-        if not (left or asked) or not checks.unread(
-            text, [u for u in used if u], bool(asked or find.just_asked())
-        ):
+        unread = checks.unread(text, [u for u in used if u], bool(asked or find.just_asked()))
+        if not (left or asked) or not unread:
             return reading
         fields = "Look again. " + facts_to_find(left, asked, find.just_asked())
-        parts = {"message": text, "field_list": fields}
+        # only what is still unread: next to a clear yes, readers skip the rest of a message
+        parts = {"message": " ".join(unread), "field_list": fields}
         got, _ = await self._ask("read", parts, formats.telling(left, asked))
         more = checks.grounded({**answer, "clarity": {}, **got}, text)
-        clear = {f: w for f, w in more["facts"].items() if w and f not in more["vague"]}
-        found = {f: w for f, w in more["facts"].items() if w and f not in unsure} | clear
+        both, found = checks.with_second_look(reading, more)
         if found or more["confirmed"]:
             self._step("read", "found on a second look", found | more["confirmed"])
-        return {
-            **reading,
-            "facts": reading["facts"] | found,
-            "vague": [f for f in {*unsure, *more["vague"]} if f not in clear],
-            "confirmed": reading["confirmed"] | more["confirmed"],
-        }
+        return both
 
     def _discovery(self) -> Discovery:
         return Discovery(self.store, self.job, self.case, self.event["body"]["person"])

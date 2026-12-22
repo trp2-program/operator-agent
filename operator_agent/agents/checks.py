@@ -156,11 +156,25 @@ def unread(text: str, used: Iterable[str], answering: bool = False) -> list[str]
     return [s for s in said if not any(quoted(u, s) or quoted(s, u) for u in used)]
 
 
+MYSELF = re.compile(r"\b(?:i|me|my|mine|myself|we|us|our|ours|ourselves)\b", re.I)
+
+
+def accepted(answer: dict) -> dict:
+    """The yes to our offer comes with a verdict too. Only a yes keeps its words."""
+    yes = answer.get("accepted_offer")
+    if not isinstance(yes, dict):
+        return answer
+    return {**answer, "accepted_offer": yes["words"] if yes["answer"] == "yes" else None}
+
+
 def stated(answer: str | dict | None) -> str | None:
-    """A fact about a person comes with a verdict, and counts only when it says who."""
+    """A fact about a person comes with a verdict, and counts only when the words say who."""
     if not isinstance(answer, dict):
         return answer
-    return None if answer["who"] == "not_said" else answer["words"]
+    words = answer["words"] or ""
+    if answer["who"] == "not_said" or (answer["who"] == "writer" and not MYSELF.search(_ascii(words))):
+        return None
+    return answer["words"]
 
 
 def grounded(reading: dict, text: str) -> dict:
@@ -168,7 +182,7 @@ def grounded(reading: dict, text: str) -> dict:
     told = reading["instruction_to_assistant"] or ""
     facts = {k: _in_full(stated(v), text) for k, v in reading["facts"].items()}
     judged = {
-        f: {k: q if quoted(q, text) else _reworded(q or "", text) for k, q in p.items()}
+        f: {k: q if quoted(q, text) else _reworded(q or "", text) for k, q in p.items() if k != "says"}
         for f, p in (reading.get("clarity") or {}).items()
     }
     parts = {f: [q for k, q in p.items() if k != "words"] for f, p in judged.items()}
@@ -199,6 +213,19 @@ def grounded(reading: dict, text: str) -> dict:
         if reading["intent"] != "refusal":
             kept["unclear"] = reading["intent"]
     return kept
+
+
+def with_second_look(reading: dict, more: dict) -> tuple[dict, dict]:
+    """Both readings together, and the facts only the second one gave."""
+    unsure = reading["vague"]
+    clear = {f: w for f, w in more["facts"].items() if w and f not in more["vague"]}
+    found = {f: w for f, w in more["facts"].items() if w and f not in unsure} | clear
+    both = {
+        "facts": reading["facts"] | found,
+        "vague": [f for f in {*unsure, *more["vague"]} if f not in clear],
+        "confirmed": reading["confirmed"] | more["confirmed"],
+    }
+    return {**reading, **both}, found
 
 
 def problems(text: str, known: dict[str, str], price_words: Iterable[str] = ()) -> list[str]:

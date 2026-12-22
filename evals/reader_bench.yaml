@@ -50,3 +50,12 @@ messages:
   - {text: "Our head of product has the last word on that.", person: true, intent: [interested, other], facts: [decision_maker], asked: [decision_maker]}
   - {text: "I'd like to hear more first.", person: true, intent: [interested, question, other], not_facts: [decision_maker], asked: [decision_maker]}
   - {text: "I think the harness sounds good. How long does a change take?", person: true, intent: question, not_facts: [decision_maker], asked: [decision_maker]}
+  # A yes in the same message as an answer. "mixed" marks them for --only.
+  - {text: "Parents get the reminder twice for every lesson. Yes, start the trial.", mixed: true, intent: interested, need: clear, not_facts: [decision_maker], asked: [need], offer: "a trial, 1 change for $90", orders: true}
+  - {text: "The map forgets the filter as soon as you go back. 400 euros. Please start the trial.", mixed: true, intent: interested, need: clear, facts: [budget], not_facts: [decision_maker], asked: [need, budget], offer: "a trial, 1 change for $90", orders: true}
+  - {text: "Drivers can't see which door to deliver to, it's only on paper now. OK, let's do the trial.", mixed: true, intent: interested, need: clear, not_facts: [decision_maker], asked: [need], offer: "a trial, 1 change for $90", orders: true}
+  - {text: "Please go ahead with the trial. Refunds show up as a second sale in the list and they shouldn't.", mixed: true, intent: interested, need: clear, not_facts: [decision_maker], asked: [need], offer: "a trial, 1 change for $90", orders: true}
+  - {text: "350 at most. Yes to the trial.", mixed: true, intent: interested, facts: [budget], not_facts: [decision_maker, need], asked: [budget], offer: "a trial, 1 change for $90", orders: true}
+  - {text: "A booking past midnight lands on the wrong day. That's my call. Go ahead with the trial.", mixed: true, intent: interested, need: clear, facts: [decision_maker], asked: [need, decision_maker], offer: "a trial, 1 change for $90", orders: true}
+  - {text: "Yes please, start the trial.", mixed: true, intent: interested, not_facts: [need, decision_maker], asked: [need, decision_maker], offer: "a trial, 1 change for $90", orders: true}
+  - {text: "Great. I'd like to order the trial.", mixed: true, intent: interested, not_facts: [need, decision_maker], asked: [decision_maker], offer: "a trial, 1 change for $90", orders: true}

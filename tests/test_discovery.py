@@ -288,3 +288,46 @@ async def test_a_need_read_as_vague_gets_a_second_look(folder):  # noqa: F811
     await w.hear(f"{TOLD} {NEED}.")
     assert json.loads(w.case["facts"])["need"] == NEED
     assert memory.entry(w.store, "work", "case-northwind", "vague need") is None
+
+
+GO = "Yes, please go ahead with it"
+
+
+def test_a_yes_without_me_in_it_names_nobody():
+    person = {"who": "writer", "words": GO}
+    assert checks.stated(person) is None
+    assert checks.stated(person | {"words": "It's my call"}) == "It's my call"
+    assert checks.stated({"who": "someone_else", "words": "Lee decides"}) == "Lee decides"
+
+
+@pytest.mark.parametrize(("answer", "words"), [("yes", GO), ("no", None), ("not_said", None)])
+def test_only_the_verdict_yes_is_a_yes(answer, words):
+    assert checks.accepted({"accepted_offer": {"answer": answer, "words": GO}}) == {"accepted_offer": words}
+
+
+@pytest.mark.req("DISC-03")
+async def test_a_yes_to_the_offer_does_not_replace_who_decides(folder):  # noqa: F811
+    mine = "I'd like to order that"
+    yes = read("interested", decision_maker=mine) | {"accepted_offer": mine}
+    asks = OFFER | {"text": OFFER["text"] + " What can you spend?"}
+    first = read(need=NEED, decision_maker="Lee decides")
+    w = world(folder, [first, yes], [asks, {"text": "What can you spend?"}])
+    await w.hear(f"What is the pilot? {NEED}. Lee decides.")
+    await w.approve_all()
+    await w.hear(f"{mine}.")
+    assert json.loads(w.case["facts"])["decision_maker"] == "Lee decides"
+    assert [i for i in w.store.items("waiting", "ready", "sent") if i["effect"] == "order-pilot"] == []
+
+
+@pytest.mark.req("DISC-02")
+async def test_the_second_look_shows_only_what_is_still_unread(folder):  # noqa: F811
+    first = read("interested", budget="$500", decision_maker="I decide") | {"accepted_offer": GO}
+    asks = OFFER | {"text": OFFER["text"] + " What would you change first?"}
+    w = world(folder, [read(), first], [asks, says("Is that right?")])
+    await w.hear("What is the pilot?")
+    await w.approve_all()
+    w.pool.second = {"facts": {"need": NEED}}
+    await w.hear(f"{NEED}. {GO}.")
+    [again] = [m[1]["content"] for r, m in w.pool.calls if r == "reader" and "Look again" in m[1]["content"]]
+    assert f"<message>\n{NEED}.\n</message>" in again
+    assert json.loads(w.case["facts"])["need"] == NEED

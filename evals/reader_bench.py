@@ -50,9 +50,10 @@ async def main():
     p.add_argument("--models", nargs="+", required=True)
     p.add_argument(
         "--only",
-        choices=["need", "agrees", "orders", "person", "instruction"],
+        choices=["need", "agrees", "orders", "person", "instruction", "mixed"],
         help="only messages with this label",
     )
+    p.add_argument("--second", action="store_true", help="add the second look at whatever is still unread")
     a = p.parse_args()
     bench = yaml.safe_load((ROOT / "evals/reader_bench.yaml").read_text(encoding="utf-8"))
     messages = [m for m in bench["messages"] if a.only is None or a.only in m]
@@ -61,6 +62,25 @@ async def main():
     pool.routes |= {m: [m] for m in a.models}
     facts = reg.jobs["sales"].facts
     gate, limit = asyncio.Semaphore(16), reg.agents["reader"].max_output_tokens
+
+    async def look(model, text, fields, schema):
+        prompt = context(reg, "reader", {"message": text, "field_list": fields})
+        async with gate:
+            reply = await pool.complete(model, prompt, max_tokens=limit, schema=schema)
+        return json.loads(reply.text)
+
+    async def again(model, want, answer, first) -> list[str]:
+        text, asked = want["text"], want.get("asked", [])
+        known = [w for f, w in first["facts"].items() if f not in first["vague"]]
+        used = [u for u in (*known, answer.get("accepted_offer"), *first["confirmed"].values()) if u]
+        left = [f for f in facts if f.id in asked and (f.id in first["vague"] or f.id not in first["facts"])]
+        unread = checks.unread(text, used, bool(asked))
+        if not left or not unread:
+            return wrong(want, first)
+        fields = "Look again. " + facts_to_find(left, {}, asked)
+        got = await look(model, " ".join(unread), fields, formats.telling(left, {}))
+        more = checks.grounded({**answer, "clarity": {}, **got}, text)
+        return wrong(want, checks.with_second_look(first, more)[0])
 
     async def one(model, want):
         said, offer = {"need": want["said"]} if "said" in want else {}, want.get("offer")
@@ -78,9 +98,11 @@ async def main():
                     reply = await pool.complete(model, prompt, max_tokens=limit, schema=schema)
                 except Exception as e:
                     return model, want, [f"{type(e).__name__}: {str(e)[:80]}"], usd, out
-            answer |= json.loads(reply.text)
+            answer |= checks.accepted(json.loads(reply.text))
             usd, out = usd + (reply.usage.charged_usd or 0), out + reply.usage.output_tokens
-        return model, want, wrong(want, checks.grounded(answer, want["text"])), usd, out
+        first = checks.grounded(answer, want["text"])
+        after = await again(model, want, answer, first) if a.second else []
+        return model, want, wrong(want, first), usd, out, after
 
     jobs = [one(m, w) for m in a.models for w in messages for _ in range(a.runs)]
     done = await asyncio.gather(*jobs)
@@ -92,6 +114,11 @@ async def main():
         for _, want, bad, *_ in mine:
             if bad:
                 print(f"   {want['text'][:60]!r}: {'; '.join(bad)}")
+        if a.second:
+            left = [(d[1]["text"], d[5]) for d in mine if len(d) > 5 and d[5]]
+            print(f"\nwith a second look: {len(mine) - len(left)}/{len(mine)} right")
+            for text, bad in left:
+                print(f"   {text[:60]!r}: {'; '.join(bad)}")
 
 
 asyncio.run(main())

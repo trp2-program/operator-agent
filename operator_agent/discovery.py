@@ -83,11 +83,15 @@ class Discovery:
             return bool(words) and any(quoted(words, a) and quoted(a, words) for a in answers)
 
         judged = {f.id for f in self.job.facts if f.clear}
+        # a yes to our offer doesn't say who may give it
+        people = {f.id for f in self.job.facts if f.kind == "person" and f.id not in self.just_asked()}
+        yes = reading.get("accepted_offer") or ""
+        facts = {f: w for f, w in reading["facts"].items() if f not in people or not quoted(w, yes)}
         return {
             **reading,
-            "facts": {f: w for f, w in reading["facts"].items() if f not in judged or not used(w)},
+            "facts": {f: w for f, w in facts.items() if f not in judged or not used(w)},
             "confirmed": {f: w for f, w in (reading.get("confirmed") or {}).items() if not used(w)},
-            "accepted_offer": None if used(yes := reading.get("accepted_offer")) else yes,
+            "accepted_offer": None if used(yes) else reading.get("accepted_offer"),
         }
 
     def confirmed(self, fact: str, reading: dict) -> str | None:

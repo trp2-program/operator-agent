@@ -57,6 +57,7 @@ class Discovery:
 
     def sort_out(self, reading: dict) -> dict:
         """Splits what the reader found into clear, vague and confirmed."""
+        reading = self._one_use(reading)
         facts, open_now = dict(reading["facts"]), self.open()
         vague = {f: facts.pop(f) for f in reading.get("vague", []) if f in facts}
         vague = {f: w for f, w in vague.items() if not self.words(f)}
@@ -68,6 +69,22 @@ class Discovery:
             if f in confirmed or quoted(facts[f], self.words(f) or ""):
                 del facts[f]
         return {**reading, "facts": facts, "vague": vague, "confirmed": confirmed}
+
+    def _one_use(self, reading: dict) -> dict:
+        """Words that answer the question we just asked aren't also an order, a yes or a need."""
+        plain = [f.id for f in self.job.facts if not f.clear and f.id in self.just_asked()]
+        answers = [reading["facts"][f] for f in plain if reading["facts"].get(f)]
+
+        def used(words: str | None) -> bool:
+            return bool(words) and any(quoted(words, a) and quoted(a, words) for a in answers)
+
+        judged = {f.id for f in self.job.facts if f.clear}
+        return {
+            **reading,
+            "facts": {f: w for f, w in reading["facts"].items() if f not in judged or not used(w)},
+            "confirmed": {f: w for f, w in (reading.get("confirmed") or {}).items() if not used(w)},
+            "accepted_offer": None if used(yes := reading.get("accepted_offer")) else yes,
+        }
 
     def confirmed(self, fact: str, reading: dict) -> str | None:
         if said := reading.get("confirmed", {}).get(fact):

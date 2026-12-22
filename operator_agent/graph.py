@@ -335,8 +335,9 @@ class _Run:
         stages = [s for g in goals if g for s in self.job.upto(g)]
         wanted = {f for s in stages for f in (*s.needs, *s.asks)} | set(find.just_asked())
         left = [f for f in self.job.facts if f.id in wanted and not known.get(f.id)]
-        used = [*reading["facts"].values(), answer.get("accepted_offer"), *reading["confirmed"].values()]
-        if not left or not checks.unread(text, [u for u in used if u]):
+        sure = [w for f, w in reading["facts"].items() if f not in reading["vague"]]
+        used = [*sure, answer.get("accepted_offer"), *reading["confirmed"].values()]
+        if not left or not checks.unread(text, [u for u in used if u], bool(find.just_asked())):
             return reading
         fields = "Look again, only for these.\n" + facts_to_find(left, {}, find.just_asked())
         parts = {"message": text, "field_list": fields}

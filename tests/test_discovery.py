@@ -237,3 +237,28 @@ async def test_there_is_no_second_look_without_an_unread_statement(folder):  # n
     w = world(folder, [read(need=NEED)], [says("What can you spend?")])
     await w.hear(f"{NEED}. Is that possible?")
     assert w.pool.roles().count("reader") == 1
+
+
+@pytest.mark.req("DISC-03")
+async def test_an_answer_to_our_question_is_not_also_an_order_or_a_yes(folder):  # noqa: F811
+    mine = "I can approve that"
+    said = read("interested", decision_maker=mine) | {"accepted_offer": mine, "confirmed": {"need": mine}}
+    asks = OFFER | {"text": OFFER["text"] + " Who signs off on this?"}
+    w = world(folder, [read(need=NEED, budget="$500"), said], [asks, says("Is that right?")])
+    await w.hear(f"What is the pilot? {NEED}. We have $500.")
+    await w.approve_all()
+    await w.hear(f"{mine}.")
+    assert w.waiting() == [] and w.store.evidence("case-northwind", "accepted:dana") is None
+    assert memory.entry(w.store, "work", "case-northwind", "confirmed need") is None
+    assert json.loads(w.case["facts"])["decision_maker"] == mine
+
+
+@pytest.mark.req("DISC-02")
+async def test_an_answer_put_under_the_wrong_question_is_found_and_moved(folder):  # noqa: F811
+    first = {"text": "What would you change first, and who signs off on it?"}
+    w = world(folder, [read(budget="$500"), vague("I do")], [first, ASK])
+    await w.hear("We have $500.")
+    w.pool.second = {"facts": {"decision_maker": "I do"}}
+    await w.hear("I do.")
+    assert json.loads(w.case["facts"])["decision_maker"] == "I do"
+    assert memory.entry(w.store, "work", "case-northwind", "vague need") is None

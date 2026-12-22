@@ -144,9 +144,10 @@ def _in_full(fact: str | None, text: str) -> str | None:
     )
 
 
-def unread(text: str, used: Iterable[str]) -> list[str]:
-    """Statements in the message that no answer about it quotes."""
-    said = [s for s in sentences(text) if not s.endswith("?") and len(s.split()) > 2]
+def unread(text: str, used: Iterable[str], answering: bool = False) -> list[str]:
+    """Statements in the message that no answer about it quotes. After a question, two words can be one."""
+    least = 2 if answering else 3
+    said = [s for s in sentences(text) if not s.endswith("?") and len(s.split()) >= least]
     return [s for s in said if not any(quoted(u, s) or quoted(s, u) for u in used)]
 
 

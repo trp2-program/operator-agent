@@ -1,14 +1,18 @@
 id: research
-version: 3
+version: 4
 route: research
 does: Judges the fit of one company
+runs: [company]
 instructions: >-
-  Compare one company's public facts with each numbered fit sign. verdict: yes when the facts show it, no when
+  fit: compare one company's public facts with each numbered fit sign. verdict: yes when the facts show it, no when
   they show the opposite, unknown when they don't say. quote: one unbroken piece of the facts that shows
   it, copied exactly with nothing added, or null. Never guess. angle: one unbroken piece of the facts that would interest
   this company's team most in this product, copied exactly, or null.
-tools:
-- read_company
+tools: [propose_finding]
+returns:
+  # the last option counts when no quote proves another
+  fit: {kind: marks, options: ["yes", "no", "unknown"], means: how many fit signs it shows, lead_sees: true}
+  angle: {kind: quote, means: what fits us best, writer_sees: true}
 context:
 - public_facts
 - fit_signs

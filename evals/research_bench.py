@@ -45,7 +45,7 @@ async def main():
                     context(reg, "research", parts),
                     spec["ceiling"],
                     agent.max_output_tokens,
-                    schema=formats.fit(len(signs)),
+                    schema=formats.findings(agent.returns, len(signs)),
                 )
                 said, ok = json.loads(r.text), True
             except (CallFailed, ValueError) as e:
@@ -59,7 +59,7 @@ async def main():
                 )
                 return {"right": 0, "of": 3, "failed": str(e)[:80]}
             pool._record(call, model, "ok", r.usage, started)
-        got = {s["n"]: s["verdict"] if checks.quoted(s["quote"], shown) else "unknown" for s in said["signs"]}
+        got = {s["n"]: s["verdict"] if checks.quoted(s["quote"], shown) else "unknown" for s in said["fit"]}
         team = re.search(r"team: (\d+)", shown)
         want = {1: bool(WEEKLY.search(shown)), 3: "GitHub" in shown}
         if team:

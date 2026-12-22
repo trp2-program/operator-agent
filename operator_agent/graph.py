@@ -218,8 +218,11 @@ class _Run:
         g.add_conditional_edges("verify", self._after_verify)
         return g
 
-    async def _ask(self, agent: str, parts: dict[str, str], schema: dict) -> tuple[dict, str]:
-        return await run_agent(self.pool, self.store, self.reg, agent, parts, schema, trigger=self.trigger)
+    async def _ask(self, moment: str, parts: dict[str, str], schema: dict) -> tuple[dict, str]:
+        agent = self.reg.agent_at(self.job, moment)
+        return await run_agent(
+            self.pool, self.store, self.reg, agent, moment, parts, schema, trigger=self.trigger
+        )
 
     def _step(self, step: str, action: str, reason):
         self.store.log("step", {**self.trigger, "agent": f"code:{step}", "action": action, "reason": reason})
@@ -246,7 +249,7 @@ class _Run:
                 " they say yes to it and want it ordered, copied exactly, or null."
             )
         schema = formats.reading([f.id for f in self.job.facts], times, offered)
-        answer, _ = await self._ask("reader", {"message": text, "field_list": fields}, schema)
+        answer, _ = await self._ask("read", {"message": text, "field_list": fields}, schema)
         reading = checks.grounded(answer, text)
         dropped = [f"{k}: {v}" for k, v in answer["facts"].items() if v and k not in reading["facts"]]
         if reading["intent"] != answer["intent"]:
@@ -465,8 +468,10 @@ class _Run:
             "public": json.loads(company["facts"]),
             "told us": self._facts(state),
         }
-        if angle := memory.entry(self.store, "work", company["id"], "angle"):
-            about["what fits us best"] = angle
+        for agent in self.reg.specialists(self.job).values():
+            for name, finding in agent.returns.items():
+                known = memory.entry(self.store, "work", company["id"], name) if finding.writer_sees else None
+                about |= {finding.means: known} if known else {}
         said = [f"{who}: {text}" for _, who, text in thread(self.store, self.case["id"])]
         if earlier := memory.summary(self.store, self.case["id"]):
             said.insert(0, f"Earlier, in short:\n{earlier}")
@@ -597,9 +602,10 @@ class _Run:
                 self._step("write", "used the entry's own words", state["complaints"])
                 part = "brief" if state["plan"] == "order" else "text"
                 return {"draft": {part: self._plainly(state)}, "drafts": drafts, "writer": "code"}
-            answer, model = await self._ask("delivery", self._deal(state), schema)
+            answer, model = await self._ask(state["plan"], self._deal(state), schema)
             return {"draft": answer, "drafts": drafts, "writer": model}
-        if state["plan"] == "outreach":
+        moment = "outreach" if state["plan"] == "outreach" else "reply"
+        if moment == "outreach":
             slots = set(checks.SLOT.findall(self.reg.templates[state["template"]].text))
             open_slots = sorted(slots - self._values(state).keys())
             if not open_slots:
@@ -607,7 +613,7 @@ class _Run:
             schema = formats.outreach(open_slots, owed)
         else:
             schema = formats.reply(owed)
-        answer, model = await self._ask("conversation", self._parts(state), schema)
+        answer, model = await self._ask(moment, self._parts(state), schema)
         keeps = [n for n in answer.pop("keeps", []) if n in owed]
         return {"draft": answer, "drafts": drafts, "writer": model, "keeps": keeps}
 
@@ -699,7 +705,7 @@ class _Run:
             "limits": "\n".join(limits),
         }
         try:
-            answer, _ = await self._ask("checker", shown, formats.verdicts())
+            answer, _ = await self._ask("check", shown, formats.verdicts())
         except AllDown:
             raise
         except NoModel as e:

@@ -44,6 +44,13 @@ class Registry:
     versions: dict[str, str] = field(default_factory=dict)
     stale: dict[str, str] = field(default_factory=dict)
 
+    def agent_at(self, job: Job, moment: str) -> Agent:
+        return next(self.agents[a] for a in job.agents if moment in self.agents[a].runs)
+
+    def specialists(self, job: Job) -> dict[str, Agent]:
+        """The agents the lead can send to a company."""
+        return {a: self.agents[a] for a in job.agents if "company" in self.agents[a].runs}
+
     def active_rules(self) -> dict[str, Rule]:
         return {r.topic: r for r in self.rules.values() if r.status == "active"}
 
@@ -129,10 +136,52 @@ def _check_agents(agents: list[Agent], routes: set[str] | None, reasons):
     for a in agents:
         if routes is not None and a.route not in routes:
             reasons.append(f"agent {a.id}: unknown model route {a.route}")
+        for r in set(a.runs) - vocab.MOMENTS.keys():
+            reasons.append(f"agent {a.id}: runs at unknown moment {r}")
         for t in set(a.tools) - vocab.TOOLS:
-            reasons.append(f"agent {a.id}: unknown tool {t}")
+            reasons.append(
+                f"agent {a.id}: unknown tool {t}; agents only propose, they send or approve nothing"
+            )
         for c in set(a.context) - vocab.CONTEXT_PARTS:
             reasons.append(f"agent {a.id}: unknown context part {c}")
+        _check_moments(a, [vocab.MOMENTS[r] for r in a.runs if r in vocab.MOMENTS], reasons)
+
+
+def _check_moments(a: Agent, moments: list, reasons):
+    where = f"agent {a.id}"
+    allowed = frozenset().union(*(m.tools for m in moments))
+    if extra := (set(a.tools) & vocab.TOOLS) - allowed:
+        reasons.append(f"{where}: may not use {', '.join(sorted(extra))} at the moments it runs")
+    if missing := {m.proposes for m in moments if m.proposes} - set(a.tools):
+        reasons.append(f"{where}: can't do its work without {', '.join(sorted(missing))}")
+    seen = frozenset().union(*(m.context for m in moments))
+    if extra := (set(a.context) & vocab.CONTEXT_PARTS) - seen:
+        reasons.append(f"{where}: may not see {', '.join(sorted(extra))} at the moments it runs")
+    if missing := frozenset().union(*(m.needs for m in moments)) - set(a.context):
+        reasons.append(f"{where}: must see {', '.join(sorted(missing))}")
+    if ("company" in a.runs) != bool(a.returns):
+        reasons.append(f"{where}: an agent that looks at companies, and no other, says what it returns")
+    if any(f.kind == "marks" for f in a.returns.values()) and "fit_signs" not in a.context:
+        reasons.append(f"{where}: marks each sign, so it must see fit_signs")
+
+
+def _check_team(job: Job, agents: dict[str, Agent], reasons):
+    """Every moment of the job has exactly one agent, and reading and checking can't be left out."""
+    where = f"job {job.id}"
+    needed = {*vocab.ALWAYS}
+    needed |= {"reply"} if "message.in" in job.triggers else set()
+    needed |= {"interview"} if job.interview else set()
+    needed |= {"plan"} if job.planning else set()
+    needed |= {"outreach"} if job.outreach else set()
+    needed |= {"order", "update"} if job.ordering else set()
+    team = [agents[a] for a in job.agents if a in agents]
+    for moment in vocab.MOMENTS:
+        who = [a.id for a in team if moment in a.runs]
+        if moment in needed and not who:
+            reasons.append(f"{where}: no agent for {moment}")
+        if len(who) > 1 and moment not in vocab.SHARED:
+            reasons.append(f"{where}: {' and '.join(who)} both run at {moment}")
+    _dupes([f for a in team for f in a.returns], f"{where}: finding", reasons)
 
 
 def _check_job(job: Job, agents: dict, skills: dict, reasons):
@@ -144,6 +193,7 @@ def _check_job(job: Job, agents: dict, skills: dict, reasons):
         reasons.append(f"{where}: unknown trigger {t}")
     for a in set(job.agents) - agents.keys():
         reasons.append(f"{where}: unknown agent {a}")
+    _check_team(job, agents, reasons)
     for s in set(job.skills) - skills.keys():
         reasons.append(f"{where}: unknown skill {s}")
     facts = {f.id: f for f in job.facts}

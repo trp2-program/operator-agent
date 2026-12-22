@@ -244,7 +244,12 @@ Agents are registry entries that jobs share. The table shows them in the sales j
 | **Interviewer** | Finds unwritten rules in what the owner's people say | Their answers to one question, the owner's rules | Prospects, cases | None |
 | **Claim checker** | Marks each sentence as backed, not a claim, or unbacked | The finished message, approved claims, limits, the company's own facts | Who wrote it and why | None |
 
-**What an entry decides (M3b, D58):** instructions, model, context, limits, when the agent runs, what it returns and the tools it really gets. The lead can hand a task to any specialist the job lists. The reader, the claim checker and the approval rules keep their place in the path, so no entry can remove a safety step.
+**What an entry decides (D58):** instructions, model, context, limits, when the agent runs, what it returns and the tools it gets. The engine looks an agent up by *moment* (`read`, `check`, `interview`, `plan`, `company`, `outreach`, `reply`, `order`, `update`) and never by name. Each moment fixes what may be seen there and what may be proposed, so an entry can narrow an agent and never widen it.
+
+- **Every tool proposes** (`propose_draft`, `propose_order`, `propose_finding` and so on). None of them sends, approves or orders, and the loader refuses any other.
+- **The lead can send any specialist the job lists to a company.** The entry says what comes back: marks per sign, one of a few options, or a quote. A result that the company's public facts don't prove is dropped. No specialist returns free text, because its findings travel on to the lead and the writers.
+- **Reading and checking can't be left out.** Every job needs exactly one agent at `read` and one at `check`, with everything those need to see.
+- **How much runs at once** is set in the owner's entry (`at_once`).
 
 **Where the business's words live (D59):** the product entry names the small first order, how much it holds, what the customer brings and the fixed sentences a writer may only use whole. The job entry says what each fact means, whose yes an order needs and what each order status means. The owner entry lists the words that talk about price. A test searches the engine for all of these, in both markets (JOB-09).
 

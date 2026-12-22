@@ -15,9 +15,7 @@ from operator_agent.core.store import Store
 from operator_agent.effects.gate import later
 from operator_agent.effects.request import notify
 from operator_agent.registry.loader import Registry
-from operator_agent.registry.schemas import Job
-
-AT_ONCE = 5
+from operator_agent.registry.schemas import Agent, Job
 
 
 # when
@@ -90,35 +88,57 @@ def last_forecast(store: Store, job_id: str):
     ).fetchone()
 
 
-# research
-def fit_of(store: Store, company: str) -> str | None:
-    return memory.entry(store, "work", company, "fit")
+# what the specialists find out
+def findings_of(store: Store, reg: Registry, job: Job, company: str) -> list[str]:
+    """What the lead sees of a company: results in fixed words, never what somebody wrote."""
+    shown = [n for a in reg.specialists(job).values() for n, f in a.returns.items() if f.lead_sees]
+    return [f"{n}: {memory.entry(store, 'work', company, n) or 'not known'}" for n in shown]
 
 
-async def research(pool, store: Store, reg: Registry, job: Job, company: str, trigger: dict) -> str:
-    """Judges one company from its public facts. A verdict without a quote from them is unknown."""
-    if known := fit_of(store, company):
-        return known
-    signs = reg.products[job.planning.product].fit_signs
-    public = json.loads(store.company(company)["facts"])
-    shown = "\n".join(f"{k}: {v}" for k, v in public.items())
-    parts = {"public_facts": shown, "fit_signs": "\n".join(f"{n}. {s}" for n, s in enumerate(signs, 1))}
-    answer, _ = await run_agent(
-        pool, store, reg, "research", parts, formats.fit(len(signs)), trigger={**trigger, "company": company}
-    )
-    verdicts = {n: "unknown" for n in range(1, len(signs) + 1)}
-    for s in answer["signs"]:
-        if s["n"] in verdicts and s["quote"] and checks.quoted(s["quote"], shown):
-            verdicts[s["n"]] = s["verdict"]
-    count = Counter(verdicts.values())
-    fit = ", ".join(f"{count[v]} {v}" for v in ("yes", "no", "unknown"))
+def _proven(finding, answer, signs: int, facts: str) -> str | None:
+    """A verdict without a quote from the facts counts as the last option, which means nobody knows."""
+
+    def verdict(one: dict) -> str:
+        return one["verdict"] if one["quote"] and checks.quoted(one["quote"], facts) else finding.options[-1]
+
+    if finding.kind == "quote":
+        return answer if answer and checks.quoted(answer, facts) else None
+    if finding.kind == "choice":
+        return verdict(answer)
+    marks = {n: finding.options[-1] for n in range(1, signs + 1)}
+    marks |= {one["n"]: verdict(one) for one in answer if one["n"] in marks}
+    count = Counter(marks.values())
+    return ", ".join(f"{count[v]} {v}" for v in finding.options)
+
+
+async def look(pool, store: Store, reg: Registry, job: Job, agent: Agent, company: str, trigger: dict) -> str:
+    """Sends one specialist to one company, once. Only what the company's public facts prove is kept."""
+
+    def said() -> str:
+        found = {n: memory.entry(store, "work", company, n) for n, f in agent.returns.items() if f.lead_sees}
+        return ", ".join(v if len(found) == 1 else f"{n}: {v}" for n, v in found.items() if v) or "done"
+
+    done = f"seen by {agent.id}"
+    if memory.entry(store, "work", company, done):
+        return said()
+    product = reg.products[job.planning.product]
+    facts = "\n".join(f"{k}: {v}" for k, v in json.loads(store.company(company)["facts"]).items())
+    parts = {
+        "public_facts": facts,
+        "fit_signs": "\n".join(f"{n}. {s}" for n, s in enumerate(product.fit_signs, 1)),
+        "product": f"{product.name}: {product.summary}",
+        "rules": "\n".join(r.text for r in reg.active_rules().values()),
+    }
+    signs = len(product.fit_signs)
+    schema, about = formats.findings(agent.returns, signs), {**trigger, "company": company}
+    answer, _ = await run_agent(pool, store, reg, agent, "company", parts, schema, trigger=about)
     with store.tx():
-        memory.add(store, "work", company, "fit", fit, source=trigger["source"], trust="own_record")
-        if answer["angle"] and checks.quoted(answer["angle"], shown):
-            memory.add(
-                store, "work", company, "angle", answer["angle"], source=trigger["source"], trust="public"
-            )
-    return fit
+        for name, finding in agent.returns.items():
+            if value := _proven(finding, answer[name], signs, facts):
+                trust = "public" if finding.kind == "quote" else "own_record"
+                memory.add(store, "work", company, name, value, source=trigger["source"], trust=trust)
+        memory.add(store, "work", company, done, "yes", source=trigger["source"], trust="own_record")
+    return said()
 
 
 # the plan
@@ -136,16 +156,19 @@ class _Desk:
         self.change: tuple[str, str, str] | None = None
         self.outage: Outage | None = None
 
-    async def start_research(self, company_ids: list[str]) -> str:
-        """Have the research agent judge these companies, by id. Returns one line per company."""
-        gate = asyncio.Semaphore(AT_ONCE)
+    async def ask_specialist(self, specialist: str, company_ids: list[str]) -> str:
+        """Have a specialist look at these companies, by id. Returns one line per company."""
+        agent = self.reg.specialists(self.job).get(specialist)
+        if agent is None:
+            return f"refused: the specialists are {', '.join(self.reg.specialists(self.job))}"
+        gate = asyncio.Semaphore(self.reg.owner.at_once.research)
 
         async def one(cid: str) -> str:
             if cid not in self.open:
                 return f"{cid}: not a company waiting to be planned"
             async with gate:
-                fit = await research(self.path.pool, self.store, self.reg, self.job, cid, self.trigger)
-            return f"{cid}: {fit}"
+                found = await look(self.path.pool, self.store, self.reg, self.job, agent, cid, self.trigger)
+            return f"{cid}: {found}"
 
         try:
             return "\n".join(await asyncio.gather(*(one(c) for c in dict.fromkeys(company_ids))))
@@ -181,7 +204,9 @@ class _Desk:
         return "recorded for the owner"
 
     def tools(self) -> list:
-        return [self.start_research, self.propose_plan, *([self.propose_change] if self.missed else [])]
+        """What the lead's entry gives it, of what makes sense this week."""
+        now = [self.ask_specialist, self.propose_plan, *([self.propose_change] if self.missed else [])]
+        return [t for t in now if t.__name__ in self.reg.agent_at(self.job, "plan").tools]
 
     def by_code(self) -> dict:
         last = last_forecast(self.store, self.job.id)
@@ -205,8 +230,7 @@ def _parts(store: Store, reg: Registry, job: Job, desk: _Desk) -> dict[str, str]
         for c in rows
     ]
     waiting = [
-        f"{c} | {store.company(c)['segment']} | fit: {fit_of(store, c) or 'not researched'}"
-        for c in desk.open
+        " | ".join([c, store.company(c)["segment"], *findings_of(store, reg, job, c)]) for c in desk.open
     ]
     goals = f"{goal.target} cases at {goal.measure} within {goal.within_days} days." if goal else "None."
     if goal:
@@ -215,7 +239,7 @@ def _parts(store: Store, reg: Registry, job: Job, desk: _Desk) -> dict[str, str]
     said = "None yet."
     if f:
         said = (
-            f"Last batch: expected {f['expected_replies']} replies and {f['expected_wins']} calls,"
+            f"Last batch: expected {f['expected_replies']} replies and {f['expected_wins']} wins,"
             f" got {f['actual_replies']} and {f['actual_wins']}."
         )
     if desk.missed:
@@ -230,7 +254,8 @@ def _parts(store: Store, reg: Registry, job: Job, desk: _Desk) -> dict[str, str]
         + ("\n".join(lines) or "none")
         + "\n\nWaiting to be planned:\n"
         + "\n".join(waiting),
-        "goals": f"{job.goal}. {goals}\nThis week's batch: {desk.size} companies.",
+        "goals": f"{job.goal}. {goals}\nThis week's batch: {desk.size} companies.\nSpecialists: "
+        + "; ".join(f"{i} ({a.does})" for i, a in reg.specialists(job).items()),
         "forecast": said,
     }
 
@@ -248,12 +273,12 @@ async def plan(path, store: Store, reg: Registry, event: dict) -> Callable[[], N
     }
     with store.tx():
         score(store, job)
-    desk = _Desk(path, store, reg, job, trigger)
+    desk, lead = _Desk(path, store, reg, job, trigger), reg.agent_at(job, "plan")
     if not desk.size:
         return lambda: None
     parts = _parts(store, reg, job, desk)
     try:
-        await run_deep(path.pool, store, reg, "lead", parts, desk.tools(), trigger=trigger)
+        await run_deep(path.pool, store, reg, lead.id, parts, desk.tools(), trigger=trigger)
     except Outage:
         raise
     except Exception as e:
@@ -261,10 +286,11 @@ async def plan(path, store: Store, reg: Registry, event: dict) -> Callable[[], N
             raise desk.outage from e
         store.log(
             "step",
-            {**trigger, "agent": "code:lead", "action": "failed", "reason": f"{type(e).__name__}: {e}"},
+            {**trigger, "agent": f"code:{lead.id}", "action": "failed", "reason": f"{type(e).__name__}: {e}"},
         )
     chosen = desk.plan or desk.by_code()
-    await desk.start_research(chosen["companies"])
+    for specialist in reg.specialists(job):
+        await desk.ask_specialist(specialist, chosen["companies"])
 
     def write():
         if desk.missed:

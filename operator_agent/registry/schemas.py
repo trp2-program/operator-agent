@@ -20,6 +20,13 @@ class Goal(Entry):
     within_days: int = Field(gt=0)
 
 
+class AtOnce(Entry):
+    """How much work runs side by side. One company's events always run one after the other."""
+
+    companies: int = Field(8, gt=0, le=32)
+    research: int = Field(5, gt=0, le=32)
+
+
 class Owner(Entry):
     id: str
     name: str
@@ -28,6 +35,7 @@ class Owner(Entry):
     disclosure: str
     goals: list[Goal]
     allowed_hosts: list[str] = []
+    at_once: AtOnce = AtOnce()
     # words that promise or refuse something about money; a message with one waits for the owner
     price_words: list[str] = Field(min_length=1)
 
@@ -200,13 +208,36 @@ class Job(Entry):
         return next((a for a in stage.approvals if a != "owner"), None)
 
 
+class Finding(Entry):
+    """One thing a specialist returns about a company.
+
+    marks: a verdict on each numbered sign, kept as a count. choice: one of the options.
+    quote: words copied from the company's public facts, dropped when they aren't in there.
+    There is no free text, because a finding travels on to the lead and the writers.
+    """
+
+    kind: Literal["marks", "choice", "quote"]
+    means: str
+    options: list[str] = []
+    lead_sees: bool = False
+    writer_sees: bool = False
+
+    @model_validator(mode="after")
+    def _has_options(self):
+        if (self.kind == "quote") == bool(self.options):
+            raise ValueError("marks and choice need options, and a quote has none")
+        return self
+
+
 class Agent(Entry):
     id: str
     version: int
     route: str
     does: str
+    runs: list[str] = Field(min_length=1)
     instructions: str
     tools: list[str] = []
+    returns: dict[str, Finding] = {}
     context: list[str] = Field(min_length=1)
     max_output_tokens: int = Field(gt=0)
     context_tokens: int = Field(gt=0)

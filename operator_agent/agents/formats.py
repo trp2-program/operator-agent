@@ -1,6 +1,7 @@
 """The JSON each agent must answer with."""
 
 from operator_agent.core import vocab
+from operator_agent.registry.schemas import Finding
 
 TOPICS = ("price", "legal_or_security", "product", "times", "other")
 
@@ -50,13 +51,19 @@ def outreach(slots: list[str], open_promises: list[int]) -> dict:
     return _object(**{s: TEXT for s in slots}, **_keeps(open_promises))
 
 
-def fit(signs: int) -> dict:
-    one = _object(
-        n={"type": "integer", "enum": list(range(1, signs + 1))},
-        verdict={"type": "string", "enum": ["yes", "no", "unknown"]},
-        quote=MAYBE,
-    )
-    return _object(signs={"type": "array", "items": one}, angle=MAYBE)
+def findings(returns: dict[str, Finding], signs: int) -> dict:
+    """What a specialist answers with, built from its entry."""
+
+    def one(f: Finding) -> dict:
+        if f.kind == "quote":
+            return MAYBE
+        proven = {"verdict": {"type": "string", "enum": f.options}, "quote": MAYBE}
+        if f.kind == "choice":
+            return _object(**proven)
+        number = {"type": "integer", "enum": list(range(1, signs + 1))}
+        return {"type": "array", "items": _object(n=number, **proven)}
+
+    return _object(**{name: one(f) for name, f in returns.items()})
 
 
 def unwritten(people: list[str]) -> dict:

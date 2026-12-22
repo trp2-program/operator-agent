@@ -75,6 +75,7 @@ class PoolChat(BaseChatModel):
             {
                 **self.trigger,
                 "agent": f"{self.agent.id}@{self.agent.version}",
+                "moment": "plan",
                 "context": sent,
                 "tools": [t["function"]["name"] for t in self.tools],
                 "model": reply.model,

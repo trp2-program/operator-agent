@@ -1,7 +1,8 @@
 id: checker
-version: 5
+version: 6
 route: checker
 does: Marks each sentence as backed, not a claim, or unbacked
+runs: [check]
 instructions: 'For each numbered sentence, decide one of three. backed: a listed source states it; give
   that source''s id in ''by''. not_a_claim: a greeting, thanks, a question, an offer to talk or to pass
   something on, saying that we don''t know, or saying no: that we can''t or won''t do, offer or promise

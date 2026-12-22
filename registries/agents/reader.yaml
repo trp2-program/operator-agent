@@ -1,7 +1,8 @@
 id: reader
-version: 3
+version: 4
 route: reader
 does: 'Turns one message into fixed fields: intent, facts, questions, opt-out, instruction found'
+runs: [read]
 instructions: 'Read one message from a person we wrote to, and fill the fields. intent, the best match
   for the whole message: question = they ask something, including the price; interested = they want to
   go on, agree to a time, or tell us about themselves; refusal = they clearly say they don''t want what

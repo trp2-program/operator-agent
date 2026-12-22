@@ -49,10 +49,10 @@ class Robot:
         last = messages[-1]["content"]
         waiting = re.findall(r"^(\S+) \| \S+ \| fit:", messages[1]["content"], re.M)
         size = int(re.search(r"batch: (\d+)", messages[1]["content"]).group(1))
-        args = {"company_ids": waiting}
+        args = {"specialist": "research", "company_ids": waiting}
         if messages[-1]["role"] == "tool" and "recorded" in last:
             return Reply("Planned.", "robot/lead", Usage(0, 0, 0, 0.0, "robot"))
-        name = "start_research"
+        name = "ask_specialist"
         if messages[-1]["role"] == "tool":
             fits = dict(re.findall(r"^(\S+): (\d+) yes", last, re.M))
             best = sorted(waiting, key=lambda c: -int(fits.get(c, 0)))[:size]
@@ -71,7 +71,7 @@ class Robot:
             {"n": n, "verdict": "yes" if quote else "unknown", "quote": quote}
             for n, quote in enumerate(found, 1)
         ]
-        return {"signs": signs, "angle": _find(r"releases: .*", facts)}
+        return {"fit": signs, "angle": _find(r"releases: .*", facts)}
 
     def _unwritten(self, prompt):
         said = re.findall(r"^(\w+): (.*)", _part(prompt, "answers").split("\n", 1)[1], re.M)

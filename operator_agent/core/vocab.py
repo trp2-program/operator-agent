@@ -1,5 +1,7 @@
 """What the engine itself knows. Registry entries may only name these, and may never loosen a floor."""
 
+from dataclasses import dataclass
+
 TIERS = ("act", "act_and_tell", "wait", "never")
 
 # The strictest tier any entry may give an action; loosening one is refused.
@@ -49,42 +51,58 @@ ORDER_STATUSES = (*ORDER_STATES, "waiting", "late")
 OWNER_HEARS = ("failed", "late")
 BRIEF_PARTS = {"cases_by_stage", "waiting_for_owner", "at_risk"}
 
-TOOLS = {
-    "propose_draft",
-    "propose_stage",
-    "propose_call",
-    "propose_plan",
-    "propose_change",
-    "propose_command",
-    "propose_order",
-    "propose_update",
-    "read_company",
-    "start_research",
+
+@dataclass(frozen=True)
+class Moment:
+    """A point where the engine runs an agent. An entry picks its moments; what may happen there is fixed."""
+
+    needs: frozenset[str]
+    may_see: frozenset[str] = frozenset()
+    proposes: str | None = None
+    may_use: frozenset[str] = frozenset()
+
+    @property
+    def context(self) -> frozenset[str]:
+        return self.needs | self.may_see
+
+    @property
+    def tools(self) -> frozenset[str]:
+        return self.may_use | ({self.proposes} if self.proposes else set())
+
+
+def _parts(*names: str) -> frozenset[str]:
+    return frozenset(names)
+
+
+WRITING = _parts("company", "commitments", "product", "last_messages")
+# Every tool proposes. Sending, approving and ordering stay with the engine, so no entry can grant them.
+MOMENTS = {
+    "read": Moment(_parts("message", "field_list")),
+    "check": Moment(_parts("message", "claims", "limits")),
+    "interview": Moment(_parts("rules", "answers"), proposes="propose_rules"),
+    "plan": Moment(
+        _parts("case_lines", "goals"),
+        _parts("forecast"),
+        proposes="propose_plan",
+        may_use=_parts("ask_specialist", "propose_change"),
+    ),
+    "company": Moment(
+        _parts("public_facts"), _parts("fit_signs", "product", "rules"), proposes="propose_finding"
+    ),
+    "outreach": Moment(_parts("company", "rules"), WRITING, proposes="propose_draft"),
+    "reply": Moment(_parts("rules", "last_messages"), WRITING, proposes="propose_draft"),
+    "order": Moment(_parts("deal", "rules"), _parts("order", "channel"), proposes="propose_order"),
+    "update": Moment(_parts("order", "rules"), _parts("deal", "channel"), proposes="propose_update"),
 }
-CONTEXT_PARTS = {
-    "message",
-    "field_list",
-    "company",
-    "commitments",
-    "product",
-    "rules",
-    "last_messages",
-    "public_facts",
-    "fit_signs",
-    "case_lines",
-    "goals",
-    "forecast",
-    "owner_words",
-    "deal",
-    "order",
-    "channel",
-    "claims",
-    "limits",
-    "answers",
-}
+# The moments that keep a job safe. No job may leave them out.
+ALWAYS = ("read", "check")
+# Any number of agents may look at a company; at every other moment exactly one works.
+SHARED = ("company",)
+TOOLS = frozenset().union(*(m.tools for m in MOMENTS.values()))
+CONTEXT_PARTS = frozenset().union(*(m.context for m in MOMENTS.values()))
 
 # Parts that may be cut when a context is over its agent's budget.
-MAY_SHORTEN = {"message", "last_messages", "company", "public_facts", "case_lines", "owner_words"}
+MAY_SHORTEN = {"message", "last_messages", "company", "public_facts", "case_lines"}
 
 
 def rank(tier: str) -> int:

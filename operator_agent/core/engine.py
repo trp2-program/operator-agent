@@ -22,7 +22,6 @@ from operator_agent.reports import daily, weekly
 LEASE = "engine"
 MAX_ATTEMPTS = 3
 MAX_ROUNDS = 50
-AT_ONCE = 8
 WAITS = (Outage, CallUnknown, TimeoutError, OSError)
 
 # Does the slow work first and returns what to write; the engine writes it with the event's own record.
@@ -100,7 +99,7 @@ class Engine:
             case = json.loads(event["body"]).get("case")
             row = self.store.case(case) if case else None
             lanes.setdefault(row["subject"] if row else "", []).append(event)
-        gate = asyncio.Semaphore(AT_ONCE)
+        gate = asyncio.Semaphore(self.reg.owner.at_once.companies)
 
         async def lane(mine: list):
             async with gate:

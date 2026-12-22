@@ -105,7 +105,7 @@ async def test_each_agent_sees_only_its_recipe_and_the_lead_no_prospect_text(tmp
     assert len({s["context"][0]["content"] for a in seen for s in seen[a][:1]}) == len(seen)
     assert "zebra" in json.dumps([s["context"] for s in seen["reader"]])
     assert "zebra" not in json.dumps([s["context"] for s in seen["lead"]])
-    tools = {"start_research", "propose_plan", "propose_change"}
+    tools = {"ask_specialist", "propose_plan", "propose_change"}
     assert {t for s in seen["lead"] for t in s["tools"]} == tools <= set(REG.agents["lead"].tools)
 
 
@@ -155,7 +155,7 @@ async def test_a_verdict_without_a_quote_from_the_facts_stays_unknown(tmp_path):
                 {"n": n, "verdict": "yes", "quote": q}
                 for n, q in ((1, "ships daily"), (2, None), (3, "GitHub"))
             ]
-            return {"signs": made_up, "angle": "a huge backlog"}
+            return {"fit": made_up, "angle": "a huge backlog"}
 
     store, engine = world(tmp_path, Guesser(), ["co-0", "co-1"])
     await engine.tick()

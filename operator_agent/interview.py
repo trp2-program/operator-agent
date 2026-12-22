@@ -56,6 +56,7 @@ async def _ask(staff: Colleagues, store: Store, job: Job, person: dict, topic: s
 async def interview(path, store: Store, reg: Registry, event: dict) -> Callable[[], None]:
     job, staff = reg.jobs[event["body"]["job"]], path.connectors["colleagues"]
     people = await staff.people()
+    asks = reg.agent_at(job, "interview")
     topics = job.interview[: QUESTIONS_MAX // max(len(people), 1)]
     trigger = {"event": event["id"], "trigger": event["kind"], "job": job.id, "case": None}
     found = []
@@ -73,7 +74,7 @@ async def interview(path, store: Store, reg: Registry, event: dict) -> Callable[
             "answers": f"Question: {question}\n" + "\n".join(f"{w}: {a}" for w, a in said.items()),
         }
         schema = formats.unwritten(list(said))
-        answer, _ = await run_agent(path.pool, store, reg, "interviewer", parts, schema, trigger=trigger)
+        answer, _ = await run_agent(path.pool, store, reg, asks, "interview", parts, schema, trigger=trigger)
         names = {r["who"]: r["name"] for r in rows}
         for r in answer["rules"]:
             if quoted(r["quote"], said[r["who"]]):

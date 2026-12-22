@@ -559,6 +559,15 @@ async def test_every_step_leaves_a_full_trace(folder):
     assert asked["effect"] == "send-reply" and asked["case"] == "case-northwind"
 
 
+async def test_an_event_without_a_graph_can_be_the_first_one(folder):
+    async with AsyncSqliteSaver.from_conn_string(str(folder / "graph.db")) as saver:
+        w = World(folder, ScriptedPool(), saver)
+        w.store.record_event("plan-1", "plan.due", {"job": "sales"}, at=w.store.now())
+        await w.engine.tick()
+        tried = w.store.db.execute("SELECT attempts, note FROM events").fetchall()
+        assert (0, None) in [tuple(e) for e in tried] and all(e["attempts"] == 0 for e in tried)
+
+
 async def test_a_restart_continues_the_message_where_it_stopped(folder):
     script = {"reader": [read()], "conversation": [{"text": "Happy to help."}]}
     async with AsyncSqliteSaver.from_conn_string(str(folder / "graph.db")) as saver:

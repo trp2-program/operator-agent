@@ -102,6 +102,8 @@ class MessagePath:
 
     async def after(self, store: Store, event_id: int):
         if self.checkpointer:
+            if hasattr(self.checkpointer, "setup"):
+                await self.checkpointer.setup()  # the first event may be one that needs no graph
             await self.checkpointer.adelete_thread(f"{store.run}:{event_id}")
         await self.clean(store)
 

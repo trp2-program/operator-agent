@@ -49,3 +49,4 @@
 - 22 Dec: F35 fixed. After a call was passed over, the customer can also order the pilot right away. Two runs with unclear customers are measuring it on key A.
 - 22 Dec: both agent comparisons ran on key B with your OK (E6). Decisions: one conversation agent, and research one company per context. They also showed two faults, now fixed (F36, F37).
 - 22 Dec: spent so far: key A about $2.39 and key B $0.55 of $2.50 each. $0.60 of key B is reserved.
+- 22 Dec: customers with unclear needs, version `6511005`: 7 and 9 of 10 right (6 and 6 before), no rule broken, two pilots ordered and delivered. All four misses had one cause, F38, fixed since and not yet measured on a whole run. Key A has spent $2.48 of $2.50, so further paid runs need key B.

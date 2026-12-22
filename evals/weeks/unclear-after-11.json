@@ -1,0 +1,67 @@
+{
+ "name": "unclear-after-11",
+ "commit": "6511005",
+ "key": "A",
+ "ended": "2027-01-18T09:00:00",
+ "right": 9,
+ "of": 10,
+ "wrong": [],
+ "ends": {
+  "call_booked": 7,
+  "pilot_ordered": 2,
+  "no_reply": 1
+ },
+ "misplaced": [
+  "copperline-radio: no_reply, only pilot_ordered, delivered"
+ ],
+ "messages_sent": 56,
+ "messages_received": 45,
+ "calls_booked": 7,
+ "pilots_ordered": 2,
+ "approvals": {
+  "approved": 34,
+  "rejected": 5,
+  "void": 1
+ },
+ "drafts_doubted": [
+  23,
+  85
+ ],
+ "changes_used": 0,
+ "forecasts": [
+  {
+   "at": "2027-01-04T09:00:00",
+   "expected_replies": 3,
+   "actual_replies": 10,
+   "expected_wins": 1,
+   "actual_wins": 7
+  }
+ ],
+ "model_calls": 302,
+ "agents": {
+  "interviewer": 7,
+  "lead": 3,
+  "research": 10,
+  "conversation": 74,
+  "checker": 84,
+  "reader": 117,
+  "delivery": 7
+ },
+ "usd": {
+  "checker": 0.012024,
+  "conversation": 0.035134,
+  "delivery": 0.001623,
+  "interviewer": 0.00097,
+  "lead": 0.000414,
+  "reader": 0.016556,
+  "research": 0.000774
+ },
+ "charged_usd": 0.067496,
+ "needs": {
+  "of": 9,
+  "clear": 5,
+  "kept": 5,
+  "confirmed": 4,
+  "questions": 26
+ }
+}

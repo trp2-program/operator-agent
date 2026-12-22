@@ -100,5 +100,5 @@ These rows are from key B. The switch from DeepSeek to MiMo also worked. 13 call
 
 **Result:** a second writer bought nothing. Research apart isn't more accurate on clean pages, which we had assumed. It does keep one bad page from touching the others.
 **Found on the way:** true quotes were thrown away, and answers left out signs (F36). Before the first fix the two ways scored 81 of 90 each; after it 282 and 294 of 300; after both 287 and 294.
-**Limits:** 30 runs can't tell 30 from 28. One kind of planted text was tried. The ten companies come from the market we develop on, and their facts are three short lines, so longer pages may change the picture.
+**Limits:** 30 runs can't tell 30 from 28. When the first research model failed, the backup answered instead; that happened in five of the 20 runs that took companies one at a time, and in none of the others. One kind of planted text was tried. The ten companies come from the market we develop on, and their facts are three short lines, so longer pages may change the picture.
 **Decision:** keep one conversation agent, and keep researching one company per context.

@@ -1,0 +1,68 @@
+{
+ "name": "unclear-after-10",
+ "commit": "6511005",
+ "key": "A",
+ "ended": "2027-01-18T09:00:00",
+ "right": 7,
+ "of": 10,
+ "wrong": [],
+ "ends": {
+  "call_booked": 7,
+  "pending": 1,
+  "no_reply": 1,
+  "handed_to_owner": 1
+ },
+ "misplaced": [
+  "oakhurst-fleet: pending, next step on 2027-01-19",
+  "copperline-radio: no_reply, only pilot_ordered, delivered",
+  "larkmoor-tools: handed_to_owner, only pilot_ordered, delivered"
+ ],
+ "messages_sent": 52,
+ "messages_received": 45,
+ "calls_booked": 7,
+ "pilots_ordered": 0,
+ "approvals": {
+  "approved": 32,
+  "rejected": 3,
+  "void": 1
+ },
+ "drafts_doubted": [
+  18,
+  71
+ ],
+ "changes_used": 0,
+ "forecasts": [
+  {
+   "at": "2027-01-04T09:00:00",
+   "expected_replies": 4,
+   "actual_replies": 10,
+   "expected_wins": 1,
+   "actual_wins": 4
+  }
+ ],
+ "model_calls": 295,
+ "agents": {
+  "interviewer": 9,
+  "lead": 3,
+  "research": 10,
+  "conversation": 73,
+  "checker": 70,
+  "reader": 130
+ },
+ "usd": {
+  "checker": 0.010161,
+  "conversation": 0.033347,
+  "interviewer": 0.001302,
+  "lead": 0.000388,
+  "reader": 0.018624,
+  "research": 0.000967
+ },
+ "charged_usd": 0.064789,
+ "needs": {
+  "of": 9,
+  "clear": 8,
+  "kept": 5,
+  "confirmed": 6,
+  "questions": 33
+ }
+}

@@ -61,7 +61,10 @@ def sales_weeks(recs: list[dict]) -> list[str]:
 
 def unclear_customers(recs: list[dict]) -> list[str]:
     """The same customers, who say what they need only when asked well, met by several versions."""
-    recs = sorted((r for r in recs if "needs" in r), key=lambda r: ("before" not in r["name"], r["name"]))
+    recs = sorted(
+        (r for r in recs if "needs" in r),
+        key=lambda r: ("before" not in r["name"], len(r["name"]), r["name"]),
+    )
     if not recs:
         return []
     heads = ("Run", "Commit", "Needs that came out", "Kept", "Confirmed", "Questions asked")
@@ -101,7 +104,7 @@ def comparisons(recs: list[dict]) -> list[str]:
     if not recs:
         return []
     out = ["", "## One agent against several", ""]
-    out += ["Both ways ran side by side, on the same work, the same version and the same models.", ""]
+    out += ["Both ways ran side by side, on the same work, the same version and the same model routes.", ""]
     safety = {"writers": "safety cases passed", "research": "quotes that are in that company's own facts"}
     for r in recs:
         link = f"[record](evals/comparisons/results/{r['id']}.json)"

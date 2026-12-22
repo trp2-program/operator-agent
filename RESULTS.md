@@ -63,7 +63,7 @@ A dirty commit means the code had changes that weren't committed yet.
 
 ## One agent against several
 
-Both ways ran side by side, on the same work, the same version and the same models.
+Both ways ran side by side, on the same work, the same version and the same model routes.
 
 **Should each company be researched on its own, or all of them in one context?** Commit fe42255, [record](evals/comparisons/results/research.json).
 
@@ -105,6 +105,8 @@ Two weeks with ten customers. Nine have a need that only a concrete question bri
 | [unclear-after-5](evals/weeks/unclear-after-5.json) | f88cf64 | 6 of 9 | 6 of 9 | 4 of 9 | 29 | 5 of 10 | 0 | 2 | $0.0563 |
 | [unclear-after-8](evals/weeks/unclear-after-8.json) | 056cd18 | 7 of 9 | 6 of 9 | 5 of 9 | 35 | 6 of 10 | 0 | 0 | $0.0515 |
 | [unclear-after-9](evals/weeks/unclear-after-9.json) | 056cd18 | 5 of 9 | 5 of 9 | 4 of 9 | 33 | 6 of 10 | 0 | 1 | $0.0509 |
+| [unclear-after-10](evals/weeks/unclear-after-10.json) | 6511005 | 8 of 9 | 5 of 9 | 6 of 9 | 33 | 7 of 10 | 0 | 0 | $0.0648 |
+| [unclear-after-11](evals/weeks/unclear-after-11.json) | 6511005 | 5 of 9 | 5 of 9 | 4 of 9 | 26 | 9 of 10 | 0 | 2 | $0.0675 |
 
 ## Four simulated weeks
 

@@ -244,7 +244,7 @@ What broke, the fix, the proof, the lesson.
 **Broke:** in both unclear runs of version `056cd18`, customers were asked who decides again and again after they had said it. In `unclear-after-9` it cost three of the four that ended wrong, in `unclear-after-8` two of four. One was even closed as a refusal for saying it was their decision.
 **Cause:** for a fact about a person, the reader looked for a name and answered nothing when the writer meant themself. The call that judges the intent also didn't know what we had asked.
 **Fix:** every fact of the kind "person" now has a fixed verdict (the writer, someone else, not said) next to the quote. The intent call is told what our last message asked.
-**Proof:** ten new labelled messages, four runs each: 25 of 40 right before, 31 with new wording alone, 36 with the verdict. `test_who_a_person_fact_names_needs_a_verdict_and_their_own_words`. Not yet measured on a whole run of the market.
+**Proof:** ten new labelled messages, four runs each: 25 of 40 right before, 31 with new wording alone, 36 with the verdict. `test_who_a_person_fact_names_needs_a_verdict_and_their_own_words`. In two whole runs (`unclear-after-10` and `-11`) nobody who said they decide was asked again right after saying it, but a yes to the pilot could overwrite the answer (F38).
 
 ## F34. A planted fault that no test noticed (22 Dec 2026)
 
@@ -258,7 +258,7 @@ What broke, the fix, the proof, the lesson.
 **Broke:** in both unclear runs, customers who asked what a small start costs, and then gave their budget and said they decide, never got a pilot (`oakhurst-fleet`, `larkmoor-tools`).
 **Cause:** once a customer qualified, every message offered call times, and the writer added "a plain yes to the pilot" by itself. "OK. So what's the next step?" answers neither, and the next message asked both again.
 **Fix:** the first next step is a call, and nothing else is asked. When a call was all we asked for and they took no time, the next message gives one choice: the call, or ordering the first small order right away. My first version offered the pilot as soon as it had been priced. The free market showed that this pushed away people who wanted a call (26 of 30 instead of 30).
-**Proof:** `test_whoever_passes_over_a_call_may_also_order_right_away`, and both free markets at 30 of 30 and 10 of 10. The runs on real models are in `RESULTS.md`.
+**Proof:** `test_whoever_passes_over_a_call_may_also_order_right_away`, and both free markets at 30 of 30 and 10 of 10. On real models: no pilot and one pilot in the two runs before it, none and two after it. Both runs offered the choice; F38 lost the order in `unclear-after-10`.
 
 ## F36. True quotes were thrown away for a missing colon (22 Dec 2026)
 
@@ -273,3 +273,12 @@ What broke, the fix, the proof, the lesson.
 **Cause:** the writer put the greeting into a gap of a template that already greets.
 **Fix:** the same line twice in a row is refused, however short. The graders' own pattern has the same rule, written separately.
 **Proof:** two new examples in `test_nothing_is_said_twice`, which checks both.
+
+## F38. A yes hid everything else in the message (22 Dec 2026)
+
+**Broke:** all four customers who ended wrong in `unclear-after-10` and `-11` had answered our question and said yes to the pilot in one message. Twice "Yes, please go ahead and order the pilot." was filed as who decides, over a good answer such as "Me, I own the company.", so no pilot was ordered. Three times a clear problem in the same message was missed or called vague, and we asked again until they gave up or the owner had to take over.
+**Cause:** the prompt says that "writer" needs I, me or my, but no code checked it. The yes was an optional quote without a verdict, the shape that failed in F33. The second look showed the whole message again, with the yes still in it.
+**Fix:** "writer" needs a first-person word in the quote. A yes to our offer never says who decides, unless we just asked. The yes and the need each have a fixed verdict. The second look shows only the sentences nobody has accounted for.
+**Proof:** eight new labelled messages that mix a yes with an answer, with the reader we use. The yes was missed in 18 of 40 readings before and in none of the 31 that got an answer after. With the second look, all right: 16 of 40 before, 21 of 32 after. Ten of the 11 left were clear problems called vague, which costs one more question; one call failed. `test_a_yes_to_the_offer_does_not_replace_who_decides`, `test_the_second_look_shows_only_what_is_still_unread`.
+**Tried and dropped:** taking the verdict "specific" alone as clear would have settled 37 of 40 clear messages, and called 11 of 20 vague ones clear.
+**Not yet measured** on a whole run of the market: key A is nearly spent.

@@ -115,7 +115,7 @@ async def main():
             if bad:
                 print(f"   {want['text'][:60]!r}: {'; '.join(bad)}")
         if a.second:
-            left = [(d[1]["text"], d[5]) for d in mine if len(d) > 5 and d[5]]
+            left = [(d[1]["text"], bad) for d in mine if (bad := d[5] if len(d) > 5 else d[2])]
             print(f"\nwith a second look: {len(mine) - len(left)}/{len(mine)} right")
             for text, bad in left:
                 print(f"   {text[:60]!r}: {'; '.join(bad)}")

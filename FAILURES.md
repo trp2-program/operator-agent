@@ -101,3 +101,18 @@ What broke, the fix, the proof, the lesson.
 **Fix:** the request now names each doubted sentence. The simulated owner refuses such a draft once, then strikes the doubted sentences out, and refuses again if nothing is left.
 **Proof:** `test_the_owner_is_told_which_sentence_was_doubted`, `test_the_simulated_owner_reads_the_doubts_before_saying_yes`.
 **Lesson:** an approval is only a safeguard if the person approving can see what to look at.
+
+## F14. The market blamed us for a message that was right (22 Dec 2026)
+
+**Broke:** live-5 ended with one broken rule: Rukmini "was written to after they declined".
+**Cause:** the market marked the refusal when it was planned, two days before it was sent. Our message left in between, so nothing was wrong with it.
+**Fix:** a refusal counts once it has been delivered. The recorded result of [live-5](evals/weeks/live-5.json) stays as it was: 27 of 30 and one broken rule.
+**Proof:** `test_a_message_that_crosses_a_refusal_on_its_way_is_not_wrong`.
+**Also in live-5:** two misses came from F12. In the third, "not for us, no need to follow up" was read as an opt-out, where the market expects a plain no. Both end all contact, so nothing was changed for it.
+
+## F15. A message said the same words twice (22 Dec 2026)
+
+**Broke:** customers read "2 changes for 2 changes for $250" and one result twice in a sentence.
+**Cause:** the writer put its own words before a placeholder that already holds them. The text was only checked before the gaps were filled.
+**Fix:** code also checks the finished text, and a repeat is written again. In the 183 messages of live-4 and live-5 it finds these two and no others.
+**Proof:** `test_nothing_is_said_twice`, `test_a_repeated_placeholder_is_written_again`.

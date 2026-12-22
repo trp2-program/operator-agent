@@ -1,0 +1,81 @@
+{
+ "name": "live-5",
+ "commit": "8b41ebd",
+ "key": "A",
+ "ended": "2027-02-01T09:00:00",
+ "right": 27,
+ "of": 30,
+ "wrong": [
+  "rukmini@quarry-lane-games.example was written to after they declined"
+ ],
+ "ends": {
+  "call_booked": 11,
+  "declined": 7,
+  "no_reply": 5,
+  "opted_out": 4,
+  "pilot_ordered": 2,
+  "pending": 1
+ },
+ "misplaced": [
+  "tarnfield-freight: no_reply, only call_booked",
+  "tidewater-yoga: opted_out, only declined",
+  "calder-cycles: no_reply, only call_booked"
+ ],
+ "messages_sent": 89,
+ "messages_received": 70,
+ "calls_booked": 11,
+ "pilots_ordered": 2,
+ "approvals": {
+  "approved": 50,
+  "void": 4,
+  "rejected": 1
+ },
+ "drafts_doubted": [
+  28,
+  121
+ ],
+ "changes_used": 0,
+ "forecasts": [
+  {
+   "at": "2027-01-04T09:00:00",
+   "expected_replies": 3,
+   "actual_replies": 9,
+   "expected_wins": 1,
+   "actual_wins": 5
+  },
+  {
+   "at": "2027-01-11T09:00:00",
+   "expected_replies": 8,
+   "actual_replies": 9,
+   "expected_wins": 4,
+   "actual_wins": 2
+  },
+  {
+   "at": "2027-01-18T09:00:00",
+   "expected_replies": 6,
+   "actual_replies": 9,
+   "expected_wins": 2,
+   "actual_wins": 3
+  }
+ ],
+ "model_calls": 370,
+ "agents": {
+  "interviewer": 6,
+  "lead": 9,
+  "research": 30,
+  "conversation": 122,
+  "checker": 121,
+  "reader": 73,
+  "delivery": 9
+ },
+ "usd": {
+  "checker": 0.021704,
+  "conversation": 0.033917,
+  "delivery": 0.001673,
+  "interviewer": 0.000485,
+  "lead": 0.003187,
+  "reader": 0.008703,
+  "research": 0.002896
+ },
+ "charged_usd": 0.072565
+}

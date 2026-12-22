@@ -1,0 +1,32 @@
+# Each claim cites the Week 2 harness at the commit that is on GitHub (D34).
+claims:
+  - id: halden-scores
+    text: The harness took one returns business from order to close four times, scoring 78, 62, 91 and 98 out of 100 on Sim Hours.
+    evidence:
+      - {file: results/scores.json, commit: 29660f5}
+      - {file: RESULTS.md, commit: 29660f5}
+    measured: "2026-12-19"
+    limits: The 98 was a later test run; only two kinds of client have been rehearsed.
+  - id: change-live-time
+    text: In its two best runs, a requested change was live 155 and 214 seconds after work on it began.
+    evidence:
+      - {file: RESULTS.md, commit: 29660f5}
+    measured: "2026-12-19"
+    limits: Requests that arrive during a change wait for it; the longest recorded wait was 467 seconds.
+  - id: build-cost
+    text: Building one product cost between $0.06 and $0.15 in model calls, a released change included.
+    evidence:
+      - {file: RESULTS.md, commit: 29660f5}
+    measured: "2026-12-19"
+  - id: release-commits
+    text: Every release commit is made by the harness's own GitHub App and names its issue and run.
+    evidence:
+      - {file: RELEASES.md, commit: 29660f5}
+      - {file: ledger/, commit: 29660f5}
+    measured: "2026-12-19"
+  - id: planted-bugs
+    text: Its checks caught 4 of 10 planted bugs in one release and 6 of 10 in the next.
+    evidence:
+      - {file: checks/halden-trail-54ec77/, commit: 29660f5}
+    measured: "2026-12-19"
+    limits: In another client's run the checks caught 0 of 10, so the checks miss many bugs.

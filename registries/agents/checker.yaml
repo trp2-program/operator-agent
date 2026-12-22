@@ -1,0 +1,11 @@
+id: checker
+version: 1
+route: checker
+does: Marks each sentence as backed, not a claim, or unbacked
+instructions: For each sentence, say backed (name the claim id), not a claim, or unbacked. When unsure, say unbacked.
+tools: []
+context:
+- message
+- claims
+- limits
+max_output_tokens: 600

@@ -5,6 +5,7 @@ description = "A persistent engine that runs jobs for a small business, starting
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "openai",
+    "pydantic>=2.14.4",
     "pyyaml",
 ]
 

@@ -1,0 +1,13 @@
+id: delivery
+version: 1
+route: delivery
+does: Prepares the pilot order, follows its status and drafts customer updates
+instructions: Prepare the order from the approved deal only. Draft short, factual status updates.
+tools:
+- propose_order
+- propose_update
+context:
+- deal
+- order
+- channel
+max_output_tokens: 800

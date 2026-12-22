@@ -1,0 +1,20 @@
+id: harness-changes
+version: 1
+status: live
+name: Delivery harness changes
+summary: A delivery harness that builds, checks and releases a requested change to a running web app.
+price_cents: 15000
+unit: accepted change
+currency: USD
+pilot: {changes: 2, price_cents: 25000}
+terms:
+  - One pilot at a time.
+  - The client's owner reviews each release before it goes live.
+  - No payment for a rejected change.
+claims: [halden-scores, change-live-time, build-cost, release-commits, planted-bugs]
+channel: factory-v1
+capacity: 1
+fit_signs:
+  - Ships changes to a live web app at least weekly
+  - A small team with no release engineer
+  - Already uses GitHub

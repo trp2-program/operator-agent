@@ -1,0 +1,131 @@
+"""The shape of every registry entry. Unknown fields are refused."""
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+Tier = Literal["act", "act_and_tell", "wait", "never"]
+Status = Literal["draft", "live", "paused", "retired"]
+
+
+class Entry(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class Goal(Entry):
+    id: str
+    job: str
+    measure: str
+    target: int = Field(gt=0)
+    within_days: int = Field(gt=0)
+
+
+class Owner(Entry):
+    id: str
+    name: str
+    version: int
+    voice: str
+    goals: list[Goal]
+
+
+class Rule(Entry):
+    id: str
+    number: int
+    topic: str
+    text: str
+    scope: Literal["business", "product", "agent"]
+    source_quote: str
+    effective_at: str
+    status: Literal["proposed", "active", "replaced"]
+    supersedes: str | None = None
+    value: int | float | str | bool | None = None
+
+
+class Evidence(Entry):
+    file: str
+    commit: str
+
+
+class Claim(Entry):
+    id: str
+    text: str
+    evidence: list[Evidence] = Field(min_length=1)
+    measured: str
+    limits: str | None = None
+
+
+class Pilot(Entry):
+    changes: int = Field(gt=0)
+    price_cents: int = Field(ge=0)
+
+
+class Product(Entry):
+    id: str
+    version: int
+    status: Status
+    name: str
+    summary: str
+    price_cents: int = Field(ge=0)
+    unit: str
+    currency: Literal["USD"]
+    pilot: Pilot | None = None
+    terms: list[str] = []
+    claims: list[str] = []
+    channel: str
+    capacity: int = Field(gt=0)
+    fit_signs: list[str] = []
+
+
+class Stage(Entry):
+    id: str
+    needs: list[str] = []
+    approvals: list[str] = []
+
+
+class EndState(Entry):
+    id: str
+    proof: str
+    final: bool = True
+
+
+class JobLimits(Entry):
+    follow_ups: int = 2
+    follow_up_gap_days: int = 3
+
+
+class Job(Entry):
+    id: str
+    version: int
+    status: Status
+    goal: str
+    subject: str
+    facts: list[str] = []
+    triggers: list[str] = Field(min_length=1)
+    stages: list[Stage] = Field(min_length=1)
+    end_states: list[EndState] = Field(min_length=1)
+    agents: list[str] = Field(min_length=1)
+    skills: list[str] = []
+    permissions: dict[str, Tier] = {}
+    limits: JobLimits = JobLimits()
+    brief: list[str] = []
+
+
+class Agent(Entry):
+    id: str
+    version: int
+    route: str
+    does: str
+    instructions: str
+    tools: list[str] = []
+    context: list[str] = Field(min_length=1)
+    max_output_tokens: int = Field(gt=0)
+
+
+class Template(Entry):
+    id: str
+    version: int
+    job: str
+    step: str
+    segment: str
+    status: Literal["draft", "approved", "retired"]
+    text: str

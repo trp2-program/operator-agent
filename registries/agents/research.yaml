@@ -1,0 +1,11 @@
+id: research
+version: 1
+route: research
+does: Judges the fit of one company
+instructions: Compare the company's public facts with the product's fit signs. Say unknown when a fact is missing.
+tools:
+- read_company
+context:
+- public_facts
+- fit_signs
+max_output_tokens: 600

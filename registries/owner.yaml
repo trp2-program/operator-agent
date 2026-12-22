@@ -1,0 +1,10 @@
+id: alex-morgan
+name: Alex Morgan
+version: 1
+voice: Plain, short and direct. No hype, no exclamation marks. Says what is known and what is not.
+goals:
+  - id: qualified-calls
+    job: sales
+    measure: call_booked
+    target: 5
+    within_days: 28

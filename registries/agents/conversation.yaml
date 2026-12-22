@@ -1,0 +1,17 @@
+id: conversation
+version: 1
+route: conversation
+does: Writes first messages, replies and follow-ups for one company
+instructions: Write in the owner's voice. Use only the approved claims and the price slots you are given. Answer
+  every open question.
+tools:
+- propose_draft
+- propose_stage
+- propose_call
+context:
+- company
+- commitments
+- product
+- rules
+- last_messages
+max_output_tokens: 1000

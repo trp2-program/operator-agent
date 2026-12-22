@@ -1,0 +1,32 @@
+id: sales
+version: 1
+status: live
+goal: Book qualified calls with small software teams, then pilots
+subject: company and product
+facts: [stack, team_size, change_volume, budget, decision_maker, timeline]
+triggers: [case.new, message.in, follow_up.due, owner.decision, order.status, effect.result]
+stages:
+  - {id: new}
+  - {id: researched}
+  - {id: contacted}
+  - {id: in_conversation}
+  - {id: qualified, needs: [budget, decision_maker]}
+  - {id: call_booked}
+  - {id: pilot_approved, approvals: [decision_maker, owner]}
+  - {id: pilot_ordered}
+  - {id: delivered}
+end_states:
+  - {id: call_booked, proof: booking, final: false}
+  - {id: declined, proof: refusal}
+  - {id: opted_out, proof: opt_out}
+  - {id: handed_to_owner, proof: handover}
+  - {id: pilot_ordered, proof: order, final: false}
+  - {id: no_reply, proof: follow_ups_exhausted}
+agents: [reader, conversation, research, lead, delivery, checker]
+permissions:
+  reply_from_approved_claims: act
+  follow_up_on_approved_template: act
+  book_call: act_and_tell
+  hand_over: act_and_tell
+limits: {follow_ups: 2, follow_up_gap_days: 3}
+brief: [cases_by_stage, waiting_for_owner, at_risk]

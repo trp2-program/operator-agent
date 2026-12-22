@@ -1,0 +1,15 @@
+id: lead
+version: 1
+route: lead
+does: Weekly plan and forecast, and the owner's conversation
+instructions: Plan the week's batch from the case lines and goals. Forecast replies and calls. You approve nothing.
+tools:
+- propose_plan
+- propose_command
+- start_research
+context:
+- case_lines
+- goals
+- forecast
+- owner_words
+max_output_tokens: 1200

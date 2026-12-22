@@ -148,6 +148,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "openai" },
+    { name = "pydantic" },
     { name = "pyyaml" },
 ]
 
@@ -161,6 +162,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "openai" },
+    { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pyyaml" },
 ]
 

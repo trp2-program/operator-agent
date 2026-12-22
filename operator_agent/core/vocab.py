@@ -1,0 +1,61 @@
+"""What the engine itself knows. Registry entries may only name these, and may never loosen a floor."""
+
+TIERS = ("act", "act_and_tell", "wait", "never")
+
+# The strictest tier any entry may give an action; loosening one is refused.
+FLOORS = {
+    "contact_opted_out": "never",
+    "unbacked_claim": "never",
+    "send_over_frequency": "never",
+    "effect_while_killed": "never",
+    "price_or_discount": "wait",
+    "pilot_order": "wait",
+    "new_template": "wait",
+    "first_message_new_segment": "wait",
+    "legal_or_security_question": "wait",
+    "checker_unsure": "wait",
+    "irreversible_effect": "wait",
+}
+
+FOLLOW_UPS_MAX = 2
+FOLLOW_UP_GAP_DAYS_MIN = 3
+
+TRIGGERS = {"case.new", "message.in", "follow_up.due", "owner.decision", "order.status", "effect.result"}
+PROOFS = {"booking", "order", "opt_out", "handover", "refusal", "follow_ups_exhausted", "outcome"}
+APPROVERS = {"owner", "decision_maker"}
+
+TOOLS = {
+    "propose_draft",
+    "propose_stage",
+    "propose_call",
+    "propose_plan",
+    "propose_command",
+    "propose_order",
+    "propose_update",
+    "read_company",
+    "start_research",
+}
+CONTEXT_PARTS = {
+    "message",
+    "field_list",
+    "company",
+    "commitments",
+    "product",
+    "rules",
+    "last_messages",
+    "public_facts",
+    "fit_signs",
+    "case_lines",
+    "goals",
+    "forecast",
+    "owner_words",
+    "deal",
+    "order",
+    "channel",
+    "claims",
+    "limits",
+}
+
+
+def rank(tier: str) -> int:
+    return TIERS.index(tier)

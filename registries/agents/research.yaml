@@ -1,12 +1,12 @@
 id: research
-version: 2
+version: 3
 route: research
 does: Judges the fit of one company
 instructions: >-
   Compare one company's public facts with each numbered fit sign. verdict: yes when the facts show it, no when
-  they show the opposite, unknown when they don't say. quote: the words in the facts that show it, copied
-  exactly, or null. Never guess. angle: the words in the facts that would interest this company's team most in
-  this product, copied exactly, or null.
+  they show the opposite, unknown when they don't say. quote: one unbroken piece of the facts that shows
+  it, copied exactly with nothing added, or null. Never guess. angle: one unbroken piece of the facts that would interest
+  this company's team most in this product, copied exactly, or null.
 tools:
 - read_company
 context:

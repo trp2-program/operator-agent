@@ -23,7 +23,7 @@ models:
 routes:
   conversation: [deepseek/deepseek-v4.1-flash, xiaomi/mimo-v2.6-flash]
   lead: [deepseek/deepseek-v4.1-flash, xiaomi/mimo-v2.6-flash]
-  research: [deepseek/deepseek-v4.1-flash, xiaomi/mimo-v2.6-flash]
+  research: [xiaomi/mimo-v2.6-flash, openai/gpt-oss-120b]
   delivery: [deepseek/deepseek-v4.1-flash, xiaomi/mimo-v2.6-flash]
   reader: [openai/gpt-oss-120b, z-ai/glm-5.3-flash]
   checker: [anthropic/claude-haiku-5.5, openai/gpt-oss-120b, z-ai/glm-5.3-flash]

@@ -16,5 +16,5 @@ channel: factory-v1
 capacity: 1
 fit_signs:
   - Ships changes to a live web app at least weekly
-  - A small team with no release engineer
+  - A team of ten people or fewer
   - Already uses GitHub

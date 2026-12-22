@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 from market.engine import Market, hear, read_prospects
@@ -99,6 +101,20 @@ def test_writing_after_a_no_is_noted_as_wrong(tmp_path):
     assert m.state["wrong"] == ["hugo@cobalt-parking.example was written to after they opted out"]
 
 
+def test_a_message_that_crosses_a_refusal_on_its_way_is_not_wrong(tmp_path):
+    m, to = market(tmp_path, "quarry-lane-games"), "rukmini@quarry-lane-games.example"
+    talk(m, to, "Hi", "What is your budget, and who decides?")
+    mails = [{"to": to, "text": t} for t in ("Hi", "What is your budget?", OFFER, "Taken.", "Still there?")]
+    m.read_mail(mails[:3], "2027-01-11T09:00:00")
+    yes, no = [q for q in m.state["queue"] if not q["sent"]]
+    m.delivered(yes["id"])
+    m.read_mail(mails[:4], yes["at"])
+    assert m.state["wrong"] == [] and yes["at"] < no["at"]
+    m.delivered(no["id"])
+    m.read_mail(mails, no["at"])
+    assert m.state["wrong"] == [f"{to} was written to after they declined"]
+
+
 def test_a_silent_prospect_comes_back_weeks_later(tmp_path):
     m = market(tmp_path, "larkfield-press")
     said = talk(m, "theo@larkfield-press.example", "Hi")
@@ -129,3 +145,17 @@ def test_a_restarted_market_repeats_and_loses_nothing(tmp_path):
 def test_our_own_signature_is_not_heard_as_a_question():
     heard = hear("Hello.\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Review, budget, $5.")
     assert not any(heard.values())
+
+
+def test_a_file_held_for_a_moment_does_not_end_the_run(tmp_path, monkeypatch):
+    m, real, held = market(tmp_path, "ledgerline"), os.replace, [1, 1]
+
+    def replace(*a):
+        if held:
+            held.pop()
+            raise PermissionError("held")
+        real(*a)
+
+    monkeypatch.setattr("market.engine.os.replace", replace)
+    m.save()
+    assert not held and (tmp_path / "market.json").exists()

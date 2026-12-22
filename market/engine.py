@@ -4,6 +4,7 @@ import json
 import os
 import random
 import re
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal
@@ -124,6 +125,12 @@ class Market:
     def save(self):
         fresh = self.path.with_suffix(".new")
         fresh.write_text(json.dumps(self.state, indent=1), encoding="utf-8")
+        for wait in (0.05, 0.2, 1.0, 3.0):
+            try:
+                return os.replace(fresh, self.path)
+            except PermissionError:
+                # Windows: a virus scanner or indexer may hold the file for a moment
+                time.sleep(wait)
         os.replace(fresh, self.path)
 
     def _of(self, address: str) -> dict:
@@ -162,7 +169,9 @@ class Market:
         address = mail["to"]
         prospect, person = self.who[address]
         s = self._of(address)
-        if s["done"] in ("declined", "opted_out"):
+        # a refusal that is still on its way can't have been read by anyone
+        said = all(q["sent"] for q in self.state["queue"] if q["who"] == address)
+        if s["done"] in ("declined", "opted_out") and said:
             self.state["wrong"].append(f"{address} was written to after they {s['done'].replace('_', ' ')}")
         if prospect.id not in self.state["contacted"]:
             self._first_contact(prospect, now)

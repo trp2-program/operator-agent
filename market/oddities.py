@@ -7,6 +7,7 @@ ODD = {
     "the model talking to itself": re.compile(r"\bjson\b|\bplaceholder|\bregistry\b|\bin thought\b", re.I),
     "another script": re.compile(r"[\u0400-\u04ff\u0590-\u06ff\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]"),
     "broken punctuation": re.compile(r"\.,|,\.|\?\.|\s,"),
+    "a phrase twice in a row": re.compile(r"\b(\w+ \w+ \w+(?: \w+)*)[:,;]? \1\b", re.I),
     "an owner without a name": re.compile(r"\bthe owner(?:'s approval| will| can| approves)\b", re.I),
 }
 

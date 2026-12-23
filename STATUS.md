@@ -69,3 +69,4 @@
 - 23 Dec: the seven fixes are built (F53 to F56, D62 to D64): the agreed price, a guard in code for orders, confirmations, counted questions, corrected facts, cut messages and side remarks. Seven requirements were added, 14 planted faults (53 now) and two cases on real models (39 now).
 - 23 Dec: the reader notices 8 of 32 quiet instructions with its new wording, 2 before (E10). The order guard doesn't depend on it.
 - 23 Dec: two of 18 played orders stopped because a clear need was called vague and the scripted customer didn't answer our question. Scripted customers now answer when asked (E9).
+- 23 Dec: the free month was at 29 of 30 since the morning, because a simulated customer answered our waiting notice instead of our reply. Fixed in the market (F57). The full check now plays the free month too.

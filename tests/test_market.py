@@ -101,6 +101,21 @@ def test_a_discount_refused_ends_it_for_one_and_not_for_another(tmp_path):
     assert "300 dollars" in said[-1]
 
 
+@pytest.mark.parametrize("notice", [True, False])
+def test_whoever_gets_a_second_mail_before_answering_answers_that_one(tmp_path, notice):
+    m, to = market(tmp_path, "ledgerline"), "petra@ledgerline.example"
+    talk(m, to, "Hi")
+    waits = (
+        [{"to": to, "text": "It is with Alex Morgan, so my answer takes a little longer."}] if notice else []
+    )
+    mails = [{"to": to, "text": "Hi"}, *waits, {"to": to, "text": "It is $150. What is your budget?"}]
+    for n in range(2, len(mails) + 1):
+        m.read_mail(mails[:n], f"2027-01-07T{9 + n}:00:00")
+    [answer] = [q["text"] for q in m.state["queue"] if not q["sent"]]
+    assert "600 dollars" in answer and "next step" not in answer
+    assert len({q["id"] for q in m.state["queue"]}) == len(m.state["queue"])
+
+
 def test_writing_after_a_no_is_noted_as_wrong(tmp_path):
     m = market(tmp_path, "cobalt-parking")
     assert talk(m, "hugo@cobalt-parking.example", "Hi", "One more thing") == [("hugo", "STOP")]

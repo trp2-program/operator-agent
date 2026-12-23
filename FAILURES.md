@@ -451,3 +451,12 @@ Eight restaurants with another owner, product and field names were played once (
 **Cause:** a correction changed the record but not what was already written on it. The cut happened deep inside the context builder. Notes held only the fields.
 **Fix:** a correction sends waiting mail and orders back to be written again (MEM-09). A cut is logged and told, and a reply to a half-seen message waits (CTX-04). Side remarks stay in the notes in the customer's words (MEM-10, D64).
 **Proof:** `tests/test_correct.py`, two tests each in `tests/test_security.py` and `tests/test_memory.py`, and four planted faults.
+
+## F57. A customer who answered the notice and not the answer (23 Dec 2026)
+
+**Broke:** the free month fell from 30 to 29 of 30 when `say-it-waits` went out of dry run, and nobody saw it until that evening. `yarrow-health` wanted to order and never did.
+**Cause:** in the market, not in the agent. A simulated customer decided on an answer at the first mail and ignored one that came before they wrote back. After "my answer takes a little longer" and then the answer itself, they replied only to the notice: "OK. So what's the next step?"
+**Fix:** a customer who had nothing to answer yet answers the newer mail.
+**Effect on what is recorded:** one customer each in `unclear-after-15`, `-16` and `-17`. None in the six main months or in `heldout-1`.
+**Why it stayed hidden:** the free month was played by hand, and not after that change. `scripts/check.sh` now plays it every time.
+**Proof:** `test_whoever_gets_a_second_mail_before_answering_answers_that_one`, failing on the old market.

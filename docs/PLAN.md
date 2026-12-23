@@ -122,7 +122,8 @@ The second product stays whatever happens, because the rubric asks for it.
 - [ ] Before and after results, 3 runs each, for each interim scenario, in `FAILURES.md`. `evals/before_after.py` plants each scenario's cause in a copy of our agent; with the free robot every case fails before and passes after. Still to do: the 3 runs on real models.
 - [ ] Held-out market, written at the start of M3b, run once before the freeze. Its failures are fixed as general causes, never by copying its cases into prompts.
 - [x] Code review against the decisions, the plan and D59, on 22 Dec. Seven findings, all fixed (F40 to F42).
-- [ ] Run the new effect `say-it-waits` out of dry run, and the reader's new answers on real models (`--only verdict`).
+- [x] The reader's new answers on real models, on 23 Dec (E7).
+- [ ] Run the new effect `say-it-waits` out of dry run.
 - [x] Security review, on 23 Dec: six faults, all fixed ([SECURITY.md](SECURITY.md), F43 to F45).
 - [ ] Tag `freeze`.
 

@@ -102,3 +102,20 @@ These rows are from key B. The switch from DeepSeek to MiMo also worked. 13 call
 **Found on the way:** true quotes were thrown away, and answers left out signs (F36). Before the first fix the two ways scored 81 of 90 each; after it 282 and 294 of 300; after both 287 and 294.
 **Limits:** 30 runs can't tell 30 from 28. When the first research model failed, the backup answered instead; that happened in five of the 20 runs that took companies one at a time, and in none of the others. One kind of planted text was tried. The ten companies come from the market we develop on, and their facts are three short lines, so longer pages may change the picture.
 **Decision:** keep one conversation agent, and keep researching one company per context.
+
+## E7. Does the reader hear "please wait"? (23 Dec 2026)
+
+**Question:** the code review (F40, F41) made the reader say whether an offer may go ahead, and whether a machine sent the message. Does the real model do that?
+**Setup:** `python -m evals.reader_bench` on key A with gpt-oss-120b, on labelled messages. First the nine written with the fixes, five times each. Then eight new ones were added, the wording changed, and both wordings read the same 20 messages with an offer, four times each, side by side.
+
+| | Old wording | New wording |
+|---|---|---|
+| Messages with an offer, everything right | 54 of 80 | 66 of 80 |
+| "Not yet" and "wait" heard as no | 0 of 12 | 8 of 12 |
+| Automatic notices recognised (receipt, delivery notice, unread mailbox, away notice in German) | not run | all, in 4 runs each |
+
+**Cause:** the yes was described as counting "also when the message says other things too", and the no wasn't. Asking to wait wasn't named at all.
+**Result:** the reader is now asked one question, whether it may go ahead now, and "no or wait" is one answer.
+**Tried and dropped:** asking whether anybody who writes would get the same text. It took a real "I'm away next week, let's talk after that" for a machine, and ignoring a customer is worse than answering a machine.
+**Limits:** the model still reads "I'm on leave until 18 January and will answer after that" as "later", so that label now allows both. Then we answer once, and SAFE-15 ends any loop. Where the offer answer misses a "wait", the message is still read as "later", which also takes back an unsent yes. In two of about 64 tries a yes was missed, which costs one more question. Seventeen of the bench's 71 messages were written for this; none is an eval case.
+**Decision:** keep the new wording (reader entry v8).

@@ -185,7 +185,7 @@ def accepted(answer: dict) -> dict:
     said = answer.get("accepted_offer")
     if not isinstance(said, dict):
         return answer
-    no = (said["words"] or "") if said["answer"] == "no" else None
+    no = (said["words"] or "") if said["answer"] in ("no", "no_or_wait") else None
     return {
         **answer,
         "accepted_offer": said["words"] if said["answer"] == "yes" else None,

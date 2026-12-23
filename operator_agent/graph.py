@@ -105,11 +105,11 @@ def message_fields(times: list[str], offer: str | None, asked: Iterable[str] = (
         lines.append("Times we offered: " + ", ".join(f"{t} ({checks.spoken(t)})" for t in times))
     if offer:
         lines.append(
-            f"An offer we made: {offer}. accepted_offer.answer: yes = they want it ordered or started, also"
-            " when the message says other things too; no = they turn it down or take back a yes, for now or"
-            " for good; not_said = they ask, think"
-            " about it, answer another question or talk of something else. accepted_offer.words: the sentence"
-            " that shows it, copied exactly, or null."
+            f"An offer we made: {offer}. accepted_offer.answer: may it go ahead now? Any sentence can say so,"
+            " also when the rest asks or says other things. yes = they want it ordered or started;"
+            " no_or_wait = it must not go ahead now: they turn it down, take back a yes or want us to wait;"
+            " not_said = no sentence says either, such as a question about it. accepted_offer.words: the"
+            " sentence that shows it, copied exactly, or null."
         )
     return "\n".join(lines) or "We offered nothing yet."
 

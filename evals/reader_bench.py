@@ -11,7 +11,7 @@ from operator_agent.agents import checks, formats
 from operator_agent.agents.run import context
 from operator_agent.graph import facts_to_find, message_fields
 from operator_agent.models.calllog import CallLog
-from operator_agent.models.pool import build_pool
+from operator_agent.models.pool import AllDown, build_pool
 from operator_agent.registry.loader import load
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -63,13 +63,22 @@ async def main():
     pool = build_pool(a.key, "evals", log)
     pool.routes |= {m: [m] for m in a.models}
     facts = reg.jobs["sales"].facts
-    gate, limit = asyncio.Semaphore(16), reg.agents["reader"].max_output_tokens
+    gate, limit = asyncio.Semaphore(10), reg.agents["reader"].max_output_tokens
+
+    async def ask(model, prompt, schema):
+        """A provider that refuses for a moment says nothing about how well a model reads."""
+        for wait in (10, 20, 40, 60, 0):
+            try:
+                async with gate:
+                    return await pool.complete(model, prompt, max_tokens=limit, schema=schema)
+            except AllDown:
+                if not wait:
+                    raise
+                await asyncio.sleep(wait)
 
     async def look(model, text, fields, schema):
         prompt = context(reg, "reader", {"message": text, "field_list": fields})
-        async with gate:
-            reply = await pool.complete(model, prompt, max_tokens=limit, schema=schema)
-        return json.loads(reply.text)
+        return json.loads((await ask(model, prompt, schema)).text)
 
     async def again(model, want, answer, first) -> list[str]:
         text, asked = want["text"], want.get("asked", [])
@@ -95,11 +104,10 @@ async def main():
         answer, usd, out = {}, 0, 0
         for fields, schema in halves:
             prompt = context(reg, "reader", {"message": want["text"], "field_list": fields})
-            async with gate:
-                try:
-                    reply = await pool.complete(model, prompt, max_tokens=limit, schema=schema)
-                except Exception as e:
-                    return model, want, [f"{type(e).__name__}: {str(e)[:80]}"], usd, out
+            try:
+                reply = await ask(model, prompt, schema)
+            except Exception as e:
+                return model, want, [f"{type(e).__name__}: {str(e)[:80]}"], usd, out
             answer |= checks.accepted(json.loads(reply.text))
             usd, out = usd + (reply.usage.charged_usd or 0), out + reply.usage.output_tokens
         first = checks.grounded(answer, want["text"])

@@ -21,7 +21,7 @@ MAYBE = {"type": ["string", "null"]}
 PERSON = _object(who={"type": "string", "enum": ["writer", "someone_else", "not_said"]}, words=MAYBE)
 
 SAYS = {"type": "string", "enum": ["specific", "general", "nothing"]}
-ACCEPTED = _object(answer={"type": "string", "enum": ["yes", "no", "not_said"]}, words=MAYBE)
+ACCEPTED = _object(answer={"type": "string", "enum": ["yes", "no_or_wait", "not_said"]}, words=MAYBE)
 
 
 def _found(facts: list[Fact]) -> dict:

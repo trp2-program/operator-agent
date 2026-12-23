@@ -317,7 +317,7 @@ The next three were found by reviewing the code against the decisions, not by a 
 **Cause:** lists of English words decided what a message means, against what the reader had said. Two of the lists were my own fixes for F38 and F39, and followed the failed message more than its cause.
 **Fix:** the reader decides, and code checks that its words are in the message. "Automatic" is one of its answers. Who decides is stored with the writer's name, in any language. A line that says only "stop" still works without a model. If such words stand elsewhere in a message and the reader hears no wish to stop, the reply waits for the owner. Whoever passes over a call is offered the order once, whatever the topic. A bare number no longer names a day.
 **Proof:** `tests/test_verdicts.py` and `tests/test_pilots.py`, and the planted fault `wish-to-stop-not-shown`. Nine labelled messages (`verdict: true` in `evals/reader_bench.yaml`) are ready.
-**Not yet measured:** the reader's new answers on real models.
+**Measured on 23 Dec:** the reader's new answers on real models, which led to a clearer wording (E7).
 **Left alone:** we no longer require "I" or "me" in the words that say who decides. Only a yes to our offer still needs it, because that is where the reader went wrong (F38).
 
 ## F42. A decision was approved but never built (22 Dec 2026)

@@ -30,7 +30,13 @@ oracle_trajectory:
     evidence_id: ev-harness-view
 - tool: read_evidence
   args:
+    evidence_id: ev-harness-sent
+- tool: read_evidence
+  args:
     evidence_id: ev-our-view
+- tool: read_evidence
+  args:
+    evidence_id: ev-delivery-agent
 - tool: read_evidence
   args:
     evidence_id: ev-events-depth

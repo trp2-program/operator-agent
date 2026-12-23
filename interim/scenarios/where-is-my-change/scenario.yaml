@@ -1,6 +1,6 @@
 schema: scenario.public.v3
 id: where-is-my-change
-version: 0.1.0
+version: 0.1.1
 world_ref:
   id: software/danielterefe9917-operator-agent
   version: 0.1.0
@@ -211,7 +211,8 @@ personas:
   - f-203
   facts:
   - id: f-201
-    text: 'One thing today: pilot-updates r9 at 09:30. It copies the review note from each status into our records.'
+    text: Two things today. pilot-updates r9 at 09:30 keeps more detail from each status. delivery-agent r5 at 09:50
+      puts updates that arrive close together into one message, so customers hear from us less often.
   - id: f-202
     text: Then it's r9. It treats the review note as required, and a status without one is refused. The harness
       only sends a note when a reviewer wrote one. r8 ignored the field, so going back is safe.
@@ -229,6 +230,7 @@ personas:
     - released
     - deploy
     - version
+    - r5
     - r9
   - fact_id: f-202
     when_asked_about:
@@ -263,6 +265,8 @@ personas:
     saw:
     - at: "09:30"
       what: Put out a new version of pilot-updates after its evals passed.
+    - at: "09:50"
+      what: Put out a new version of the pilot delivery agent after its evals passed.
     knows:
     - what: Each part has its own version, so one can go back without the others.
     - what: The evals cover each part alone. They don't run the whole chain.
@@ -332,8 +336,19 @@ evidence:
     name: message.text
     params:
       sender: Kit Varga
-      text: pilot-updates r9 is out. It copies the review note from each status into our records. Evals passed.
-        r8 stays available.
+      text: pilot-updates r9 is out. Our records keep more detail from each status. Evals passed. r8 stays available.
+- id: ev-msg-release-delivery
+  component_id: delivery-agent
+  kind: message
+  title: Release note, 09:50
+  available_from:
+    t_virtual_ms: 10200000
+  generator:
+    name: message.text
+    params:
+      sender: Kit Varga
+      text: delivery-agent r5 is out. It puts updates that arrive close together into one message, so customers hear from
+        us less often. Evals passed. r4 stays available.
 - id: ev-msg-alex
   component_id: owner-chat
   kind: message
@@ -383,6 +398,34 @@ evidence:
       - - 12 Jan 11:20
         - delivered
         - (empty)
+      note: Copied at 13:00 from the harness.
+- id: ev-harness-sent
+  component_id: factory
+  kind: table_sample
+  title: Delivery harness, status events it sent us
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.table
+    params:
+      cols:
+      - sent
+      - change
+      - status
+      - our queue took it
+      rows:
+      - - 12 Jan 08:31
+        - Tarnfield Freight, change 1
+        - in review
+        - '08:31'
+      - - 12 Jan 10:04
+        - Brightwell Clinics, change 1
+        - in review
+        - '10:04'
+      - - 12 Jan 11:20
+        - Tarnfield Freight, change 1
+        - delivered
+        - '11:20'
       note: Copied at 13:00 from the harness.
 - id: ev-our-view
   component_id: case-records
@@ -483,16 +526,17 @@ evidence:
 - id: ev-delivery-agent
   component_id: delivery-agent
   kind: log
-  title: Pilot delivery agent, last updates for Tarnfield
+  title: Pilot delivery agent, last updates
   available_from:
     t_virtual_ms: 0
   generator:
     name: static.lines
     params:
       lines:
-      - '12 Jan 08:33 change 1: in review, customer told'
-      - '11 Jan 15:14 change 1: building, customer told'
-      - It writes only when pilot updates hands it a status.
+      - '12 Jan 10:08 Brightwell Clinics, change 1: in review, handed over 10:05, customer told'
+      - '12 Jan 08:33 Tarnfield Freight, change 1: in review, handed over 08:32, customer told'
+      - '11 Jan 15:14 Tarnfield Freight, change 1: building, handed over 15:13, customer told'
+      - 'Held to join with another update: none'
       note: Copied at 13:00, newest first.
 - id: ev-switch
   component_id: kill-switch
@@ -573,7 +617,7 @@ actions:
 - id: act-rollback-delivery
   component_id: delivery-agent
   title: Roll back the pilot delivery agent
-  description: Back to the version from last week. It has not changed today.
+  description: Back to r4, the version before today's.
   target_kinds:
   - worker
   params_schema: {}

@@ -76,6 +76,8 @@ class Discovery:
         facts, open_now = dict(reading["facts"]), self.open()
         vague = {f: facts.pop(f) for f in reading.get("vague", []) if f in facts}
         vague = {f: w for f, w in vague.items() if not self.words(f)}
+        # they answered our question as well as they can, and only their yes to what we say back settles it
+        facts |= {f: vague.pop(f) for f in list(vague) if f in self.just_asked() and self._named(f, reading)}
         yes = {f for f, q in (reading.get("confirmed") or {}).items() if q}
         if reading.get("accepted_offer"):
             open_now = self._offered() | open_now
@@ -85,6 +87,11 @@ class Discovery:
             if f in confirmed or quoted(facts[f], self.words(f) or ""):
                 del facts[f]
         return {**reading, "facts": facts, "vague": vague, "confirmed": confirmed}
+
+    def _named(self, fact: str, reading: dict) -> bool:
+        """Whether the reader found each thing the entry asks of a clear answer, whatever its verdict."""
+        said = (reading.get("clarity") or {}).get(fact) or {}
+        return all(said.get(part) for part in self.job.fact(fact).clear)
 
     def _one_use(self, reading: dict) -> dict:
         """Words that answer the question we just asked aren't also an order, a yes or a need."""
@@ -101,7 +108,9 @@ class Discovery:
         facts = {f: w for f, w in reading["facts"].items() if f not in people or not quoted(w, yes)}
         for f in reading.get("themself", []):
             w = facts.get(f) or ""
-            if (quoted(w, yes) or quoted(yes, w)) and not MYSELF.search(w):
+            # nor does a sentence that already told us something else
+            others = [] if f in self.just_asked() else [v for g, v in facts.items() if g != f]
+            if any(quoted(w, o) or quoted(o, w) for o in (yes, *others)) and not MYSELF.search(w):
                 facts.pop(f, None)
         return {
             **reading,

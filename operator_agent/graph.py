@@ -455,7 +455,8 @@ class _Run:
             asked = {}  # a yes to the order is a yes to what that message described
         asked = {f: s for f, s in asked.items() if f not in reading["confirmed"]}
         sure = [w for f, w in reading["facts"].items() if f not in unsure]
-        used = [*sure, answer.get("accepted_offer"), *reading["confirmed"].values()]
+        offer = (answer.get("accepted_offer"), answer.get("declined_offer"))
+        used = [*sure, *offer, *reading["confirmed"].values()]
         unread = checks.unread(text, [u for u in used if u], bool(asked or find.just_asked()))
         if not (left or asked) or not unread:
             return reading
@@ -873,6 +874,12 @@ class _Run:
                     f"They said yes to the {self.product.offer.name}, but someone else approves it. Thank"
                     " them, and ask that this person confirms it to us. Don't say anything is ordered."
                 )
+            elif state["reading"].get("accepted_offer") and not state.get("changed"):
+                if state.get("asks") or state.get("say_back"):
+                    task.append(
+                        f"They said yes to the {self.product.offer.name}. It isn't ordered yet and hasn't"
+                        f" gone to {self.reg.owner.name}: we need an answer to your question first. Say so."
+                    )
             if self.event.get("taken"):
                 task.append(f"{self._gone(state)}. Say so before you offer new ones.")
             if state.get("times") and not state.get("asks"):

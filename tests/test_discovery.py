@@ -436,3 +436,88 @@ async def test_whoever_answers_and_orders_is_not_asked_the_same_again(folder, sa
     last = tasks(w)[-1]
     assert ("still vague" not in last) is said_back
     assert orders(w) == [], "nothing is ordered before they agree to what we understood"
+
+
+def judged(words, part, change):
+    said = {"words": words, "part": part, "change": change, "answer": "judges"}
+    return read(need=words) | {"clarity": {"need": said}}
+
+
+@pytest.mark.req("DISC-02")
+@pytest.mark.parametrize(
+    ("part", "change", "enough"),
+    [("rota export", "leaves out night shifts", True), ("rota export", None, False), (None, "bad", False)],
+)
+async def test_an_answer_to_our_question_that_names_both_is_said_back(folder, part, change, enough):  # noqa: F811
+    words = "The rota export leaves out the night shifts"
+    reads = [vague("it should be better", **KNOWN), judged(words, part, change)]
+    w = world(folder, reads, [ASK, says("Is that right?") if enough else ASK])
+    await w.hear(f"{TOLD} Overall it should be better.")
+    await w.hear(f"{words}.")
+    assert ("Say back what you understood" in tasks(w)[-1]) is enough
+    assert ("still vague" in tasks(w)[-1]) is not enough
+
+
+@pytest.mark.req("DISC-01")
+async def test_naming_both_without_being_asked_does_not_overrule_the_verdict(folder):  # noqa: F811
+    w = world(folder, [judged("The planner feels old", "planner", "feels old") | KNOWN], [ASK])
+    await w.hear(f"{TOLD} The planner feels old.")
+    assert "still vague: 'The planner feels old'" in tasks(w)[-1]
+
+
+@pytest.mark.req("DISC-03")
+@pytest.mark.parametrize("said", ["accepted_offer", "declined_offer"])
+def test_an_answer_to_our_offer_is_not_what_they_want_changed(said):
+    text = "One thing first: hold the pilot for now, my partner is away."
+    clarity = {"words": "hold the pilot for now", "part": "pilot", "change": "hold", "answer": "tells"}
+    r = read(need=text) | {"clarity": {"need": clarity}, said: "hold the pilot for now, my partner is away"}
+    assert "need" not in checks.grounded(r, text)["facts"]
+
+
+@pytest.mark.req("WORK-05")
+@pytest.mark.parametrize(
+    ("asked", "words", "kept"),
+    [
+        (False, "Up to 900 euros works", False),
+        (False, "I sign for up to 900 euros", True),
+        (False, "Das entscheide ich", True),
+        (True, "Nobody else, so yes", True),
+    ],
+)
+async def test_who_decides_is_not_guessed_from_words_about_something_else(folder, asked, words, kept):  # noqa: F811
+    first = read(need=NEED, budget="$500", **({} if asked else {"decision_maker": "Lee decides"}))
+    budget = "up to 900 euros" if "900" in words else None
+    second = read("interested", budget=budget, decision_maker={"who": "writer", "words": words})
+    w = world(folder, [first, second], [says("Is that right? Who signs off?"), ASK])
+    await w.hear(f"{NEED}. We have $500." + ("" if asked else " Lee decides."))
+    await w.hear(f"{words}.")
+    known = json.loads(w.case["facts"]).get("decision_maker")
+    assert (words in (known or "")) is kept
+
+
+@pytest.mark.req("WORK-05")
+@pytest.mark.parametrize(
+    ("fact", "text", "kept"),
+    [
+        ("$900", "The board gave us 900 dollars. Is that enough?", "The board gave us 900 dollars."),
+        ("900 USD", "The board gave us 900 dollars.", "The board gave us 900 dollars."),
+        ("$900", "The board gave us 800 dollars.", None),
+        ("$900", "There are 900 members. The board gave us 900 dollars.", None),
+        ("9 weeks", "We found 9 bugs.", None),
+    ],
+)
+def test_an_amount_written_another_way_is_still_what_they_said(fact, text, kept):
+    assert checks.grounded(read(budget=fact), text)["facts"].get("budget") == kept
+
+
+@pytest.mark.req("DISC-03")
+async def test_a_yes_with_a_question_still_open_does_not_count_as_passed_on(folder):  # noqa: F811
+    asks = OFFER | {"text": OFFER["text"] + " What can you spend?"}
+    yes = read("interested") | {"accepted_offer": YES}
+    first = read(need=NEED, decision_maker="I decide")
+    w = world(folder, [first, yes], [asks, {"text": "What can you spend?"}])
+    await w.hear(f"What is the pilot? {NEED}. I decide.")
+    await w.approve_all()
+    await w.hear(f"{YES}.")
+    assert "isn't ordered yet and hasn't gone to Alex Morgan" in tasks(w)[-1]
+    assert orders(w) == []

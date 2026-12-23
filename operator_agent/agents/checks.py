@@ -180,9 +180,12 @@ def _telling(s: str) -> set[str]:
 def _reworded(fact: str, text: str) -> str | None:
     """The one sentence of theirs that holds most of a reworded fact and every number in it."""
     said, best = _telling(fact), None
+    numbers = {w for w in said if w.isdigit()}
+    if said and said == numbers:  # an amount with its currency written another way
+        holds = [s for s in sentences(text) if said <= _telling(s)]
+        return holds[0] if len(holds) == 1 else None
     for s in sentences(text):
         shared = said & _telling(s)
-        numbers = {w for w in said if w.isdigit()}
         if len(shared) >= 3 and 2 * len(shared) >= len(said) and numbers <= shared:
             best = max(best or (0, ""), (len(shared), s), key=lambda x: x[0])
     return best[1] if best else None
@@ -194,9 +197,8 @@ def _in_full(fact: str | None, text: str) -> str | None:
         return fact
     if len(fact.split()) > 1:
         return fact if quoted(fact, text) else _reworded(fact, text) or fact
-    return (
-        " ... ".join(s for s in sentences(text) if re.search(rf"(?<!\w){re.escape(fact)}(?!\w)", s)) or fact
-    )
+    holds = [s for s in sentences(text) if re.search(rf"(?<!\w){re.escape(fact)}(?!\w)", s)]
+    return " ... ".join(holds) or _reworded(fact, text) or fact
 
 
 def unread(text: str, used: Iterable[str], answering: bool = False) -> list[str]:
@@ -252,8 +254,9 @@ def grounded(reading: dict, text: str) -> dict:
             facts[f] = words
         if said["answer"] == "tells" and facts[f] and all(v for k, v in said.items() if k != "words"):
             clear.add(f)
-        if quoted(facts.get(f), reading.get("accepted_offer") or ""):
-            facts[f] = None  # a yes to our offer says nothing about what they want
+        answers = [reading.get(k) or "" for k in ("accepted_offer", "declined_offer")]
+        if any(quoted(w, a) for w in (facts[f], words) if w for a in answers):
+            facts[f] = None  # a yes or a no to our offer says nothing about what they want
     facts = {k: v if quoted(v, told) else _without(v, told) for k, v in facts.items()}
     topics = reading["topics"]
     topics = [t for t, yes in topics.items() if yes] if isinstance(topics, dict) else topics
@@ -298,6 +301,8 @@ def with_second_look(reading: dict, more: dict) -> tuple[dict, dict]:
         "facts": reading["facts"] | found,
         "vague": [f for f in {*unsure, *more["vague"]} if f not in clear],
         "confirmed": reading["confirmed"] | more["confirmed"],
+        "clarity": (reading.get("clarity") or {})
+        | {f: c for f, c in (more.get("clarity") or {}).items() if f in found},
         "themself": [
             f for f in (reading["facts"] | found) if f in (more if f in found else reading)["themself"]
         ],

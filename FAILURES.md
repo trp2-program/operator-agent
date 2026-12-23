@@ -387,3 +387,10 @@ The next three were found by reviewing the code against the decisions, not by a 
 **Fix:** code refuses a day and an hour that it didn't give the writer. Allowed are the times we offer now, a call that is booked, and the time we must say is gone.
 **Proof:** SAFE-16, two tests in `tests/test_path.py`, and the planted fault `own-time-in-a-draft-allowed`.
 **Limit:** the check knows the way code writes a time ("Friday 8 January at 11:30"), which the writers copy. A looser "Friday at half past eleven" is still the checker's work.
+
+## F49. A clear answer was called vague, and a vague one clear (23 Dec 2026)
+
+**Broke:** `larkmoor-tools` told us plainly what was wrong. We asked twice more what they meant, never offered the pilot they wanted, and lost them.
+**Cause:** a need was clear when the reader could quote both the thing and the trouble. That rewards a message with a noun in it, not one that says something (E9).
+**Fix:** the reader gives one sentence and says whether it tells what happens or only judges. Code still checks that the sentence is theirs. The special case for people who answer and order in one message is gone, because it is no longer needed.
+**Proof:** E9: 25 of 72 wrong before, 10 of 72 after. `test_a_need_is_clear_only_when_a_sentence_of_theirs_tells_it`.

@@ -184,7 +184,7 @@ class Ordering(Entry):
 class Fact(Entry):
     """Something to find out. kind: how two people's answers are compared.
 
-    clear: the parts a clear answer has, each with what it means; without all of them it is vague.
+    clear: what follows from a clear answer, each with what it means; an answer that leaves one open is vague.
     ask: how to ask for it. narrow: what to ask when the answer was vague.
     confirm: it counts only after we said it back and they agreed.
     """

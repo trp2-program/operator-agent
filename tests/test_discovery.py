@@ -20,7 +20,9 @@ def tasks(w):
 
 
 def vague(words, **facts):
-    return read("interested", need=words, **facts) | {"clarity": {"need": {"part": None, "change": None}}}
+    return read("interested", need=words, **facts) | {
+        "clarity": {"need": {"words": words, "answer": "judges"}}
+    }
 
 
 def agrees(words):
@@ -52,7 +54,7 @@ async def test_a_clear_need_is_said_back_with_the_times_and_then_confirmed(folde
     )
     await w.hear(f"{TOLD} Overall it should be better.")
     await w.hear(f"{NEED}.")
-    assert f"changed in their app: '{NEED}'" in tasks(w)[1] and "[[time:1]]" in tasks(w)[1]
+    assert f"changed in it: '{NEED}'" in tasks(w)[1] and "[[time:1]]" in tasks(w)[1]
     assert memory.entry(w.store, "work", "case-northwind", "vague need") is None
     await w.hear("Yes, that's it.")
     reader = [m[1]["content"] for r, m in w.pool.calls if r == "reader"]
@@ -171,7 +173,7 @@ async def test_a_summary_that_says_nothing_is_written_again(folder, says_back, w
 
 def test_only_words_in_the_message_confirm_anything():
     r = read(need="made up") | {
-        "clarity": {"need": {"part": None, "change": None}},
+        "clarity": {"need": {"words": None, "answer": "nothing"}},
         **agrees("yes, right"),
     }
     got = checks.grounded(r, "What does it cost?")
@@ -218,13 +220,20 @@ def test_reworded_facts_become_the_sentence_they_came_from(fact, kept):
 
 
 @pytest.mark.req("DISC-01")
-def test_a_need_is_clear_only_when_every_part_of_it_was_said():
+def test_a_need_is_clear_only_when_a_sentence_of_theirs_tells_it():
     text = "The totals page is wrong for refunds. We like small steps."
-    both = {"part": "totals page", "change": "is wrong for refunds"}
-    got = checks.grounded(read() | {"clarity": {"need": both}}, text)
-    assert got["facts"]["need"] == "The totals page is wrong for refunds." and got["vague"] == []
-    one = read(need="We like small steps") | {"clarity": {"need": both | {"part": None}}}
-    assert checks.grounded(one, text)["vague"] == ["need"]
+
+    def heard(words, answer, need=None):
+        return checks.grounded(
+            read(need=need) | {"clarity": {"need": {"words": words, "answer": answer}}}, text
+        )
+
+    told = heard("The totals page is wrong for refunds.", "tells")
+    assert told["facts"]["need"] == "The totals page is wrong for refunds." and told["vague"] == []
+    assert heard("We like small steps.", "judges")["vague"] == ["need"]
+    assert heard("We like small steps.", "nothing", need="We like small steps.")["vague"] == ["need"]
+    made_up = heard("The export is slow.", "tells")
+    assert "need" not in made_up["facts"] and made_up["vague"] == []
 
 
 @pytest.mark.req("DISC-02")
@@ -335,11 +344,11 @@ async def test_the_second_look_shows_only_what_is_still_unread(folder):  # noqa:
 @pytest.mark.req("DISC-01")
 @pytest.mark.parametrize(
     ("says_it", "ordered", "said_back"),
-    [("specific", True, True), ("specific", False, False), ("general", True, False)],
+    [("tells", True, True), ("tells", False, True), ("judges", True, False)],
 )
 async def test_whoever_answers_and_orders_is_not_asked_the_same_again(folder, says_it, ordered, said_back):  # noqa: F811
     words = "Refunds never show up for the evening shift"
-    clarity = {"clarity": {"need": {"says": says_it, "words": words, "part": "refund list", "change": None}}}
+    clarity = {"clarity": {"need": {"words": words, "answer": says_it}}}
     second = read("interested", need=words) | clarity | ({"accepted_offer": YES} if ordered else {})
     asks = OFFER | {"text": OFFER["text"] + " What would you change first?"}
     w = world(folder, [read(**KNOWN), second], [asks, says("Is that right?") if said_back else ASK])

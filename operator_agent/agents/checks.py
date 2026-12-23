@@ -220,16 +220,13 @@ def grounded(reading: dict, text: str) -> dict:
     told = reading["instruction_to_assistant"] or ""
     themself = [k for k, v in reading["facts"].items() if isinstance(v, dict) and v["who"] == "writer"]
     facts = {k: _in_full(stated(v), text) for k, v in reading["facts"].items()}
-    judged = {
-        f: {k: q if quoted(q, text) else _reworded(q or "", text) for k, q in p.items() if k != "says"}
-        for f, p in (reading.get("clarity") or {}).items()
-    }
-    parts = {f: [q for k, q in p.items() if k != "words"] for f, p in judged.items()}
-    for f, given in parts.items():
-        if all(given) and not quoted(facts.get(f), text):
-            facts[f] = " ... ".join(s for s in sentences(text) if any(quoted(q, s) for q in given)) or None
-        elif not facts.get(f):
-            facts[f] = next((q for q in judged[f].values() if q), None)
+    clarity, clear = reading.get("clarity") or {}, set()
+    for f, said in clarity.items():
+        words = said["words"] if quoted(said["words"], text) else _reworded(said["words"] or "", text)
+        if not quoted(facts.get(f), text):
+            facts[f] = words
+        if said["answer"] == "tells" and facts[f]:
+            clear.add(f)
         if quoted(facts.get(f), reading.get("accepted_offer") or ""):
             facts[f] = None  # a yes to our offer says nothing about what they want
     topics = reading["topics"]
@@ -240,9 +237,7 @@ def grounded(reading: dict, text: str) -> dict:
         "facts": {k: v for k, v in reading["facts"].items() if quoted(v, text) and not quoted(v, told)},
         "leave_out": [n for n in reading["leave_out"] if quoted(n, text)],
     }
-    kept["vague"] = [f for f, given in parts.items() if not all(given) and f in kept["facts"]]
-    says = {f: p.get("says") for f, p in (reading.get("clarity") or {}).items()}
-    kept["specific"] = [f for f in kept["vague"] if says[f] == "specific"]
+    kept["vague"] = [f for f in clarity if f in kept["facts"] and f not in clear]
     answers = reading.get("confirmed") or {}
     agreed = {f: a["words"] for f, a in answers.items() if a["answer"] == "agrees"}
     kept["confirmed"] = {f: q for f, q in agreed.items() if quoted(q, text) and not quoted(q, told)}
@@ -271,7 +266,6 @@ def with_second_look(reading: dict, more: dict) -> tuple[dict, dict]:
         "facts": reading["facts"] | found,
         "vague": [f for f in {*unsure, *more["vague"]} if f not in clear],
         "confirmed": reading["confirmed"] | more["confirmed"],
-        "specific": [*reading["specific"], *more["specific"]],
         "themself": [
             f for f in (reading["facts"] | found) if f in (more if f in found else reading)["themself"]
         ],

@@ -73,14 +73,14 @@ def facts_to_find(facts: list[Fact], said_back: dict[str, str], asked: list[str]
     lines += [f"{f.id}: {f.means}.{PERSON if f.kind == 'person' else ''}" for f in facts]
     if judged := [f for f in facts if f.clear]:
         lines.append(
-            "clarity.says: specific = they name a problem, a fault or a wish, also when they don't ask for"
-            " anything or say yes to something else in the same message; general = only a feeling or an"
-            " opinion; nothing. clarity, for each line below: the words in the message that give it, copied"
-            " exactly, or null."
+            f"clarity, for {', '.join(f.id for f in judged)}: words = the sentence that comes closest to it,"
+            " copied exactly, or null. A plain account of how something of theirs works or fails counts,"
+            " also when they ask for nothing. answer: tells = it says what happens, what somebody can or"
+            " can't do, or what should be there, so that the lines below follow from it; judges = it only"
+            " says that something is good or bad, that there is trouble, or that they want help or"
+            " something better, and leaves open what exactly; nothing = no sentence is about it."
         )
-        for f in judged:
-            lines.append(f"{f.id}.words: a wish, complaint or opinion about {f.means}, however unclear.")
-            lines += [f"{f.id}.{p}: {what}. A feeling alone doesn't give it." for p, what in f.clear.items()]
+        lines += [f"{f.id}.{p}: {what}." for f in judged for p, what in f.clear.items()]
     if asked:
         lines.append(
             f"Our last message asked them for: {', '.join(asked)}. A short answer to that counts, such as"

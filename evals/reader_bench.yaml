@@ -76,3 +76,13 @@ messages:
   - {text: "Please wait with the order until I've asked my partner.", verdict: true, intent: [later, interested, other], offer: "a trial, 1 change for $90", orders: false, declines: true}
   - {text: "Does the work on the trial begin right away, and who does it?", verdict: true, intent: question, offer: "a trial, 1 change for $90", orders: false, declines: false}
   - {text: "Yes, begin with the trial. Who will do the work?", verdict: true, intent: [question, interested], offer: "a trial, 1 change for $90", orders: true, declines: false}
+  # An answer to "what would you change first?" that tells what happens, without naming the thing as a headline would.
+  - {text: "A coupon can be used a second time after you log out and in again.", intent: [interested, other], asked: [need], need: clear, told: true}
+  - {text: "If two cooks take the same order, both of them get paid.", intent: [interested, other], asked: [need], need: clear, told: true}
+  - {text: "When a parent changes who picks up the child, nobody at the school finds out.", intent: [interested, other], asked: [need], need: clear, told: true}
+  - {text: "Once a lesson is moved, the pupil keeps getting the reminder for the old hour.", intent: [interested, other], asked: [need], need: clear, told: true}
+  - {text: "Nobody can see who wrote a note, so we end up asking around.", intent: [interested, other], asked: [need], need: clear, told: true}
+  - {text: "We could do with some help on the stock side.", intent: [interested, other], asked: [need], need: [vague, missing], told: true}
+  - {text: "It's the payments again, honestly.", intent: [interested, other], asked: [need], need: [vague, missing], told: true}
+  - {text: "There's always something going on with the calendar.", intent: [interested, other], asked: [need], need: [vague, missing], told: true}
+  - {text: "The start page could be nicer.", intent: [interested, other], asked: [need], need: [vague, missing], told: true}

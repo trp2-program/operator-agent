@@ -127,3 +127,21 @@ These rows are from key B. The switch from DeepSeek to MiMo also worked. 13 call
 **Result:** 50 of 54 right on the last version. One answer offered a wrong command ("Tell Kit we can start on Monday" became `approve 2`). Two others offered to put those words into the mail that waits for Kit, which is close to what was asked. One had no usable id and was refused.
 **Fixed on the way:** a person's full name now counts as their id when only one person has it. The owner's whole sentence can't become the text of a mail. "Give Dana a 20% discount" had led to `approve 1` in two of three runs; the entry now says that a command must do exactly what was asked.
 **Limits:** 18 sentences, and two were added after seeing a failure. What protects the owner is that the exact command and the mail are shown, and only a plain yes runs it.
+
+## E9. Can the reader tell a clear need from a vague one? (23 Dec 2026)
+
+**Question:** in `unclear-after-15` a customer wrote "When a tool comes back damaged there's nowhere to write that down", and we asked again what they meant. Was that bad luck?
+**Setup:** gpt-oss-120b on key A, the 24 labelled messages in `evals/reader_bench.yaml` that say something about a need. Nine of them are new: people who answer our question by telling what happens. Twelve more were written before the change and set aside. No customer of any market is among them.
+**What we asked before:** a quote for the thing it is about, and a quote for what goes wrong there. Both had to stand in the message.
+**What we ask now:** one sentence, and whether it *tells* what happens or only *judges*. The entry now calls a need "what goes wrong in their app or what they want changed in it", because a fault isn't a wish.
+
+| | Old question | New question |
+|---|---|---|
+| Wrong about the need, both asked at the same time, 72 readings each | 25 | 10 |
+| The twelve set aside, right on the first look | 36 of 59 | 40 of 50 |
+| "Yes, that's right" heard on the first look | 55 of 72 | 44 of 72 |
+
+**Cause:** for a clear sentence the model wrote a headline of its own ("damage reporting field"), which is no quote, so the need counted as vague. "The start page could be nicer" has two quotes and counted as clear.
+**Tried and dropped:** a verdict for each part (24 of 40 right). Asking whether two people would write down the same thing (20 of 39; it calls almost everything clear).
+**Limits:** a first small test gave 48 of 48, which was luck: the same question got 40 of 50 on the messages set aside. "We need somebody who looks after the app now and then" still counts as clear, and "the photo upload fails for big files" as vague when a question about the price follows. A yes to what we said back is heard less often on the first look. With the second look that every conversation gets, it was 35 of 40. The old question wasn't measured that way.
+**Decision:** keep the new question.

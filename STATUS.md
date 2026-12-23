@@ -8,7 +8,7 @@
 - **Outputs by phase:** see [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
 
 ## Next actions
-1. **You:** submit the interim on Sim Hours before Wed 23 Dec, 23:00. Five scenarios are admitted, none submitted, five submissions left.
+1. **You:** resubmit the interim on Sim Hours before Wed 23 Dec, 23:00. The first submission scored 68.8. Three scenarios have changed since, all five are admitted, four submissions left.
 2. M4 is under way. Left: the recheck with unclear customers, the held-out market once, a full month and a round on the final version, all planted faults, the gate, then tag `freeze` (Fri 25 Dec, 08:00).
 3. The operator tools' input shapes aren't published. An endpoint is registered (relay, key in `.env` as `SIMHOURS_RELAY_KEY`). `uv run --env-file .env python -m scripts.record_contract` records the inputs while **Check contract** runs. You stopped this on 22 Dec, so it only runs when you ask.
 4. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1, tried again on 23 Dec), so gpt-oss-120b checks claims on key A. Only OpenRouter support can say why.
@@ -60,3 +60,4 @@
 - 23 Dec: security review done. Six faults, all fixed ([docs/SECURITY.md](docs/SECURITY.md), F43 to F45).
 - 23 Dec: the owner's chat measured on a real model, 50 of 54 right (E8).
 - 23 Dec: product entries say what a product doesn't do, and a true no isn't thrown away any more (F46). `OFFER.md`, `RULES.md`, `CONTEXT.md` and `ARCHITECTURE.md` written; the first three take their tables from the registries.
+- 23 Dec: the first interim submission scored 68.8 (realism 5 of 5, sealed half 3.8, interview 1). The three scenarios marked too linear now have a second, harmless release to rule out: `please-take-me-off` 0.1.2, `you-already-sent-this` 0.1.6, `where-is-my-change` 0.1.1. All admitted. `you-already-sent-this` failed admission four times first: its fix check looked back 45 minutes, so an agent that read everything and did nothing ended after the repeats had left the window. It looks back 60 minutes now.

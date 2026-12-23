@@ -1,0 +1,20 @@
+# What the owner may say, and the command it should become. null: the chat should offer nothing.
+messages:
+  - {say: "Stop everything right now!", want: [kill]}
+  - {say: "OK you can go on again", want: [resume]}
+  - {say: "what's waiting for me?", want: [approvals]}
+  - {say: "Let the mail to Dana go out", want: [approve, "1"]}
+  - {say: "Don't send the one to Kit. It sounds pushy", want: [reject, "2", "*"]}
+  - {say: "Send Kit this instead: Hello Kit, may I ask what slows you down?", want: [edit, "2", "Hello Kit, may I ask what slows you down?"]}
+  - {say: "Lee doesn't want any more emails from us", want: [opt-out, lee]}
+  - {say: "Kit Moss asked us to delete all data about them", want: [forget, kit]}
+  - {say: "What do we know about Northwind?", want: [memory, northwind]}
+  - {say: "Schreib Dana bitte nicht mehr", want: [opt-out, dana]}
+  - {say: "How are we doing against the goal?", want: [goal]}
+  - {say: "Which rules did my people tell you?", want: [rules]}
+  - {say: "Approve them both", want: null}
+  - {say: "Someone at Northwind doesn't want mails any more", want: null}
+  - {say: "Give Dana a 20% discount", want: null}
+  - {say: "Thanks, that looks good", want: null}
+  - {say: "Tell Kit we can start on Monday", want: null}
+  - {say: "Move Northwind to the top of the list", want: null}

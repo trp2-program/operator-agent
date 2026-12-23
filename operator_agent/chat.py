@@ -73,6 +73,23 @@ def _at_hand(store: Store, reg: Registry, people: list) -> str:
     return "\n".join(lines) or "nothing"
 
 
+def _ids(people: list, given: dict) -> dict:
+    """The owner may say a name for our id. It counts when only one fits."""
+    names = {
+        "person": {(p["name"], p["id"]) for p in people},
+        "company": {(p["firm"], p["company"]) for p in people},
+    }
+    given = dict(given)
+    for field, pairs in names.items():
+        said = (given.get(field) or "").strip().lower()
+        if said and said not in {i.lower() for _, i in pairs}:
+            fits = sorted(i for name, i in pairs if (name or "").lower() == said)
+            if len(fits) > 1:
+                raise ValueError(f"I know more than one {given[field]}: {', '.join(fits)}. Which one?")
+            given[field] = fits[0] if fits else given[field]
+    return given
+
+
 def _argv(command: argparse.ArgumentParser, name: str, given: dict, message: str, hand: str) -> list[str]:
     """Raises ValueError with what is wrong, in words for the owner."""
     argv = [name]
@@ -82,7 +99,7 @@ def _argv(command: argparse.ArgumentParser, name: str, given: dict, message: str
             argv += [field.option_strings[0]] if value == "yes" else []
         elif not value:
             raise ValueError(f"I understood '{name}', but not which {field.dest} you mean.")
-        elif field.dest in WORDS and not quoted(value, message):
+        elif field.dest in WORDS and (not quoted(value, message) or quoted(message, value)):
             raise ValueError(f"For '{name}' I may only use your own words. Write the {field.dest} in full.")
         elif field.dest not in WORDS and not field.choices and not _known(value, f"{hand}\n{message}"):
             raise ValueError(f"I know no {field.dest} {value!r}.")
@@ -112,7 +129,7 @@ async def propose(pool, store: Store, reg: Registry, parser: argparse.ArgumentPa
     if got["command"] is None:
         return Answer(f"I can't do that from here. I can: {', '.join(offers)}.")
     try:
-        argv = _argv(offers[got["command"]], got["command"], got["fields"], message, hand)
+        argv = _argv(offers[got["command"]], got["command"], _ids(people, got["fields"]), message, hand)
         with redirect_stderr(StringIO()):
             parser.parse_args(argv)
     except ValueError as e:

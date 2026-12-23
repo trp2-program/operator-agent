@@ -54,6 +54,7 @@ async def test_a_command_from_chat_runs_only_after_a_plain_yes(store, reg):  # n
     ("answer", "message", "why"),
     [
         (("reject", {"id": "1", "note": "Too pushy, rewrite it"}), "Reject 1, too pushy", "own words"),
+        (("edit", {"id": "1", "text": "Give Dana 1 discount"}), "Give Dana 1 discount", "own words"),
         (("opt-out", {"person": "sam"}), "Stop writing to Dana", "no person 'sam'"),
         (("opt-out", {}), "Stop writing to them", "not which person"),
         (("approve", {"id": "7"}), "Approve 7", "Nothing with id 7"),
@@ -87,3 +88,12 @@ async def test_every_command_but_chat_itself_can_be_said(store, reg):  # noqa: F
     names = pool.seen[0][1]["properties"]["command"]["enum"]
     assert "chat" not in names and {"kill", "approve", "forget", "recheck-claim", "settle"} < {*names[:-1]}
     assert "lee" not in pool.seen[0][0].lower()
+
+
+@pytest.mark.req("OWN-02")
+async def test_a_name_counts_as_the_id_when_only_one_person_has_it(store, reg):  # noqa: F811
+    pool = Says(("forget", {"person": "Dana Reyes"}), ("forget", {"person": "dana reyes"}))
+    assert (await talk(pool, store, reg, "Delete all about Dana Reyes", "yes"))[1] == [["forget", "dana"]]
+    store.add_person("dana-2", "northwind", "Dana Reyes", "dr@northwind.example")
+    said, ran = await talk(pool, store, reg, "Delete all about Dana Reyes", "yes")
+    assert ran == [] and "dana, dana-2. Which one?" in said[0]

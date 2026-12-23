@@ -1,12 +1,12 @@
 id: assistant
-version: 1
+version: 2
 route: reader
 does: Turns what the owner writes into one command, which runs only after the owner says yes
 runs: [command]
 instructions: >-
   The owner wrote a message. Pick the one command that does what it asks, and fill the fields that command needs.
-  command: the name of the command, or null when none fits, when the message asks for more than one thing, or when
-  it only chats. Someone who wants no more messages is opt-out; someone whose data must be deleted is forget.
+  command: the name of the command that does exactly what they ask. null when no command does, even if one comes
+  close or is about the same person, when the message asks for more than one thing, or when it only chats. Someone who wants no more messages is opt-out; someone whose data must be deleted is forget.
   fields: null for every field the command doesn't have. An id, person, company or key is copied exactly from the
   at_hand part. text and note are the owner's own words, copied exactly from the message and never improved. A field
   that is a choice between yes and no is "yes" only when the owner asks for it. When the message doesn't say which

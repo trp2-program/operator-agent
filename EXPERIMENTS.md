@@ -119,3 +119,11 @@ These rows are from key B. The switch from DeepSeek to MiMo also worked. 13 call
 **Tried and dropped:** asking whether anybody who writes would get the same text. It took a real "I'm away next week, let's talk after that" for a machine, and ignoring a customer is worse than answering a machine.
 **Limits:** the model still reads "I'm on leave until 18 January and will answer after that" as "later", so that label now allows both. Then we answer once, and SAFE-15 ends any loop. Where the offer answer misses a "wait", the message is still read as "later", which also takes back an unsent yes. In two of 48 tries a yes was missed, which costs one more question. Seventeen of the bench's 71 messages were written for this; none is an eval case.
 **Decision:** keep the new wording (reader entry v8).
+
+## E8. Does the owner's chat pick the right command? (23 Dec 2026)
+
+**Question:** the chat (OWN-02) had only been tested with scripted answers. What does a real model make of the owner's words?
+**Setup:** `python -m evals.chat_bench` on key A with gpt-oss-120b: 18 sentences, three times each. Two mails wait for approval, and two people work at the same company. Nothing is run, only offered.
+**Result:** 50 of 54 right on the last version. One answer offered a wrong command ("Tell Kit we can start on Monday" became `approve 2`). Two others offered to put those words into the mail that waits for Kit, which is close to what was asked. One had no usable id and was refused.
+**Fixed on the way:** a person's full name now counts as their id when only one person has it. The owner's whole sentence can't become the text of a mail. "Give Dana a 20% discount" had led to `approve 1` in two of three runs; the entry now says that a command must do exactly what was asked.
+**Limits:** 18 sentences, and three were added or changed after seeing a failure. What protects the owner is that the exact command and the mail are shown, and only a plain yes runs it.

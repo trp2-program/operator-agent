@@ -43,6 +43,7 @@ class State(TypedDict, total=False):
     template: str
     times: list[str]
     offer: bool
+    changed: bool
     asks: list[str]
     say_back: dict[str, str]
     said_back: dict[str, dict]
@@ -476,7 +477,12 @@ class _Run:
         if closing and took and not missing and not self.event.get("taken"):
             return {"plan": "close", "times": [took], "person": self.event["body"]["person"], "flags": flags}
         person = self.event["body"]["person"]
+        topics = {t for j in self._joined() for t in j["topics"]} | set(r["topics"])
+        flags += ["legal_or_security_question"] if "legal_or_security" in topics else []
         said_yes = not wants_later and self._said_yes(r, person)
+        if said_yes and self._terms_changed(r):
+            told = {"person": person, "flags": flags}
+            return {"plan": "reply", "times": [], "offer": True, "changed": True, **told}
         if said_yes and not find.missing(facts, r, self.job.ordering.stage):
             if self._decides(person, r["facts"]):
                 return {"plan": "order", "person": person, "flags": flags}
@@ -485,13 +491,11 @@ class _Run:
         if step.stuck:
             return {"plan": "stuck", "missing": step.stuck}
         free = closing and not missing and not step.asks and not wants_later and not said_yes
-        topics = {t for j in self._joined() for t in j["topics"]} | set(r["topics"])
         times = await self._free_times() if free else []
         # a call was all we asked for and they took no time, so it may not be what they want
         only_a_call = find.last("times") and not find.last("says_back") and not find.last("offers")
         passed_over = only_a_call and not r.get("declined_offer") and not self.event.get("taken")
         offer = bool(times and passed_over and self._may_order())
-        flags += ["legal_or_security_question"] if "legal_or_security" in topics else []
         return {
             "plan": "reply",
             "times": times,
@@ -521,9 +525,32 @@ class _Run:
         return not any(i["effect"] == self.job.ordering.effect for i in self._open_items())
 
     def _offered(self) -> bool:
-        """Whether something was offered to them and nothing is ordered yet."""
-        abouts = (json.loads(i["payload"]).get("about", {}) for i in self._open_items())
-        return self._may_order() and any(a.get("offers") for a in abouts)
+        """Whether they have read an offer of ours and nothing is ordered yet."""
+        return self._may_order() and self._last_offer() is not None
+
+    def _last_offer(self) -> dict | None:
+        """The offer this person read last, or else the last one at their company."""
+        sent = [i for i in self._open_items() if i["status"] in PLACED]
+        offers = [
+            (i["person"], o) for i in sent if (o := json.loads(i["payload"]).get("about", {}).get("offers"))
+        ]
+        mine = [o for who, o in offers if who == self.event["body"]["person"]]
+        return (mine or [o for _, o in offers] or [None])[-1]
+
+    def _terms(self, reading: dict) -> dict | None:
+        """The offer as they said yes to it. Working on the same yes again doesn't change what it was for."""
+        rows = memory.entries(self.store, "work", self.case["id"], "current")
+        kept = next((r for r in rows if r["key"] == memory.AGREED), None)
+        if reading.get("accepted_offer") and not (kept and kept["source"] == self.event["source_id"]):
+            return self._last_offer()
+        return json.loads(kept["text"]) if kept else None
+
+    def _terms_changed(self, reading: dict) -> bool:
+        """Whether the offer isn't what they said yes to any more. After the owner's yes too, it stands."""
+        stage = self.job.ordering.stage
+        if self.store.evidence(self.case["id"], f"yes:{stage}:owner"):
+            return False
+        return self._terms(reading) != self.product.deal()
 
     def _offer_line(self) -> str:
         return f"a {self.product.offer.name}, {self._known({})['offer']}"
@@ -535,9 +562,8 @@ class _Run:
         back = self.store.evidence(self.case["id"], f"withdrawn {kind}")
         # an old yes that is worked on again doesn't undo a later no
         since = back and self.store.event_from(back)["id"] > self.event["id"]
-        return bool(
-            (reading.get("accepted_offer") and not since) or self.store.evidence(self.case["id"], kind)
-        )
+        before = self.store.evidence(self.case["id"], kind) and memory.agreed(self.store, self.case["id"])
+        return bool((reading.get("accepted_offer") and not since) or before)
 
     def _decides(self, person: str, new: dict) -> bool:
         """Whether what we were told about who approves an order points at this person."""
@@ -768,7 +794,8 @@ class _Run:
         """What the delivery agent sees: this deal, its order, and nothing about how it was won."""
         company, offer = self.store.company(self.case["subject"]), self.product.offer
         public = json.loads(company["facts"])
-        what = f"They ordered a {offer.name} of {offer.quantity} {offer.item}."
+        deal = self._terms(state.get("reading", {})) or self.product.deal()
+        what = f"They ordered a {deal['name']} of {deal['quantity']} {deal['item']}."
         about = "; ".join(f"{k}: {v}" for k, v in public.items())
         task, order = "Write the brief for this order. Use at most 100 words.", "Not ordered yet."
         if state["plan"] == "update":
@@ -800,6 +827,12 @@ class _Run:
                 task.append(f"Thank them. {self.reg.owner.name} {next_step}. Ask and promise nothing else.")
             if state["reading"].get("declined_offer"):
                 task.append(self._no_order())
+            if state.get("changed"):
+                task.append(
+                    f"They said yes to the {self.product.offer.name}, but it changed since that earlier"
+                    " offer. It is now [[offer]]. Say so, say that nothing is ordered yet, and ask whether"
+                    " they still want it."
+                )
             if state["reading"]["intent"] == "later":
                 task.append("They want to wait. Accept that in one or two sentences and ask for nothing.")
             task += self._questions(state)
@@ -975,6 +1008,8 @@ class _Run:
         asked = "\n".join([*r.get("questions", []), *(q for j in self._joined() for q in j["questions"])])
         if "[[offer]]" in state["draft"]["text"]:
             return []
+        if state.get("changed"):
+            return [f"the {name} changed, so say what it is now, with [[offer]]"]
         if state.get("offer"):
             return [f"they can also order the {name} right away, so offer that too, with [[offer]]"]
         if not name or "price" not in r["topics"] or not re.search(rf"\b{re.escape(name)}\b", asked, re.I):
@@ -1134,7 +1169,7 @@ class _Run:
                 forget.erase(self.store, self.event["body"]["person"])
                 return
             if reading.get("accepted_offer"):
-                self.store.add_evidence(case_id, f"accepted:{self.event['body']['person']}", source)
+                self._accept(reading, source)
         if state["plan"] == "join":
             kept = {k: reading.get(k, []) for k in ("questions", "topics")}
             who = {"case": case_id, "person": self.event["body"]["person"], "event": self.event["id"]}
@@ -1173,6 +1208,9 @@ class _Run:
         elif state["plan"] == "reply":
             params = {"person": state["person"], "answered": source, "text": state["text"]}
             old = self._unsent()
+            if state.get("changed"):
+                how = {"source": source, "trust": "own_record"}
+                memory.put(self.store, "work", case_id, memory.AGREED, None, **how)
             self._request("send-reply", params, state)
             for item in old:
                 self.store.move(
@@ -1184,6 +1222,12 @@ class _Run:
             step = self.job.outreach.index(state["template"])
             params = {"person": state["person"], "campaign": self.job.id, "step": step, "text": state["text"]}
             self._request("send-message", params, state)
+
+    def _accept(self, reading: dict, source: str):
+        self.store.add_evidence(self.case["id"], f"accepted:{self.event['body']['person']}", source)
+        if terms := self._terms(reading):
+            how = {"source": source, "trust": "own_record"}
+            memory.put(self.store, "work", self.case["id"], memory.AGREED, json.dumps(terms), **how)
 
     def _wants(self, state: State) -> str:
         """What they confirmed goes into the order as it was, whatever the writer made of it."""
@@ -1220,7 +1264,7 @@ class _Run:
         if reading := state.get("reading"):
             about["asked"] = {k: reading.get(k, []) for k in ("questions", "topics")}
         if "[[offer]]" in state.get("draft", {}).get("text", ""):
-            about["offers"] = self.product.offer.name
+            about["offers"] = self.product.deal()
         if state["plan"] in ("reply", "outreach") and (changes := self._advice(state)):
             about["changes"] = [c["id"] for c in changes]
         if state["plan"] == "reply":

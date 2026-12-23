@@ -1,5 +1,5 @@
 id: send-invoice
-version: 1
+version: 2
 summary: Send the customer an invoice for a finished pilot
 action: send_invoice
 params:
@@ -7,11 +7,11 @@ params:
 derived:
   to: person.address
   client: company.name
-  offer: product.offer.name
-  quantity: product.offer.quantity
-  item: product.offer.item
-  price_cents: product.offer.price_cents
-  currency: product.currency
+  offer: deal.name
+  quantity: deal.quantity
+  item: deal.item
+  price_cents: deal.price_cents
+  currency: deal.currency
 connector: http
 host: billing.example
 operation: create_invoice

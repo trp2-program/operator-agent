@@ -18,7 +18,7 @@ FAST = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 SKILL_KEYS = {"name", "description", "when"}
 SLOT = re.compile(r"\{([^{}]+)\}")
 CONTEXT_SLOTS = {"run", "job", "case", "key"}
-LOOKUP = re.compile(r"(case|product|person|owner|company)(\.[a-z_]+){1,2}")
+LOOKUP = re.compile(r"(case|deal|product|person|owner|company)(\.[a-z_]+){1,2}")
 SECRET = re.compile(
     r"sk-[\w-]{8,}|gh[pousr]_\w{20,}|AKIA\w{12,}|(?i:bearer)\s+\S{8,}|eyJ[\w-]{10,}|[A-Za-z0-9+/_]{40,}"
 )

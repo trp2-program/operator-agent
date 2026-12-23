@@ -125,6 +125,13 @@ class Product(Entry):
         """What a buyer has to know besides the price: how we work, and what they don't get."""
         return [*self.terms, *self.does_not]
 
+    def deal(self) -> dict:
+        """What a customer says yes to when they accept the offer."""
+        if not (o := self.offer):
+            return {}
+        what = {"name": o.name, "quantity": o.quantity, "item": o.item}
+        return what | {"price_cents": o.price_cents, "currency": self.currency}
+
 
 class Stage(Entry):
     id: str

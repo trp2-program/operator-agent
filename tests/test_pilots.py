@@ -5,6 +5,8 @@ import pytest
 
 from operator_agent.agents import checks
 from operator_agent.connectors.ours import sandbox
+from operator_agent.core import memory
+from operator_agent.effects import owner
 from operator_agent.effects.request import request_effect
 from operator_agent.registry.loader import load
 from tests.test_path import DOUBT, NEED, SAID_BACK, ScriptedPool, World, folder, read, says  # noqa: F401
@@ -210,7 +212,7 @@ async def test_what_we_note_about_a_message_comes_from_the_draft_that_goes_out(f
     await w.hear("What does the pilot cost?")
     [item] = w.store.items("waiting")
     payload = json.loads(item["payload"])
-    assert "It never fails" in payload["params"]["text"] and payload["about"].get("offers") == "pilot"
+    assert "It never fails" in payload["params"]["text"] and payload["about"]["offers"]["name"] == "pilot"
 
 
 READY = {"budget": "$500", "decision_maker": "I decide"}
@@ -284,3 +286,118 @@ async def test_a_yes_to_the_order_does_not_also_take_the_call_beside_it(folder, 
 )
 def test_a_time_counts_as_named_by_its_day_or_its_hour(text, named):
     assert checks.names("2027-01-05T10:00:00", text) is named
+
+
+def new_price(folder, cents, old=25000):  # noqa: F811
+    entry = folder / "registries/products/harness-changes.yaml"
+    text = entry.read_text(encoding="utf-8")
+    assert text.count(f"price_cents: {old}") == 1
+    entry.write_text(text.replace(f"price_cents: {old}", f"price_cents: {cents}"), encoding="utf-8")
+
+
+def costs(w, *statuses):
+    items = [i for i in w.store.items(*statuses) if i["effect"] == "order-pilot"]
+    return [json.loads(i["payload"])["derived"]["price_cents"] for i in items]
+
+
+AGAIN = {"text": "It costs more now: [[offer]]. Nothing is ordered. Do you still want it?"}
+
+
+async def offered(folder, *more, drafts=(AGAIN,)):  # noqa: F811
+    """They have read an offer of $250 and haven't answered yet."""
+    pool = ScriptedPool(
+        reader=[read(need=NEED), buys(), *more],
+        conversation=[OFFER, *drafts],
+        delivery=[{"brief": "Two small changes."}] * 3,
+    )
+    w = pilot_world(folder, pool)
+    await w.hear(ASKS)
+    await w.approve_all()
+    assert "$250" in w.mail()[0]["text"]
+    return w
+
+
+@pytest.mark.req("APPR-08")
+async def test_a_yes_to_an_old_price_orders_nothing_until_they_say_yes_to_the_new_one(folder):  # noqa: F811
+    unsure = read("question") | {"accepted_offer": None}
+    fine = {"text": "Alex Morgan will answer that."}
+    w = await offered(folder, unsure, buys(), drafts=(AGAIN, fine))
+    new_price(folder, 30000)
+    await w.hear(f"We have $500 and I decide. {YES}.")
+    assert costs(w, "waiting", "ready", "sent") == [] and w.waiting() == [["price_named"]]
+    assert "earlier offer" in last_task(w)
+    await w.approve_all()
+    assert "2 changes for $300" in w.mail()[-1]["text"]
+    await w.hear("Why is that?")
+    assert costs(w, "waiting", "ready", "sent") == [], "a question isn't a yes to the new price"
+    await w.hear(f"{YES}.")
+    assert costs(w, "waiting") == [30000]
+
+
+@pytest.mark.req("APPR-08")
+async def test_a_price_that_changes_while_the_order_waits_goes_back_to_the_customer(folder):  # noqa: F811
+    w = await offered(folder)
+    await w.hear(f"We have $500 and I decide. {YES}.")
+    assert costs(w, "waiting") == [25000]
+    new_price(folder, 30000)
+    await w.engine.tick()  # a new heartbeat reads the entries again
+    await w.approve_all()
+    assert costs(w, "waiting", "ready", "sent") == [] and orders(w) == []
+    await w.approve_all()
+    assert "2 changes for $300" in w.mail()[-1]["text"]
+
+
+@pytest.mark.req("APPR-08")
+async def test_a_price_that_changes_after_both_yeses_no_longer_touches_the_order(folder):  # noqa: F811
+    w = await offered(folder)
+    await w.hear(f"We have $500 and I decide. {YES}.")
+    for a in w.store.approvals(open_only=True):
+        owner.approve(w.store, w.engine.reg, a["id"])
+    new_price(folder, 30000)
+    await w.engine.tick()
+    assert orders(w) == [] and costs(w, "waiting") == [25000], "the owner looks again, at the agreed price"
+    await w.approve_all()
+    assert len(orders(w)) == 1 and costs(w, "sent") == [25000]
+
+
+@pytest.mark.req("APPR-08")
+async def test_the_invoice_asks_for_the_price_that_was_agreed(folder):  # noqa: F811
+    w = await ordered(
+        folder, "Ordered.", "Done.", timelines={"Northwind Tours": [(0, "queued"), (1, "live")]}
+    )
+    await w.approve_all()
+    new_price(folder, 30000)
+    w.store.advance("2027-01-05T12:00:00")
+    await w.engine.tick()
+    [bill] = [i for i in w.store.items("waiting") if i["effect"] == "send-invoice"]
+    assert json.loads(bill["payload"])["derived"]["price_cents"] == 25000
+
+
+@pytest.mark.req("APPR-08")
+async def test_an_order_on_other_terms_than_they_agreed_to_never_goes_out(folder):  # noqa: F811
+    w = await offered(folder)
+    await w.hear(f"We have $500 and I decide. {YES}.")
+    terms = memory.agreed(w.store, "case-northwind") | {"price_cents": 20000}
+    how = {"source": "msg-2", "trust": "own_record"}
+    memory.put(w.store, "work", "case-northwind", memory.AGREED, json.dumps(terms), **how)
+    await w.approve_all()
+    assert orders(w) == []
+    assert "not what the customer agreed to" in w.store.items("cancelled")[-1]["reason"]
+
+
+async def test_an_offer_nobody_has_read_yet_cannot_be_accepted(folder):  # noqa: F811
+    pool = ScriptedPool(reader=[read(need=NEED), buys()], conversation=[OFFER, OFFER])
+    w = pilot_world(folder, pool)
+    await w.hear(ASKS)
+    await w.hear(f"We have $500 and I decide. {YES}.")
+    assert costs(w, "waiting", "ready", "sent") == []
+
+
+async def test_the_owner_cannot_write_another_price_into_an_offer(folder):  # noqa: F811
+    w = pilot_world(folder, ScriptedPool(reader=[read(need=NEED)], conversation=[OFFER]))
+    await w.hear(ASKS)
+    [a] = w.store.approvals(open_only=True)
+    text = json.loads(w.store.item(a["key"])["payload"])["params"]["text"]
+    with pytest.raises(owner.NotOpen, match="product entry"):
+        owner.approve(w.store, w.engine.reg, a["id"], text=text.replace("$250", "$200"))
+    assert owner.approve(w.store, w.engine.reg, a["id"], text=f"{text} Thanks.") == "approved"

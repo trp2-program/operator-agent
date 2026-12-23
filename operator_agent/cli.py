@@ -106,7 +106,11 @@ def main(argv: list[str] | None = None):
             show(store)
         case "approve" | "edit":
             text = a.text if a.command == "edit" else None
-            answer = owner.approve(store, claims.loader(Path(a.registries), claims.Git())(), a.id, text=text)
+            reg = claims.loader(Path(a.registries), claims.Git())()
+            try:
+                answer = owner.approve(store, reg, a.id, text=text)
+            except owner.NotOpen as e:
+                raise SystemExit(f"Not done: {e}.") from e
             print(
                 "Approved."
                 if answer == "approved"

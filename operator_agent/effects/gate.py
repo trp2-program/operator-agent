@@ -4,7 +4,7 @@ import json
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from operator_agent.core import vocab
+from operator_agent.core import memory, vocab
 from operator_agent.core.store import Store
 from operator_agent.registry.loader import Registry
 
@@ -71,6 +71,14 @@ def _yes(store: Store, reg: Registry, item, stage_id: str) -> Verdict | None:
     return None
 
 
+def _as_agreed(store: Store, item) -> Verdict | None:
+    """The last look at what an order holds: never anything else than what the customer said yes to."""
+    order, deal = json.loads(item["payload"])["derived"], memory.agreed(store, item["case_id"]) or {}
+    if any(order[k] != deal.get(k) for k in ("quantity", "price_cents") if k in order):
+        return Verdict("cancelled", "the order is not what the customer agreed to")
+    return None
+
+
 def _still_asking(store: Store, reg: Registry, item, action: str) -> bool:
     """An unfinished interview isn't an empty one, so what its topics are about waits."""
     case = store.case(item["case_id"]) if item["case_id"] else None
@@ -112,5 +120,5 @@ def gate(store: Store, reg: Registry, item) -> Verdict | None:
             "hold", "the owner's people haven't all answered yet", until=later(store.now(), hours=1)
         )
     if entry.action == "place_order":
-        return _room(store, reg, item)
+        return _as_agreed(store, item) or _room(store, reg, item)
     return None

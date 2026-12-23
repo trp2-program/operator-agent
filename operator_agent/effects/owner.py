@@ -60,6 +60,11 @@ def approve(store: Store, reg: Registry, approval_id: int, *, text: str | None =
         hashed = item["payload_hash"]
         if text is not None:
             payload = json.loads(item["payload"])
+            offer = payload.get("about", {}).get("offers")
+            if offer and str(offer["price_cents"] // 100) not in text.replace(",", ""):
+                raise NotOpen(
+                    "this text offers another price than the product entry; change it there instead"
+                )
             before = payload["params"]["text"]
             payload["request"]["text"] = payload["request"]["text"].replace(before, text, 1)
             payload["params"]["text"] = text

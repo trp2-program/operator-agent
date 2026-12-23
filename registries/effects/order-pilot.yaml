@@ -1,5 +1,5 @@
 id: order-pilot
-version: 3
+version: 4
 summary: Order a paid pilot from the delivery channel
 action: place_order
 params:
@@ -9,8 +9,8 @@ derived:
   client: company.name
   channel: product.channel
   product: case.product
-  quantity: product.offer.quantity
-  price_cents: product.offer.price_cents
+  quantity: deal.quantity
+  price_cents: deal.price_cents
 connector: delivery
 operation: submit_order
 request:

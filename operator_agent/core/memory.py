@@ -8,6 +8,7 @@ from operator_agent.core.store import Store
 SCOPES = ("prospect", "work", "business")
 TRUST = ("owner", "own_record", "said", "public")
 KEEP = 6
+AGREED = "agreed offer"
 SUMMARY_LINES = 30
 SIGNATURE = "'s AI assistant"
 PROMISE = re.compile(r"\b(?:I'll|I will|we'll|we will|(?P<owner>[A-Z]\w+)(?: \w+)?(?:'ll| will))\b")
@@ -38,6 +39,12 @@ def entries(store: Store, scope: str, subject: str, *statuses: str) -> list:
 
 def entry(store: Store, scope: str, subject: str, key: str) -> str | None:
     return next((r["text"] for r in entries(store, scope, subject, "current") if r["key"] == key), None)
+
+
+def agreed(store: Store, case_id: str) -> dict | None:
+    """The offer as the customer said yes to it, whatever the product entry says by now."""
+    text = entry(store, "work", case_id, AGREED)
+    return json.loads(text) if text else None
 
 
 def _mark(store: Store, row, status: str, by: int | None = None):

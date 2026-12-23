@@ -4,7 +4,7 @@ import json
 import re
 import sqlite3
 
-from operator_agent.core import vocab
+from operator_agent.core import memory, vocab
 from operator_agent.core.plain import plain
 from operator_agent.core.policy import tier_for
 from operator_agent.core.rules import found_rules
@@ -50,6 +50,7 @@ def _records(store: Store, reg: Registry, case, person) -> dict[str, dict]:
     return {
         "case": {**dict(case), "facts": json.loads(case["facts"])} if case else {},
         "product": product.model_dump() if product else {},
+        "deal": (memory.agreed(store, case["id"]) if case else None) or (product.deal() if product else {}),
         "person": dict(person) if person else {},
         "company": dict(store.company(case["subject"]) or {}) if case else {},
         "owner": reg.owner.model_dump(),

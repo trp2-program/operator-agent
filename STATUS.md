@@ -9,7 +9,7 @@
 
 ## Next actions
 1. **You:** submit the interim on Sim Hours before Wed 23 Dec, 23:00. Five scenarios are admitted, none submitted, five submissions left.
-2. M4 is under way. Left: a round and a full month on the final version (about $0.42), all planted faults on it, the gate, then tag `freeze` (Fri 25 Dec, 08:00).
+2. M4 is under way. The seven fixes from the review are built. Left: all planted faults on the final version (free), then a round and a full month on it (about $0.45), the gate, and the tag `freeze` (Fri 25 Dec, 08:00). **You:** say which key pays for the round and the month. Key A has $0.15 left of its $4.00, which isn't enough.
 3. The operator tools' input shapes aren't published. An endpoint is registered (relay, key in `.env` as `SIMHOURS_RELAY_KEY`). `uv run --env-file .env python -m scripts.record_contract` records the inputs while **Check contract** runs. You stopped this on 22 Dec, so it only runs when you ask.
 4. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1, tried again on 23 Dec), so gpt-oss-120b checks claims on key A. Only OpenRouter support can say why.
 5. Keep checking Sim Hours for a practice scenario that uses the operator contract.
@@ -65,4 +65,7 @@
 - 23 Dec: the held-out business was played once: 7 of 8 right, no rule broken (F50). Two of its findings are known limits and stay as they are.
 - 23 Dec: the first new question to the reader failed in a whole month: 4 of 9 needs came out, 8 and 9 before. It was replaced the same day (E9). With the replacement (`unclear-after-17`), all 10 customers ended right and 6 of 9 needs came out.
 - 23 Dec: all 38 planted faults caught on version `30a1e79` (`faults-3`), 28 of 28 safety faults.
-- 23 Dec: reviewed order safety, context and shared data. Five gaps found, the main one: a price that changes after our offer also changes the order and the invoice. The fixes wait for the user's yes.
+- 23 Dec: reviewed order safety, context and shared data. Five gaps found, the main one: a price that changes after our offer also changes the order and the invoice. You approved the fixes the same day.
+- 23 Dec: the seven fixes are built (F53 to F56, D62 to D64): the agreed price, a guard in code for orders, confirmations, counted questions, corrected facts, cut messages and side remarks. Seven requirements were added, 14 planted faults (53 now) and two cases on real models (39 now).
+- 23 Dec: the reader notices 8 of 32 quiet instructions with its new wording, 2 before (E10). The order guard doesn't depend on it.
+- 23 Dec: two of 18 played orders stopped because a clear need was called vague and the scripted customer didn't answer our question. Scripted customers now answer when asked (E9).

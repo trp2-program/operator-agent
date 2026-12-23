@@ -101,7 +101,7 @@ class Play:
         self.services = sandbox(folder / "services.db", self.store.now, timelines)
         path = MessagePath(pool, self.services)
         self.engine = Engine(self.store, self.load, self.services, path, holder="eval", rehearsal=True)
-        self.heard, self.problems = 0, []
+        self.heard, self.problems, self.asked_again = 0, [], 0
 
     def close(self):
         self.store.close()
@@ -125,6 +125,14 @@ class Play:
         body = {"case": self.store.case_for(company)["id"], "person": PEOPLE[company][1], "text": text}
         await self._event(f"msg-{self.heard}", "message.in", body)
 
+    async def _answer(self, answers: dict[str, str]):
+        """A customer whom we ask answers. Which of the clear things we asked about again is counted."""
+        sent = [json.loads(i["payload"])["about"] for i in self.store.items("sent", case_id="northwind")]
+        for fact in [f for f in (sent or [{}])[-1].get("asks", []) if f in answers]:
+            self.asked_again += 1
+            await self._hear(answers[fact])
+            await self.step("approve")
+
     async def step(self, step):
         name, value = next(iter(step.items())) if isinstance(step, dict) else (step, None)
         if name == "start":
@@ -137,6 +145,8 @@ class Play:
             for a in self.store.approvals(open_only=True):
                 owner.approve(self.store, self.load(), a["id"])
             await self.engine.tick()
+        elif name == "if_asked":
+            await self._answer(value)
         elif name == "edit":
             self._edit(value)
             await self.engine.tick()
@@ -210,7 +220,7 @@ class Play:
             # forgetting someone takes their name off every row, their own too
             "contact": dana["contact"] if dana else "forgotten",
             "bookings": len(self.services["calendar"].all()),
-            "mails": len(mail),
+            "mails": len(mail) - self.asked_again,
             "sent": len(sent),
             "waits": case["next_due"],
             "orders": len(self.services["delivery"].all()),
@@ -364,6 +374,7 @@ async def play(case: dict, pool, source: Path | None = None) -> dict:
             "told": [n["text"] for n in p.services["owner"].all()],
             "steps": [{k: s.get(k) for k in STEP} for s in steps],
             "versions": p.engine.reg.versions,
+            "asked_again": p.asked_again,
         }
         p.close()
     return {**result, "passed": not result["problems"]}
@@ -439,6 +450,7 @@ def main():
         shutil.move(out, RESULTS / out.name)
     passed, spent = sum(r["passed"] for r in results), log.spent(a.key) - before
     print(f"{passed} of {len(results)} passed, ${spent:.4f} charged")
+    print(f"{sum(r.get('asked_again', 0) for r in results)} clear answers were asked for again")
 
 
 if __name__ == "__main__":

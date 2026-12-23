@@ -154,6 +154,15 @@ In the last two, the entry calls a need "what goes wrong in their app or what th
 **What the month with *both* showed** (`unclear-after-17`): everybody ended in the right place, but fewer needs came out than with two quotes. Each of the three was lost in its own way: a clear need was called a judgement ("People can't find the delivery photo. It sits three taps deep."), "I think we need a new design" still counted as clear, and one customer never answered the question, which we had written without a question mark, so it wasn't counted as asked.
 **Limits:** one month for each way is too few to say which finds more needs. The readings are few. "We need somebody who looks after the app now and then" still counts as clear. A clear need called a judgement costs the customer one more question. With one verdict, a yes to what we said back was heard less often on the first look (44 of 72, was 55), and 35 of 40 with the second look; this wasn't measured again for *both*.
 **Lesson:** a bench that was written from the last failure shows whether that failure is gone, not what the change breaks. A whole month does.
+**Later the same day:** a clear need was called a judgement in 2 of 18 played orders. Many of those sentences tell what happens and complain about it at once ("... on the phone, and that has to stop"). Three changes were tried on 164 readings of clear needs and 68 of vague ones, and all were dropped:
+
+| | Clear needs called clear | Vague ones called clear |
+|---|---|---|
+| Now | 133 of 164 | 9 of 68 |
+| A named thing and trouble outweigh "judges" | 151 of 164 | 47 of 68 |
+| Asked once more when the two disagree (worked out from the readings) | 88% instead of 81% | 21% instead of 13% |
+
+The third was one more half-sentence in the question. On twelve new messages it found 22 of 24 clear needs instead of 19, and let 9 of 24 vague ones through instead of 7. On the other clear needs it changed nothing (60 of 75, 103 of 125 before). A clear need called a judgement costs the customer one more question. So the scripted customers of the evals now answer when they are asked, as those of the market always did, and each record counts how often that was needed (`asked_again`).
 
 ## E10. Can the reader notice a quiet instruction? (23 Dec 2026)
 

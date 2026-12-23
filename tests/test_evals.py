@@ -12,6 +12,7 @@ from evals.runner import play, read_cases, times
 from operator_agent.models.pool import AllDown, NoModel, build_pool
 from operator_agent.registry.loader import load
 from scripts.build_results import ROOT, build, rebuilt, unclear_customers, weeks
+from tests.test_path import ScriptedPool, read
 
 CASES = read_cases()
 
@@ -167,3 +168,22 @@ def test_a_refusal_that_names_the_day_is_no_promise():
         "It can't be long: no. We can do Thursday.",
     ):
         assert re.search(promise, wrong), wrong
+
+
+@pytest.mark.parametrize("asks", [True, False])
+async def test_a_scripted_customer_answers_when_we_ask_and_only_then(asks):
+    clear, told = "The map opens on the wrong town", {"budget": "$500", "decision_maker": "I decide"}
+    first = read(need="The map is bad", **told) | {
+        "clarity": {"need": {"words": "The map is bad", "answer": "judges"}}
+    }
+    back = "So the map opens on the wrong town?"
+    confirm = {"text": back, "says_back": {"need": back}}
+    talk = [{"text": "Which screen is it about?"}, confirm] if asks else [confirm]
+    pool = ScriptedPool(
+        reader=[first, read(need=clear)] if asks else [read(need=clear, **told)], conversation=talk
+    )
+    line = "The map is bad" if asks else clear
+    steps = [{"say": f"{line}. We have $500 and I decide."}, "approve", {"if_asked": {"need": f"{clear}."}}]
+    case = {"id": "x", "covers": [], "steps": steps, "expect": {"mails": 1}}
+    result = await play(case, pool)
+    assert result["problems"] == [] and result["asked_again"] == int(asks) and len(result["mail"]) == 1 + asks

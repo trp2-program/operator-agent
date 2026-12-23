@@ -364,7 +364,7 @@ An unknown action gets **wait**. No registry entry can loosen a **never**.
 - **Recovery:** killed at any step, a restart finishes the work with no repeat and no loss.
 - **Speed:** up to eight companies are handled at once, but one company's messages always one after the other. A checked message takes 15 to 40 seconds, most of it the claim checker.
 - **Kill switch:** the last effect starts no later than 2 seconds after the command.
-- **Cost:** $2.50 per key, counted from the provider's real charge, failed calls included, and kept across restarts.
+- **Cost:** at most $4.00 on key A and $2.50 on key B (D61), counted from the provider's real charge, failed calls included, and kept across restarts.
 - **Every model call is logged:** role, model, tokens, cached tokens, charge, time, outcome, key name (never the key).
 - **Timeouts** on every outside call. A refused prompt is never resent.
 - **Runs from a clean clone** on Windows, with one command for the sales week.
@@ -496,6 +496,7 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D58 | Agents fully from entries (extends D36) | Entries set when an agent runs, its output and its tools; reader, checker and approvals stay fixed | Your question, 22 Dec |
 | D59 | Keep it general | Sales wording and rules move out of the engine; fixes follow the general-cause rule; the held-out market is written before M3b's changes | Your question, 22 Dec |
 | D60 | The reader decides what a message means (follows D59) | Word lists may only add caution, never overrule the reader. A line that says only "stop" still needs no model. A yes counts only while it stands | You asked for the review's fixes, 22 Dec |
+| D61 | Key A's cap (changes D8) | Raised by $1.50 to $4.00, so the rest of M4 runs on key A. Key B stays at $2.50, for the submitted, practice and graded weeks | You decided, 23 Dec |
 | D53 | Effects as entries (revises the honest limit in section 5) | Connectors in code, effects as registry entries run through events and a dispatcher. The five existing effects become entries in M2. A new effect from entries only is proven in M3b and can be cut first | Your question, 21 Dec |
 
 D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026. D53 was approved on 21 Dec and D54 on 22 Dec, and D55 to D59 were added at your request on 22 Dec, all after G2.

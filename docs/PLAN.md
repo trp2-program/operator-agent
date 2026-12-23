@@ -152,7 +152,7 @@ The second product stays whatever happens, because the rubric asks for it.
 
 | Key | Use | Planned | Cap |
 |---|---|---|---|
-| A | Provider test, development, first sales weeks, one real order ($1.80); agent comparisons ($0.55) | $2.35 | $2.50 |
+| A | Provider test, development, first sales weeks, one real order ($1.80); agent comparisons ($0.55); from 23 Dec the rest of M4 (about $0.80) | $3.30 | $4.00 (D61) |
 | B | 5 eval rounds ($1.00), submitted, practice and graded weeks ($0.75), before and after runs ($0.25), held-out market ($0.07) | $2.07 | $2.50 |
 
 These are estimates from list prices, using $0.25 for a sales week and $0.20 for an eval round. The comparisons are 120 case runs at about $0.008 for each conversation, less for research.

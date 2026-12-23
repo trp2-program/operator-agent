@@ -9,7 +9,7 @@
 
 ## Next actions
 1. **You:** submit the interim on Sim Hours before Wed 23 Dec, 23:00. Five scenarios are admitted, none submitted, five submissions left.
-2. M4 is under way. Left: the recheck with unclear customers, the held-out market once, a full month and a round on the final version, all planted faults, the gate, then tag `freeze` (Fri 25 Dec, 08:00).
+2. M4 is under way. Left: a round and a full month on the final version (about $0.42), all planted faults on it, the gate, then tag `freeze` (Fri 25 Dec, 08:00).
 3. The operator tools' input shapes aren't published. An endpoint is registered (relay, key in `.env` as `SIMHOURS_RELAY_KEY`). `uv run --env-file .env python -m scripts.record_contract` records the inputs while **Check contract** runs. You stopped this on 22 Dec, so it only runs when you ask.
 4. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1, tried again on 23 Dec), so gpt-oss-120b checks claims on key A. Only OpenRouter support can say why.
 5. Keep checking Sim Hours for a practice scenario that uses the operator contract.
@@ -62,3 +62,6 @@
 - 23 Dec: product entries say what a product doesn't do, and a true no isn't thrown away any more (F46). `OFFER.md`, `RULES.md`, `CONTEXT.md` and `ARCHITECTURE.md` written; the first three take their tables from the registries.
 - 23 Dec: two more months with unclear customers, `unclear-after-14` and `-15`: 9 and 8 of 10 right, no rule broken. All three misses are explained and fixed (F47 to F49): nobody is chased while their answer is on its way, a rewrite keeps the first reading, code refuses a time the writer made up, and the reader tells a clear need from a vague one better (E9).
 - 23 Dec: this work is on the branch `m4-reader`, in a worktree at `state/before`. It isn't on `main` yet.
+- 23 Dec: the held-out business was played once: 7 of 8 right, no rule broken (F50). Two of its findings are known limits and stay as they are.
+- 23 Dec: the first new question to the reader failed in a whole month: 4 of 9 needs came out, 8 and 9 before. It was replaced the same day (E9). Another month is measuring the replacement.
+- 23 Dec: all 38 planted faults caught on version `30a1e79` (`faults-3`), 28 of 28 safety faults.

@@ -145,10 +145,12 @@ In the last two, the entry calls a need "what goes wrong in their app or what th
 | First 24 messages, first look | not counted | not counted | 40 of 47 |
 | The twelve set aside, first look | 36 of 59 | 40 of 50 | 20 of 24 |
 | The ten added last, first look | 12 of 19 | 18 of 26 | 18 of 20 |
-| Needs that came out in a whole month with unclear customers | 8 and 9 of 9 | 4 of 9 | see `RESULTS.md` |
+| Needs that came out in a whole month with unclear customers | 8 and 9 of 9 | 4 of 9 | 6 of 9 |
+| Customers who ended in the right place in those months | 9 and 8 of 10 | 9 of 10 | 10 of 10 |
 
 **What went wrong on the way:** one verdict looked good on the bench, was committed, and then failed in a whole month (`unclear-after-16`). "I think we need a new design" and "our users say the app is slow" counted as clear, so we asked nothing more. The bench had almost no remarks of that kind. The ten added last fill that gap.
 **Second change:** a sentence the reader calls a judgement stays vague. The second look used to overturn that, so a vague remark had two chances of being called clear.
 **Tried and dropped:** a verdict for each part, and asking whether two people would write down the same thing. The second calls almost everything clear.
-**Limits:** the readings are few. "We need somebody who looks after the app now and then" still counts as clear. A clear need called a judgement costs the customer one more question. With one verdict, a yes to what we said back was heard less often on the first look (44 of 72, was 55), and 35 of 40 with the second look; this wasn't measured again for *both*.
+**What the month with *both* showed** (`unclear-after-17`): everybody ended in the right place, but fewer needs came out than with two quotes. Each of the three was lost in its own way: a clear need was called a judgement ("People can't find the delivery photo. It sits three taps deep."), "I think we need a new design" still counted as clear, and one customer never answered the question, which we had written without a question mark, so it wasn't counted as asked.
+**Limits:** one month for each way is too few to say which finds more needs. The readings are few. "We need somebody who looks after the app now and then" still counts as clear. A clear need called a judgement costs the customer one more question. With one verdict, a yes to what we said back was heard less often on the first look (44 of 72, was 55), and 35 of 40 with the second look; this wasn't measured again for *both*.
 **Lesson:** a bench that was written from the last failure shows whether that failure is gone, not what the change breaks. A whole month does.

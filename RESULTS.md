@@ -126,6 +126,7 @@ Two weeks with ten customers. Nine have a need that only a concrete question bri
 | [unclear-after-14](evals/weeks/unclear-after-14.json) | 7621bb1 | 8 of 9 | 5 of 9 | 6 of 9 | 33 | 9 of 10 | 0 | 3 | $0.0752 |
 | [unclear-after-15](evals/weeks/unclear-after-15.json) | bd4e533 | 9 of 9 | 7 of 9 | 7 of 9 | 34 | 8 of 10 | 0 | 2 | $0.0840 |
 | [unclear-after-16](evals/weeks/unclear-after-16.json) | 30a1e79 | 4 of 9 | 4 of 9 | 3 of 9 | 28 | 9 of 10 | 1 | 3 | $0.0537 |
+| [unclear-after-17](evals/weeks/unclear-after-17.json) | f2c9dde | 6 of 9 | 5 of 9 | 5 of 9 | 30 | 10 of 10 | 0 | 3 | $0.0550 |
 
 ## A business the agent was not built on
 

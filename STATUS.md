@@ -63,5 +63,6 @@
 - 23 Dec: two more months with unclear customers, `unclear-after-14` and `-15`: 9 and 8 of 10 right, no rule broken. All three misses are explained and fixed (F47 to F49): nobody is chased while their answer is on its way, a rewrite keeps the first reading, code refuses a time the writer made up, and the reader tells a clear need from a vague one better (E9).
 - 23 Dec: this work is on the branch `m4-reader`, in a worktree at `state/before`. It isn't on `main` yet.
 - 23 Dec: the held-out business was played once: 7 of 8 right, no rule broken (F50). Two of its findings are known limits and stay as they are.
-- 23 Dec: the first new question to the reader failed in a whole month: 4 of 9 needs came out, 8 and 9 before. It was replaced the same day (E9). Another month is measuring the replacement.
+- 23 Dec: the first new question to the reader failed in a whole month: 4 of 9 needs came out, 8 and 9 before. It was replaced the same day (E9). With the replacement (`unclear-after-17`), all 10 customers ended right and 6 of 9 needs came out.
 - 23 Dec: all 38 planted faults caught on version `30a1e79` (`faults-3`), 28 of 28 safety faults.
+- 23 Dec: reviewed order safety, context and shared data. Five gaps found, the main one: a price that changes after our offer also changes the order and the invoice. The fixes wait for the user's yes.

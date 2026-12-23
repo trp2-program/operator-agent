@@ -128,6 +128,8 @@ The second product stays whatever happens, because the rubric asks for it.
 - [x] Security review, on 23 Dec: six faults, all fixed ([SECURITY.md](SECURITY.md), F43 to F45).
 - [x] Seven fixes from the review of orders, context and shared data, on 23 Dec (F53 to F56). 14 planted faults and two cases added.
 - [x] Review of those fixes for anything fitted to our tests, on 23 Dec: six findings, all fixed (F58 to F60). Six planted faults added.
+- [x] All 59 planted faults caught on `3833404` (`faults-5`), 44 of 44 safety faults.
+- [ ] Final round. `m4-1` on key B passed 146 of 153 ($0.55) and the gate would block it. Its causes are fixed (F61 to F63, six planted faults more). It has to be played again, with the full month and all 65 planted faults on the same version.
 - [ ] Tag `freeze`.
 
 ### M5: Sim Hours adapter and practice market

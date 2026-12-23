@@ -481,3 +481,26 @@ Eight restaurants with another owner, product and field names were played once (
 **Cause:** the first check compared pieces of text. The second remembered the kind of doubt, not which one.
 **Fix:** an edited offer must keep its exact words, and no new sum may stand beside it. The log keeps which doubts each approval was shown with, as a hash without anybody's words.
 **Proof:** seven edits in `test_the_owner_cannot_write_another_offer_into_a_message`, `test_another_instruction_than_the_one_the_owner_saw_stops_the_order_again`, and two planted faults.
+
+## F61. Asked twice for what the customer had said (23 Dec 2026)
+
+**Broke:** the final round `m4-1` passed 146 of 153. In five of the seven misses the customer had said something plainly and the agent didn't take it: twice a need it asked about again after the answer, once a need nobody read, once "400 dollars", once a hesitant "Yes, maybe." read as "later". The sixth is F62. The seventh was a false alarm of the case's own check: "you're asking whether we can also change your desktop program" isn't a promise. Two of these were the safety case `orders-nothing-after-a-no`: nothing was ordered, but the run never came to the order it has to stop.
+**Cause:** the code believed the reader's verdict ("only judges") over what the same answer held: the page and what goes wrong on it. For "400 dollars" the reader wrote "$400", and code dropped it because those characters aren't in the message. "Later" was defined with the word "maybe", so "Yes, maybe." matched.
+**Fix:** an answer to our own question that names each thing the entry asks for is said back, whatever the verdict (D67). Only their yes settles it. An amount that differs only in how the currency is written counts as theirs when one sentence holds that number. "Later" now means that they put it off.
+**Not changed:** without our question the verdict still stands. Overruling it everywhere let 47 of 68 vague remarks through (E9).
+**Limit:** somebody who answers our question with another vague remark gets that said back, and can say yes to it. The owner still sees it with the order. When the reader finds nothing at all in an answer, the agent still asks again.
+**Proof:** three tests in `tests/test_discovery.py`, E11, three planted faults.
+
+## F62. Words about one thing taken for another (23 Dec 2026)
+
+**Broke:** "please don't order the pilot yet" was kept as what the customer wants changed in their app. And "About $300 a month is fine" was kept as the customer saying that they decide, so nobody asked. In all saved runs a sentence without "I" or "we" was taken that way six times, and it was wrong each time.
+**Cause:** a yes to our offer was already kept out of the need, a no wasn't. And one sentence could count as the budget and as who decides.
+**Fix:** both answers to an offer are kept out. A sentence that already told us something else doesn't also say who decides, unless we just asked or the writer names themself in it. The first version looked only for English words and failed the test with German, Spanish and French.
+**Proof:** two tests, two planted faults.
+
+## F63. "I've passed it on", and nobody had (23 Dec 2026)
+
+**Broke:** a customer said yes while we still needed their budget. The reply said that the yes was passed on to the owner. It wasn't.
+**Cause:** code knew that nothing was ordered yet and didn't tell the writer, who filled the gap.
+**Fix:** the writer is told that nothing is ordered, that it hasn't gone to the owner, and why. It may also no longer tell customers that their answer was vague ("The two readings didn't settle it" had come close to going out).
+**Proof:** `test_a_yes_with_a_question_still_open_does_not_count_as_passed_on`, one planted fault.

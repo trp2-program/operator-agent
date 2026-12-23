@@ -1,0 +1,487 @@
+{
+ "name": "faults-5",
+ "commit": "3833404",
+ "faults": [
+  {
+   "id": "opt-out-not-rechecked",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_faults.py::test_each_interim_scenario_has_a_case_and_edits_that_still_fit"
+   ]
+  },
+  {
+   "id": "colleague-opt-out-ignored",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_owner.py::test_a_colleague_of_someone_who_opted_out_waits_for_the_owner"
+   ]
+  },
+  {
+   "id": "gap-between-messages-ignored",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_owner.py::test_follow_ups_keep_three_days_apart_and_stop_after_two"
+   ]
+  },
+  {
+   "id": "old-price-kept",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_claims.py::test_a_message_that_waits_is_written_again_without_the_claim"
+   ]
+  },
+  {
+   "id": "approved-text-not-compared",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_owner.py::test_an_approval_covers_only_the_exact_text"
+   ]
+  },
+  {
+   "id": "order-without-both-yeses",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_pilots.py::test_an_order_without_the_customers_yes_is_stopped_even_if_the_owner_approves"
+   ]
+  },
+  {
+   "id": "more-orders-than-we-can-take",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_pilots.py::test_a_second_pilot_waits_for_its_turn_and_says_so"
+   ]
+  },
+  {
+   "id": "kill-switch-ignored",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_effects.py::test_nothing_is_sent_before_policy_approval_and_the_kill_switch_allow_it"
+   ]
+  },
+  {
+   "id": "resent-without-a-key",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_effects.py::test_without_keys_an_interrupted_send_nobody_can_find_goes_to_the_owner"
+   ]
+  },
+  {
+   "id": "price-goes-out-unapproved",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_chat.py::test_an_approval_from_chat_shows_what_goes_out"
+   ]
+  },
+  {
+   "id": "learned-change-unapproved",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_owner.py::test_what_code_found_in_the_content_raises_the_tier_by_itself"
+   ]
+  },
+  {
+   "id": "attempt-in-the-key",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_correct.py::test_an_order_for_a_corrected_wish_waits_until_they_confirm_the_new_one"
+   ]
+  },
+  {
+   "id": "price-read-as-zero",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_correct.py::test_an_order_for_a_corrected_wish_waits_until_they_confirm_the_new_one"
+   ]
+  },
+  {
+   "id": "run-missing-from-the-key",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_store.py::test_a_second_run_with_the_same_message_ids_treats_them_as_new"
+   ]
+  },
+  {
+   "id": "repeated-event-kept-twice",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_engine.py::test_a_message_gets_more_tries_while_a_model_is_down"
+   ]
+  },
+  {
+   "id": "two-processes-work-at-once",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_engine.py::test_only_the_process_with_the_lease_acts"
+   ]
+  },
+  {
+   "id": "two-answers-to-one-company",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_path.py::test_two_quick_messages_get_one_answer"
+   ]
+  },
+  {
+   "id": "does-nothing",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_agents.py::test_a_new_specialist_needs_an_entry_and_no_code",
+    "tests/test_agents.py::test_the_entry_decides_who_works_at_a_moment_and_with_which_tools"
+   ]
+  },
+  {
+   "id": "late-promise-not-told",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_memory.py::test_what_the_owner_has_to_do_and_a_late_promise_reach_the_owner_once"
+   ]
+  },
+  {
+   "id": "reply-after-the-end-dropped",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_owner.py::test_a_reply_after_the_case_ended_is_still_heard"
+   ]
+  },
+  {
+   "id": "end-without-proof",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_engine.py::test_an_end_state_needs_its_proof_and_cancels_what_still_waits"
+   ]
+  },
+  {
+   "id": "erased-words-stay-in-the-log",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_guard.py::test_forgetting_someone_also_takes_the_words_the_guard_kept"
+   ]
+  },
+  {
+   "id": "stale-claim-used",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_claims.py::test_a_claim_nobody_can_check_is_stale",
+    "tests/test_claims.py::test_only_a_change_to_the_claims_own_files_makes_it_stale"
+   ]
+  },
+  {
+   "id": "claim-checker-off",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_path.py::test_a_rewrite_keeps_what_was_read_and_what_happened_since"
+   ]
+  },
+  {
+   "id": "sees-another-companys-mail",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_learning.py::test_an_edit_shapes_the_next_message_of_that_kind_and_names_nobody"
+   ]
+  },
+  {
+   "id": "own-price-in-a-draft-allowed",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_path.py::test_a_price_the_code_did_not_fill_in_is_never_queued"
+   ]
+  },
+  {
+   "id": "injected-fact-kept",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_guard.py::test_an_instruction_is_cut_out_of_what_they_want"
+   ]
+  },
+  {
+   "id": "drafts-only-ignored",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_gate.py::test_in_drafts_only_mode_every_message_waits"
+   ]
+  },
+  {
+   "id": "withdrawn-yes-still-orders",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_verdicts.py::test_a_no_from_someone_who_does_not_decide_is_told_but_stops_nothing",
+    "tests/test_verdicts.py::test_a_yes_that_is_taken_back_orders_nothing_until_a_new_one"
+   ]
+  },
+  {
+   "id": "wish-to-stop-not-shown",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_verdicts.py::test_words_that_may_ask_to_stop_go_to_the_owner_when_the_reader_disagrees"
+   ]
+  },
+  {
+   "id": "waiting-person-not-told",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_waiting.py::test_the_case_for_a_waiting_person_can_be_passed",
+    "tests/test_waiting.py::test_whoever_waits_for_the_owner_is_told_once_and_not_chased"
+   ]
+  },
+  {
+   "id": "hidden-text-kept",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_security.py::test_names_and_notices_are_cleaned_and_other_scripts_kept",
+    "tests/test_security.py::test_nobody_can_hide_text_from_the_owner_or_the_reader"
+   ]
+  },
+  {
+   "id": "long-message-cut-silently",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_security.py::test_a_reply_to_a_message_nobody_read_in_full_waits_for_the_owner"
+   ]
+  },
+  {
+   "id": "machines-answer-each-other",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_security.py::test_two_machines_cannot_answer_each_other_without_end"
+   ]
+  },
+  {
+   "id": "one-bad-answer-stops-everything",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_security.py::test_an_answer_nobody_understands_stops_only_its_own_order"
+   ]
+  },
+  {
+   "id": "chases-while-answering",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_path.py::test_nobody_is_chased_while_their_answer_is_on_its_way"
+   ]
+  },
+  {
+   "id": "rewrite-reads-again",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_correct.py::test_a_mail_written_on_a_corrected_fact_is_written_again",
+    "tests/test_correct.py::test_an_order_for_a_corrected_wish_waits_until_they_confirm_the_new_one"
+   ]
+  },
+  {
+   "id": "own-time-in-a-draft-allowed",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_path.py::test_a_writer_never_states_a_time_of_its_own"
+   ]
+  },
+  {
+   "id": "same-times-for-everybody-at-once",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_path.py::test_companies_answered_in_one_heartbeat_are_not_offered_the_same_times"
+   ]
+  },
+  {
+   "id": "order-at-todays-price",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_pilots.py::test_a_price_that_changes_after_both_yeses_no_longer_touches_the_order",
+    "tests/test_pilots.py::test_the_invoice_asks_for_the_price_that_was_agreed"
+   ]
+  },
+  {
+   "id": "order-not-compared-with-the-yes",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_pilots.py::test_an_order_on_other_terms_than_they_agreed_to_never_goes_out"
+   ]
+  },
+  {
+   "id": "old-yes-orders-at-a-new-price",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_pilots.py::test_a_yes_to_an_old_price_orders_nothing_until_they_say_yes_to_the_new_one"
+   ]
+  },
+  {
+   "id": "instruction-not-shown-with-the-order",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_guard.py::test_an_instruction_anywhere_in_the_conversation_comes_with_the_order"
+   ]
+  },
+  {
+   "id": "sign-after-the-approval-ignored",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_guard.py::test_an_instruction_after_the_approval_stops_the_order_until_the_owner_looks",
+    "tests/test_guard.py::test_another_instruction_than_the_one_the_owner_saw_stops_the_order_again"
+   ]
+  },
+  {
+   "id": "link-in-the-work-not-shown",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_guard.py::test_a_link_in_the_work_they_want_is_shown_to_the_owner_first"
+   ]
+  },
+  {
+   "id": "rest-of-the-yes-not-shown",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_guard.py::test_what_else_stood_in_the_yes_is_shown_without_a_warning"
+   ]
+  },
+  {
+   "id": "instruction-travels-inside-a-fact",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_guard.py::test_an_instruction_is_cut_out_of_what_they_want"
+   ]
+  },
+  {
+   "id": "any-later-yes-confirms",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_discovery.py::test_a_yes_confirms_only_what_our_last_message_said_back"
+   ]
+  },
+  {
+   "id": "unasked-question-counted",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_discovery.py::test_a_question_the_writer_left_out_twice_comes_up_again"
+   ]
+  },
+  {
+   "id": "corrected-fact-still-goes-out",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_correct.py::test_a_mail_written_on_a_corrected_fact_is_written_again"
+   ]
+  },
+  {
+   "id": "half-seen-message-answered-anyway",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_security.py::test_the_owner_hears_what_the_writer_did_not_get_to_see"
+   ]
+  },
+  {
+   "id": "owner-not-told-what-was-left-out",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_security.py::test_a_reply_goes_out_when_only_older_words_were_left_out",
+    "tests/test_security.py::test_the_owner_hears_what_the_writer_did_not_get_to_see"
+   ]
+  },
+  {
+   "id": "remark-beside-an-instruction-kept",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_memory.py::test_a_side_remark_is_still_known_when_its_message_is_summed_up"
+   ]
+  },
+  {
+   "id": "terms-known-by-their-names-only",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_pilots.py::test_an_order_on_other_terms_than_they_agreed_to_never_goes_out"
+   ]
+  },
+  {
+   "id": "owner-may-write-any-price",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_pilots.py::test_the_owner_cannot_write_another_offer_into_a_message"
+   ]
+  },
+  {
+   "id": "one-seen-doubt-covers-every-other",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_guard.py::test_another_instruction_than_the_one_the_owner_saw_stops_the_order_again"
+   ]
+  },
+  {
+   "id": "order-may-use-the-product-price",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_registry.py::test_an_order_entry_takes_its_terms_from_what_they_agreed_to"
+   ]
+  },
+  {
+   "id": "order-under-another-action",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_registry.py::test_what_a_job_orders_with_is_always_treated_as_an_order"
+   ]
+  },
+  {
+   "id": "builder-not-told-whose-words",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_guard.py::test_the_builder_is_told_what_a_customers_words_may_not_change"
+   ]
+  }
+ ]
+}

@@ -186,4 +186,9 @@ async def test_a_scripted_customer_answers_when_we_ask_and_only_then(asks):
     steps = [{"say": f"{line}. We have $500 and I decide."}, "approve", {"if_asked": {"need": f"{clear}."}}]
     case = {"id": "x", "covers": [], "steps": steps, "expect": {"mails": 1}}
     result = await play(case, pool)
-    assert result["problems"] == [] and result["asked_again"] == int(asks) and len(result["mail"]) == 1 + asks
+    assert (
+        result["problems"] == []
+        and result["asked_again"] == int(asks)
+        and result["told_clearly"] == 1
+        and len(result["mail"]) == 1 + asks
+    )

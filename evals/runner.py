@@ -101,7 +101,7 @@ class Play:
         self.services = sandbox(folder / "services.db", self.store.now, timelines)
         path = MessagePath(pool, self.services)
         self.engine = Engine(self.store, self.load, self.services, path, holder="eval", rehearsal=True)
-        self.heard, self.problems, self.asked_again = 0, [], 0
+        self.heard, self.problems, self.asked_again, self.told_clearly = 0, [], 0, 0
 
     def close(self):
         self.store.close()
@@ -127,6 +127,7 @@ class Play:
 
     async def _answer(self, answers: dict[str, str]):
         """A customer whom we ask answers. Which of the clear things we asked about again is counted."""
+        self.told_clearly += len(answers)
         sent = [json.loads(i["payload"])["about"] for i in self.store.items("sent", case_id="northwind")]
         for fact in [f for f in (sent or [{}])[-1].get("asks", []) if f in answers]:
             self.asked_again += 1
@@ -375,6 +376,7 @@ async def play(case: dict, pool, source: Path | None = None) -> dict:
             "steps": [{k: s.get(k) for k in STEP} for s in steps],
             "versions": p.engine.reg.versions,
             "asked_again": p.asked_again,
+            "told_clearly": p.told_clearly,
         }
         p.close()
     return {**result, "passed": not result["problems"]}
@@ -450,7 +452,8 @@ def main():
         shutil.move(out, RESULTS / out.name)
     passed, spent = sum(r["passed"] for r in results), log.spent(a.key) - before
     print(f"{passed} of {len(results)} passed, ${spent:.4f} charged")
-    print(f"{sum(r.get('asked_again', 0) for r in results)} clear answers were asked for again")
+    again, told = (sum(r.get(k, 0) for r in results) for k in ("asked_again", "told_clearly"))
+    print(f"{again} of {told} clear answers were asked for again")
 
 
 if __name__ == "__main__":

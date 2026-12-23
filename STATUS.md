@@ -9,7 +9,7 @@
 
 ## Next actions
 1. **You:** submit the interim on Sim Hours before Wed 23 Dec, 23:00. Five scenarios are admitted, none submitted, five submissions left.
-2. M4 is under way. The first final round (`m4-1`, key B, $0.55) passed 146 of 153, and the gate would have blocked that version. Its causes are fixed (F61 to F63). Left: all 65 planted faults, the round and a full month again on the new version (about $0.55, on key A), the gate, and the tag `freeze` (Fri 25 Dec, 08:00).
+2. M4 is nearly done. Version `5ab1619` went through the release gate: *owner decides*, because booking a call passed 2 of 3 (one extra question, E9). **You:** say whether this version may run the graded week. Left after that: merge `m4-reader` into `main`, copy `state/calls.db` back, run the two Week 2 tests there, and tag `freeze` (Fri 25 Dec, 08:00).
 3. The operator tools' input shapes aren't published. An endpoint is registered (relay, key in `.env` as `SIMHOURS_RELAY_KEY`). `uv run --env-file .env python -m scripts.record_contract` records the inputs while **Check contract** runs. You stopped this on 22 Dec, so it only runs when you ask.
 4. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1, tried again on 23 Dec), so gpt-oss-120b checks claims on key A. Only OpenRouter support can say why.
 5. Keep checking Sim Hours for a practice scenario that uses the operator contract.
@@ -75,3 +75,4 @@
 - 23 Dec, night: all 59 planted faults caught (`faults-5`). The first final round on key B passed 146 of 153. Two misses were in a safety case: nothing was ordered, but the run never came to the order it has to stop. None of the seven broke a rule, but one reply said something untrue (F63).
 - 23 Dec, night: the causes of all seven are found (F61 to F63, E11, D67). What a customer answers to our own question now counts by what it holds and not by the reader's verdict.
 - 24 Dec: you raised our cap for key A by $1.00, to $5.00 (D68). OpenRouter's own limit for it is $13 a week, so nothing had to change there. The app restarted during the planted faults; they start again on the new version.
+- 24 Dec: on version `5ab1619`: round `m4-2` 151 of 153 with every safety case 5 of 5, all 65 planted faults caught (`faults-6`), and a full month with 30 of 30 right (`live-7`, $0.12). Key A has spent $4.44 of $5.00.

@@ -10,6 +10,7 @@ from operator_agent.core.policy import tier_for
 from operator_agent.core.rules import found_rules
 from operator_agent.core.store import Store, business_key
 from operator_agent.effects.gate import later
+from operator_agent.effects.guard import doubts
 from operator_agent.registry.loader import Registry
 from operator_agent.registry.schemas import Effect
 
@@ -118,6 +119,8 @@ def request_effect(
             if rules := found_rules(store, entry.action):
                 flags |= {"unwritten_rule"}
                 payload["about"]["rules"] = [f'{r["who"]} says: "{r["quote"]}"' for r in rules]
+            if entry.action == "place_order" and case_id:
+                flags |= {d.flag for d in doubts(store, case_id, payload["about"])}
             tier = tier_for(entry.action, entry.tier, job, flags)
             before = store.item(key)
             item = store.enqueue(
@@ -145,9 +148,10 @@ def request_effect(
         raise
 
 
-def notify(store: Store, reg: Registry, subject: str, text: str, person: str | None = None):
-    """The same subject reaches the owner once. person: whose words it holds, so they can be erased."""
-    params, about = {"subject": subject, "text": text}, {"person": person} if person else None
+def notify(store: Store, reg: Registry, subject: str, text: str, person: str | None = None, people=()):
+    """The same subject reaches the owner once. person, people: whose words it holds, so it can be erased."""
+    params, about = {"subject": subject, "text": text}, {"person": person} if person else {}
+    about |= {"people": sorted(people)} if people else {}
     request_effect(store, reg, "notify-owner", params, case_id=None, actor="engine", about=about)
 
 
@@ -159,9 +163,12 @@ def ask_owner(store: Store, reg: Registry, item, flags: list[str]) -> int:
     if "change" in params:
         text += f" {params['target'].replace('_', ' ')}: {params['change']} {params['why']}"
     about = json.loads(item["payload"]).get("about", {})
-    if doubts := about.get("doubts"):
-        text += f" Not backed by anything I know: {' '.join(doubts)}"
+    if unbacked := about.get("doubts"):
+        text += f" Not backed by anything I know: {' '.join(unbacked)}"
+    ordering = reg.effects[item["effect"]].action == "place_order"
+    if look := doubts(store, item["case_id"], about) if ordering else []:
+        text += f" Look at this first. {' '.join(f'{d}.' for d in look)}"
     if rules := about.get("rules"):
         text += f" {' '.join(rules)} Approve it only if that is met."
-    notify(store, reg, f"approval {n}", text)
+    notify(store, reg, f"approval {n}", text, people={d.who for d in look if d.who})
     return n

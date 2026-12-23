@@ -20,6 +20,8 @@ SWEPT = {
 }
 # Fields of a log entry that can hold someone's words.
 WORDS = ("context", "reason", "questions", "before", "after", "why")
+# The same for our notes on an outbox item.
+NOTED = ("asked", "says_back", "work", "unread", "doubts")
 
 
 def _set(store: Store, table: str, row_id: int, **fields):
@@ -69,10 +71,12 @@ def _erase_content(store: Store, pid: str, cases: list[str], gone: str) -> list[
                 store.finish_event(e["id"], "done", gone)
     for i in store.db.execute("SELECT * FROM outbox WHERE run=?", (run,)).fetchall():
         payload = json.loads(i["payload"])
-        if i["person"] == pid or payload.get("about", {}).get("person") == pid:
+        about = payload.get("about", {})
+        if pid in (i["person"], about.get("person"), *about.get("people", [])):
             keys.append(i["key"])
             for part in ("params", "request"):
                 payload[part] = {k: v if k == "slot" else gone for k, v in payload[part].items()}
+            payload["about"] = {k: v for k, v in about.items() if k not in NOTED}
             _set(store, "outbox", i["id"], payload=json.dumps(payload), payload_hash=digest(payload))
     for r in store.db.execute("SELECT * FROM memory WHERE run=? AND person=?", (run, pid)).fetchall():
         _set(store, "memory", r["id"], text=gone, status="forgotten")

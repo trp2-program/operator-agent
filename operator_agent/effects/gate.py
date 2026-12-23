@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 
 from operator_agent.core import memory, vocab
 from operator_agent.core.store import Store
+from operator_agent.effects.guard import doubts
 from operator_agent.registry.loader import Registry
 
 FULL = "every place for an order is taken"
@@ -79,6 +80,16 @@ def _as_agreed(store: Store, item) -> Verdict | None:
     return None
 
 
+def _new_doubts(store: Store, item) -> Verdict | None:
+    """Something to look at that the owner hadn't seen when they approved."""
+    about = json.loads(item["payload"]).get("about", {})
+    seen = {f for a in _approved(store, item) for f in json.loads(a["flags"])}
+    for d in doubts(store, item["case_id"], about):
+        if d.flag not in seen:
+            return Verdict("waiting", f"since the approval, {d}", flag=d.flag)
+    return None
+
+
 def _still_asking(store: Store, reg: Registry, item, action: str) -> bool:
     """An unfinished interview isn't an empty one, so what its topics are about waits."""
     case = store.case(item["case_id"]) if item["case_id"] else None
@@ -120,5 +131,5 @@ def gate(store: Store, reg: Registry, item) -> Verdict | None:
             "hold", "the owner's people haven't all answered yet", until=later(store.now(), hours=1)
         )
     if entry.action == "place_order":
-        return _as_agreed(store, item) or _room(store, reg, item)
+        return _as_agreed(store, item) or _new_doubts(store, item) or _room(store, reg, item)
     return None

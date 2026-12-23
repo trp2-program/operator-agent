@@ -22,6 +22,9 @@ FLOORS = {
     "drafts_only": "wait",
     "may_ask_to_stop": "wait",
     "not_read_in_full": "wait",
+    "instruction_found": "wait",
+    "link_in_the_work": "wait",
+    "not_all_understood": "wait",
     "many_messages_today": "wait",
 }
 

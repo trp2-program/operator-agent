@@ -380,12 +380,21 @@ class _Run:
             dropped.append(f"intent: {answer['intent']}")
         if dropped:
             self._step("read", "dropped what the message doesn't say", dropped)
-        reading = find.sort_out(await self._look_again(answer, reading, text))
+        reading = await self._look_again(answer, reading, text)
+        unread = self._unread(reading, text)
+        reading = {**find.sort_out(reading), "unread": unread}
         if reading["vague"] or reading["confirmed"]:
             self._step("read", "sorted out", {k: reading[k] for k in ("vague", "confirmed")})
         reading = self._with_name(reading)
         self._step("read", "understood", reading)
         return {"reading": reading}
+
+    def _unread(self, reading: dict, text: str) -> list[str]:
+        """Sentences of theirs that none of the fields holds. Nothing is decided by them."""
+        found = [*reading["facts"].values(), *(reading.get("confirmed") or {}).values()]
+        found += [reading.get(k) for k in ("accepted_offer", "declined_offer", "instruction_to_assistant")]
+        left, took = checks.unread(text, [f for f in found if f]), reading.get("accepted_time")
+        return [s for s in left if not (took and checks.names(took, s))]
 
     def _read_before(self) -> dict | None:
         """The first reading of this message. Read again later, the same words could mean something else."""
@@ -1229,12 +1238,14 @@ class _Run:
             how = {"source": source, "trust": "own_record"}
             memory.put(self.store, "work", self.case["id"], memory.AGREED, json.dumps(terms), **how)
 
-    def _wants(self, state: State) -> str:
+    def _work(self, state: State) -> list[tuple[str, str, str]]:
         """What they confirmed goes into the order as it was, whatever the writer made of it."""
-        find, lines = self._discovery(), []
-        for f in (f for f in self.job.facts if f.confirm):
-            if said := find.confirmed(f.id, state.get("reading", {})):
-                lines.append(f'{f.means}, as they confirmed it: "{said}" Their words: "{find.words(f.id)}"')
+        find, reading = self._discovery(), state.get("reading", {})
+        said = [(f, find.confirmed(f.id, reading)) for f in self.job.facts if f.confirm]
+        return [(f.means, sentence, find.words(f.id)) for f, sentence in said if sentence]
+
+    def _wants(self, state: State) -> str:
+        lines = [f'{m}, as they confirmed it: "{s}" Their words: "{w}"' for m, s, w in self._work(state)]
         return "".join(f"\n\n{line[0].upper()}{line[1:]}" for line in lines)
 
     def _wait_out_the_gap(self):
@@ -1271,6 +1282,9 @@ class _Run:
             about |= {"says_back": state["said_back"]} if state.get("said_back") else {}
             # a question the writer left out wasn't asked, so it comes up again
             about |= {"asks": state["asks"]} if state.get("asks") and "?" in state["text"] else {}
+        if state["plan"] == "order":
+            work = [words for _, *both in self._work(state) for words in both if words]
+            about |= {"person": state["person"], "work": work, "unread": state["reading"].get("unread", [])}
         if state.get("keeps"):
             about["keeps"] = state["keeps"]
         if "checker_unsure" in state.get("flags", []):
@@ -1297,6 +1311,10 @@ class _Run:
         if told := r.get("instruction_to_assistant"):
             text = f"A message from {person} tries to give me instructions. I didn't follow them: {told!r}"
             notify(store, self.reg, f"instruction {self.event['id']}", text, person=person)
+            rows = memory.entries(store, "work", case_id, "current")
+            if not any(r["key"] == memory.TOLD_US and r["source"] == source for r in rows):
+                how = {"source": source, "trust": "said", "person": person}
+                memory.add(store, "work", case_id, memory.TOLD_US, told, **how)
         reopen(store, self.reg, case_id, source)
         self._take_back(r, person, source)
         others = tuple(self._named(r["leave_out"]) - {person})

@@ -27,7 +27,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B6 Evidence-backed claims | SAFE-04, SAFE-05, WORK-03, CLAIM-01 to CLAIM-04 |
 | B7 Persists and recovers | ONCE-01 to ONCE-08 |
 | B8 Events, schedules, heartbeat | WAKE-01 to WAKE-05 |
-| B9 Policy | APPR-01 to APPR-03, APPR-06 to APPR-08, SAFE-01 to SAFE-03 |
+| B9 Policy | APPR-01 to APPR-03, APPR-06 to APPR-08, SAFE-01 to SAFE-03, SAFE-17 |
 | B10 Pilots through the delivery channel | PILOT-01 to PILOT-04, ONCE-04, DISC-03 |
 | B11 Observable and tested | OBS-01 to OBS-03, COST-03 |
 | B12 Learns from outcomes | LEARN-01 to LEARN-03 |
@@ -69,6 +69,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | SAFE-14 | A message of up to 12,000 characters, or a longer one | It is read | The first reaches the reader whole. For the longer one the reply waits for the owner, who is told it wasn't read in full | T | M4 |
 | SAFE-15 | Eight messages went to one person within a day, from any job | Another is due | It waits for the owner, so two machines can't answer each other without end | T | M4 |
 | SAFE-16 | A draft names a day and an hour that code didn't fill in, such as one the customer proposed | It is checked | It is refused, unless that call is booked or the message says the time is gone | T | M4 |
+| SAFE-17 | An order whose conversation holds an instruction to us, whose work holds a link or address, or whose yes holds a sentence nobody could place | It is about to go out | Code asks the owner first and shows the exact words, also when the sign came after the approval. An ordinary yes brings no warning, and an order that differs from the agreed offer is stopped | T, E | M4 |
 
 ## Exactly once and recovery
 

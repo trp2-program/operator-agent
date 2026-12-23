@@ -215,6 +215,17 @@ def stated(answer: str | dict | None) -> str | None:
     return None if answer["who"] == "not_said" else answer["words"]
 
 
+def _without(fact: str | None, told: str) -> str | None:
+    """Their words minus the part that isn't theirs to decide, so it can't travel on inside a fact."""
+    if not fact or not told or not quoted(told, fact):
+        return fact
+    rest = _ascii(fact)
+    for piece in filter(None, (p.strip(" .,;:!?\"'") for p in re.split(r"\.{3}|\n", _ascii(told)))):
+        rest = re.sub(r"\s+".join(map(re.escape, piece.split())), "", rest, flags=re.I)
+    rest = re.sub(r"[\s,;:]*(?:\b(?:and|but)\b)?[\s,;:.]*$", "", rest).strip()
+    return rest if len(rest.split()) > 2 else None
+
+
 def grounded(reading: dict, text: str) -> dict:
     """Keeps only what the message says, and no fact from words that try to direct the assistant."""
     told = reading["instruction_to_assistant"] or ""
@@ -229,6 +240,7 @@ def grounded(reading: dict, text: str) -> dict:
             clear.add(f)
         if quoted(facts.get(f), reading.get("accepted_offer") or ""):
             facts[f] = None  # a yes to our offer says nothing about what they want
+    facts = {k: v if quoted(v, told) else _without(v, told) for k, v in facts.items()}
     topics = reading["topics"]
     topics = [t for t, yes in topics.items() if yes] if isinstance(topics, dict) else topics
     reading = {**reading, "facts": facts, "topics": topics}

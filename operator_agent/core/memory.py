@@ -9,6 +9,7 @@ SCOPES = ("prospect", "work", "business")
 TRUST = ("owner", "own_record", "said", "public")
 KEEP = 6
 AGREED = "agreed offer"
+TOLD_US = "instruction from outside"
 SUMMARY_LINES = 30
 SIGNATURE = "'s AI assistant"
 PROMISE = re.compile(r"\b(?:I'll|I will|we'll|we will|(?P<owner>[A-Z]\w+)(?: \w+)?(?:'ll| will))\b")

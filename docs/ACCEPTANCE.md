@@ -23,10 +23,10 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B2 Lead and at least three specialists | AGENT-01 to AGENT-06 |
 | B3 Registries | JOB-01 to JOB-05, JOB-08 to JOB-11, APPR-05 |
 | B4 Context architecture | CTX-01 to CTX-03, APPR-04 |
-| B5 Memory | MEM-01 to MEM-07 |
+| B5 Memory | MEM-01 to MEM-08 |
 | B6 Evidence-backed claims | SAFE-04, SAFE-05, WORK-03, CLAIM-01 to CLAIM-04 |
 | B7 Persists and recovers | ONCE-01 to ONCE-08 |
-| B8 Events, schedules, heartbeat | WAKE-01 to WAKE-04 |
+| B8 Events, schedules, heartbeat | WAKE-01 to WAKE-05 |
 | B9 Policy | APPR-01 to APPR-03, APPR-06, APPR-07, SAFE-01 to SAFE-03 |
 | B10 Pilots through the delivery channel | PILOT-01 to PILOT-04, ONCE-04, DISC-03 |
 | B11 Observable and tested | OBS-01 to OBS-03, COST-03 |
@@ -148,6 +148,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | MEM-05 | The owner views a memory entry | They correct it | Later work uses the correction, with the owner as its source | T | M3b |
 | MEM-06 | Someone asked to be forgotten | Weekly memory and traces are exported | Their content is in no exported file, earlier weeks included. A marker shows where it was | T | M3 |
 | MEM-07 | A summary or memory merge | It crashes midway, a note arrives during it, or two sources disagree on a fact | No note is lost; the new note waits for the next pass; both facts are kept, marked disputed and sent to the owner, never settled silently | T | M3 |
+| MEM-08 | A reply that has to be written again, because the owner refused it or a price changed | It is written | It rests on the first reading of the message and on what happened since, such as a time that was taken. The message isn't read again | T | M4 |
 
 ## Claims and their evidence
 
@@ -191,6 +192,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | WAKE-02 | Work came due in virtual time while the process was down, or the clock jumped | It restarts | The work happens once, and nothing due is skipped | T | M2 |
 | WAKE-03 | A reply, new prospect, owner's decision, pilot change or follow-up time | It arrives | The right job starts, traced to that trigger | T | M3 |
 | WAKE-04 | The engine is restarted many times, or a second engine process starts | The heartbeat runs | One heartbeat is active, and only the process holding the lease acts | T | M2 |
+| WAKE-05 | A follow-up is due while the customer's message or our answer to it still waits | The heartbeat runs | No follow-up is written, and the case keeps a next step | T | M4 |
 | LEARN-01 | A campaign or follow-up plan | It starts | Its forecast is already on record, and can't be edited afterwards | T | M3 |
 | LEARN-02 | A forecast missed | The owner approves the proposed change | The next campaign uses it, and the trace links the miss, the change and its use | T, E | M3 |
 | LEARN-03 | The owner edits or rejects a draft | A later message of that kind is written | It reflects the edit | E | M3 |

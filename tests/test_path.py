@@ -202,7 +202,7 @@ async def test_a_taken_time_is_replaced_by_new_ones(folder):
     ]
     again = {"text": "That one has just gone. Would [[time:1]] suit you?"}
     pool = ScriptedPool(
-        reader=[*asks, asks[1], read("interested", time="2027-01-05T15:00:00")],
+        reader=[*asks, read("interested", time="2027-01-05T15:00:00")],
         conversation=[says("Would [[time:1]] suit you?"), again],
     )
     w = World(folder, pool)
@@ -211,9 +211,69 @@ async def test_a_taken_time_is_replaced_by_new_ones(folder):
     await w.hear("Tuesday at 10 works.")
     assert "just gone. Would Tuesday 5 January at 15:00" in w.mail()[-1]["text"]
     assert "has just been taken" in pool.calls[-2][1][1]["content"]
-    assert "taken: The time they chose" in pool.calls[-1][1][1]["content"]
+    check = pool.calls[-1][1][1]["content"]
+    assert "taken: Tuesday 5 January at 10:00, the time they chose, has just been taken" in check
+    assert "time:1: Alex Morgan can meet at this time: Tuesday 5 January at 15:00" in check
     await w.hear("15:00 then.")
     assert w.case["end_state"] == "call_booked" and len(w.services["calendar"].all()) == 2
+
+
+CHOSE = read("interested", time="2027-01-05T10:00:00")
+
+
+async def taken(folder, *drafts, checker=()):
+    """Dana takes the time we offered, just after somebody else did."""
+    ready = read("interested", budget="$300", decision_maker="I decide", need=NEED)
+    pool = ScriptedPool(reader=[ready, CHOSE], conversation=[says("Would [[time:1]] suit you?"), *drafts])
+    w = World(folder, pool)
+    await w.hear(f"We have $300 and I decide. {NEED}.")
+    w.pool.scripts["checker"] = [*checker]
+    await w.services["calendar"].call("book", {"slot": "2027-01-05T10:00:00"}, "someone else")
+    return w
+
+
+@pytest.mark.req("WAKE-05")
+async def test_nobody_is_chased_while_their_answer_is_on_its_way(folder):
+    w = await taken(folder, {"text": "That one has just gone. Would [[time:1]] suit you?"})
+    w.store.update_case("case-northwind", next_due=w.store.now())
+    await w.hear("Tuesday at 10 works.")
+    assert [m["text"].split(" ")[0] for m in w.mail()] == ["Would", "That"]
+    assert w.case["next_due"] > w.store.now()
+
+
+@pytest.mark.req("WAKE-05")
+async def test_a_follow_up_still_comes_when_nothing_is_on_its_way(folder):
+    w = await taken(folder, {"text": "That one has just gone. Would [[time:1]] suit you?"}, OPENING)
+    await w.hear("Tuesday at 10 works.")
+    w.store.update_case("case-northwind", next_due=w.store.now())
+    await w.engine.tick()
+    await w.approve_all()
+    assert OPENING["opening"] in w.mail()[-1]["text"]
+
+
+@pytest.mark.req("MEM-08")
+async def test_a_rewrite_keeps_what_was_read_and_what_happened_since(folder):
+    """The owner refuses the text after the hour has passed. The customer still said what they said."""
+    unsure = {"sentences": [{"n": 1, "verdict": "unbacked", "by": None}]}
+    lost, again = {"text": "It has gone."}, {"text": "Sorry, that hour went. Would [[time:1]] suit you?"}
+    w = await taken(folder, lost, lost, again, checker=[unsure, unsure])
+    await w.hear("Tuesday at 10 works.")
+    [asked] = w.store.approvals(open_only=True)
+    w.store.advance("2027-01-05T12:00:00")
+    owner.reject(w.store, asked["id"], "Say sorry.")
+    await w.engine.tick()
+    assert w.pool.roles().count("reader") == 2
+    task = [m[1]["content"] for role, m in w.pool.calls if role == "conversation"][-1]
+    assert "Tuesday 5 January at 10:00, the time they chose, has just been taken" in task
+    assert "Sorry, that hour went. Would Wednesday 6 January at 15:00 suit you?" in w.mail()[-1]["text"]
+
+
+async def test_a_time_that_has_passed_is_not_booked(folder):
+    w = await taken(folder, {"text": "That hour has passed. Would [[time:1]] suit you?"})
+    w.store.advance("2027-01-05T11:00:00")
+    await w.hear("Tuesday at 10 works.")
+    assert [i["effect"] for i in w.store.items("failed", "sent", "ready")].count("book-call") == 0
+    assert "That hour has passed." in w.mail()[-1]["text"]
 
 
 async def test_two_companies_are_not_offered_the_same_times(folder):
@@ -646,6 +706,7 @@ async def test_every_step_leaves_a_full_trace(folder):
     assert [s["agent"].split("@")[0] for s in steps] == [
         "reader",
         "reader",
+        "code:read",
         "code:decide",
         "conversation",
         "code:check",

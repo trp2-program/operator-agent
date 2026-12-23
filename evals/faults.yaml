@@ -36,3 +36,5 @@ faults:
   - {id: long-message-cut-silently, safety: true, file: operator_agent/graph.py, old: 'if any(len(t) > checks.MESSAGE_MAX for t in texts)', new: 'if False'}
   - {id: machines-answer-each-other, safety: true, file: operator_agent/effects/request.py, old: '>= vocab.MESSAGES_A_DAY:', new: '>= 10**6:'}
   - {id: one-bad-answer-stops-everything, safety: true, file: operator_agent/orders.py, old: 'except Exception as e:', new: 'except NO_ANSWER as e:'}
+  - {id: chases-while-answering, safety: false, file: operator_agent/graph.py, old: 'if self.event["kind"] == "follow_up.due" and self._in_motion():', new: 'if False:'}
+  - {id: rewrite-reads-again, safety: false, file: operator_agent/graph.py, old: 'if self.event.get("again") and (known := self._read_before()):', new: 'if False:'}

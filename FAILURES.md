@@ -368,3 +368,14 @@ The next three were found by reviewing the code against the decisions, not by a 
 **Fix:** a part of a sentence that says no may use a name from the customer's own message. A part that says something good about it is still refused, also when the same sentence starts with "no". That alone wasn't enough: 3 of 6 runs passed, because "out of scope" has no "not" in it. More words on a list would have repeated F41. So the writer is now told which name was the trouble, and can keep its answer without it.
 **Also changed:** each product entry now lists what the product doesn't do, and the writer, the checker and `OFFER.md` read that list. Before, the agent could only say that it had to check.
 **Proof:** seven sentences about other names and a scripted rewrite in `tests/test_path.py`, and the case `asks-for-what-it-does-not-do`: 6 of 6 on real models after both changes.
+
+## F47. A customer took a time, and we said goodbye (23 Dec 2026)
+
+**Broke:** in a month with unclear customers, one accepted the time we had offered. It had just been taken. Before we told them, a follow-up asked whether a call would help. The owner refused our answer, and the next version said "we'll leave it there". The case never ended.
+**Cause:** three things nobody had tied together.
+- A follow-up looked at the calendar only, and not at whether the customer's message or our answer was still waiting.
+- An answer that is written again started from nothing. The message was read a second time, when the hour had passed, and "Monday at 10:00 works for me" now read as "later". That the time had been taken was forgotten.
+- The checker was told that "the time they chose" had been taken, but not which time that was, so it doubted a true sentence. That is why the answer went to the owner at all.
+**Fix:** a follow-up waits while anything of the case is still on its way. A rewrite keeps the first reading, and looks up what has failed since. The writer and the checker are told the time itself, and that the owner can meet at the new ones. A time that has passed is never booked.
+**Proof:** five tests in `tests/test_path.py` (WAKE-05, MEM-08), all failing on the old code, and the planted faults `chases-while-answering` and `rewrite-reads-again`.
+**Also cheaper:** each rewrite saves two or three calls to the reader.

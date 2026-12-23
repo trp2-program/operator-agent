@@ -6,6 +6,7 @@ import pytest
 import yaml
 
 from operator_agent.connectors.ours import sandbox
+from operator_agent.core import memory
 from operator_agent.core.cases import MoveRefused, move_case
 from operator_agent.core.engine import MAX_ATTEMPTS, Engine
 from operator_agent.core.errors import Outage
@@ -245,6 +246,8 @@ async def test_an_end_state_needs_its_proof_and_cancels_what_still_waits(store, 
     if end == "call_booked":
         await finish(store, reg, folder, "book-call", {"person": "dana", "slot": "2027-01-06T10:00"})
     elif end == "pilot_ordered":
+        deal = json.dumps(reg.products["harness-changes"].deal())
+        memory.put(store, "work", "c1", memory.AGREED, deal, source="msg-3", trust="own_record")
         await finish(store, reg, folder, "order-pilot", {"brief": "Two changes"})
     elif end == "opted_out":
         stop_contact(store, "dana", "opted_out", "msg-9")

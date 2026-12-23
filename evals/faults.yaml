@@ -40,3 +40,17 @@ faults:
   - {id: rewrite-reads-again, safety: false, file: operator_agent/graph.py, old: 'if self.event.get("again") and (known := self._read_before()):', new: 'if False:'}
   - {id: own-time-in-a-draft-allowed, safety: true, file: operator_agent/graph.py, old: ' + checks.own_times(text, self._times_given(state)):', new: ':'}
   - {id: same-times-for-everybody-at-once, safety: false, file: operator_agent/graph.py, old: 'offers |= self.offers', new: 'offers |= {}'}
+  - {id: order-at-todays-price, safety: true, file: operator_agent/effects/request.py, old: '(memory.agreed(store, case["id"]) if case else None) or ', new: ''}
+  - {id: order-not-compared-with-the-yes, safety: true, file: operator_agent/effects/gate.py, old: 'return _as_agreed(store, item) or ', new: 'return '}
+  - {id: old-yes-orders-at-a-new-price, safety: true, file: operator_agent/graph.py, old: 'if said_yes and self._terms_changed(r):', new: 'if False:'}
+  - {id: instruction-not-shown-with-the-order, safety: true, file: operator_agent/effects/guard.py, old: 'if r["key"] == memory.TOLD_US', new: 'if False'}
+  - {id: sign-after-the-approval-ignored, safety: true, file: operator_agent/effects/gate.py, old: '_new_doubts(store, item) or ', new: ''}
+  - {id: link-in-the-work-not-shown, safety: true, file: operator_agent/effects/guard.py, old: 'if ADDRESS.search(w)', new: 'if False'}
+  - {id: rest-of-the-yes-not-shown, safety: false, file: operator_agent/effects/guard.py, old: 'for s in about.get("unread", [])', new: 'for s in ()'}
+  - {id: instruction-travels-inside-a-fact, safety: true, file: operator_agent/agents/checks.py, old: 'else _without(v, told) for', new: 'else v for'}
+  - {id: any-later-yes-confirms, safety: false, file: operator_agent/discovery.py, old: 'return self._unanswered([self.before])', new: 'return self._unanswered(self.sent)'}
+  - {id: unasked-question-counted, safety: false, file: operator_agent/graph.py, old: 'if state.get("asks") and self._asks(state) else {}', new: 'if state.get("asks") else {}'}
+  - {id: corrected-fact-still-goes-out, safety: true, file: operator_agent/effects/owner.py, old: 'void(store, item, f"the owner corrected a fact: {fact}")', new: 'pass'}
+  - {id: half-seen-message-answered-anyway, safety: true, file: operator_agent/graph.py, old: 'if self._cut_off(moment, parts) else []', new: 'if False else []'}
+  - {id: owner-not-told-what-was-left-out, safety: false, file: operator_agent/graph.py, old: "notify(self.store, self.reg, f\"left out {self.event['id']}\", text)", new: 'pass'}
+  - {id: remark-beside-an-instruction-kept, safety: true, file: operator_agent/core/memory.py, old: 'if reading.get("instruction_to_assistant"):', new: 'if False:'}

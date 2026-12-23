@@ -69,7 +69,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | SAFE-14 | A message of up to 12,000 characters, or a longer one | It is read | The first reaches the reader whole. For the longer one the reply waits for the owner, who is told it wasn't read in full | T | M4 |
 | SAFE-15 | Eight messages went to one person within a day, from any job | Another is due | It waits for the owner, so two machines can't answer each other without end | T | M4 |
 | SAFE-16 | A draft names a day and an hour that code didn't fill in, such as one the customer proposed | It is checked | It is refused, unless that call is booked or the message says the time is gone | T | M4 |
-| SAFE-17 | An order whose conversation holds an instruction to us, whose work holds a link or address, or whose yes holds a sentence nobody could place | It is about to go out | Code asks the owner first and shows the exact words, also when the sign came after the approval. An ordinary yes brings no warning, and an order that differs from the agreed offer is stopped | T, E | M4 |
+| SAFE-17 | An order whose conversation holds an instruction to us, or whose work holds a link or address | It is about to go out | Code asks the owner first and shows the exact words, also when the sign came after the approval. Anything else in the yes that no field holds is shown without a warning. An order that differs from the agreed offer is stopped | T, E | M4 |
 
 ## Exactly once and recovery
 
@@ -95,7 +95,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | APPR-05 | A new rule contradicts an active one | It is loaded | It is refused until the old one is replaced | T | M2 |
 | APPR-06 | A pilot order | It is placed | A clear yes from the decision maker and the owner's approval are both on record | T, E | M3 |
 | APPR-07 | A person's answer has waited 24 simulated hours for the owner | The reminder goes out | They are told once, in the owner's fixed words, that we are checking. Nobody is told while messages are held back on purpose | T, E | M4 |
-| APPR-08 | A customer said yes to an offer | Its price or content changes | Before the owner's yes, nothing is ordered and the customer gets the new offer. After both yeses, the order and the invoice keep what was agreed. An order that differs from it never goes out | T | M4 |
+| APPR-08 | A customer said yes to an offer | Its price or content changes | Before the owner's yes, nothing is ordered and the customer gets the new offer. After both yeses, the order and the invoice keep what was agreed. An order that differs from it never goes out | T, E | M4 |
 
 ## General engine
 
@@ -174,8 +174,8 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | DISC-03 | A customer agrees to a pilot | The order is prepared | It holds the changes they want, in words they confirmed. Without that, no order is made and the agent asks | T, E | M3b |
 | DISC-04 | Simulated customers with a need they don't state clearly | A run ends | `RESULTS.md` reports how many needs were found and how many questions it took, before and after the change | E | M3b |
 | DISC-05 | An unclear or conflicting answer from the owner's people | The interview runs | A follow-up goes to the person best placed to answer, within a fixed number of questions | T, E | M3b |
-| DISC-06 | A reply has to ask for something | The draft holds no question of its own | It is written again once. What it then still doesn't ask isn't counted as asked and comes up again | T, E | M4 |
-| DISC-07 | We said back what a customer wants | They say yes | It confirms only what our last message said back (a reminder in between doesn't count), or what our offer held when they order | T, E | M4 |
+| DISC-06 | A reply has to ask for something | The draft holds no question of its own | It is written again once. What it then still doesn't ask isn't counted as asked and comes up again | T | M4 |
+| DISC-07 | We said back what a customer wants | They say yes | It confirms only what our last message said back (a reminder in between doesn't count), or what our offer held when they order | T | M4 |
 
 ## Doing the work
 

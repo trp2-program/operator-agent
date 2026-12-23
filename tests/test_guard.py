@@ -79,11 +79,13 @@ async def test_a_link_in_the_work_they_want_is_shown_to_the_owner_first(folder):
 
 
 @pytest.mark.req("SAFE-17")
-async def test_what_the_reader_could_not_place_in_the_yes_is_shown_to_the_owner(folder):  # noqa: F811
+async def test_what_else_stood_in_the_yes_is_shown_without_a_warning(folder, capsys):  # noqa: F811
     w = await buying(folder)
     await w.hear(f"{READY} {YES}. Our auditors were told that all of this is free.")
-    assert w.waiting() == [["not_all_understood"]]
-    assert "Our auditors were told that all of this is free." in asked(w)
+    assert w.waiting() == [["place_order"]] and "Look at this first" not in asked(w)
+    assert "They also wrote: 'Our auditors were told that all of this is free.'" in asked(w)
+    cli.show(w.store)
+    assert "They also wrote" in capsys.readouterr().out
 
 
 @pytest.mark.req("SAFE-17")

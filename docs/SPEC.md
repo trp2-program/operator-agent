@@ -260,6 +260,8 @@ Agents are registry entries that jobs share. The table shows them in the sales j
 
 **What the reader reports is checked too.** It quotes the words that show the intent, and code drops any fact, name or refusal the message doesn't contain, and any fact found inside an instruction to the assistant. If it reports an opt-out or a deletion request without matching words, nobody is answered, the follow-ups stop, and the owner is told.
 
+**A yes counts for what it answered.** A confirmation counts only for what our last message said back; a reminder in between changes nothing (DISC-07). A yes to an offer is kept with the offer as they read it, and the order and the invoice use that (APPR-08). A draft that has to ask something and doesn't is written again once, and a question that still isn't in it doesn't count as asked (DISC-06).
+
 **What the customer reads is checked twice.** Code refuses a draft that shows how it was made or that writes more than its gap in the template (SAFE-11). A word such as "registry" or another script is refused only when the customer and our entries never used it (SAFE-12). The evals and the market then look at every sent message with patterns of their own, so a hole in the product's check doesn't hide itself.
 
 **Skills** are folders among the registries, `registries/skills/<name>/SKILL.md`: `price-question`, `vague-need` and `security-question` so far. A writer always sees the names and descriptions of its job's skills. The full text is added only when the message calls for it. Each skill names its signals (`when`, such as `topic.price` or `vague`), and code finds those in the reader's fields and in the reply it plans. A skill holds advice only: it can't add a tool or change a permission, and the rules win where they differ.
@@ -284,12 +286,15 @@ The checker is never from the writer's family. If all its models fail, the messa
 
 Interviewer 2,000 tokens · Reader 5,000 · Conversation 5,000 · Research 2,000 · Lead 4,000 · Delivery 2,500 · Checker 3,000 · Assistant 3,000. Each month's record holds what was really used. Stable text goes first so providers can cache it. Commitments and opt-outs are read from their tables every time, so summarising a conversation can't lose them.
 
+**Too much text** is cut in the middle of the longest thing somebody wrote, never in our own rules. The cut is logged and the owner is told once. When it is part of the message being answered, the reply waits for the owner (CTX-04).
+
 ### Memory
 
 No model writes memory. Code keeps it, so a summary can't invent or lose anything.
 - **Facts** are the prospect's own words with their source, person, time and trust. Two answers are compared by what they mean (an amount, a person), as the job's `fact_kinds` says. A clash is kept as disputed, sent to the owner, and the fact counts as unknown until it is settled.
 - **Promises** are found by code in our own sent messages, with a due date. The writer sees the open ones and names those it keeps. A day after its date a promise counts as broken, and the owner hears it once.
-- **Summaries** are one dated line per older note; the last six messages stay in full.
+- **Summaries** are one dated line per older note; the last six messages stay in full. A note also holds what the customer said that fits no field, in their own words and at most 400 characters in all. Only writers see it, and code decides nothing by it. A message with an instruction in it adds none (MEM-10).
+- **Corrections** by the owner replace the fact and send back every mail or order written on the old one that isn't out yet (MEM-09).
 - **Forgetting** runs in one transaction over every table, then cleans the services, checkpoints and exported files. A crash only repeats it. A hash of the address keeps the person recognisable if they write again.
 
 ### Claims stay current
@@ -497,6 +502,9 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D59 | Keep it general | Sales wording and rules move out of the engine; fixes follow the general-cause rule; the held-out market is written before M3b's changes | Your question, 22 Dec |
 | D60 | The reader decides what a message means (follows D59) | Word lists may only add caution, never overrule the reader. A line that says only "stop" still needs no model. A yes counts only while it stands | You asked for the review's fixes, 22 Dec |
 | D61 | Key A's cap (changes D8) | Raised by $1.50 to $4.00, so the rest of M4 runs on key A. Key B stays at $2.50, for the submitted, practice and graded weeks | You decided, 23 Dec |
+| D62 | The agreed price | An order and its invoice hold what the customer said yes to. When the offer changes before the owner's yes, the customer is asked again; after both yeses the agreed price stands | You approved the seven fixes, 23 Dec |
+| D63 | Order guard | Code decides whether an order goes on, waits with the suspicious words shown, or stops. The reader's word is one sign among several | You approved the seven fixes, 23 Dec |
+| D64 | Side remarks | Kept word for word in the notes, by code, for writers only. No model summarises | You approved the seven fixes, 23 Dec |
 | D53 | Effects as entries (revises the honest limit in section 5) | Connectors in code, effects as registry entries run through events and a dispatcher. The five existing effects become entries in M2. A new effect from entries only is proven in M3b and can be cut first | Your question, 21 Dec |
 
 D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026. D53 was approved on 21 Dec and D54 on 22 Dec, and D55 to D59 were added at your request on 22 Dec, all after G2.

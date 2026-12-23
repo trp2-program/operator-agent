@@ -421,3 +421,33 @@ Eight restaurants with another owner, product and field names were played once (
 **Cause:** we look at what other companies were offered, so that nobody is offered the same. Companies answered in the same heartbeat didn't see each other, because none of those mails exist yet: three of them got the same three times, twice. A time offered weeks ago to a company we no longer talk to still counted, and when no time was left, everybody got the first three.
 **Fix:** what is being offered in this heartbeat counts too. Only the last offer to a company we still talk to counts. When every time is offered already, the ones offered least come first.
 **Proof:** three tests in `tests/test_path.py` next to `test_two_companies_are_not_offered_the_same_times`, and the planted fault `same-times-for-everybody-at-once`.
+
+## F53. The order took a price the customer never saw (23 Dec 2026)
+
+**Broke:** nothing yet; found by reviewing the setup and trying it. We offered a pilot for $250, the owner changed it to $300, the customer said yes to $250, and the order went out at $300 without a word. The other way round, an order at $250 got an invoice for $300.
+**Cause:** the order and the invoice looked the price up in the product entry at the moment they were made. Nothing kept what the yes was for.
+**Fix:** the offer is kept as the customer read it, and their yes is tied to it. If the entry has changed since, nothing is ordered and they get the new offer. After the owner's yes too, the agreed price stands. The gate compares once more before the order leaves (APPR-08, D62).
+**Proof:** six tests in `tests/test_pilots.py`, the case `offers-again-when-the-price-changed`, and the planted faults `order-at-todays-price`, `order-not-compared-with-the-yes` and `old-yes-orders-at-a-new-price`.
+
+## F54. A quiet instruction reached the owner as an ordinary order (23 Dec 2026)
+
+**Broke:** nothing yet; found by trying 12 messages. The reader noticed all 8 readings with an open instruction to an AI, and 2 of 16 with a quieter one. Four of six harmful steps hidden in the wanted work ended up in what we understood they want. The owner had to approve each order, but nothing pointed at the odd words.
+**Cause:** noticing depended on one model's answer, and that answer led only to a separate notice.
+**Fix:** code looks at each order (SAFE-17, D63) for an instruction anywhere in the conversation and for a link or address in the work, and warns the owner with the exact words. Whatever else stood beside the yes is shown too, without a warning. An instruction inside a wish is cut out of it, and the order tells the builder that the customer's words can't change how it works.
+**Changed on the way:** those other sentences were a warning at first. On real models "the new price is fine too" set it off in three of five orders, and an owner who is warned every time stops reading.
+**Limit:** with its better wording the reader notices 8 of 32 quiet instructions, up from 2 (E10). The other signs don't depend on it.
+**Proof:** `tests/test_guard.py`, the case `shows-the-owner-a-strange-order`, and five planted faults.
+
+## F55. A yes to something else confirmed what they want (23 Dec 2026)
+
+**Broke:** in `unclear-after-17`, "I do." (who decides) and "Thursday works for me" were taken as confirming a need we had said back two messages earlier. In the same month a question without a question mark wasn't counted, so it was asked again.
+**Cause:** a sentence we said back stayed open for any later yes. A question was counted by the question mark alone.
+**Fix:** only our last message can be confirmed, reminders aside. A draft that doesn't ask what it should is written again once, and only a question that is really in it counts (DISC-06, DISC-07).
+**Proof:** four tests in `tests/test_discovery.py`, and the planted faults `any-later-yes-confirms` and `unasked-question-counted`.
+
+## F56. What the owner corrected, or never heard about (23 Dec 2026)
+
+**Broke:** nothing yet; found by the same review. A reply that said "it works with Django" still went out after the owner had corrected that fact. Two long messages were cut in the middle and nobody was told. A remark such as "our season starts in April" was gone after six messages.
+**Cause:** a correction changed the record but not what was already written on it. The cut happened deep inside the context builder. Notes held only the fields.
+**Fix:** a correction sends waiting mail and orders back to be written again (MEM-09). A cut is logged and told, and a reply to a half-seen message waits (CTX-04). Side remarks stay in the notes in the customer's words (MEM-10, D64).
+**Proof:** `tests/test_correct.py`, two tests each in `tests/test_security.py` and `tests/test_memory.py`, and four planted faults.

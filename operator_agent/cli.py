@@ -10,7 +10,7 @@ from operator_agent.core import forget, memory
 from operator_agent.core.rules import drop_rule
 from operator_agent.core.store import Store
 from operator_agent.effects import owner
-from operator_agent.effects.guard import doubts
+from operator_agent.effects.guard import doubts, remarks
 from operator_agent.registry.loader import load
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -31,6 +31,8 @@ def show(store: Store, only: int | None = None) -> bool:
             print(f"    Not backed: {doubt}")
         for doubt in doubts(store, item["case_id"], about) if "work" in about else []:
             print(f"    Look at this first. {doubt}")
+        if also := remarks(about):
+            print(f"    {also}")
         for rule in payload.get("about", {}).get("rules", []):
             print(f"    Only if this is met. {rule}")
     return bool(waiting)

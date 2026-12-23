@@ -10,7 +10,7 @@ from operator_agent.core.policy import tier_for
 from operator_agent.core.rules import found_rules
 from operator_agent.core.store import Store, business_key
 from operator_agent.effects.gate import later
-from operator_agent.effects.guard import doubts
+from operator_agent.effects.guard import doubts, remarks
 from operator_agent.registry.loader import Registry
 from operator_agent.registry.schemas import Effect
 
@@ -168,7 +168,9 @@ def ask_owner(store: Store, reg: Registry, item, flags: list[str]) -> int:
     ordering = reg.effects[item["effect"]].action == "place_order"
     if look := doubts(store, item["case_id"], about) if ordering else []:
         text += f" Look at this first. {' '.join(f'{d}.' for d in look)}"
+    text += f" {also}" if (also := remarks(about) if ordering else "") else ""
     if rules := about.get("rules"):
         text += f" {' '.join(rules)} Approve it only if that is met."
-    notify(store, reg, f"approval {n}", text, people={d.who for d in look if d.who})
+    whose = {d.who for d in look} | {about.get("person")} if ordering else set()
+    notify(store, reg, f"approval {n}", text, people=whose - {None})
     return n

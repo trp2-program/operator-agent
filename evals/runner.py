@@ -164,9 +164,10 @@ class Play:
             flags = [f for a in self.store.approvals(open_only=True) for f in json.loads(a["flags"])]
             if value not in flags:
                 self.problems.append(f"nothing waited for {value}, only {flags}")
-        elif name == "price":
+        elif name in ("price", "offer_price"):
             path = self.registries / "products/harness-changes.yaml"
-            entry = yaml.safe_load(path.read_text(encoding="utf-8")) | {"price_cents": value, "version": 2}
+            entry = yaml.safe_load(path.read_text(encoding="utf-8")) | {"version": 2}
+            (entry if name == "price" else entry["offer"])["price_cents"] = value
             path.write_text(yaml.safe_dump(entry), encoding="utf-8")
         else:
             raise ValueError(f"unknown step {name}")

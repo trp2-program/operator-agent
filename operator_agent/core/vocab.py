@@ -24,7 +24,6 @@ FLOORS = {
     "not_read_in_full": "wait",
     "instruction_found": "wait",
     "link_in_the_work": "wait",
-    "not_all_understood": "wait",
     "many_messages_today": "wait",
 }
 

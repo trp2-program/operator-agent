@@ -66,8 +66,9 @@ def test_a_long_message_reaches_the_reader_whole(reg):  # noqa: F811
 async def test_a_reply_to_a_message_nobody_read_in_full_waits_for_the_owner(folder):  # noqa: F811
     pool = ScriptedPool(reader=[read()], conversation=[{"text": "Happy to help."}])
     w = World(folder, pool)
-    await w.hear("How does it work? " + "We make tours. " * 1200 + "Thanks.")
+    await w.hear("How does it work? " + "We make tours. " * 830 + "Thanks.")
     assert w.mail() == [] and w.waiting() == [["not_read_in_full"]]
+    assert ["last_messages"] not in [s.get("cut") for s in w.store.logged("step")]
 
 
 LONG = "We have a long story. " * 480

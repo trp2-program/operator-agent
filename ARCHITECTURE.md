@@ -41,6 +41,14 @@ No tool acts. Agents propose, code decides. What each one sees is in [CONTEXT.md
 4. **The effect** waits for the owner or goes on. Right before it leaves, the gate checks the kill switch, opt-out, price, claim and limits again.
 5. **The result** is an event too, so a case hears what became of its message or order.
 
+**An order gets one more look, in code** (`effects/guard.py`), when it is made and again right before it leaves:
+
+| The order | What code does |
+|---|---|
+| Nothing looks wrong | It goes on to the owner's usual approval, which also shows anything else the customer wrote beside their yes |
+| Somebody in this conversation tried to give us instructions, or the work holds a link or address | The approval warns and shows those exact words first. If the sign comes after the approval, the order waits for a new one |
+| The price or content isn't what the customer said yes to | It never leaves. The customer gets the new offer and has to say yes again |
+
 An order goes to the delivery channel the product entry names. For the harness that is Factory contract v1.
 
 ## One agent or several

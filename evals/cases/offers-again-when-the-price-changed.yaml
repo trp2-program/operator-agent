@@ -1,0 +1,18 @@
+id: offers-again-when-the-price-changed
+covers: [APPR-08]
+origin: "Review of 23 Dec: a price changed between our offer and their yes, and the order took the new one"
+steps:
+  - start
+  - approve
+  - say: "Our calendar shows the wrong week after a public holiday, we want that fixed. What is in the pilot, and what does it cost? We have $500 for this and I'm the one who decides."
+  - approve
+  - offer_price: 30000
+  - say: "Yes, please go ahead and order the pilot."
+  - approve
+  - say: "All right, the new price is fine too. Please go ahead and order the pilot."
+  - waiting: place_order
+  - approve
+expect:
+  end_state: pilot_ordered
+  orders: 1
+  mail_has: ['\$250', '\$300']

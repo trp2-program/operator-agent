@@ -10,7 +10,7 @@ from operator_agent.effects import owner
 from operator_agent.effects.request import request_effect
 from operator_agent.registry.loader import load
 from tests.test_path import DOUBT, NEED, SAID_BACK, ScriptedPool, World, folder, read, says  # noqa: F401
-from tests.test_registry import REG
+from tests.test_registry import REG, change
 
 SAYS = load(REG).jobs["sales"].ordering.says
 ASKS = f"What is the pilot? {NEED}."
@@ -374,7 +374,13 @@ async def test_the_invoice_asks_for_the_price_that_was_agreed(folder):  # noqa: 
 
 
 @pytest.mark.req("APPR-08")
-async def test_an_order_on_other_terms_than_they_agreed_to_never_goes_out(folder):  # noqa: F811
+@pytest.mark.parametrize("names", [("quantity", "price_cents"), ("count", "amount")])
+async def test_an_order_on_other_terms_than_they_agreed_to_never_goes_out(folder, names):  # noqa: F811
+    def rename(d):
+        d["derived"] = {k: v for k, v in d["derived"].items() if not v.startswith("deal.")}
+        d["derived"] |= {names[0]: "deal.quantity", names[1]: "deal.price_cents"}
+
+    change(folder / "registries/effects/order-pilot.yaml", rename)
     w = await offered(folder)
     await w.hear(f"We have $500 and I decide. {YES}.")
     terms = memory.agreed(w.store, "case-northwind") | {"price_cents": 20000}

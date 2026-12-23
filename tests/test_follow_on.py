@@ -21,7 +21,7 @@ BILL = {
     "summary": "Bill the customer",
     "action": "bill",
     "params": {"person": {"type": "string"}},
-    "derived": {"to": "person.address", "cents": "product.offer.price_cents", "money": "product.currency"},
+    "derived": {"to": "person.address", "cents": "deal.price_cents", "money": "deal.currency"},
     "connector": "http",
     "host": "billing.example",
     "operation": "create_invoice",

@@ -220,3 +220,26 @@ def test_the_engine_code_names_no_stage_product_or_job():
         e.effect for j in r.jobs.values() for e in (j.closing, j.ordering, *j.follow_on) if e and e.effect
     }
     assert not names & _engine_strings()
+
+
+@pytest.mark.req("APPR-08")
+@pytest.mark.parametrize(
+    ("changes", "reason"),
+    [
+        (
+            {"price_cents": "product.offer.price_cents"},
+            "takes product.offer.price_cents from the product entry",
+        ),
+        ({"price_cents": "product.price_cents"}, "must take price_cents from the deal"),
+        ({"quantity": "case.id"}, "must take quantity from the deal"),
+    ],
+)
+def test_an_order_entry_takes_its_terms_from_what_they_agreed_to(reg, changes, reason):
+    change(reg / "effects/order-pilot.yaml", lambda d: d["derived"].update(changes))
+    assert reason in refused(reg)
+
+
+@pytest.mark.req("APPR-08", "SAFE-17")
+def test_what_a_job_orders_with_is_always_treated_as_an_order(reg):
+    change(reg / "effects/order-pilot.yaml", lambda d: d.update(action="buy_goods"))
+    assert "is not a place_order" in refused(reg)

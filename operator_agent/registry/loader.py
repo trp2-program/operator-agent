@@ -278,6 +278,11 @@ def _check_flow(job: Job, jobs: set[str], effects: dict[str, Effect], templates:
             reasons.append(f"{where}: {job.ordering.effect} must approve the stage {job.ordering.stage}")
         elif not job.signs(job.ordering.stage) or "owner" not in _approvals(job, job.ordering.stage):
             reasons.append(f"{where}: an order needs a yes from someone at the customer and from the owner")
+        if effect and effect.action != "place_order":
+            reasons.append(f"{where}: it orders with {effect.id}, which is not a place_order")
+        for term in ("quantity", "price_cents") if effect else ():
+            if f"deal.{term}" not in effect.derived.values():
+                reasons.append(f"effect {effect.id}: an order must take {term} from the deal")
         if extra := (set(job.ordering.updates) | job.ordering.says.keys()) - set(vocab.ORDER_STATUSES):
             reasons.append(f"{where}: updates on unknown status {', '.join(sorted(extra))}")
         if silent := {*vocab.OWNER_HEARS, *job.ordering.updates} - job.ordering.says.keys():
@@ -313,6 +318,8 @@ def _check_effect(e: Effect, allowed_hosts: list[str], reasons):
     for path in e.derived.values():
         if not LOOKUP.fullmatch(path):
             reasons.append(f"{where}: {path} is not a fixed lookup")
+        if path.startswith("product.offer."):
+            reasons.append(f"{where}: takes {path} from the product entry; what they agreed to is in deal.*")
     writes_to_person = any(p.startswith("person.") for p in e.derived.values())
     if writes_to_person and e.contact == "none" and e.connector == "mail":
         reasons.append(f"{where}: writes to a person, so it must say what kind of contact it is")

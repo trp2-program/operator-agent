@@ -10,7 +10,7 @@ from operator_agent.core.policy import tier_for
 from operator_agent.core.rules import found_rules
 from operator_agent.core.store import Store, business_key
 from operator_agent.effects.gate import later
-from operator_agent.effects.guard import doubts, remarks
+from operator_agent.effects.guard import doubts, remarks, show
 from operator_agent.registry.loader import Registry
 from operator_agent.registry.schemas import Effect
 
@@ -119,7 +119,7 @@ def request_effect(
             if rules := found_rules(store, entry.action):
                 flags |= {"unwritten_rule"}
                 payload["about"]["rules"] = [f'{r["who"]} says: "{r["quote"]}"' for r in rules]
-            if entry.action == "place_order" and case_id:
+            if entry.approves and case_id:
                 flags |= {d.flag for d in doubts(store, case_id, payload["about"])}
             tier = tier_for(entry.action, entry.tier, job, flags)
             before = store.item(key)
@@ -165,12 +165,13 @@ def ask_owner(store: Store, reg: Registry, item, flags: list[str]) -> int:
     about = json.loads(item["payload"]).get("about", {})
     if unbacked := about.get("doubts"):
         text += f" Not backed by anything I know: {' '.join(unbacked)}"
-    ordering = reg.effects[item["effect"]].action == "place_order"
-    if look := doubts(store, item["case_id"], about) if ordering else []:
+    on_their_yes = reg.effects[item["effect"]].approves
+    if look := doubts(store, item["case_id"], about) if on_their_yes else []:
+        show(store, n, look)
         text += f" Look at this first. {' '.join(f'{d}.' for d in look)}"
-    text += f" {also}" if (also := remarks(about) if ordering else "") else ""
+    text += f" {also}" if (also := remarks(about) if on_their_yes else "") else ""
     if rules := about.get("rules"):
         text += f" {' '.join(rules)} Approve it only if that is met."
-    whose = {d.who for d in look} | {about.get("person")} if ordering else set()
+    whose = {d.who for d in look} | {about.get("person")} if on_their_yes else set()
     notify(store, reg, f"approval {n}", text, people=whose - {None})
     return n

@@ -1,7 +1,5 @@
 """Follows orders after they are placed: their status, their time limit and the room for the next one."""
 
-import json
-
 from operator_agent.connectors.base import CallUnknown, Connector
 from operator_agent.core import vocab
 from operator_agent.core.store import Store
@@ -56,7 +54,7 @@ async def watch(store: Store, reg: Registry, connectors: dict[str, Connector]):
             continue
         if state and state not in known:
             _tell(store, reg, item, state, got.get("note"))
-        product = reg.products[json.loads(item["payload"])["derived"]["product"]]
+        product = reg.products[store.case(item["case_id"])["product"]]
         due = later(item["updated_at"], days=product.offer.lead_days)
         if state not in ENDED and "late" not in known and store.now() > due:
             _tell(store, reg, item, "late", None)

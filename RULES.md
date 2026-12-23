@@ -1,6 +1,6 @@
 # The owner's rules
 
-Built by `make offer` from [`registries/`](registries/). Change the entry, not this page.
+Built by `make pages` from [`registries/`](registries/). Change the entry, not this page.
 
 One rule per topic is in force. A new rule replaces the old one, which stays in the file.
 

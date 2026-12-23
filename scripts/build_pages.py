@@ -10,7 +10,7 @@ from operator_agent.registry.loader import Registry, load
 from operator_agent.registry.schemas import Claim, Product
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = "Built by `make offer` from [`registries/`](registries/). Change the entry, not this page."
+SOURCE = "Built by `make pages` from [`registries/`](registries/). Change the entry, not this page."
 
 
 def money(cents: int) -> str:

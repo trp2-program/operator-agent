@@ -280,9 +280,9 @@ Agents are registry entries that jobs share. The table shows them in the sales j
 
 The checker is never from the writer's family. If all its models fail, the message waits for the owner.
 
-### Context budgets (targets, to be measured)
+### Context budgets
 
-Interviewer 2,000 tokens · Reader 1,500 · Conversation 5,000 · Research 2,000 · Lead 4,000 · Delivery 2,500 · Checker 2,000. Stable text goes first so providers can cache it. Commitments and opt-outs are read from their tables every time, so summarising a conversation can't lose them.
+Interviewer 2,000 tokens · Reader 5,000 · Conversation 5,000 · Research 2,000 · Lead 4,000 · Delivery 2,500 · Checker 3,000 · Assistant 3,000. Each month's record holds what was really used. Stable text goes first so providers can cache it. Commitments and opt-outs are read from their tables every time, so summarising a conversation can't lose them.
 
 ### Memory
 

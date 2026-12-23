@@ -4,12 +4,33 @@ import argparse
 import json
 from collections import Counter
 from pathlib import Path
+from statistics import median
 
+from operator_agent.agents.run import CUT
 from operator_agent.connectors.ours import sandbox
 from operator_agent.core.store import Store
+from operator_agent.registry.loader import load
 
 ROOT = Path(__file__).resolve().parent.parent
 WEEKS = ROOT / "evals" / "weeks"
+
+
+def context_sizes(steps: list[dict], registries: Path) -> dict[str, dict]:
+    """What each agent was shown in tokens, as the provider counted them, against its budget."""
+    agents, seen = load(registries).agents, {}
+    for s in steps:
+        if s.get("tokens"):
+            cut = CUT.strip() in "".join(m["content"] for m in s["context"])
+            seen.setdefault(s["agent"].split("@")[0], []).append((s["tokens"][0], cut))
+    return {
+        a: {
+            "budget": agents[a].context_tokens,
+            "median": round(median(n for n, _ in v)),
+            "most": max(n for n, _ in v),
+            "shortened": sum(cut for _, cut in v),
+        }
+        for a, v in sorted(seen.items())
+    }
 
 
 def record(folder: Path, commit: str, key: str) -> dict:
@@ -49,6 +70,7 @@ def record(folder: Path, commit: str, key: str) -> dict:
         "forecasts": [dict(f) for f in forecasts],
         "model_calls": len(steps),
         "agents": dict(Counter(s["agent"].split("@")[0] for s in steps)),
+        "context": context_sizes(steps, folder / "registries"),
         "usd": {k: round(v, 6) for k, v in sorted(cost.items())},
         "charged_usd": round(sum(cost.values()), 6),
     }

@@ -6,11 +6,12 @@ import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 
 from market.engine import read_prospects
-from market.record import record
+from market.record import context_sizes, record
 from market.robot import Robot
 from market.week import START, Week
+from operator_agent.agents.run import CUT
 from operator_agent.effects.gate import later
-from scripts.build_results import sales_weeks
+from scripts.build_results import ROOT, sales_weeks
 
 FEW = ("ledgerline", "cobalt-parking", "tidewater-yoga", "zephyr-rentals")
 
@@ -57,7 +58,21 @@ async def test_a_week_ends_right_and_a_restart_changes_nothing(tmp_path):
     (tmp_path / "halves" / "report.json").write_text(json.dumps(report), encoding="utf-8")
     made = record(tmp_path / "halves", "abc1234", "A")
     assert (made["right"], made["messages_sent"], made["calls_booked"]) == (len(FEW), sent, booked)
-    assert f"| abc1234 | {len(FEW)} of {len(FEW)} | 0 | {sent} |" in "\n".join(sales_weeks([made]))
+    page = "\n".join(sales_weeks([made]))
+    assert f"| abc1234 | {len(FEW)} of {len(FEW)} | 0 | {sent} |" in page
+    assert made["context"]["conversation"]["shortened"] == 0 and "| conversation | 5000 | 0 | 0 | 0 |" in page
+
+
+@pytest.mark.req("CTX-01")
+def test_a_month_measures_what_each_agent_was_shown():
+    whole, cut = ([{"role": "user", "content": t}] for t in ("Hello", f"Hel{CUT}lo"))
+    steps = [
+        {"agent": "reader@8", "tokens": [n, 5], "context": c}
+        for n, c in ((100, whole), (300, whole), (900, cut))
+    ]
+    steps.append({"agent": "reader@8", "tokens": None, "context": whole})
+    sizes = context_sizes(steps, ROOT / "registries")["reader"]
+    assert (sizes["median"], sizes["most"], sizes["shortened"]) == (300, 900, 1)
 
 
 async def test_a_case_the_owner_refused_twice_is_the_owners(tmp_path):

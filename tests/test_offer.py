@@ -1,7 +1,7 @@
 import pytest
 
 from operator_agent.registry.loader import load
-from scripts.build_offer import ROOT, offer, pages, rules
+from scripts.build_pages import ROOT, offer, pages, rules
 from tests.test_discovery import ASK, tasks, world
 from tests.test_path import folder, read  # noqa: F401
 from tests.test_registry import change, refused, reg  # noqa: F401
@@ -21,7 +21,7 @@ async def test_the_writer_and_the_claim_check_see_what_the_product_does_not_do(f
 @pytest.mark.req("JOB-11")
 def test_the_offer_and_the_rules_are_the_ones_in_the_entries():
     for name, text in pages().items():
-        assert (ROOT / name).read_text(encoding="utf-8") == text, f"{name} is old: run make offer"
+        assert (ROOT / name).read_text(encoding="utf-8") == text, f"{name} is old: run make pages"
 
 
 @pytest.mark.req("JOB-11")

@@ -59,7 +59,12 @@ def sales_weeks(recs: list[dict]) -> list[str]:
         out.append(row(f["at"][:10], f["expected_replies"], got[0], f["expected_wins"], got[1]))
     out += ["", row("Agent", "Calls", "Charged"), row(*["---"] * 3)]
     out += [row(a, n, f"${last['usd'][a]:.4f}") for a, n in sorted(last["agents"].items())]
-    return [*out, row("All", last["model_calls"], f"${last['charged_usd']:.4f}")]
+    out.append(row("All", last["model_calls"], f"${last['charged_usd']:.4f}"))
+    if shown := last.get("context"):
+        out += ["", "What each agent was shown, in tokens per call:", ""]
+        out += [row("Agent", "Budget", "Median", "Most", "Times something was cut"), row(*["---"] * 5)]
+        out += [row(a, c["budget"], c["median"], c["most"], c["shortened"]) for a, c in shown.items()]
+    return out
 
 
 def unclear_customers(recs: list[dict]) -> list[str]:

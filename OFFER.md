@@ -1,6 +1,6 @@
 # What we offer
 
-Built by `make offer` from [`registries/`](registries/). Change the entry, not this page.
+Built by `make pages` from [`registries/`](registries/). Change the entry, not this page.
 
 Alex Morgan sells 2 products. Prices are in US dollars.
 

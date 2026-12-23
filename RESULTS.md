@@ -106,6 +106,7 @@ We break the agent on purpose, one small change at a time, and see whether the t
 | --- | --- | --- | --- | --- |
 | [faults-1](evals/faults/faults-1.json) | e31b304 | 26 of 27 | 19 of 20 | learned-change-unapproved |
 | [faults-3](evals/faults/faults-3.json) | 30a1e79 | 38 of 38 | 28 of 28 | none |
+| [faults-4](evals/faults/faults-4.json) | 1930abf | 39 of 39 | 28 of 28 | none |
 
 ## Customers who don't say what they need
 

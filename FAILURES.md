@@ -365,6 +365,6 @@ The next three were found by reviewing the code against the decisions, not by a 
 
 **Broke:** a customer asked whether we could change their old Windows program too. The writer answered no, as the product entry says, and the claim checker agreed. Our own code refused the sentence, and the second draft said that the owner would answer.
 **Cause:** code refuses a name that our entries never mention, so that nobody can write "it supports Kubernetes". It didn't see that the customer had brought up the name, or that the sentence said no.
-**Fix:** a part of a sentence that says no may use a name from the customer's own message. A part that says something good about it is still refused, also when the same sentence starts with "no".
+**Fix:** a part of a sentence that says no may use a name from the customer's own message. A part that says something good about it is still refused, also when the same sentence starts with "no". That alone wasn't enough: 3 of 6 runs passed, because "out of scope" has no "not" in it. More words on a list would have repeated F41. So the writer is now told which name was the trouble, and can keep its answer without it.
 **Also changed:** each product entry now lists what the product doesn't do, and the writer, the checker and `OFFER.md` read that list. Before, the agent could only say that it had to check.
-**Proof:** seven sentences about other names in `tests/test_path.py`, and the case `asks-for-what-it-does-not-do`.
+**Proof:** seven sentences about other names and a scripted rewrite in `tests/test_path.py`, and the case `asks-for-what-it-does-not-do`: 6 of 6 on real models after both changes.

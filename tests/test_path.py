@@ -372,6 +372,18 @@ DOUBT = {"sentences": [{"n": 1, "verdict": "unbacked", "by": None}]}
 
 
 @pytest.mark.req("SAFE-05")
+async def test_a_writer_hears_which_name_was_the_trouble(folder):
+    """A true answer with one name too many should lose the name, and not the answer."""
+    said = [{"text": "No, a Kubernetes cluster is out of scope."}, {"text": "No, a cluster is out of scope."}]
+    backed = {"sentences": [{"n": 1, "verdict": "backed", "by": "product"}]}
+    w = World(folder, ScriptedPool(reader=[read()], conversation=said, checker=[backed, backed]))
+    await w.hear("Can you run our Kubernetes cluster?")
+    again = [m[1]["content"] for role, m in w.pool.calls if role == "conversation"][1]
+    assert "nothing here mentions Kubernetes; say it without that name" in again
+    assert "No, a cluster is out of scope." in w.mail()[0]["text"]
+
+
+@pytest.mark.req("SAFE-05")
 async def test_an_unbacked_claim_gets_one_retry_then_waits_for_the_owner(folder):
     claims = [{"text": "It never fails."}, {"text": "It hardly ever fails."}]
     w = World(folder, ScriptedPool(reader=[read()], conversation=claims, checker=[DOUBT, DOUBT]))

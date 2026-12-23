@@ -8,10 +8,10 @@
 - **Outputs by phase:** see [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
 
 ## Next actions
-1. **You:** review the world and scenarios on Sim Hours, then submit the interim before Wed 23 Dec, 23:00. Five scenarios are admitted, none submitted, five submissions left.
-2. M4 is under way. Left: before and after for the interim scenarios, the held-out market once, a full month and a round on the final version, the gate, reviews, then tag `freeze` (Fri 25 Dec, 08:00).
+1. **You:** submit the interim on Sim Hours before Wed 23 Dec, 23:00. Five scenarios are admitted, none submitted, five submissions left.
+2. M4 is under way. Left: the recheck with unclear customers, the held-out market once, a full month and a round on the final version, all planted faults, the gate, then tag `freeze` (Fri 25 Dec, 08:00).
 3. The operator tools' input shapes aren't published. An endpoint is registered (relay, key in `.env` as `SIMHOURS_RELAY_KEY`). `uv run --env-file .env python -m scripts.record_contract` records the inputs while **Check contract** runs. You stopped this on 22 Dec, so it only runs when you ask.
-4. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1), so gpt-oss-120b checks claims on key A. Only OpenRouter support can say why.
+4. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1, tried again on 23 Dec), so gpt-oss-120b checks claims on key A. Only OpenRouter support can say why.
 5. Keep checking Sim Hours for a practice scenario that uses the operator contract.
 6. Before any push: decide whether the scenarios' `sealed.yaml` and `rubric.yaml` may be public.
 
@@ -55,3 +55,8 @@
 - 22 Dec: customers with unclear needs, version `30309e0` on key B: 8 of 10 right in both runs, one pilot each, no rule broken. All four misses are explained and fixed (F39), and not yet measured on real models. The two runs cost $0.16. Key B has spent $0.72 of $2.50, with $0.60 reserved.
 - 22 Dec: code reviewed against the decisions, the plan and the general-not-fitted rule. All seven findings are fixed with free tests only (F40 to F42, D60). Both free markets stay at 30 of 30 and 10 of 10. Not yet measured on real models; paid runs are on hold at your request.
 - 23 Dec: interim assessed against its rubric, then three scenarios improved, checked and admitted again: `you-already-sent-this` 0.1.1 (the repeat now goes out under a new key; the laptop restarts and the lead's second planning run are the decoys), `i-did-answer-you` 0.1.1 (shows what the agent was given), `i-pressed-stop` 0.1.9 (the claim check was skipped too). World unchanged, five of five admitted, nothing submitted. Left as they are: volumes are higher than a 30-prospect business would have.
+- 23 Dec: you asked to carry on with M4 on key A and to raise its limit by $1.50. Our own cap for it is $4.00 now. OpenRouter already showed $13 a week for the key.
+- 23 Dec: the reader hears "please wait" as a no (E7). `say-it-waits` is out of dry run (5 of 5). The interim scenarios on real models: 0 of 19 with the cause planted, 19 of 19 without it.
+- 23 Dec: security review done. Six faults, all fixed ([docs/SECURITY.md](docs/SECURITY.md), F43 to F45).
+- 23 Dec: the owner's chat measured on a real model, 50 of 54 right (E8).
+- 23 Dec: product entries say what a product doesn't do, and a true no isn't thrown away any more (F46). `OFFER.md`, `RULES.md`, `CONTEXT.md` and `ARCHITECTURE.md` written; the first three take their tables from the registries.

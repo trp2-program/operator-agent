@@ -1019,7 +1019,7 @@ class _Run:
         doubted = state.get("doubted", 0) + bool(doubts)
         if doubted >= MAX_DOUBTED:
             return {"complaints": [], "doubted": doubted, "unsure": doubts, "flags": self._unsure(state)}
-        why = [f"no approved claim backs: {s}" for s in doubts]
+        why = [checks.doubt(s, checks.unnamed(s, stated, heard)) for s in doubts]
         return {"complaints": why, "doubted": doubted, "unsure": doubts}
 
     def _how_it_starts(self) -> str:

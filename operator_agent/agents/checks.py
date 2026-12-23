@@ -428,6 +428,14 @@ def unnamed(sentence: str, stated: str, heard: str = "") -> list[str]:
     ]
 
 
+def doubt(sentence: str, names: list[str]) -> str:
+    """What the writer hears about a sentence. A true one may only need a name less."""
+    if names:
+        which = f"nothing here mentions {', '.join(dict.fromkeys(names))}"
+        return f"{which}; say it without that name and promise nothing about it: {sentence}"
+    return f"no approved claim backs: {sentence}"
+
+
 def unbacked(
     parts: list[str], answer: dict, sources: set[str], stated: str | None = None, heard: str = ""
 ) -> list[str]:

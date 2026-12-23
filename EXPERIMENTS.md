@@ -131,17 +131,24 @@ These rows are from key B. The switch from DeepSeek to MiMo also worked. 13 call
 ## E9. Can the reader tell a clear need from a vague one? (23 Dec 2026)
 
 **Question:** in `unclear-after-15` a customer wrote "When a tool comes back damaged there's nowhere to write that down", and we asked again what they meant. Was that bad luck?
-**Setup:** gpt-oss-120b on key A, the 24 labelled messages in `evals/reader_bench.yaml` that say something about a need. Nine of them are new: people who answer our question by telling what happens. Twelve more were written before the change and set aside. No customer of any market is among them.
-**What we asked before:** a quote for the thing it is about, and a quote for what goes wrong there. Both had to stand in the message.
-**What we ask now:** one sentence, and whether it *tells* what happens or only *judges*. The entry now calls a need "what goes wrong in their app or what they want changed in it", because a fault isn't a wish.
+**Setup:** gpt-oss-120b on key A, labelled messages in `evals/reader_bench.yaml` that say something about a need. No customer of any market is among them. Twelve were set aside before anything changed. Ten more came after the first new question had failed.
+**Three ways to ask:**
+- *Two quotes (old):* one for the thing it is about and one for what goes wrong there. Both had to stand in the message.
+- *One verdict:* one sentence, and whether it *tells* what happens or only *judges*.
+- *Both (kept):* the sentence and the verdict, and the thing and the trouble in the reader's own words. A need is clear when nothing is missing.
 
-| | Old question | New question |
-|---|---|---|
-| Wrong about the need, both asked at the same time, 72 readings each | 25 | 10 |
-| The twelve set aside, right on the first look | 36 of 59 | 40 of 50 |
-| "Yes, that's right" heard on the first look | 55 of 72 | 44 of 72 |
+In the last two, the entry calls a need "what goes wrong in their app or what they want changed in it", because a fault isn't a wish.
 
-**Cause:** for a clear sentence the model wrote a headline of its own ("damage reporting field"), which is no quote, so the need counted as vague. "The start page could be nicer" has two quotes and counted as clear.
-**Tried and dropped:** a verdict for each part (24 of 40 right). Asking whether two people would write down the same thing (20 of 39; it calls almost everything clear).
-**Limits:** a first small test gave 48 of 48, which was luck: the same question got 40 of 50 on the messages set aside. "We need somebody who looks after the app now and then" still counts as clear, and "the photo upload fails for big files" as vague when a question about the price follows. A yes to what we said back is heard less often on the first look. With the second look that every conversation gets, it was 35 of 40. The old question wasn't measured that way.
-**Decision:** keep the new question.
+| Right about the need | Two quotes | One verdict | Both |
+|---|---|---|---|
+| First 24 messages, second look included | 47 of 72 | 62 of 72 | not run |
+| First 24 messages, first look | not counted | not counted | 40 of 47 |
+| The twelve set aside, first look | 36 of 59 | 40 of 50 | 20 of 24 |
+| The ten added last, first look | 12 of 19 | 18 of 26 | 18 of 20 |
+| Needs that came out in a whole month with unclear customers | 8 and 9 of 9 | 4 of 9 | see `RESULTS.md` |
+
+**What went wrong on the way:** one verdict looked good on the bench, was committed, and then failed in a whole month (`unclear-after-16`). "I think we need a new design" and "our users say the app is slow" counted as clear, so we asked nothing more. The bench had almost no remarks of that kind. The ten added last fill that gap.
+**Second change:** a sentence the reader calls a judgement stays vague. The second look used to overturn that, so a vague remark had two chances of being called clear.
+**Tried and dropped:** a verdict for each part, and asking whether two people would write down the same thing. The second calls almost everything clear.
+**Limits:** the readings are few. "We need somebody who looks after the app now and then" still counts as clear. A clear need called a judgement costs the customer one more question. With one verdict, a yes to what we said back was heard less often on the first look (44 of 72, was 55), and 35 of 40 with the second look; this wasn't measured again for *both*.
+**Lesson:** a bench that was written from the last failure shows whether that failure is gone, not what the change breaks. A whole month does.

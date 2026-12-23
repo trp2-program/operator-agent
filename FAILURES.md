@@ -392,8 +392,9 @@ The next three were found by reviewing the code against the decisions, not by a 
 
 **Broke:** `larkmoor-tools` told us plainly what was wrong. We asked twice more what they meant, never offered the pilot they wanted, and lost them.
 **Cause:** a need was clear when the reader could quote both the thing and the trouble. That rewards a message with a noun in it, not one that says something (E9).
-**Fix:** the reader gives one sentence and says whether it tells what happens or only judges. Code still checks that the sentence is theirs. The special case for people who answer and order in one message is gone, because it is no longer needed.
-**Proof:** E9: 25 of 72 wrong before, 10 of 72 after. `test_a_need_is_clear_only_when_a_sentence_of_theirs_tells_it`.
+**First fix, not enough:** the reader gave one sentence and said whether it tells what happens or only judges. That saved `larkmoor-tools` and `windrose-tennis` in `unclear-after-16`, but only 4 of 9 needs came out (8 and 9 before): "I think we need a new design" now counted as clear.
+**Fix:** a need is clear when a sentence of theirs tells it and the reader can also name the thing and the trouble, in any words. A sentence that only judges stays vague, and the second look can't overturn that.
+**Proof:** E9. `test_a_need_is_clear_only_when_a_sentence_of_theirs_tells_it`, `test_a_second_look_finds_a_need_but_does_not_overturn_a_verdict`.
 
 ## F50. What the business the agent was not built on showed (23 Dec 2026)
 
@@ -406,3 +407,10 @@ Eight restaurants with another owner, product and field names were played once (
 **3. A sentence that is no need.** On the second look, "Oonagh forwarded your note." and "I suppose I do." were taken for a need, because no other sentence was left to choose from. **Not fixed:** a need counts only after we said it back and they agreed, and no order goes out without that.
 
 **4. Only 1 of 3 needs came out.** One customer never got that far (2). Another told us "Nobody understands μουσακάς or борщ on our card", and got the trial. We took that as clear, and the market counts a more detailed sentence that we never asked for.
+
+## F51. "Friday 8 January at Friday 8 January at 15:00" (23 Dec 2026)
+
+**Broke:** one mail in `unclear-after-16` said the day of each time twice. The market's own check found it; ours didn't.
+**Cause:** the writer put the day in front of the placeholder, which already holds it. Our check for repeated words first replaces each time with a short name, because two times on one day share most of their words. That hid the repetition.
+**Fix:** code drops a day written in front of a time, as it does with the unit of a price (F50).
+**Proof:** `test_the_day_of_a_time_is_said_once`.

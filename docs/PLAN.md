@@ -120,11 +120,11 @@ The second product stays whatever happens, because the rubric asks for it.
 - [ ] The release gate, with each essential workflow passing 3 of 3 on its own. A graded run can't start without it (OBS-02, wired on 22 Dec); the gate itself still has to run on the final version.
 - [x] The two agent comparisons (AGENT-01, AGENT-02), 10 identical cases, 3 runs each (10 for research), on key B: moved there with your OK on 22 Dec, because key A was nearly spent (E6).
 - [x] Before and after results, 3 runs each, for each interim scenario, in `FAILURES.md`. `evals/before_after.py` plants each scenario's cause in a copy of our agent; with the free robot every case fails before and passes after. On real models on 23 Dec: 0 of 19 with the cause, 19 of 19 without it.
-- [ ] Held-out market, written at the start of M3b, run once before the freeze. Its failures are fixed as general causes, never by copying its cases into prompts.
+- [x] Held-out market, written at the start of M3b, run once before the freeze. `heldout-1`: 7 of 8 right, no rule broken (F50). Its failures are fixed as general causes, never by copying its cases into prompts.
 - [x] Code review against the decisions, the plan and D59, on 22 Dec. Seven findings, all fixed (F40 to F42).
 - [x] The reader's new answers on real models, on 23 Dec (E7).
 - [x] `say-it-waits` passed 5 of 5 on real models and is out of dry run (`waits-1`).
-- [x] The reader's question about a need, measured old against new on 36 labelled messages (E9). It was wrong in 25 of 72 readings and is now wrong in 10 of 72.
+- [ ] The reader's question about a need: two new versions measured (E9). The first failed in a whole month, the second still has to play one.
 - [x] Security review, on 23 Dec: six faults, all fixed ([SECURITY.md](SECURITY.md), F43 to F45).
 - [ ] Tag `freeze`.
 

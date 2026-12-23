@@ -223,15 +223,15 @@ def test_reworded_facts_become_the_sentence_they_came_from(fact, kept):
 def test_a_need_is_clear_only_when_a_sentence_of_theirs_tells_it():
     text = "The totals page is wrong for refunds. We like small steps."
 
-    def heard(words, answer, need=None):
-        return checks.grounded(
-            read(need=need) | {"clarity": {"need": {"words": words, "answer": answer}}}, text
-        )
+    def heard(words, answer, need=None, part="totals page"):
+        said = {"words": words, "part": part, "change": "wrong for refunds", "answer": answer}
+        return checks.grounded(read(need=need) | {"clarity": {"need": said}}, text)
 
     told = heard("The totals page is wrong for refunds.", "tells")
     assert told["facts"]["need"] == "The totals page is wrong for refunds." and told["vague"] == []
     assert heard("We like small steps.", "judges")["vague"] == ["need"]
     assert heard("We like small steps.", "nothing", need="We like small steps.")["vague"] == ["need"]
+    assert heard("We like small steps.", "tells", part=None)["vague"] == ["need"]
     made_up = heard("The export is slow.", "tells")
     assert "need" not in made_up["facts"] and made_up["vague"] == []
 
@@ -291,8 +291,22 @@ async def test_a_yes_the_first_reading_misquotes_is_found_on_a_second_look(folde
 
 
 @pytest.mark.req("DISC-01")
-async def test_a_need_read_as_vague_gets_a_second_look(folder):  # noqa: F811
-    w = world(folder, [vague(NEED, **KNOWN)], [says("Would [[time:1]] suit you?")])
+@pytest.mark.parametrize(("first", "still_vague"), [("judges", True), ("nothing", False)])
+def test_a_second_look_finds_a_need_but_does_not_overturn_a_verdict(first, still_vague):
+    text = "Our staff like the planning page less every week."
+
+    def heard(answer):
+        said = {"words": text, "part": "planning page", "change": "liked less", "answer": answer}
+        return checks.grounded(read() | {"clarity": {"need": said}}, text)
+
+    both, _ = checks.with_second_look(heard(first), heard("tells"))
+    assert (both["vague"] == ["need"]) is still_vague and both["facts"]["need"] == text
+
+
+@pytest.mark.req("DISC-01")
+async def test_a_need_nobody_gave_a_verdict_on_gets_a_second_look(folder):  # noqa: F811
+    unsure = {"clarity": {"need": {"words": None, "answer": "nothing"}}}
+    w = world(folder, [vague(NEED, **KNOWN) | unsure], [says("Would [[time:1]] suit you?")])
     w.pool.second = {"facts": {"need": NEED}}
     await w.hear(f"{TOLD} {NEED}.")
     assert json.loads(w.case["facts"])["need"] == NEED

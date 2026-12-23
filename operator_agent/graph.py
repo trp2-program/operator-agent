@@ -80,7 +80,8 @@ def facts_to_find(facts: list[Fact], said_back: dict[str, str], asked: list[str]
             " says that something is good or bad, that there is trouble, or that they want help or"
             " something better, and leaves open what exactly; nothing = no sentence is about it."
         )
-        lines += [f"{f.id}.{p}: {what}." for f in judged for p, what in f.clear.items()]
+        own = "In a few words of yours, or null when they leave it open."
+        lines += [f"{f.id}.{p}: {what}. {own}" for f in judged for p, what in f.clear.items()]
     if asked:
         lines.append(
             f"Our last message asked them for: {', '.join(asked)}. A short answer to that counts, such as"
@@ -404,8 +405,9 @@ class _Run:
         goals = [self.job.ordering and self.job.ordering.stage, self.job.closing and self.job.closing.after]
         stages = [s for g in goals if g for s in self.job.upto(g)]
         wanted = {f for s in stages for f in (*s.needs, *s.asks)} | set(find.just_asked())
-        unsure = reading["vague"]
+        unsure, settled = reading["vague"], checks.judged(reading)
         left = [f for f in self.job.facts if f.id in wanted and (f.id in unsure or not known.get(f.id))]
+        left = [f for f in left if f.id not in settled]
         said = answer.get("confirmed") or {}
         asked = {f: s for f, s in find.open().items() if f in said and said[f]["answer"] != "changes"}
         if answer.get("accepted_offer"):

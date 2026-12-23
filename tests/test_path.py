@@ -685,6 +685,36 @@ def test_a_placeholder_does_not_repeat_the_words_after_it(text, filled):
     )
 
 
+@pytest.mark.parametrize(
+    ("text", "filled"),
+    [
+        ("It is [[price]] a page.", "It is $40 per translated page."),
+        ("It is [[price]] for each translated page.", "It is $40 per translated page."),
+        ("[[price]], per page, checked by a person.", "$40 per translated page, checked by a person."),
+        ("It is [[price]] a month at most.", "It is $40 per translated page a month at most."),
+        ("It is [[price]] a pagelong.", "It is $40 per translated page a pagelong."),
+    ],
+)
+def test_the_unit_of_a_price_is_said_once_however_it_is_worded(text, filled):
+    assert checks.fill(text, {"price": "$40 per translated page"}) == filled
+
+
+@pytest.mark.parametrize(
+    ("text", "filled"),
+    [
+        ("Friday 8 January at [[time:1]]?", "Friday 8 January at 15:00?"),
+        (
+            "Friday, [[time:1]], or Monday [[time:2]].",
+            "Friday 8 January at 15:00, or Monday 11 January at 10:00.",
+        ),
+        ("Is Friday good? [[time:1]] is free.", "Is Friday good? Friday 8 January at 15:00 is free."),
+    ],
+)
+def test_the_day_of_a_time_is_said_once(text, filled):
+    known = {"time:1": "Friday 8 January at 15:00", "time:2": "Monday 11 January at 10:00"}
+    assert checks.fill(text, known) == filled
+
+
 def test_a_claim_placeholder_must_be_a_sentence_of_its_own():
     known = {"claim:c": "It took 155 seconds."}
     assert checks.problems("Hello. [[claim:c]] Bye.", known) == []

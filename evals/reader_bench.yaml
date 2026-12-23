@@ -86,3 +86,27 @@ messages:
   - {text: "It's the payments again, honestly.", intent: [interested, other], asked: [need], need: [vague, missing], told: true}
   - {text: "There's always something going on with the calendar.", intent: [interested, other], asked: [need], need: [vague, missing], told: true}
   - {text: "The start page could be nicer.", intent: [interested, other], asked: [need], need: [vague, missing], told: true}
+  # Written before the question about a need changed on 23 Dec, and used only to compare the old one with the new one.
+  - {text: "When the power drops, the till forgets every open order.", intent: [interested, other], asked: [need], need: clear, fresh: true}
+  - {text: "Members who quit still get the newsletter.", intent: [interested, other], asked: [need], need: clear, fresh: true}
+  - {text: "You can't undo a deleted photo album, and we get angry calls about it.", intent: [interested, other], asked: [need], need: clear, fresh: true}
+  - {text: "The map should show which stops are closed today.", intent: [interested, other], asked: [need], need: clear, fresh: true}
+  - {text: "Two receipts come out for one payment.", intent: [interested, other], asked: [need], need: clear, fresh: true}
+  - {text: "We type every address twice, once in the app and once for the courier.", intent: [interested, other], asked: [need], need: clear, fresh: true}
+  - {text: "The whole thing feels clumsy.", intent: [interested, other, refusal], asked: [need], need: [vague, missing], fresh: true}
+  - {text: "Onboarding is a pain, honestly.", intent: [interested, other, refusal], asked: [need], need: [vague, missing], fresh: true}
+  - {text: "We need somebody who looks after the app now and then.", intent: [interested, other, refusal], asked: [need], need: [vague, missing], fresh: true}
+  - {text: "Search is not great.", intent: [interested, other, refusal], asked: [need], need: [vague, missing], fresh: true}
+  - {text: "The reports could use some love.", intent: [interested, other, refusal], asked: [need], need: [vague, missing], fresh: true}
+  - {text: "Lots of small things, really.", intent: [interested, other, refusal], asked: [need], need: [vague, missing], fresh: true}
+  # Remarks that name a thing or a feeling and leave open what is wrong, and four plain faults beside them.
+  - {text: "I think we need a fresh look.", intent: [interested, other, question], need: [vague, missing], fresh: true}
+  - {text: "People tell us it's heavy to use.", intent: [interested, other, question], need: [vague, missing], fresh: true}
+  - {text: "We could do with some support around invoicing.", intent: [interested, other, question], need: [vague, missing], fresh: true}
+  - {text: "Our guests keep grumbling about the emails.", intent: [interested, other, question], need: [vague, missing], fresh: true}
+  - {text: "It's far too slow.", intent: [interested, other, question], need: [vague, missing], fresh: true}
+  - {text: "We want a better booking page.", intent: [interested, other, question], need: [vague, missing], fresh: true}
+  - {text: "The invoice number starts again at one every January.", intent: [interested, other, question], need: clear, fresh: true}
+  - {text: "You can't sort the list by date.", intent: [interested, other, question], need: clear, fresh: true}
+  - {text: "Guests get no mail when we cancel their table.", intent: [interested, other, question], need: clear, fresh: true}
+  - {text: "Search finds nothing when you leave out an accent.", intent: [interested, other, question], need: clear, fresh: true}

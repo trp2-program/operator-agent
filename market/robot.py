@@ -105,11 +105,11 @@ class Robot:
         if "need" in facts:
             facts["need"] = clear or unclear
         parts = said["clarity"]["properties"] if "clarity" in said else {}
-        verdict = {
-            "words": clear or unclear,
-            "answer": "tells" if clear else "judges" if unclear else "nothing",
+        verdict = "tells" if clear else "judges" if unclear else "nothing"
+        judged = {
+            f: dict.fromkeys(p["properties"], clear) | {"words": clear or unclear, "answer": verdict}
+            for f, p in parts.items()
         }
-        judged = dict.fromkeys(parts, verdict)
         judged = {"clarity": judged} if parts else {}
         if "confirmed" in said:
             agreed = _find(r"Yes, that's it", honest)

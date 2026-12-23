@@ -314,7 +314,7 @@ A found rule can only make us stricter. Writers and the checker see the person's
 What the customer wants changed was kept only if they happened to say it. Now the agent finds it out (D56).
 
 - **The job entry lists what to find out.** For each fact it can say what a clear answer holds (`clear`), how to ask (`ask`), what to ask when the answer was vague (`narrow`) and whether it must be confirmed (`confirm`). A stage lists what it can't do without (`needs`) and what we would like to know first (`asks`).
-- **The reader marks a fact as vague** when no sentence of theirs tells what `clear` asks for, only how good or bad something is (E9). A vague fact isn't known. Code keeps the words, and the reply asks one concrete question about them.
+- **The reader marks a fact as vague** unless a sentence of theirs tells what is wrong, and every line of `clear` can be filled in from it (E9). A sentence that only says how good or bad something is stays vague. A vague fact isn't known. Code keeps the words, and the reply asks one concrete question about them.
 - **Code picks the questions** (`discovery.py`): at most two at once, three times for one fact and eight in all for one person, as the entry sets it. A question somebody passed over is asked again only when we can't go on without the answer. At the limit the owner takes over.
 - **One quote answers one thing.** Words that answer the question we just asked don't also count as an order, a confirmation or a need (F27).
 - **A clear need is said back** in one sentence of our own, which code checks against the customer's words. It counts as confirmed when they agree, or when they order what that message described. If they correct it or add to it, we say it back again.

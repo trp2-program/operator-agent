@@ -225,7 +225,7 @@ def grounded(reading: dict, text: str) -> dict:
         words = said["words"] if quoted(said["words"], text) else _reworded(said["words"] or "", text)
         if not quoted(facts.get(f), text):
             facts[f] = words
-        if said["answer"] == "tells" and facts[f]:
+        if said["answer"] == "tells" and facts[f] and all(v for k, v in said.items() if k != "words"):
             clear.add(f)
         if quoted(facts.get(f), reading.get("accepted_offer") or ""):
             facts[f] = None  # a yes to our offer says nothing about what they want
@@ -257,10 +257,16 @@ def grounded(reading: dict, text: str) -> dict:
     return kept
 
 
+def judged(reading: dict) -> set[str]:
+    """What a sentence of theirs only judges. Asked twice, the model sooner or later calls it clear."""
+    said = reading.get("clarity") or {}
+    return {f for f in reading["vague"] if f in said and said[f]["answer"] == "judges"}
+
+
 def with_second_look(reading: dict, more: dict) -> tuple[dict, dict]:
     """Both readings together, and the facts only the second one gave."""
-    unsure = reading["vague"]
-    clear = {f: w for f, w in more["facts"].items() if w and f not in more["vague"]}
+    unsure, settled = reading["vague"], judged(reading)
+    clear = {f: w for f, w in more["facts"].items() if w and f not in more["vague"] and f not in settled}
     found = {f: w for f, w in more["facts"].items() if w and f not in unsure} | clear
     both = {
         "facts": reading["facts"] | found,
@@ -387,7 +393,7 @@ def unsigned(text: str, owner: str) -> str:
 
 
 def fill(text: str, known: dict[str, str]) -> str:
-    """Also drops what a writer tends to repeat after a placeholder: the unit, or a second full stop."""
+    """Also drops what writers repeat beside a placeholder: the unit, the day, a second full stop."""
 
     def put(m: re.Match) -> str:
         value = known[m.group(1)]
@@ -395,7 +401,10 @@ def fill(text: str, known: dict[str, str]) -> str:
 
     if "price" in known:
         unit = known["price"][known["price"].find("per ") :]
-        text = re.sub(rf"(\[\[price\]\]),?\s*{re.escape(unit)}", r"\1", text)
+        *words, thing = map(re.escape, unit.removeprefix("per ").split())
+        some = "".join(rf"(?:{w} )?" for w in words)
+        again = rf",?\s*(?:for )?(?:per|an?|each|every) {some}{thing}\b"
+        text = re.sub(rf"(\[\[price\]\]){again}", r"\1", text, flags=re.I)
         # "each <unit> is [[price]]" already says what the price is for
         each = re.escape(unit.removeprefix("per "))
         amount = known["price"].removesuffix(f" {unit}")
@@ -405,6 +414,8 @@ def fill(text: str, known: dict[str, str]) -> str:
             text,
             flags=re.I,
         )
+    # a day written in front of a time says the day that the time already says
+    text = re.sub(rf"\b(?:{DAY})(?:,? \d{{1,2}} (?:{MONTH}))?,?(?: at)? (?=\[\[time:)", "", text)
     return TOKEN.sub(put, text)
 
 

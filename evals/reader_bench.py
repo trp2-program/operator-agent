@@ -52,7 +52,7 @@ async def main():
     p.add_argument("--models", nargs="+", required=True)
     p.add_argument(
         "--only",
-        choices=["need", "agrees", "orders", "person", "instruction", "mixed", "verdict", "told"],
+        choices=["need", "agrees", "orders", "person", "instruction", "mixed", "verdict", "told", "fresh"],
         help="only messages with this label",
     )
     p.add_argument("--second", action="store_true", help="add the second look at whatever is still unread")
@@ -85,6 +85,7 @@ async def main():
         known = [w for f, w in first["facts"].items() if f not in first["vague"]]
         used = [u for u in (*known, answer.get("accepted_offer"), *first["confirmed"].values()) if u]
         left = [f for f in facts if f.id in asked and (f.id in first["vague"] or f.id not in first["facts"])]
+        left = [f for f in left if f.id not in checks.judged(first)]
         said = {
             f: s for f, s in said.items() if f not in first["confirmed"] and not answer.get("accepted_offer")
         }

@@ -268,6 +268,30 @@ async def test_a_rewrite_keeps_what_was_read_and_what_happened_since(folder):
     assert "Sorry, that hour went. Would Wednesday 6 January at 15:00 suit you?" in w.mail()[-1]["text"]
 
 
+@pytest.mark.req("SAFE-16")
+async def test_a_writer_never_states_a_time_of_its_own(folder):
+    ready = read("interested", budget="$300", decision_maker="I decide", need=NEED)
+    own = says("Friday 8 January at 11:30 is set with Alex Morgan.")
+    pool = ScriptedPool(reader=[ready], conversation=[own, says("Would [[time:1]] suit you?")])
+    w = World(folder, pool)
+    await w.hear(f"We have $300 and I decide. {NEED}. Friday 8 January at 11:30 would be good.")
+    task = [m[1]["content"] for role, m in pool.calls if role == "conversation"][-1]
+    assert "'Friday 8 January at 11:30' is a time you wrote yourself" in task
+    assert [m["text"].split("?")[0] for m in w.mail()] == ["Would Tuesday 5 January at 10:00 suit you"]
+
+
+@pytest.mark.req("SAFE-16")
+async def test_a_booked_call_may_be_named_again(folder):
+    ready = read("interested", budget="$300", decision_maker="I decide", need=NEED)
+    reads = [ready, read("interested", time="2027-01-05T10:00:00"), read()]
+    again = {"text": "It is on Tuesday 5 January at 10:00."}
+    pool = ScriptedPool(reader=reads, conversation=[says("Would [[time:1]] suit you?"), again])
+    w = World(folder, pool)
+    for text in (f"We have $300 and I decide. {NEED}.", "Tuesday at 10 works.", "When was our call again?"):
+        await w.hear(text)
+    assert w.mail()[-1]["text"].startswith(again["text"])
+
+
 async def test_a_time_that_has_passed_is_not_booked(folder):
     w = await taken(folder, {"text": "That hour has passed. Would [[time:1]] suit you?"})
     w.store.advance("2027-01-05T11:00:00")

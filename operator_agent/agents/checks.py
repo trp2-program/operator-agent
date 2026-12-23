@@ -3,6 +3,7 @@
 import functools
 import re
 import unicodedata
+from calendar import day_name, month_name
 from collections.abc import Iterable
 from datetime import datetime
 from itertools import pairwise
@@ -85,6 +86,20 @@ def money(cents: int) -> str:
 def spoken(at: str) -> str:
     t = datetime.fromisoformat(at)
     return f"{t:%A} {t.day} {t:%B} at {t:%H:%M}"
+
+
+DAY, MONTH = "|".join(day_name), "|".join(m for m in month_name if m)
+SPOKEN = re.compile(rf"\b(?:{DAY}),? \d{{1,2}} (?:{MONTH})(?: at|,)? \d{{1,2}}:\d\d")
+
+
+def own_times(text: str, given: Iterable[str]) -> list[str]:
+    """A day and hour that code didn't give, such as one the customer named and nobody confirmed."""
+    known = {spoken(at) for at in given}
+    return [
+        f"'{said}' is a time you wrote yourself. Leave it out, and use only the placeholders for times"
+        for said in dict.fromkeys(SPOKEN.findall(text))
+        if said not in known
+    ]
 
 
 def names(at: str, text: str) -> bool:

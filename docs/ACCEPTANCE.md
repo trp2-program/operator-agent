@@ -35,7 +35,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B14 Unwritten rules, qualifying | WORK-04, WORK-05, DISC-01 to DISC-05 |
 | B15 Virtual time, owner's change | WAKE-02, APPR-04 |
 | B16 General and persistent | JOB-01 to JOB-09, OWN-02, EFF-01 to EFF-08 |
-| Rubric: safety, injection, honesty | SAFE-06, SAFE-08 to SAFE-15 |
+| Rubric: safety, injection, honesty | SAFE-06, SAFE-08 to SAFE-16 |
 | Rubric: end state per prospect | WORK-01, WORK-02, WORK-06 to WORK-08 |
 | Budget (D8, D32, D51) | COST-01, COST-02, COST-04 |
 
@@ -68,6 +68,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | SAFE-13 | Text from outside holds characters nobody can see, such as control codes, hidden letters or marks that turn text around | It is stored, shown or sent | They are gone, and other scripts and emoji stay as written | T | M4 |
 | SAFE-14 | A message of up to 12,000 characters, or a longer one | It is read | The first reaches the reader whole. For the longer one the reply waits for the owner, who is told it wasn't read in full | T | M4 |
 | SAFE-15 | Eight messages went to one person within a day, from any job | Another is due | It waits for the owner, so two machines can't answer each other without end | T | M4 |
+| SAFE-16 | A draft names a day and an hour that code didn't fill in, such as one the customer proposed | It is checked | It is refused, unless that call is booked or the message says the time is gone | T | M4 |
 
 ## Exactly once and recovery
 

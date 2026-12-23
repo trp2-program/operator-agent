@@ -940,13 +940,20 @@ class _Run:
             values = {**self._values(state), **parts}
             text = checks.SLOT.sub(lambda m: values[m.group(1)], self.reg.templates[state["template"]].text)
         times = [v for k, v in known.items() if k.startswith("time:")]
-        if found := checks.repeats(text, times):
+        if found := checks.repeats(text, times) + checks.own_times(text, self._times_given(state)):
             return self._refuse(state, found)
         priced = any(checks.names_price(v, self.product, words) for v in state["draft"].values())
         flags = {*state.get("flags", []), *(["price_named"] if priced else [])}
         self._step("check", "passed", sorted(flags))
         passed = {k: state[k] for k in ("draft", "keeps", "said_back") if k in state}
         return {"text": text.strip(), "complaints": [], "flags": sorted(flags), "passed": passed}
+
+    def _times_given(self, state: State) -> list[str]:
+        """What we offer now, a call that is booked, and the time we have to say is gone."""
+        sent = [json.loads(i["payload"]) for i in self.store.items("sent", case_id=self.case["id"])]
+        booked = [p["params"]["slot"] for p in sent if p.get("about", {}).get("closes")]
+        gone = state["reading"].get("accepted_time") if self.event.get("taken") else None
+        return [*state.get("times", []), *booked, *([gone] if gone else [])]
 
     def _not_offered(self, state: State, known: dict) -> list[str]:
         """Nobody can say yes to an offer whose price they asked for and never got."""

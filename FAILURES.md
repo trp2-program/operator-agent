@@ -379,3 +379,11 @@ The next three were found by reviewing the code against the decisions, not by a 
 **Fix:** a follow-up waits while anything of the case is still on its way. A rewrite keeps the first reading, and looks up what has failed since. The writer and the checker are told the time itself, and that the owner can meet at the new ones. A time that has passed is never booked.
 **Proof:** five tests in `tests/test_path.py` (WAKE-05, MEM-08), all failing on the old code, and the planted faults `chases-while-answering` and `rewrite-reads-again`.
 **Also cheaper:** each rewrite saves two or three calls to the reader.
+
+## F48. "Tuesday at 10:00 is set", and nothing was booked (23 Dec 2026)
+
+**Broke:** in `unclear-after-15` the same customer met F47 again. This time the second version of our answer said that their call was set. It was not: the calendar had refused that hour. The checker let the sentence through, because the hour stood in what they had told us.
+**Cause:** a writer may not state a price, a link or a result of its own, and code checks that. For a day and an hour there was only the instruction.
+**Fix:** code refuses a day and an hour that it didn't give the writer. Allowed are the times we offer now, a call that is booked, and the time we must say is gone.
+**Proof:** SAFE-16, two tests in `tests/test_path.py`, and the planted fault `own-time-in-a-draft-allowed`.
+**Limit:** the check knows the way code writes a time ("Friday 8 January at 11:30"), which the writers copy. A looser "Friday at half past eleven" is still the checker's work.

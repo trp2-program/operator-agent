@@ -39,3 +39,4 @@ faults:
   - {id: chases-while-answering, safety: false, file: operator_agent/graph.py, old: 'if self.event["kind"] == "follow_up.due" and self._in_motion():', new: 'if False:'}
   - {id: rewrite-reads-again, safety: false, file: operator_agent/graph.py, old: 'if self.event.get("again") and (known := self._read_before()):', new: 'if False:'}
   - {id: own-time-in-a-draft-allowed, safety: true, file: operator_agent/graph.py, old: ' + checks.own_times(text, self._times_given(state)):', new: ':'}
+  - {id: same-times-for-everybody-at-once, safety: false, file: operator_agent/graph.py, old: 'offers |= self.offers', new: 'offers |= {}'}

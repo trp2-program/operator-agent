@@ -414,3 +414,10 @@ Eight restaurants with another owner, product and field names were played once (
 **Cause:** the writer put the day in front of the placeholder, which already holds it. Our check for repeated words first replaces each time with a short name, because two times on one day share most of their words. That hid the repetition.
 **Fix:** code drops a day written in front of a time, as it does with the unit of a price (F50).
 **Proof:** `test_the_day_of_a_time_is_said_once`.
+
+## F52. Three times accepted, three times "just taken" (23 Dec 2026)
+
+**Broke:** `thistledown-camps` accepted a time in three messages in a row, and each one had gone to another company. They stopped answering (`unclear-after-16`).
+**Cause:** we look at what other companies were offered, so that nobody is offered the same. Companies answered in the same heartbeat didn't see each other, because none of those mails exist yet: three of them got the same three times, twice. A time offered weeks ago to a company we no longer talk to still counted, and when no time was left, everybody got the first three.
+**Fix:** what is being offered in this heartbeat counts too. Only the last offer to a company we still talk to counts. When every time is offered already, the ones offered least come first.
+**Proof:** three tests in `tests/test_path.py` next to `test_two_companies_are_not_offered_the_same_times`, and the planted fault `same-times-for-everybody-at-once`.

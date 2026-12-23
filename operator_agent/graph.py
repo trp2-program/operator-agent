@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections import Counter
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Literal, TypedDict
@@ -135,12 +136,18 @@ def offered_times(store: Store, case_id: str) -> list[str]:
     return []
 
 
+def least_offered(slots: list[str], held: Counter) -> list[str]:
+    """The next three times that the fewest others are thinking about."""
+    return sorted(sorted(slots, key=held.__getitem__)[:3])
+
+
 class MessagePath:
     """The engine's handler for every job. What differs between jobs is in the job's entry."""
 
     def __init__(self, pool: Pool, connectors: dict[str, Connector], checkpointer=None, exports=None):
         self.pool, self.connectors, self.checkpointer = pool, connectors, checkpointer
         self.exports: Path | None = exports
+        self.offers: dict[str, list[str]] = {}
 
     async def __call__(self, store: Store, reg: Registry, event: dict) -> Callable[[], None]:
         if event["kind"] == "plan.due":
@@ -303,6 +310,7 @@ def _after_effect(store: Store, reg: Registry, event: dict):
 class _Run:
     def __init__(self, path: MessagePath, store: Store, reg: Registry, event: dict):
         self.pool, self.connectors, self.store, self.reg = path.pool, path.connectors, store, reg
+        self.offers = path.offers
         self.event, self.case = event, store.case(event["body"]["case"])
         self.job = reg.jobs[self.case["job"]]
         self.product = reg.products.get(self.case["product"])
@@ -615,12 +623,16 @@ class _Run:
 
     async def _free_times(self) -> list[str]:
         found = await self.connectors["calendar"].read("slots", self.store.now())
-        slots = found["slots"] if found else []
-        offered = set()
+        offers = {}
         for i in self.store.items("sent", "ready", "waiting"):
-            if i["case_id"] != self.case["id"]:
-                offered |= set(json.loads(i["payload"]).get("about", {}).get("times", []))
-        return ([s for s in slots if s not in offered] or slots)[:3]
+            if times := json.loads(i["payload"]).get("about", {}).get("times"):
+                offers[i["case_id"]] = times
+        offers |= self.offers  # companies answered in this heartbeat have nothing in the outbox yet
+        cases = {c: self.store.case(c) for c in offers if c != self.case["id"]}
+        others = [c for c, case in cases.items() if case and not case["end_state"]]
+        picked = least_offered(found["slots"] if found else [], Counter(t for c in others for t in offers[c]))
+        self.offers[self.case["id"]] = picked
+        return picked
 
     async def _decide_outreach(self) -> State:
         sent = [i for i in self.store.items("sent", case_id=self.case["id"]) if i["contact"] == "outreach"]

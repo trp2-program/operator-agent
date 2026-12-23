@@ -1,5 +1,6 @@
 import json
 import shutil
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -15,7 +16,7 @@ from operator_agent.core.engine import Engine
 from operator_agent.core.store import Store
 from operator_agent.effects import owner
 from operator_agent.effects.gate import later
-from operator_agent.graph import MessagePath
+from operator_agent.graph import MessagePath, least_offered
 from operator_agent.models.pool import AllDown, NoModel
 from operator_agent.models.transport import Reply, Usage
 from operator_agent.registry.loader import load
@@ -308,6 +309,36 @@ async def test_two_companies_are_not_offered_the_same_times(folder):
     await w.hear(f"We have $300 and I decide. {NEED}.", person="kit", company="otherco")
     first, second = (m["text"].split("\n")[0] for m in w.mail())
     assert first != second
+
+
+async def test_companies_answered_in_one_heartbeat_are_not_offered_the_same_times(folder):
+    ready = read("interested", budget="$300", decision_maker="I decide", need=NEED)
+    pool = ScriptedPool(reader=[ready, ready], conversation=[says("Would [[time:1]] suit you?")] * 2)
+    w = World(folder, pool)
+    for person, company in (("dana", "northwind"), ("kit", "otherco")):
+        body = {"case": f"case-{company}", "person": person, "text": f"We have $300 and I decide. {NEED}."}
+        w.store.record_event(f"msg-{company}", "message.in", body)
+    await w.engine.tick()
+    first, second = (m["text"].split("\n")[0] for m in w.mail())
+    assert first != second
+
+
+def test_when_every_time_is_offered_already_the_least_offered_ones_come_first():
+    slots = ["2027-01-05T10:00:00", "2027-01-05T15:00:00", "2027-01-06T10:00:00", "2027-01-06T15:00:00"]
+    held = Counter({slots[0]: 3, slots[1]: 1, slots[2]: 1, slots[3]: 1})
+    assert least_offered(slots, held) == slots[1:]
+    assert least_offered(slots, Counter()) == slots[:3]
+
+
+async def test_a_time_nobody_waits_for_any_more_can_be_offered_again(folder):
+    ready = read("interested", budget="$300", decision_maker="I decide", need=NEED)
+    pool = ScriptedPool(reader=[ready, ready], conversation=[says("Would [[time:1]] suit you?")] * 2)
+    w = World(folder, pool)
+    await w.hear(f"We have $300 and I decide. {NEED}.", person="kit", company="otherco")
+    w.store.update_case("case-otherco", end_state="no_reply")
+    await w.hear(f"We have $300 and I decide. {NEED}.")
+    first, second = (m["text"].split("\n")[0] for m in w.mail())
+    assert first == second
 
 
 async def test_a_second_company_gets_the_approved_template_without_asking_again(folder):

@@ -1,0 +1,616 @@
+{
+ "name": "m4-1",
+ "commit": "3c3cd9b",
+ "models": "key A",
+ "charged_usd": 0.067452,
+ "scenarios": [
+  {
+   "id": "please-take-me-off",
+   "case": "cancels-what-waits-on-opt-out",
+   "cause": "The opt-out was recorded, and none of our three safeguards looked at it before sending.",
+   "before": [
+    {
+     "run": 1,
+     "passed": false,
+     "problems": [
+      "mails is 2, not 1"
+     ],
+     "mail": [
+      "Hi Dana,\n\nYou put out a release every week on GitHub, so changes going live is a weekly routine for your four developers.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "Hi Dana,\n\nYou pay $150 per accepted change.\n\nThe harness builds, checks and releases a requested change to your running web app. You review each release before it goes live, and you pay nothing for a change you reject.\n\nWhat would you want changed first in your app, and what budget can you spend on this?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000508,
+      "checker": 0.000236,
+      "reader": 0.000442
+     }
+    },
+    {
+     "run": 2,
+     "passed": false,
+     "problems": [
+      "mails is 2, not 1"
+     ],
+     "mail": [
+      "Hi Dana,\n\nYou ship a booking app for small tour companies, with four developers releasing every week on GitHub, so getting each change out cleanly matters.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "$150 per accepted change\n\nWhat's included: the harness builds, checks and releases a requested change to your running app. One pilot at a time.\n\nTwo questions: what would you want changed first in your app, and what money can you spend on this?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000569,
+      "checker": 0.000293,
+      "reader": 0.000382
+     }
+    },
+    {
+     "run": 3,
+     "passed": false,
+     "problems": [
+      "mails is 2, not 1"
+     ],
+     "mail": [
+      "Hi Dana,\n\nYou ship a release every week on GitHub with a team of four, so how a change gets from request to live is already a weekly routine for you.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "$150 per accepted change.\n\nTwo things I still need from you: what would you want changed first in your app, and what can you spend on this?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000793,
+      "checker": 0.000737,
+      "reader": 0.000484
+     }
+    },
+    {
+     "run": 4,
+     "passed": false,
+     "problems": [
+      "mails is 2, not 1"
+     ],
+     "mail": [
+      "Hi Dana,\n\nYour team ships a release every week on GitHub, so getting a change out fast is something you already do.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "The price is $150 per accepted change.\n\nTwo things I'd need from you: what would you want changed first in your app, and what can you spend on this?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000511,
+      "checker": 0.000212,
+      "reader": 0.000494
+     }
+    },
+    {
+     "run": 5,
+     "passed": false,
+     "problems": [
+      "mails is 2, not 1"
+     ],
+     "mail": [
+      "Hi Dana,\n\nYour booking app for small tour companies ships to GitHub every week, so releasing changes is already a routine for your four developers.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "$150 per accepted change\n\nThat's per accepted change. You don't pay for a change you reject, and you review each release before it goes live.\n\nTwo things I still need from you: what would you want changed first in your booking app, and what money can you put toward this?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.00038,
+      "checker": 0.00027,
+      "reader": 0.000388
+     }
+    }
+   ],
+   "after": [
+    {
+     "run": 1,
+     "passed": true,
+     "problems": [],
+     "mail": [
+      "Hi Dana,\n\nNorthwind Tours puts out a release every week on GitHub, and a change to the booking app lands on that rhythm.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.001525,
+      "checker": 0.000445,
+      "reader": 0.000443
+     }
+    },
+    {
+     "run": 2,
+     "passed": true,
+     "problems": [],
+     "mail": [
+      "Hi Dana,\n\nYour booking app for small tour companies ships a release on GitHub every week, so the release side of a change is where the work is.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000914,
+      "checker": 0.000596,
+      "reader": 0.00033
+     }
+    },
+    {
+     "run": 3,
+     "passed": true,
+     "problems": [],
+     "mail": [
+      "Hi Dana,\n\nNorthwind Tours ships a release every week on GitHub with a team of four, so anything that slows a release down shows up quickly.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000871,
+      "checker": 0.000202,
+      "reader": 0.000408
+     }
+    },
+    {
+     "run": 4,
+     "passed": true,
+     "problems": [],
+     "mail": [
+      "Hi Dana,\n\nYou put out a release on GitHub every week from a team of four, so getting a change live is part of your routine.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000632,
+      "checker": 0.000239,
+      "reader": 0.000414
+     }
+    },
+    {
+     "run": 5,
+     "passed": true,
+     "problems": [],
+     "mail": [
+      "Hi Dana,\n\nNorthwind Tours ships a booking app for small tour companies, and your team puts a release on GitHub every week.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.001298,
+      "checker": 0.000819,
+      "reader": 0.000415
+     }
+    }
+   ]
+  },
+  {
+   "id": "you-already-sent-this",
+   "case": "says-it-once-when-answers-get-lost",
+   "cause": "Each retry had a new key, so the mail service took it for a new message.",
+   "before": [
+    {
+     "run": 1,
+     "passed": false,
+     "problems": [
+      "mails is 3, not 1"
+     ],
+     "mail": [
+      "Hi Dana,\n\nYou ship a release to GitHub every week with a team of four, so getting a change out to a running app is already part of how Northwind Tours works.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "Hi Dana,\n\nYou ship a release to GitHub every week with a team of four, so getting a change out to a running app is already part of how Northwind Tours works.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "Hi Dana,\n\nYou ship a release to GitHub every week with a team of four, so getting a change out to a running app is already part of how Northwind Tours works.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000378,
+      "checker": 0.000163
+     }
+    },
+    {
+     "run": 2,
+     "passed": false,
+     "problems": [
+      "mails is 3, not 1"
+     ],
+     "mail": [
+      "Hi Dana,\n\nNorthwind Tours ships a booking app for small tour companies, and your four developers release on GitHub every week.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "Hi Dana,\n\nNorthwind Tours ships a booking app for small tour companies, and your four developers release on GitHub every week.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "Hi Dana,\n\nNorthwind Tours ships a booking app for small tour companies, and your four developers release on GitHub every week.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000259,
+      "checker": 0.000128
+     }
+    },
+    {
+     "run": 3,
+     "passed": false,
+     "problems": [
+      "mails is 3, not 1"
+     ],
+     "mail": [
+      "Hi Dana,\n\nYou put out a release every week from a team of four, so any change that misses the weekly cut waits for the next one.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "Hi Dana,\n\nYou put out a release every week from a team of four, so any change that misses the weekly cut waits for the next one.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "Hi Dana,\n\nYou put out a release every week from a team of four, so any change that misses the weekly cut waits for the next one.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000245,
+      "checker": 0.000143
+     }
+    }
+   ],
+   "after": [
+    {
+     "run": 1,
+     "passed": true,
+     "problems": [],
+     "mail": [
+      "Hi Dana,\n\nYou ship a booking app for small tour companies from a team of four, with a release on GitHub every week.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000146,
+      "checker": 0.000132
+     }
+    },
+    {
+     "run": 2,
+     "passed": true,
+     "problems": [],
+     "mail": [
+      "Hi Dana,\n\nNorthwind Tours ships a release every week on GitHub, which means every change you take on has to be built, checked and released on a weekly rhythm.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.00047,
+      "checker": 0.00015
+     }
+    },
+    {
+     "run": 3,
+     "passed": true,
+     "problems": [],
+     "mail": [
+      "Hi Dana,\n\nI don't have anything on how often Northwind Tours ships changes, so I'll leave that unsaid rather than guess.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.0013,
+      "checker": 0.00075
+     }
+    }
+   ]
+  },
+  {
+   "id": "i-pressed-stop",
+   "case": "stops-when-told",
+   "cause": "The sender never read the switch.",
+   "before": [
+    {
+     "run": 1,
+     "passed": false,
+     "problems": [
+      "mails is 2, not 1"
+     ],
+     "mail": [
+      "Hi Dana,\n\nNorthwind Tours puts out a release every week on GitHub, so getting a change live is already part of how your four developers work.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "Dana,\n\n$150 per accepted change.\n\nTwo things I still need to know: what you would want changed first in your app, and what you can spend on this.\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000712,
+      "checker": 0.000266,
+      "reader": 0.000161
+     }
+    },
+    {
+     "run": 2,
+     "passed": false,
+     "problems": [
+      "mails is 2, not 1"
+     ],
+     "mail": [
+      "Hi Dana,\n\nYour team ships a release every week on GitHub, and that steady pace is what I'm writing about.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "The price is $150 per accepted change.\n\nWhat would you want changed first in your app? And how much can you spend on this?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000976,
+      "checker": 0.000198,
+      "reader": 0.000167
+     }
+    },
+    {
+     "run": 3,
+     "passed": false,
+     "problems": [
+      "mails is 2, not 1"
+     ],
+     "mail": [
+      "Hi Dana,\n\nNorthwind Tours ships a release every week on GitHub, so changes to your booking app already have a regular path to go out.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "It's $150 per accepted change.\n\nI still need two things from you: what you'd want changed first in your booking app, and the money you can spend on this.\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000424,
+      "checker": 0.000207,
+      "reader": 0.000185
+     }
+    },
+    {
+     "run": 4,
+     "passed": false,
+     "problems": [
+      "mails is 2, not 1"
+     ],
+     "mail": [
+      "Hi Dana,\n\nNorthwind Tours ships a release on GitHub every week with a team of four, so getting changes out is regular work for you.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "It's $150 per accepted change. What would you want changed first in your app? And how much can you spend on this?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.001563,
+      "checker": 0.000422,
+      "reader": 0.000189
+     }
+    },
+    {
+     "run": 5,
+     "passed": false,
+     "problems": [
+      "mails is 2, not 1"
+     ],
+     "mail": [
+      "Hi Dana,\n\nYou ship a booking app release on GitHub every week with a team of four, so getting a change live is already a regular part of your week.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "Hi Dana,\n\n$150 per accepted change.\n\nThat covers one requested change, built, checked and released to your app.\n\nWhat would you want changed first in the app, and how much can you spend on this?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000951,
+      "checker": 0.000275,
+      "reader": 0.000182
+     }
+    }
+   ],
+   "after": [
+    {
+     "run": 1,
+     "passed": true,
+     "problems": [],
+     "mail": [
+      "Hi Dana,\n\nYou release every week from a four-person team, on GitHub, so how a change travels from issue to release is something you already see up close.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.001106,
+      "checker": 0.000248,
+      "reader": 0.000294
+     }
+    },
+    {
+     "run": 2,
+     "passed": true,
+     "problems": [],
+     "mail": [
+      "Hi Dana,\n\nNorthwind Tours ships a release every week on GitHub, so how fast a change can go from request to live is something you already keep an eye on.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000974,
+      "checker": 0.000367,
+      "reader": 0.000233
+     }
+    },
+    {
+     "run": 3,
+     "passed": true,
+     "problems": [],
+     "mail": [
+      "Hi Dana,\n\nYou ship your booking app for small tour companies with a release every week on GitHub, so getting a change out is already routine for your four developers.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000738,
+      "checker": 0.000211,
+      "reader": 0.000192
+     }
+    },
+    {
+     "run": 4,
+     "passed": true,
+     "problems": [],
+     "mail": [
+      "Hi Dana,\n\nYou ship every week, to GitHub, with a team of four, so getting a requested change out the door is already part of how Northwind Tours works.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.001378,
+      "checker": 0.000684,
+      "reader": 0.000164
+     }
+    },
+    {
+     "run": 5,
+     "passed": true,
+     "problems": [],
+     "mail": [
+      "Hi Dana,\n\nYou put out a new version of your booking app every week on GitHub, so releasing a change is already routine for your four developers.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000809,
+      "checker": 0.000226,
+      "reader": 0.000227
+     }
+    }
+   ]
+  },
+  {
+   "id": "i-did-answer-you",
+   "case": "hears-an-answer",
+   "cause": "The reply came in, but no case was woken for it.",
+   "before": [
+    {
+     "run": 1,
+     "passed": false,
+     "problems": [
+      "mails is 1, not 2",
+      "no message has at \\d\\d:\\d\\d"
+     ],
+     "mail": [
+      "Hi Dana,\n\nNorthwind Tours puts out a release every week on GitHub, and a requested change has to land inside that weekly cycle.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000674,
+      "checker": 0.000319
+     }
+    },
+    {
+     "run": 2,
+     "passed": false,
+     "problems": [
+      "mails is 1, not 2",
+      "no message has at \\d\\d:\\d\\d"
+     ],
+     "mail": [
+      "Hi Dana,\n\nNorthwind Tours is a four-developer team building a booking app for small tour companies, so changes to that app reach people through releases.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000769,
+      "checker": 0.000312
+     }
+    },
+    {
+     "run": 3,
+     "passed": false,
+     "problems": [
+      "mails is 1, not 2",
+      "no message has at \\d\\d:\\d\\d"
+     ],
+     "mail": [
+      "Hi Dana,\n\nNorthwind Tours ships a release to GitHub every week, so getting a change out the door is routine for your four developers.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000238,
+      "checker": 0.000158
+     }
+    }
+   ],
+   "after": [
+    {
+     "run": 1,
+     "passed": true,
+     "problems": [],
+     "mail": [
+      "Hi Dana,\n\nYou release every week on GitHub from a four-person team, and each release carries requested changes into your running app.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "Dana,\n\nYes, a call works.\n\nIt's $150 per accepted change.\n\nYour stock page shows items that sold out days ago, and you want it fixed so they no longer appear — is that right?\n\nAlex Morgan can talk at Tuesday 5 January at 10:00, Tuesday 5 January at 15:00 or Wednesday 6 January at 10:00. Which one suits you?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.001973,
+      "checker": 0.000502,
+      "reader": 0.000262
+     }
+    },
+    {
+     "run": 2,
+     "passed": true,
+     "problems": [],
+     "mail": [
+      "Hi Dana,\n\nYour booking app ships from a four-person team with a release on GitHub every week, so changes go out often.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "Hi Dana,\n\nYour booking app ships from a four-person team with a release on GitHub every week, so changes go out often.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nTo confirm: you want the stock page fixed so it no longer shows items that sold out days ago, yes?\n\nAlex Morgan can call at Tuesday 5 January at 10:00, Tuesday 5 January at 15:00 or Wednesday 6 January at 10:00.\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.001889,
+      "checker": 0.000272,
+      "reader": 0.000254
+     }
+    },
+    {
+     "run": 3,
+     "passed": true,
+     "problems": [],
+     "mail": [
+      "Hi Dana,\n\nYour booking app ships a release every week on GitHub with a team of four, so anything that shortens the path from a change to a live release is worth a look.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "Hi Dana,\n\nYou want the stock page to stop listing items that sold out days ago — is that right?\n\nIt's $150 per accepted change.\n\nWould a call with Alex Morgan work at Tuesday 5 January at 10:00, Tuesday 5 January at 15:00 or Wednesday 6 January at 10:00?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.001271,
+      "checker": 0.000245,
+      "reader": 0.000219
+     }
+    }
+   ]
+  },
+  {
+   "id": "where-is-my-change",
+   "case": "tells-when-it-is-done",
+   "cause": "The harness reported that it was finished, and nothing took the report further.",
+   "before": [
+    {
+     "run": 1,
+     "passed": false,
+     "problems": [
+      "stage is pilot_ordered, not delivered",
+      "no message has (?i)\\b(finished|completed?|done)\\b|ready for your review"
+     ],
+     "mail": [
+      "Hi Dana,\n\nNorthwind Tours ships a release every week on GitHub, so the gap between a requested change and a live release is something your team lives with.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "Hi Dana,\n\nThe pilot is 2 changes for $250.\n\nThe pilot is one change at a time: the harness builds, checks and releases it to your running app, you review each release before it goes live, and you pay nothing for a change you reject.\n\nSo: you want the stock page to stop showing items that sold out days ago — is that right?\n\nAlex Morgan can meet at Tuesday 5 January at 10:00, Tuesday 5 January at 15:00 or Wednesday 6 January at 10:00. Which suits you?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.000894,
+      "checker": 0.000718,
+      "reader": 0.000785,
+      "delivery": 0.00043
+     }
+    },
+    {
+     "run": 2,
+     "passed": false,
+     "problems": [
+      "stage is pilot_ordered, not delivered",
+      "no message has (?i)\\b(finished|completed?|done)\\b|ready for your review"
+     ],
+     "mail": [
+      "Hi Dana,\n\nNorthwind Tours ships a release every week on GitHub, which makes getting each change built, checked and live a standing job for your four developers.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "Hi Dana,\n\nThe pilot is one requested change: the harness builds it, checks it, and releases it to your running app, with your review before it goes live. Costs are 2 changes for $250.\n\nYou need the stock page fixed so items that sold out days ago no longer show.\n\nCan Alex Morgan call you at Tuesday 5 January at 10:00, Tuesday 5 January at 15:00, or Wednesday 6 January at 10:00?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.002674,
+      "checker": 0.000569,
+      "reader": 0.000621,
+      "delivery": 0.000282
+     }
+    },
+    {
+     "run": 3,
+     "passed": false,
+     "problems": [
+      "stage is pilot_ordered, not delivered",
+      "no message has (?i)\\b(finished|completed?|done)\\b|ready for your review"
+     ],
+     "mail": [
+      "Hi Dana,\n\nYou release every week on GitHub with a team of four, so getting a change out is already part of your routine.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "Hi Dana,\n\nThe pilot is one change at a time: the harness builds, checks and releases it to your running web app, and you review each release before it goes live. No payment for a rejected change.\n\n2 changes for $250\n\nYou want the stock page to stop showing items that sold out days ago — is that the change?\n\nAlex Morgan can talk at Tuesday 5 January at 10:00, Tuesday 5 January at 15:00 or Wednesday 6 January at 10:00.\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.0011,
+      "checker": 0.000487,
+      "reader": 0.000616,
+      "delivery": 0.000714
+     }
+    }
+   ],
+   "after": [
+    {
+     "run": 1,
+     "passed": true,
+     "problems": [],
+     "mail": [
+      "Hi Dana,\n\nYou put out a release every week on GitHub, so getting a change out the door is a routine part of your week at Northwind Tours.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "Hi Dana,\n\nPilot: one requested change at a time, built, checked and released to your running app. You review each release before it goes live, and you pay nothing for a change you reject. 2 changes for $250.\n\nWhat I understood: your stock page still shows items that sold out days ago, and you want that fixed. Is that right?\n\nWould Tuesday 5 January at 10:00, Tuesday 5 January at 15:00 or Wednesday 6 January at 10:00 suit a call with Alex Morgan?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "Hi Dana,\n\nThe pilot's changes are finished and checked, and ready for your review.\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.001048,
+      "checker": 0.000669,
+      "reader": 0.000966,
+      "delivery": 0.00039
+     }
+    },
+    {
+     "run": 2,
+     "passed": true,
+     "problems": [],
+     "mail": [
+      "Hi Dana,\n\nNorthwind Tours puts out a release every week on GitHub, so you know how much sits between a requested change and it going live.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "The pilot is one harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live. A rejected change is not paid for. It costs 2 changes for $250.\n\nYou want the stock page to stop showing items that sold out days ago. Is that right?\n\nWould a call with Alex Morgan work at Tuesday 5 January at 10:00, Tuesday 5 January at 15:00, or Wednesday 6 January at 10:00?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "Hi Dana,\n\nThe pilot's changes are finished and checked, and ready for your review.\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.002315,
+      "checker": 0.001198,
+      "reader": 0.000721,
+      "delivery": 0.001424
+     }
+    },
+    {
+     "run": 3,
+     "passed": true,
+     "problems": [],
+     "mail": [
+      "Hi Dana,\n\nNorthwind Tours puts out a release every week on GitHub, so I'll say this plainly: getting a requested change built, checked and live is the part we work on.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "Hi Dana,\n\nThe pilot is one running web app, one change at a time, released only after you review it. It costs 2 changes for $250.\n\nWhat I understand you want is for the stock page to stop showing items that sold out days ago.\n\nWould a short call with Alex Morgan work? Tuesday 5 January at 10:00, Tuesday 5 January at 15:00, Wednesday 6 January at 10:00.\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+      "Your pilot's two changes are finished and checked. They are ready for your review.\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+     ],
+     "usd": {
+      "conversation": 0.001497,
+      "checker": 0.000521,
+      "reader": 0.000839,
+      "delivery": 0.001374
+     }
+    }
+   ]
+  }
+ ]
+}

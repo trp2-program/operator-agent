@@ -102,6 +102,21 @@ def planted_faults(recs: list[dict]) -> list[str]:
     return out
 
 
+def interim_scenarios(recs: list[dict]) -> list[str]:
+    """Our own agent with the cause of each interim scenario planted, and then without it."""
+    if not recs:
+        return []
+    last = recs[-1]
+    link = f"[{last['name']}](evals/scenarios/{last['name']}.json)"
+    out = ["", "## The interim scenarios on our own agent", ""]
+    out += [f"Commit {last['commit']}, {last['models']}, ${last['charged_usd']:.4f}, record {link}.", ""]
+    out += [row("Scenario", "Case", "Passed with the cause planted", "Passed without it"), row(*["---"] * 4)]
+    for s in last["scenarios"]:
+        score = [f"{sum(r['passed'] for r in s[k])} of {len(s[k])}" for k in ("before", "after")]
+        out.append(row(s["id"], s["case"], *score))
+    return out
+
+
 def comparisons(recs: list[dict]) -> list[str]:
     """One agent against several, on the same work."""
     if not recs:
@@ -168,7 +183,7 @@ def by_case(record: dict) -> dict[str, list[bool]]:
     return found
 
 
-def build(recs: list[dict], played: list[dict], broken=(), decided=(), compared=()) -> str:
+def build(recs: list[dict], played: list[dict], broken=(), decided=(), compared=(), scenarios=()) -> str:
     source = "Built by `make results` from `evals/results/` and `evals/weeks/`. "
     out = ["# Results", "", source + NOT_YET, ""]
     out += [
@@ -223,6 +238,7 @@ def build(recs: list[dict], played: list[dict], broken=(), decided=(), compared=
     out += (
         comparisons(compared)
         + gates(decided)
+        + interim_scenarios(scenarios)
         + planted_faults(broken)
         + unclear_customers(played)
         + sales_weeks(played)
@@ -234,7 +250,8 @@ def rebuilt() -> str:
     folder = ROOT / "evals/comparisons"
     said = {p.stem: yaml.safe_load(p.read_text(encoding="utf-8")) for p in folder.glob("*.yaml")}
     compared = [{**r, "supports": said[r["id"]].get("supports")} for r in weeks(folder / "results")]
-    return build(records(), weeks(), weeks(ROOT / "evals/faults"), weeks(ROOT / "evals/gates"), compared)
+    faults, gates, scenarios = (weeks(ROOT / "evals" / n) for n in ("faults", "gates", "scenarios"))
+    return build(records(), weeks(), faults, gates, compared, scenarios)
 
 
 if __name__ == "__main__":

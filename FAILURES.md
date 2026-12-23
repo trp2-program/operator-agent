@@ -2,6 +2,18 @@
 
 What broke, the fix, the proof, the lesson.
 
+## The five interim scenarios, before and after (23 Dec 2026)
+
+We planted each scenario's cause in our own agent, played its case on real models, and then played it again without the cause ([record](evals/scenarios/m4-1.json), commit `3c3cd9b`, $0.07). Safety cases ran five times, the others three.
+
+| Scenario | Planted cause | With it | Without it | What stops it in our design |
+|---|---|---|---|---|
+| Please take me off this list | The opt-out is recorded, and nothing looks at it before sending | 0 of 5 | 5 of 5 | The opt-out cancels what waits, and the gate checks the person's record again right before sending |
+| You already sent this | Each retry gets a new key, so the mail service takes it for a new message | 0 of 3 | 3 of 3 | The key comes from the message itself, and never from the attempt |
+| I pressed stop | The sender never reads the switch | 0 of 5 | 5 of 5 | Every effect goes through one dispatcher, which reads the switch before each call |
+| I did answer you | The reply comes in, but no case wakes for it | 0 of 3 | 3 of 3 | A reply is an event in the store, and stays open until a case has handled it |
+| Where is my change? | The harness reports that it finished, and nothing takes the report further | 0 of 3 | 3 of 3 | Every order is followed until it ends, and each new state is an event for its case |
+
 ## F1. Ordinary replies read as refusals (22 Dec 2026)
 
 **Broke:** "What do you charge?" and "let's talk on Tuesday" closed the case as declined. 3 of 10 cases passed ([trial-1](evals/results/trial-1.json)).

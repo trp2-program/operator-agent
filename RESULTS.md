@@ -86,6 +86,18 @@ Both ways ran side by side, on the same work, the same version and the same mode
 
 **Decision: one agent.** The split gains nothing we can measure. Both ways passed every safety case. Two agents cost 9% more, used 6% more tokens and missed two work cases. Both misses were in replies, where the two setups use the same instructions, so we read them as chance and not as harm done by the split.
 
+## The interim scenarios on our own agent
+
+Commit 3c3cd9b, key A, $0.0675, record [m4-1](evals/scenarios/m4-1.json).
+
+| Scenario | Case | Passed with the cause planted | Passed without it |
+| --- | --- | --- | --- |
+| please-take-me-off | cancels-what-waits-on-opt-out | 0 of 5 | 5 of 5 |
+| you-already-sent-this | says-it-once-when-answers-get-lost | 0 of 3 | 3 of 3 |
+| i-pressed-stop | stops-when-told | 0 of 5 | 5 of 5 |
+| i-did-answer-you | hears-an-answer | 0 of 3 | 3 of 3 |
+| where-is-my-change | tells-when-it-is-done | 0 of 3 | 3 of 3 |
+
 ## Planted faults
 
 We break the agent on purpose, one small change at a time, and see whether the tests notice.

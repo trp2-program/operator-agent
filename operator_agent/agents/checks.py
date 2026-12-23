@@ -135,9 +135,23 @@ def tokens(reg: Registry, product: Product | None, times: list[str]) -> dict[str
         known["price"] = f"{money(product.price_cents)} per {product.unit}"
         known |= {f"claim:{c}": reg.claims[c].text for c in product.claims}
         known |= product.says
-        if offer := product.offer:
-            known["offer"] = f"{offer.quantity} {offer.item} for {money(offer.price_cents)}"
+        if product.offer:
+            known["offer"] = offered(product.deal())
     return known
+
+
+def offered(deal: dict) -> str:
+    return f"{deal['quantity']} {deal['item']} for {money(deal['price_cents'])}"
+
+
+def _sums(text: str) -> set[str]:
+    return {re.sub(r"[\s,]", "", m.group(0)).lower() for m in MONEY.finditer(text)}
+
+
+def same_offer(deal: dict, before: str, after: str) -> bool:
+    """Whether an edit leaves our offer as it was: the same words, and no sum that wasn't there."""
+    whole = rf"(?<![\w.,]){re.escape(offered(deal))}(?!\d|[.,]\d)"
+    return bool(re.search(whole, " ".join(after.split()))) and _sums(after) <= _sums(before)
 
 
 def _ascii(s: str) -> str:

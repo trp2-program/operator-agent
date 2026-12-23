@@ -2,6 +2,7 @@
 
 import json
 
+from operator_agent.agents.checks import offered, same_offer
 from operator_agent.core import memory, vocab
 from operator_agent.core.store import OPEN, Store, digest
 from operator_agent.effects.gate import later, stale
@@ -78,12 +79,13 @@ def approve(store: Store, reg: Registry, approval_id: int, *, text: str | None =
         hashed = item["payload_hash"]
         if text is not None:
             payload = json.loads(item["payload"])
-            offer = payload.get("about", {}).get("offers")
-            if offer and str(offer["price_cents"] // 100) not in text.replace(",", ""):
-                raise NotOpen(
-                    "this text offers another price than the product entry; change it there instead"
-                )
             before = payload["params"]["text"]
+            offer = payload.get("about", {}).get("offers")
+            if offer and not same_offer(offer, before, text):
+                raise NotOpen(
+                    f"the offer has to stay '{offered(offer)}', and no other price may stand beside it;"
+                    " to change it, change the product entry"
+                )
             payload["request"]["text"] = payload["request"]["text"].replace(before, text, 1)
             payload["params"]["text"] = text
             hashed = digest(payload)

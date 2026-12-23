@@ -393,11 +393,24 @@ async def test_an_offer_nobody_has_read_yet_cannot_be_accepted(folder):  # noqa:
     assert costs(w, "waiting", "ready", "sent") == []
 
 
-async def test_the_owner_cannot_write_another_price_into_an_offer(folder):  # noqa: F811
+@pytest.mark.req("APPR-08")
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("$250", "$200"),
+        ("$250", "$1250"),
+        ("$250", "$2500"),
+        ("$250", "$250.50"),
+        ("$250", "$250, or $100 if you tell others"),
+        ("2 changes", "12 changes"),
+        ("2 changes", "5 changes"),
+    ],
+)
+async def test_the_owner_cannot_write_another_offer_into_a_message(folder, old, new):  # noqa: F811
     w = pilot_world(folder, ScriptedPool(reader=[read(need=NEED)], conversation=[OFFER]))
     await w.hear(ASKS)
     [a] = w.store.approvals(open_only=True)
     text = json.loads(w.store.item(a["key"])["payload"])["params"]["text"]
     with pytest.raises(owner.NotOpen, match="product entry"):
-        owner.approve(w.store, w.engine.reg, a["id"], text=text.replace("$250", "$200"))
+        owner.approve(w.store, w.engine.reg, a["id"], text=text.replace(old, new))
     assert owner.approve(w.store, w.engine.reg, a["id"], text=f"{text} Thanks.") == "approved"

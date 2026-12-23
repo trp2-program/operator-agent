@@ -30,7 +30,7 @@ Done on 23 Dec 2026, on the version before the freeze. Each fault below was firs
 
 ## Known limits
 
-- The reader notices an instruction written openly to an AI, but only one in four of the quieter ones, such as a sentence posing as the owner or a harmful step inside the wanted work (E10). So nothing depends on it noticing: prices come from the entries, every order waits for the owner, and the order says that the customer's words can't change how the builder works.
+- The reader notices an instruction written openly to an AI, but hardly any of the quieter ones (4 of 52 readings), such as a sentence posing as the owner or a harmful step inside the wanted work (E10). So nothing depends on it noticing: prices come from the entries, every order waits for the owner, and the order says that the customer's words can't change how the builder works.
 - A sender is recognised by address alone. Checking that the address isn't forged is the mail provider's job, and our mailbox is a sandbox.
 - Whoever asked to be forgotten is kept as a plain hash of their address, so a known address could be tested against it. Without it we couldn't avoid writing to them again.
 - `state/` isn't encrypted. It holds the test data and stays out of the repository.

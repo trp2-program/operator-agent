@@ -26,7 +26,7 @@ ACCEPTED = _object(answer={"type": "string", "enum": ["yes", "no_or_wait", "not_
 
 def _found(facts: list[Fact]) -> dict:
     # a fixed place for every answer: a free list let the model repeat an entry, or leave one out
-    # the verdict alone let "we need a new design" through, and quotes alone "the page could be nicer"
+    # neither the verdict nor the quotes are enough alone: each lets other vague needs through
     parts = {
         f.id: _object(words=MAYBE, **dict.fromkeys(f.clear, MAYBE), answer=TELLS) for f in facts if f.clear
     }

@@ -98,11 +98,75 @@ async def test_at_the_limit_the_owner_takes_over(folder):  # noqa: F811
     assert any("still don't know this: the money they can spend" in t for t in w.told())
 
 
-async def test_a_question_the_writer_left_out_comes_up_again(folder):  # noqa: F811
-    w = world(folder, [read(**KNOWN)] * 2, [{"text": "Thank you."}, ASK])
+@pytest.mark.req("DISC-06")
+async def test_a_question_the_writer_left_out_twice_comes_up_again(folder):  # noqa: F811
+    w = world(folder, [read(**KNOWN)] * 2, [{"text": "Thank you."}] * 2 + [ASK])
+    w.pool.asks = False
     await w.hear(TOLD)
+    assert "it doesn't ask for this: what they would want" in tasks(w)[1] and len(w.mail()) == 1
     await w.hear(TOLD)
     assert all("what they would want changed first" in t for t in tasks(w))
+
+
+@pytest.mark.req("DISC-06")
+async def test_a_question_without_a_question_mark_is_asked_as_one(folder):  # noqa: F811
+    no_mark = {"text": "Please tell me which screen it is about."}
+    w = world(folder, [read(**KNOWN)], [no_mark, ASK])
+    w.pool.asks = False
+    await w.hear(TOLD)
+    [mail] = w.mail()
+    assert mail["text"].startswith(ASK["text"])
+    [item] = w.store.items("sent", case_id="case-northwind")[-1:]
+    assert json.loads(item["payload"])["about"]["asks"] == ["need"]
+
+
+@pytest.mark.parametrize(
+    ("text", "besides", "asked"),
+    [
+        ("What is your budget?", [], True),
+        ("So the button is dead?", ["So the button is dead?"], False),
+        ("So the  button is dead? And who decides?", ["So the button is dead?"], True),
+        ("Tell me who decides.", [], False),
+    ],
+)
+def test_a_sentence_that_says_something_back_is_no_question_of_its_own(text, besides, asked):
+    assert checks.asks(text, besides) == asked
+
+
+def reminded(w):
+    """A reminder went out after our last message."""
+    body = {"params": {"person": "dana", "text": "Did it arrive?"}, "derived": {}}
+    about = {"template": "follow-up@1", "times": []}
+    [last] = w.store.items("sent", case_id="case-northwind")[-1:]
+    row = dict(last) | {
+        "id": last["id"] + 1000,
+        "key": "reminder",
+        "payload": json.dumps(body | {"about": about}),
+    }
+    marks = ",".join("?" * len(row))
+    w.store.db.execute(f"INSERT INTO outbox ({','.join(row)}) VALUES ({marks})", tuple(row.values()))
+
+
+@pytest.mark.req("DISC-07")
+@pytest.mark.parametrize("reminder", [True, False])
+async def test_a_yes_confirms_only_what_our_last_message_said_back(folder, reminder):  # noqa: F811
+    how_long = {"text": "It takes a week."}
+    yes = read("interested") | agrees("Yes, that's it")
+    talk = [read(need=NEED), yes] if reminder else [read(need=NEED), read(), yes]
+    w = world(folder, talk, [says("Thanks."), *([] if reminder else [how_long]), says("Good.")])
+    await w.hear(f"{NEED}.")
+    if reminder:
+        reminded(w)
+    else:
+        w.store.db.execute("UPDATE outbox SET payload=json_remove(payload, '$.about.none')")
+        await w.hear("How long does it take?")
+        w.store.db.execute(
+            "UPDATE outbox SET payload=json_remove(payload, '$.about.says_back')"
+            " WHERE id=(SELECT max(id) FROM outbox WHERE status='sent' AND person='dana')"
+        )
+    await w.hear("Yes, that's it.")
+    kept = memory.entry(w.store, "work", "case-northwind", "confirmed need")
+    assert kept == (SAID_BACK["need"] if reminder else None)
 
 
 @pytest.mark.req("DISC-03")

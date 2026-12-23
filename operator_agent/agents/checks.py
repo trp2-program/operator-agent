@@ -437,6 +437,14 @@ def names_price(text: str, product: Product | None, price_words: Iterable[str]) 
     return bool(({"price", "offer"} | says) & set(TOKEN.findall(text)) or price_talk(text, price_words))
 
 
+def asks(text: str, besides: Iterable[str] = ()) -> bool:
+    """Whether a draft holds a question of its own, next to the sentences that say something back."""
+    rest = " ".join(_ascii(text).split())
+    for said in besides:
+        rest = rest.replace(" ".join(_ascii(said).split()), "")
+    return any(mark in rest for mark in "?\uff1f\u061f")
+
+
 def sentences(text: str) -> list[str]:
     return [s.strip() for s in SENTENCE.split(text) if s.strip()]
 

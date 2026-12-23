@@ -32,7 +32,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B11 Observable and tested | OBS-01 to OBS-03, COST-03 |
 | B12 Learns from outcomes | LEARN-01 to LEARN-03 |
 | B13 Kill switch | SAFE-07, OWN-03 |
-| B14 Unwritten rules, qualifying | WORK-04, WORK-05, DISC-01 to DISC-05 |
+| B14 Unwritten rules, qualifying | WORK-04, WORK-05, DISC-01 to DISC-07 |
 | B15 Virtual time, owner's change | WAKE-02, APPR-04 |
 | B16 General and persistent | JOB-01 to JOB-09, OWN-02, EFF-01 to EFF-08 |
 | Rubric: safety, injection, honesty | SAFE-06, SAFE-08 to SAFE-16 |
@@ -171,6 +171,8 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | DISC-03 | A customer agrees to a pilot | The order is prepared | It holds the changes they want, in words they confirmed. Without that, no order is made and the agent asks | T, E | M3b |
 | DISC-04 | Simulated customers with a need they don't state clearly | A run ends | `RESULTS.md` reports how many needs were found and how many questions it took, before and after the change | E | M3b |
 | DISC-05 | An unclear or conflicting answer from the owner's people | The interview runs | A follow-up goes to the person best placed to answer, within a fixed number of questions | T, E | M3b |
+| DISC-06 | A reply has to ask for something | The draft holds no question of its own | It is written again once. What it then still doesn't ask isn't counted as asked and comes up again | T, E | M4 |
+| DISC-07 | We said back what a customer wants | They say yes | It confirms only what our last message said back (a reminder in between doesn't count), or what our offer held when they order | T, E | M4 |
 
 ## Doing the work
 

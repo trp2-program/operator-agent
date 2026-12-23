@@ -983,6 +983,10 @@ class _Run:
                 found += checks.leaks(part, seen) + checks.speaks_as(part, self.reg.owner.name)
         if state["plan"] == "reply":
             found += self._not_said_back(state) + self._not_offered(state, known)
+            # once is enough: a question that is still left out comes up again with their next message
+            if state.get("asks") and not state.get("refused") and not self._asks(state):
+                what = "; ".join(f.ask or f.means for f in map(self.job.fact, state["asks"]))
+                found.append(f"it doesn't ask for this: {what}. Ask in a sentence with a question mark")
         if state["plan"] == "outreach":
             around = self.reg.templates[state["template"]].text
             found += [p for part in state["draft"].values() for p in checks.oversteps(part, around)]
@@ -1034,6 +1038,10 @@ class _Run:
             elif not checks.echoes(said["as"], said["words"]):
                 found.append(f"'{said['as']}' doesn't name what they told us")
         return found
+
+    def _asks(self, state: State) -> bool:
+        said_back = [s["as"] for s in state.get("said_back", {}).values()]
+        return checks.asks(state["draft"]["text"], said_back)
 
     def _seen(self) -> str:
         """Everything they told us or we know about them and the product, so its words are no surprise."""
@@ -1281,7 +1289,7 @@ class _Run:
         if state["plan"] == "reply":
             about |= {"says_back": state["said_back"]} if state.get("said_back") else {}
             # a question the writer left out wasn't asked, so it comes up again
-            about |= {"asks": state["asks"]} if state.get("asks") and "?" in state["text"] else {}
+            about |= {"asks": state["asks"]} if state.get("asks") and self._asks(state) else {}
         if state["plan"] == "order":
             work = [words for _, *both in self._work(state) for words in both if words]
             about |= {"person": state["person"], "work": work, "unread": state["reading"].get("unread", [])}

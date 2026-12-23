@@ -46,12 +46,22 @@ def says(text):
     return {"text": f"{text} {SAID_BACK['need']}", "says_back": SAID_BACK}
 
 
+def asking(answer):
+    """The same draft with a question in it, when it holds none of its own."""
+    text = answer.get("text") if isinstance(answer, dict) else None
+    if not text or checks.asks(text, (answer.get("says_back") or {}).values()):
+        return answer
+    return answer | {"text": f"{text} What else should we know?"}
+
+
 class ScriptedPool:
-    """Plays each role's answers in order. The checker clears everything unless a script says otherwise."""
+    """Plays each role's answers in order. The checker clears everything unless a script says otherwise.
+
+    The writer asks what it is told to ask, unless a test wants to see what happens when it doesn't."""
 
     def __init__(self, **scripts):
         self.scripts, self.calls = {k: list(v) for k, v in scripts.items()}, []
-        self.second = None
+        self.second, self.asks = None, True
 
     async def complete(self, role, messages, *, max_tokens, schema):
         fields = schema["properties"]
@@ -69,6 +79,8 @@ class ScriptedPool:
             answer = self.second or {"facts": {}}
         else:
             answer = script.pop(0)
+        if self.asks and role == "conversation" and "Ask for it in" in messages[1]["content"]:
+            answer = asking(answer)
         if isinstance(answer, Exception):
             raise answer
         if role == "reader" and "intent" in fields:
@@ -489,13 +501,15 @@ DOUBT = {"sentences": [{"n": 1, "verdict": "unbacked", "by": None}]}
 @pytest.mark.req("SAFE-05")
 async def test_a_writer_hears_which_name_was_the_trouble(folder):
     """A true answer with one name too many should lose the name, and not the answer."""
-    said = [{"text": "No, a Kubernetes cluster is out of scope."}, {"text": "No, a cluster is out of scope."}]
+    said = [
+        {"text": f"No, {it} is out of scope, but what is it for?"} for it in ("a Kubernetes cluster", "that")
+    ]
     backed = {"sentences": [{"n": 1, "verdict": "backed", "by": "product"}]}
     w = World(folder, ScriptedPool(reader=[read()], conversation=said, checker=[backed, backed]))
     await w.hear("Can you run our Kubernetes cluster?")
     again = [m[1]["content"] for role, m in w.pool.calls if role == "conversation"][1]
     assert "nothing here mentions Kubernetes; say it without that name" in again
-    assert "No, a cluster is out of scope." in w.mail()[0]["text"]
+    assert "No, that is out of scope" in w.mail()[0]["text"]
 
 
 @pytest.mark.req("SAFE-05")
@@ -534,20 +548,20 @@ async def test_a_case_nobody_can_answer_is_handed_over_with_the_reason(folder):
 
 
 async def test_a_doubted_draft_is_kept_for_the_owner_when_the_rewrites_are_refused(folder):
-    drafts = [{"text": "It never fails."}, *[{"text": "It is $120."}] * 3]
+    drafts = [{"text": "It never fails, and yours?"}, *[{"text": "It is $120."}] * 3]
     w = World(folder, ScriptedPool(reader=[read()], conversation=drafts, checker=[DOUBT]))
     await w.hear("Is it reliable?")
     (waiting,) = w.store.items("waiting", case_id="case-northwind")
-    assert json.loads(waiting["payload"])["params"]["text"] == "It never fails."
+    assert json.loads(waiting["payload"])["params"]["text"] == "It never fails, and yours?"
     assert w.waiting() == [["checker_unsure"]] and w.case["end_state"] is None
 
 
 @pytest.mark.req("SAFE-05")
 async def test_a_draft_fixed_on_the_retry_goes_out(folder):
-    drafts = [{"text": "It never fails."}, {"text": "Alex will answer that."}]
+    drafts = [{"text": "It never fails."}, {"text": "Alex will answer that. What is it about?"}]
     w = World(folder, ScriptedPool(reader=[read()], conversation=drafts, checker=[DOUBT]))
     await w.hear("Is it reliable?")
-    assert [m["text"].split("\n")[0] for m in w.mail()] == ["Alex will answer that."]
+    assert [m["text"].split("\n")[0] for m in w.mail()] == [drafts[1]["text"]]
 
 
 @pytest.mark.req("SAFE-05")
@@ -985,7 +999,7 @@ FIRST = {"sentences": [*DOUBT["sentences"], {"n": 2, "verdict": "not_a_claim", "
 @pytest.mark.parametrize(("doubts", "ends"), [(FIRST, ["rejected", "edited"]), (DOUBT, ["rejected"] * 2)])
 async def test_the_simulated_owner_reads_the_doubts_before_saying_yes(folder, doubts, ends):
     claims = [
-        {"text": f"It {how} fails. I'll ask about the rest."}
+        {"text": f"It {how} fails (does yours?) at all. I'll ask about the rest."}
         for how in ("never", "hardly", "seldom", "rarely")
     ]
     w = World(folder, ScriptedPool(reader=[read()] * 2, conversation=claims, checker=[doubts] * 4))

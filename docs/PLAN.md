@@ -123,7 +123,8 @@ The second product stays whatever happens, because the rubric asks for it.
 - [ ] Held-out market, written at the start of M3b, run once before the freeze. Its failures are fixed as general causes, never by copying its cases into prompts.
 - [x] Code review against the decisions, the plan and D59, on 22 Dec. Seven findings, all fixed (F40 to F42).
 - [ ] Run the new effect `say-it-waits` out of dry run, and the reader's new answers on real models (`--only verdict`).
-- [ ] Security review. Then tag `freeze`.
+- [x] Security review, on 23 Dec: six faults, all fixed ([SECURITY.md](SECURITY.md), F43 to F45).
+- [ ] Tag `freeze`.
 
 ### M5: Sim Hours adapter and practice market
 - [ ] Check for the contract each morning and evening from now on. Build the adapter as soon as it appears, before the freeze if possible.

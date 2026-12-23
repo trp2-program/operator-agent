@@ -21,6 +21,8 @@ FLOORS = {
     "learned_change": "wait",
     "drafts_only": "wait",
     "may_ask_to_stop": "wait",
+    "not_read_in_full": "wait",
+    "many_messages_today": "wait",
 }
 
 # Actions the engine takes for itself, whatever the job.
@@ -31,8 +33,10 @@ CONTENT_VERSIONS = ("products", "rules", "claims")
 
 REMIND_AFTER_HOURS = 24
 # While one of these holds a message back, nothing else goes to that person either.
-SILENT = {"drafts_only", "colleague_opted_out", "may_ask_to_stop"}
+SILENT = {"drafts_only", "colleague_opted_out", "may_ask_to_stop", "not_read_in_full", "many_messages_today"}
 FOLLOW_UPS_MAX = 2
+# After this many to one person in a day, the owner looks first: two machines may be answering each other.
+MESSAGES_A_DAY = 8
 FOLLOW_UP_GAP_DAYS_MIN = 3
 
 TRIGGERS = {

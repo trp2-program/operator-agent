@@ -26,4 +26,4 @@ scenarios:
     case: tells-when-it-is-done
     cause: The harness reported that it was finished, and nothing took the report further.
     breaks:
-      - {file: operator_agent/orders.py, old: 'if got and got["state"] not in known:', new: 'if got and got["state"] not in {*known, "live"}:'}
+      - {file: operator_agent/orders.py, old: 'if state and state not in known:', new: 'if state and state not in {*known, "live"}:'}

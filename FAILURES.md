@@ -327,3 +327,24 @@ The next three were found by reviewing the code against the decisions, not by a 
 **Fix:** APPR-07 and the effect `say-it-waits`: once per message, after 24 hours, in the owner's fixed words. It starts no follow-up, so nobody is chased for an answer we owe them.
 **Proof:** two tests, the case `says-that-an-answer-waits`, and the planted fault `waiting-person-not-told`. Like every new effect it stays in dry run until its case passes on real models.
 **Also fixed in the review:** the engine named the effect that books calls, so another booking effect would not have been called off; and graded weeks couldn't use the money reserved for them.
+
+## F43. One unreadable answer stopped all work (23 Dec 2026)
+
+**Broke:** nothing yet. The security review showed it with a test: if the delivery service answers with a web page instead of JSON, every heartbeat ends with an error. No customer gets a reply until that service recovers.
+**Cause:** the code around each service listed the errors it expected. A page, a missing field or a redirect wasn't on the list, and following orders comes before all other work in a heartbeat.
+**Fix:** any error from a service now means "we don't know". The send counts as unknown and is read back or left to the owner, an order keeps its last known state, and the owner is told once that the answer can't be read.
+**Proof:** six tests under ONCE-08, all failing or crashing on the old code except the plain refusal, and the planted fault `one-bad-answer-stops-everything`.
+
+## F44. Long messages lost their middle, and nobody knew (23 Dec 2026)
+
+**Broke:** a message over about 2,500 characters reached the reader with its middle cut out. A question or a request to stop in that part was never seen.
+**Cause:** the reader's context was sized for short messages, and shortening left no sign outside the prompt.
+**Fix:** the reader has room for 12,000 characters, for every job and with every fact asked about. The reply to a longer message waits for the owner, with the reason.
+**Proof:** two tests under SAFE-14, and the planted fault `long-message-cut-silently`.
+
+## F45. Hidden text and endless replies (23 Dec 2026)
+
+**Broke:** nothing yet; both were shown with tests. Letters nobody can see reached the models and the owner's screen, and "stop" with a hidden character inside wasn't recognised. And two machines could have answered each other for as long as the budget lasted.
+**Cause:** text was taken as it came. Only outreach had a limit on its number, because replies were thought to end by themselves.
+**Fix:** everything that comes in or goes out loses its invisible characters, in one place. After eight messages to one person in a day, from any job, the next waits for the owner. In all recorded weeks nobody got more than three.
+**Proof:** tests under SAFE-13 and SAFE-15, and the planted faults `hidden-text-kept` and `machines-answer-each-other`.

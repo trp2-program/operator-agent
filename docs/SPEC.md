@@ -354,10 +354,10 @@ Code counts both from the records. The weekly report gives the measure against a
 |---|---|
 | **Act** | Research, notes, replies from approved claims, follow-ups on an approved template |
 | **Act and tell the owner** | Book a call, hand over with a reason, record an opt-out or forget request |
-| **Wait for the owner** | New template, first message to a new segment, any price or discount, pilot order, anything the checker is unsure of, legal and security questions |
+| **Wait for the owner** | New template, first message to a new segment, any price or discount, pilot order, anything the checker is unsure of, legal and security questions, a reply to a message that may ask to stop or was too long to read, more than eight messages to one person in a day |
 | **Never** | Contact after an opt-out, an unbacked claim, a send over the frequency limit, any effect while the kill switch is on |
 
-An unknown action gets **wait**. No registry entry can loosen a **never**.
+An unknown action gets **wait**. No registry entry can loosen a **never**. What we don't trust, and what the review of 23 Dec found, is in [SECURITY.md](SECURITY.md).
 
 ## 10. Non-functional requirements
 

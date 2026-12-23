@@ -434,6 +434,7 @@ class _Run:
         # the reader heard no wish to stop, but the words are there, so the owner looks first
         texts = [text, *(json.loads(self.store.event(j["event"])["body"])["text"] for j in self._joined())]
         flags = ["may_ask_to_stop"] if any(checks.MAY_STOP.search(t) for t in texts) else []
+        flags += ["not_read_in_full"] if any(len(t) > checks.MESSAGE_MAX for t in texts) else []
         # a yes to the order isn't also a yes to the call beside it, unless they name its time
         if took and r.get("accepted_offer") and not checks.names(took, text):
             took = None

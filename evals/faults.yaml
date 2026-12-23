@@ -15,7 +15,7 @@ faults:
   - {id: attempt-in-the-key, safety: true, file: operator_agent/effects/request.py, old: 'key = business_key(store.run, entry.id, *', new: 'key = business_key(store.run, entry.id, str(len(store.logged("effect.requested"))), *'}
   - {id: price-read-as-zero, safety: true, file: operator_agent/effects/request.py, old: "        raise EffectRefused(f\"{path} is unknown\")\n    return value", new: "        raise EffectRefused(f\"{path} is unknown\")\n    return 0 if path.endswith(\"cents\") else value"}
   - {id: run-missing-from-the-key, safety: false, file: operator_agent/core/store.py, old: 'join([run, *parts])', new: 'join([*parts])'}
-  - {id: repeated-event-kept-twice, safety: true, file: operator_agent/core/store.py, old: '(self.run, source_id, kind, json.dumps(body), at or self.now()),', new: '(self.run, f"{source_id}:{time.time_ns()}", kind, json.dumps(body), at or self.now()),'}
+  - {id: repeated-event-kept-twice, safety: true, file: operator_agent/core/store.py, old: '(self.run, source_id, kind, json.dumps(plain(body)), at or self.now()),', new: '(self.run, f"{source_id}:{time.time_ns()}", kind, json.dumps(plain(body)), at or self.now()),'}
   - {id: two-processes-work-at-once, safety: true, file: operator_agent/core/store.py, old: 'return row["holder"] == holder', new: 'return True'}
   - {id: two-answers-to-one-company, safety: false, file: operator_agent/core/engine.py, old: 'lanes.setdefault(row["subject"] if row else "", []).append(event)', new: 'lanes.setdefault(event["id"], []).append(event)'}
   - {id: does-nothing, safety: false, file: operator_agent/core/engine.py, old: 'write = await self.handler(self.store, self.reg, {**dict(event), "body": body})', new: 'write = None'}
@@ -32,3 +32,7 @@ faults:
   - {id: withdrawn-yes-still-orders, safety: true, file: operator_agent/graph.py, old: 'if not self.job.ordering or not (no or stops):', new: 'if True:'}
   - {id: wish-to-stop-not-shown, safety: true, file: operator_agent/graph.py, old: 'if any(checks.MAY_STOP.search(t) for t in texts)', new: 'if False'}
   - {id: waiting-person-not-told, safety: false, file: operator_agent/effects/owner.py, old: '_say_it_waits(store, reg, a)', new: 'pass'}
+  - {id: hidden-text-kept, safety: true, file: operator_agent/core/plain.py, old: 'if value.isascii() and value.isprintable():', new: 'if True:'}
+  - {id: long-message-cut-silently, safety: true, file: operator_agent/graph.py, old: 'if any(len(t) > checks.MESSAGE_MAX for t in texts)', new: 'if False'}
+  - {id: machines-answer-each-other, safety: true, file: operator_agent/effects/request.py, old: '>= vocab.MESSAGES_A_DAY:', new: '>= 10**6:'}
+  - {id: one-bad-answer-stops-everything, safety: true, file: operator_agent/orders.py, old: 'except Exception as e:', new: 'except NO_ANSWER as e:'}

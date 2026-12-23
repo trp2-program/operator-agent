@@ -8,6 +8,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from operator_agent.core.plain import plain
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS clock (run TEXT PRIMARY KEY, now TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS events (
@@ -171,7 +173,7 @@ class Store:
         """Returns the new event's id, or None if this run has already seen that source id."""
         cur = self.db.execute(
             "INSERT OR IGNORE INTO events (run, source_id, kind, body, at) VALUES (?, ?, ?, ?, ?)",
-            (self.run, source_id, kind, json.dumps(body), at or self.now()),
+            (self.run, source_id, kind, json.dumps(plain(body)), at or self.now()),
         )
         return cur.lastrowid if cur.rowcount else None
 
@@ -345,7 +347,7 @@ class Store:
     def add_company(self, cid: str, name: str, segment: str, facts: dict):
         self.db.execute(
             "INSERT OR IGNORE INTO companies (id, run, name, segment, facts) VALUES (?, ?, ?, ?, ?)",
-            (cid, self.run, name, segment, json.dumps(facts)),
+            (cid, self.run, plain(name), segment, json.dumps(plain(facts))),
         )
 
     def company(self, cid: str) -> sqlite3.Row | None:
@@ -385,7 +387,7 @@ class Store:
         self.db.execute(
             "INSERT OR IGNORE INTO people (id, run, company, name, address, role, segment)"
             " VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (pid, self.run, company, name, address, role, segment),
+            (pid, self.run, company, plain(name), address, plain(role), segment),
         )
 
     def person(self, pid: str) -> sqlite3.Row | None:

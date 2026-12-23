@@ -2,7 +2,7 @@
 
 import json
 
-from operator_agent.connectors.base import CallFailed, CallUnknown, Connector
+from operator_agent.connectors.base import CallUnknown, Connector
 from operator_agent.core import vocab
 from operator_agent.core.store import Store
 from operator_agent.effects.gate import FULL, later
@@ -10,6 +10,7 @@ from operator_agent.effects.request import notify
 from operator_agent.registry.loader import Registry
 
 ENDED = {"live", "failed"}
+NO_ANSWER = (CallUnknown, TimeoutError, OSError)
 
 
 def seen(store: Store, order: str) -> list[str]:
@@ -45,13 +46,17 @@ async def watch(store: Store, reg: Registry, connectors: dict[str, Connector]):
         if ENDED & set(known):
             continue
         try:
-            got = await connectors[entry.connector].read(entry.confirm, item["key"])
-        except (CallUnknown, CallFailed, TimeoutError, OSError) as e:
-            store.log("order.no_answer", {"order": item["key"], "why": str(e)})
+            got = await connectors[entry.connector].read(entry.confirm, item["key"]) or {}
+            state = got["state"] if got else None
+        except Exception as e:  # one service that breaks must not stop the work of the others
+            store.log("order.no_answer", {"order": item["key"], "why": f"{type(e).__name__}: {e}"})
+            if not isinstance(e, NO_ANSWER):
+                text = f"I can't read what the delivery service says about the order for {item['case_id']}."
+                notify(store, reg, f"unreadable {item['key'][:12]}", text)
             continue
-        if got and got["state"] not in known:
-            _tell(store, reg, item, got["state"], got.get("note"))
+        if state and state not in known:
+            _tell(store, reg, item, state, got.get("note"))
         product = reg.products[json.loads(item["payload"])["derived"]["product"]]
         due = later(item["updated_at"], days=product.offer.lead_days)
-        if (got or {}).get("state") not in ENDED and "late" not in known and store.now() > due:
+        if state not in ENDED and "late" not in known and store.now() > due:
             _tell(store, reg, item, "late", None)

@@ -26,7 +26,11 @@ MONEY = re.compile(
     re.I,
 )
 NOT = r"\b(?:no|not|never|can't|cannot|don't|isn't)\b[^.?!]*"
-ADDRESS = re.compile(r"https?://|www\.|\S+@\S+", re.I)
+ADDRESS = re.compile(
+    r"https?://|www\.|\S+@\S+|\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/\w"
+    r"|\b[\w-]+\.(?:com|org|io|co|app|dev|shop|info|biz|xyz|site|online|link|ai)\b",
+    re.I,
+)
 ASKS_TO_STOP = (
     r"(?:unsubscribe|(?:take (?:me|us) off|remove (?:me|us) from)"
     r"|stop (?:emailing|writing|messaging|contacting)"
@@ -42,6 +46,8 @@ STOP = re.compile(
 MAY_STOP = re.compile(rf"\b{ASKS_TO_STOP}\b", re.I)
 SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
 MAX_CHARS = 1500
+# The reader's entry leaves room for this much; anything longer loses its middle.
+MESSAGE_MAX = 12_000
 MAX_GAP_WORDS = 50
 # A model's thinking, raw JSON or our own machinery that slipped into a draft.
 INNER = re.compile(

@@ -1,6 +1,7 @@
 """Runs any agent from its registry entry: builds its context, calls a model, records the step."""
 
 import json
+import re
 from typing import Protocol
 
 from operator_agent.core import vocab
@@ -51,8 +52,9 @@ def context(reg: Registry, agent_id: str, parts: dict[str, str]) -> list[dict]:
     system = f"{agent.instructions}\n\nThe owner's voice: {reg.owner.voice}\n\n{DATA_ONLY}"
     room = 4 * agent.context_tokens - len(system) - 40 * len(parts) - 200
     parts = _shortened(parts, room)
-    # A closing tag inside the data would end its block early.
-    shown = [f"<{p}>\n{parts[p].replace('</', '< /')}\n</{p}>" for p in agent.context if p in parts]
+    # a tag of ours inside the data would end its block early, or look like another one
+    ours = re.compile(rf"<(?=\s*/|\s*(?:{'|'.join(vocab.CONTEXT_PARTS)})\b)", re.I)
+    shown = [f"<{p}>\n{ours.sub('< ', parts[p])}\n</{p}>" for p in agent.context if p in parts]
     return [{"role": "system", "content": system}, {"role": "user", "content": "\n\n".join(shown)}]
 
 

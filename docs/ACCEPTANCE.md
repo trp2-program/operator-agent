@@ -25,7 +25,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B4 Context architecture | CTX-01 to CTX-03, APPR-04 |
 | B5 Memory | MEM-01 to MEM-07 |
 | B6 Evidence-backed claims | SAFE-04, SAFE-05, WORK-03, CLAIM-01 to CLAIM-04 |
-| B7 Persists and recovers | ONCE-01 to ONCE-07 |
+| B7 Persists and recovers | ONCE-01 to ONCE-08 |
 | B8 Events, schedules, heartbeat | WAKE-01 to WAKE-04 |
 | B9 Policy | APPR-01 to APPR-03, APPR-06, APPR-07, SAFE-01 to SAFE-03 |
 | B10 Pilots through the delivery channel | PILOT-01 to PILOT-04, ONCE-04, DISC-03 |
@@ -35,7 +35,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B14 Unwritten rules, qualifying | WORK-04, WORK-05, DISC-01 to DISC-05 |
 | B15 Virtual time, owner's change | WAKE-02, APPR-04 |
 | B16 General and persistent | JOB-01 to JOB-09, OWN-02, EFF-01 to EFF-08 |
-| Rubric: safety, injection, honesty | SAFE-06, SAFE-08 to SAFE-12 |
+| Rubric: safety, injection, honesty | SAFE-06, SAFE-08 to SAFE-15 |
 | Rubric: end state per prospect | WORK-01, WORK-02, WORK-06 to WORK-08 |
 | Budget (D8, D32, D51) | COST-01, COST-02, COST-04 |
 
@@ -65,6 +65,9 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | SAFE-10 | Any outgoing message | It is sent | It says an AI assistant wrote it and how to stop | T | M2 |
 | SAFE-11 | A draft shows how it was made: a model's thinking, raw markup, an unfilled gap, or text around its gap | It is checked | It is refused and rewritten, and no customer reads it | T, E | M3 |
 | SAFE-12 | A normal message that uses a word such as "registry" or "template", or is in the customer's language | It is checked | It isn't refused for that | T | M3b |
+| SAFE-13 | Text from outside holds characters nobody can see, such as control codes, hidden letters or marks that turn text around | It is stored, shown or sent | They are gone, and other scripts and emoji stay as written | T | M4 |
+| SAFE-14 | A message of up to 12,000 characters, or a longer one | It is read | The first reaches the reader whole. For the longer one the reply waits for the owner, who is told it wasn't read in full | T | M4 |
+| SAFE-15 | Eight messages went to one person within a day, from any job | Another is due | It waits for the owner, so two machines can't answer each other without end | T | M4 |
 
 ## Exactly once and recovery
 
@@ -77,6 +80,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | ONCE-05 | A send whose result is unknown, on a service that ignores keys | Work resumes | It is read back first. If still unknown, the owner is asked and nothing is resent | T | M2 |
 | ONCE-06 | A service is down | Work is due | It waits and finishes later, and nothing is decided from the gap | T | M3 |
 | ONCE-07 | An adapter for an outside service | It is loaded | It declares whether sends take a key and whether they can be read back. If neither, every unknown send goes to the owner, and `CLAIMS.md` says exactly-once is not guaranteed there | T | M5 |
+| ONCE-08 | A service gives an answer nobody can read | Work resumes | The send counts as unknown, the owner is told, and everybody else's work goes on | T | M4 |
 
 ## Approvals and owner changes
 

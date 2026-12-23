@@ -2,7 +2,7 @@
 
 import json
 
-from operator_agent.connectors.base import CallFailed, CallUnknown, Connector
+from operator_agent.connectors.base import CallFailed, Connector
 from operator_agent.core.store import Store
 from operator_agent.effects.gate import Verdict, gate
 from operator_agent.effects.owner import KILL, ask_owner, notify, void
@@ -10,7 +10,6 @@ from operator_agent.registry.loader import Registry
 
 CLAIMABLE = ("ready", "sending", "unknown")
 MAX_ATTEMPTS = 3
-NO_ANSWER = (CallUnknown, TimeoutError, OSError)
 
 
 def killed(store: Store) -> bool:
@@ -76,8 +75,8 @@ async def _call(entry, conn: Connector, item) -> tuple[str, dict | None, str | N
         return "ok", await conn.call(entry.operation, request, item["key"]), None
     except CallFailed as e:
         return "failed", None, f"refused: {e}"
-    except NO_ANSWER as e:
-        return "unknown", None, f"no clear answer: {e}"
+    except Exception as e:  # an answer we can't read may still mean that it was done
+        return "unknown", None, f"no clear answer: {type(e).__name__}: {e}"
 
 
 async def _read_back(entry, conn: Connector, item) -> dict | None:
@@ -85,7 +84,7 @@ async def _read_back(entry, conn: Connector, item) -> dict | None:
         return None
     try:
         return await conn.read(entry.confirm, item["key"])
-    except NO_ANSWER:
+    except Exception:  # one service that breaks must not stop the work of the others
         return None
 
 

@@ -4,9 +4,12 @@ import json
 import re
 import sqlite3
 
+from operator_agent.core import vocab
+from operator_agent.core.plain import plain
 from operator_agent.core.policy import tier_for
 from operator_agent.core.rules import found_rules
 from operator_agent.core.store import Store, business_key
+from operator_agent.effects.gate import later
 from operator_agent.registry.loader import Registry
 from operator_agent.registry.schemas import Effect
 
@@ -87,6 +90,9 @@ def _flags(store: Store, entry: Effect, params: dict, flags: frozenset[str]) -> 
         flags |= {DRAFTS}
     if store.opted_out_colleague(store.person(params["person"])):
         flags |= {"colleague_opted_out"}
+    since = later(store.now(), days=-1)
+    if sum(i["updated_at"] > since for i in store.sent_to(params["person"])) >= vocab.MESSAGES_A_DAY:
+        flags |= {"many_messages_today"}
     return flags
 
 
@@ -102,12 +108,12 @@ def request_effect(
     about: dict | None = None,
 ) -> sqlite3.Row:
     """Writes one outbox item, inside the caller's transaction. about: our own notes, never sent."""
-    seen = {"effect": effect_id, "case": case_id, "actor": actor}
+    seen, params = {"effect": effect_id, "case": case_id, "actor": actor}, plain(params)
     try:
         with store.tx():
             entry, job, key, payload = _build(store, reg, effect_id, params, case_id)
             flags = _flags(store, entry, params, flags)
-            payload["about"] = dict(about or {})
+            payload["about"] = plain(dict(about or {}))
             if rules := found_rules(store, entry.action):
                 flags |= {"unwritten_rule"}
                 payload["about"]["rules"] = [f'{r["who"]} says: "{r["quote"]}"' for r in rules]

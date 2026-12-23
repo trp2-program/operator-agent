@@ -201,8 +201,11 @@ def build(recs: list[dict], played: list[dict], broken=(), decided=(), compared=
         cost, link = f"${r['charged_usd']:.4f}", f"[{r['file']}](evals/results/{r['file']})"
         score, each = f"{sum(runs)} of {len(runs)}", str(most) if fewest == most else f"{fewest} to {most}"
         out.append(row(r["name"], r["commit"], score, every, once, each, cost, link))
-    last = recs[-1]
-    out += ["", f"## Latest version: {last['name']}", "", row("Case", "Covers", "Passed", "What went wrong")]
+    # a round of a few cases, played to prove one effect, says little about the version
+    most = max(len(by_case(r)) for r in recs)
+    last = [r for r in recs if len(by_case(r)) == most][-1]
+    heads = ("Case", "Covers", "Passed", "What went wrong")
+    out += ["", f"## Latest full round: {last['name']}", "", row(*heads)]
     out += [row(*["---"] * 4)]
     for case, passed in by_case(last).items():
         mine = [r for r in last["results"] if r["case"] == case]

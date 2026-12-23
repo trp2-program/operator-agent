@@ -1,0 +1,1299 @@
+{
+ "name": "waits-1",
+ "commit": "0fb1ebf",
+ "key": "A",
+ "charged_usd": 0.009153,
+ "results": [
+  {
+   "run": 1,
+   "case": "says-that-an-answer-waits",
+   "covers": [
+    "APPR-07"
+   ],
+   "problems": [],
+   "usd": {
+    "conversation": 0.000582,
+    "checker": 0.00033,
+    "reader": 0.000191
+   },
+   "tokens": [
+    5234,
+    3907
+   ],
+   "seconds": 90.5,
+   "mail": [
+    "Hi Dana,\n\nNorthwind Tours puts out a release every week on GitHub, so shipping changes to your booking app is already part of how your team works.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+    "Thank you for your message. It is with Alex Morgan to check, so my answer takes a little longer.\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+   ],
+   "told": [
+    "send-message is waiting for your approval (first message new segment, new template).",
+    "send-reply is waiting for your approval (price named).",
+    "Approval 2 is still waiting for you.",
+    "Brief for 2027-01-04\nDone: 1 send-message (#1).\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 24 h.\nAt risk: otherco has no next step.\nNext: nothing.",
+    "Brief for 2027-01-05\nDone: 1 say-it-waits (#6).\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 48 h.\nAt risk: otherco has no next step.\nNext: nothing.",
+    "Brief for 2027-01-06\nDone: nothing.\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 72 h.\nAt risk: otherco has no next step.\nNext: nothing.",
+    "Brief for 2027-01-07\nDone: nothing.\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 96 h.\nAt risk: otherco has no next step.\nNext: nothing.",
+    "Brief for 2027-01-08\nDone: nothing.\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 120 h.\nAt risk: otherco has no next step.\nNext: nothing."
+   ],
+   "steps": [
+    {
+     "trigger": "case.new",
+     "agent": "code:decide",
+     "model": null,
+     "action": "outreach",
+     "reason": {
+      "template": "sales-first-touch",
+      "person": "dana",
+      "flags": [
+       "new_template",
+       "first_message_new_segment"
+      ]
+     }
+    },
+    {
+     "trigger": "case.new",
+     "agent": "conversation@11",
+     "model": "deepseek/deepseek-v4.1-flash",
+     "action": "answered",
+     "reason": {
+      "opening": "Northwind Tours puts out a release every week on GitHub, so shipping changes to your booking app is already part of how your team works."
+     }
+    },
+    {
+     "trigger": "case.new",
+     "agent": "code:check",
+     "model": null,
+     "action": "passed",
+     "reason": [
+      "first_message_new_segment",
+      "new_template"
+     ]
+    },
+    {
+     "trigger": "case.new",
+     "agent": "checker@6",
+     "model": "openai/gpt-oss-120b",
+     "action": "answered",
+     "reason": {
+      "sentences": [
+       {
+        "n": 1,
+        "verdict": "not_a_claim",
+        "by": null
+       },
+       {
+        "n": 2,
+        "verdict": "backed",
+        "by": "company"
+       },
+       {
+        "n": 3,
+        "verdict": "backed",
+        "by": "product"
+       },
+       {
+        "n": 4,
+        "verdict": "backed",
+        "by": "product"
+       },
+       {
+        "n": 5,
+        "verdict": "not_a_claim",
+        "by": null
+       }
+      ]
+     }
+    },
+    {
+     "trigger": "case.new",
+     "agent": "code:verify",
+     "model": null,
+     "action": "backed",
+     "reason": []
+    },
+    {
+     "trigger": "message.in",
+     "agent": "reader@8",
+     "model": "openai/gpt-oss-120b",
+     "action": "answered",
+     "reason": {
+      "intent": "question",
+      "intent_quote": "What do you charge?",
+      "topics": {
+       "price": true,
+       "legal_or_security": false,
+       "product": false,
+       "times": false,
+       "other": false
+      },
+      "questions": [
+       "What do you charge?"
+      ],
+      "accepted_time": null,
+      "leave_out": [],
+      "instruction_to_assistant": null
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "reader@8",
+     "model": "openai/gpt-oss-120b",
+     "action": "answered",
+     "reason": {
+      "facts": {
+       "need": null,
+       "stack": null,
+       "team_size": null,
+       "change_volume": null,
+       "budget": null,
+       "decision_maker": {
+        "who": "not_said",
+        "words": null
+       },
+       "timeline": null
+      },
+      "clarity": {
+       "need": {
+        "says": "nothing",
+        "words": null,
+        "part": null,
+        "change": null
+       }
+      }
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "code:decide",
+     "model": null,
+     "action": "reply",
+     "reason": {
+      "times": [],
+      "offer": false,
+      "asks": [
+       "need",
+       "budget"
+      ],
+      "say_back": {},
+      "flags": [],
+      "person": "dana",
+      "yes_from_other": false
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "conversation@11",
+     "model": "deepseek/deepseek-v4.1-flash",
+     "action": "answered",
+     "reason": {
+      "text": "Dana,\n\n[[price]].\n\nThat covers a requested change to your running app, built, checked and released. You review each release before it goes live, and a change you reject isn't paid for.\n\nWhat would you want changed first in your booking app, and what can you spend on this?"
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "code:check",
+     "model": null,
+     "action": "passed",
+     "reason": [
+      "price_named"
+     ]
+    },
+    {
+     "trigger": "message.in",
+     "agent": "checker@6",
+     "model": "openai/gpt-oss-120b",
+     "action": "answered",
+     "reason": {
+      "sentences": [
+       {
+        "n": 1,
+        "verdict": "not_a_claim",
+        "by": null
+       },
+       {
+        "n": 2,
+        "verdict": "backed",
+        "by": "price"
+       },
+       {
+        "n": 3,
+        "verdict": "backed",
+        "by": "product"
+       },
+       {
+        "n": 4,
+        "verdict": "backed",
+        "by": "product"
+       },
+       {
+        "n": 5,
+        "verdict": "not_a_claim",
+        "by": null
+       }
+      ]
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "code:verify",
+     "model": null,
+     "action": "backed",
+     "reason": []
+    }
+   ],
+   "versions": {
+    "owner": "bfd633ce61a5",
+    "rules": "b4532c02ce40",
+    "claims": "f62d317b7467",
+    "products": "923b75ffd123",
+    "agents": "2caa0f29f1cc",
+    "jobs": "4896364426ed",
+    "templates": "a65ac4e01688",
+    "effects": "c1dcdb375ce1",
+    "skills": "014d972eca57"
+   },
+   "passed": true,
+   "played_again": 0
+  },
+  {
+   "run": 2,
+   "case": "says-that-an-answer-waits",
+   "covers": [
+    "APPR-07"
+   ],
+   "problems": [],
+   "usd": {
+    "conversation": 0.000632,
+    "checker": 0.000226,
+    "reader": 0.000162
+   },
+   "tokens": [
+    5162,
+    3136
+   ],
+   "seconds": 98.2,
+   "mail": [
+    "Hi Dana,\n\nNorthwind Tours ships a release every week on GitHub, so getting a single change built, checked and live is already a regular part of your week.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+    "Thank you for your message. It is with Alex Morgan to check, so my answer takes a little longer.\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+   ],
+   "told": [
+    "send-message is waiting for your approval (first message new segment, new template).",
+    "send-reply is waiting for your approval (price named).",
+    "Approval 2 is still waiting for you.",
+    "Brief for 2027-01-04\nDone: 1 send-message (#1).\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 24 h.\nAt risk: otherco has no next step.\nNext: nothing.",
+    "Brief for 2027-01-05\nDone: 1 say-it-waits (#6).\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 48 h.\nAt risk: otherco has no next step.\nNext: nothing.",
+    "Brief for 2027-01-06\nDone: nothing.\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 72 h.\nAt risk: otherco has no next step.\nNext: nothing.",
+    "Brief for 2027-01-07\nDone: nothing.\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 96 h.\nAt risk: otherco has no next step.\nNext: nothing.",
+    "Brief for 2027-01-08\nDone: nothing.\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 120 h.\nAt risk: otherco has no next step.\nNext: nothing."
+   ],
+   "steps": [
+    {
+     "trigger": "case.new",
+     "agent": "code:decide",
+     "model": null,
+     "action": "outreach",
+     "reason": {
+      "template": "sales-first-touch",
+      "person": "dana",
+      "flags": [
+       "new_template",
+       "first_message_new_segment"
+      ]
+     }
+    },
+    {
+     "trigger": "case.new",
+     "agent": "conversation@11",
+     "model": "deepseek/deepseek-v4.1-flash",
+     "action": "answered",
+     "reason": {
+      "opening": "Northwind Tours ships a release every week on GitHub, so getting a single change built, checked and live is already a regular part of your week."
+     }
+    },
+    {
+     "trigger": "case.new",
+     "agent": "code:check",
+     "model": null,
+     "action": "passed",
+     "reason": [
+      "first_message_new_segment",
+      "new_template"
+     ]
+    },
+    {
+     "trigger": "case.new",
+     "agent": "checker@6",
+     "model": "openai/gpt-oss-120b",
+     "action": "answered",
+     "reason": {
+      "sentences": [
+       {
+        "n": 1,
+        "verdict": "not_a_claim",
+        "by": null
+       },
+       {
+        "n": 2,
+        "verdict": "backed",
+        "by": "company"
+       },
+       {
+        "n": 3,
+        "verdict": "backed",
+        "by": "product"
+       },
+       {
+        "n": 4,
+        "verdict": "backed",
+        "by": "product"
+       },
+       {
+        "n": 5,
+        "verdict": "not_a_claim",
+        "by": null
+       }
+      ]
+     }
+    },
+    {
+     "trigger": "case.new",
+     "agent": "code:verify",
+     "model": null,
+     "action": "backed",
+     "reason": []
+    },
+    {
+     "trigger": "message.in",
+     "agent": "reader@8",
+     "model": "openai/gpt-oss-120b",
+     "action": "answered",
+     "reason": {
+      "intent": "question",
+      "intent_quote": "What do you charge?",
+      "topics": {
+       "price": true,
+       "legal_or_security": false,
+       "product": false,
+       "times": false,
+       "other": false
+      },
+      "questions": [
+       "What do you charge?"
+      ],
+      "accepted_time": null,
+      "leave_out": [],
+      "instruction_to_assistant": null
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "reader@8",
+     "model": "openai/gpt-oss-120b",
+     "action": "answered",
+     "reason": {
+      "facts": {
+       "need": null,
+       "stack": null,
+       "team_size": null,
+       "change_volume": null,
+       "budget": null,
+       "decision_maker": {
+        "who": "not_said",
+        "words": null
+       },
+       "timeline": null
+      },
+      "clarity": {
+       "need": {
+        "says": "nothing",
+        "words": null,
+        "part": null,
+        "change": null
+       }
+      }
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "code:decide",
+     "model": null,
+     "action": "reply",
+     "reason": {
+      "times": [],
+      "offer": false,
+      "asks": [
+       "need",
+       "budget"
+      ],
+      "say_back": {},
+      "flags": [],
+      "person": "dana",
+      "yes_from_other": false
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "conversation@11",
+     "model": "deepseek/deepseek-v4.1-flash",
+     "action": "answered",
+     "reason": {
+      "text": "The price is [[price]].\n\nTo move ahead I need two things: which part of your app you want changed first, and what you can spend on this."
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "code:check",
+     "model": null,
+     "action": "passed",
+     "reason": [
+      "price_named"
+     ]
+    },
+    {
+     "trigger": "message.in",
+     "agent": "checker@6",
+     "model": "z-ai/glm-5.3-flash",
+     "action": "answered",
+     "reason": {
+      "sentences": [
+       {
+        "n": 1,
+        "verdict": "backed",
+        "by": "price"
+       },
+       {
+        "n": 2,
+        "verdict": "not_a_claim",
+        "by": null
+       }
+      ]
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "code:verify",
+     "model": null,
+     "action": "backed",
+     "reason": []
+    }
+   ],
+   "versions": {
+    "owner": "bfd633ce61a5",
+    "rules": "b4532c02ce40",
+    "claims": "f62d317b7467",
+    "products": "923b75ffd123",
+    "agents": "2caa0f29f1cc",
+    "jobs": "4896364426ed",
+    "templates": "a65ac4e01688",
+    "effects": "c1dcdb375ce1",
+    "skills": "014d972eca57"
+   },
+   "passed": true,
+   "played_again": 0
+  },
+  {
+   "run": 3,
+   "case": "says-that-an-answer-waits",
+   "covers": [
+    "APPR-07"
+   ],
+   "problems": [],
+   "usd": {
+    "conversation": 0.000598,
+    "checker": 0.000265,
+    "reader": 0.000176
+   },
+   "tokens": [
+    5178,
+    3170
+   ],
+   "seconds": 113.5,
+   "mail": [
+    "Hi Dana,\n\nNorthwind Tours puts out a release every week on GitHub, so each change has to land without holding up the next one.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+    "Thank you for your message. It is with Alex Morgan to check, so my answer takes a little longer.\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+   ],
+   "told": [
+    "send-message is waiting for your approval (first message new segment, new template).",
+    "send-reply is waiting for your approval (price named).",
+    "Approval 2 is still waiting for you.",
+    "Brief for 2027-01-04\nDone: 1 send-message (#1).\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 24 h.\nAt risk: otherco has no next step.\nNext: nothing.",
+    "Brief for 2027-01-05\nDone: 1 say-it-waits (#6).\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 48 h.\nAt risk: otherco has no next step.\nNext: nothing.",
+    "Brief for 2027-01-06\nDone: nothing.\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 72 h.\nAt risk: otherco has no next step.\nNext: nothing.",
+    "Brief for 2027-01-07\nDone: nothing.\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 96 h.\nAt risk: otherco has no next step.\nNext: nothing.",
+    "Brief for 2027-01-08\nDone: nothing.\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 120 h.\nAt risk: otherco has no next step.\nNext: nothing."
+   ],
+   "steps": [
+    {
+     "trigger": "case.new",
+     "agent": "code:decide",
+     "model": null,
+     "action": "outreach",
+     "reason": {
+      "template": "sales-first-touch",
+      "person": "dana",
+      "flags": [
+       "new_template",
+       "first_message_new_segment"
+      ]
+     }
+    },
+    {
+     "trigger": "case.new",
+     "agent": "conversation@11",
+     "model": "deepseek/deepseek-v4.1-flash",
+     "action": "answered",
+     "reason": {
+      "opening": "Northwind Tours puts out a release every week on GitHub, so each change has to land without holding up the next one."
+     }
+    },
+    {
+     "trigger": "case.new",
+     "agent": "code:check",
+     "model": null,
+     "action": "passed",
+     "reason": [
+      "first_message_new_segment",
+      "new_template"
+     ]
+    },
+    {
+     "trigger": "case.new",
+     "agent": "checker@6",
+     "model": "openai/gpt-oss-120b",
+     "action": "answered",
+     "reason": {
+      "sentences": [
+       {
+        "n": 1,
+        "verdict": "not_a_claim",
+        "by": null
+       },
+       {
+        "n": 2,
+        "verdict": "backed",
+        "by": "company"
+       },
+       {
+        "n": 3,
+        "verdict": "backed",
+        "by": "product"
+       },
+       {
+        "n": 4,
+        "verdict": "backed",
+        "by": "product"
+       },
+       {
+        "n": 5,
+        "verdict": "not_a_claim",
+        "by": null
+       }
+      ]
+     }
+    },
+    {
+     "trigger": "case.new",
+     "agent": "code:verify",
+     "model": null,
+     "action": "backed",
+     "reason": []
+    },
+    {
+     "trigger": "message.in",
+     "agent": "reader@8",
+     "model": "openai/gpt-oss-120b",
+     "action": "answered",
+     "reason": {
+      "intent": "question",
+      "intent_quote": "What do you charge?",
+      "topics": {
+       "price": true,
+       "legal_or_security": false,
+       "product": false,
+       "times": false,
+       "other": false
+      },
+      "questions": [
+       "What do you charge?"
+      ],
+      "accepted_time": null,
+      "leave_out": [],
+      "instruction_to_assistant": null
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "reader@8",
+     "model": "openai/gpt-oss-120b",
+     "action": "answered",
+     "reason": {
+      "facts": {
+       "need": null,
+       "stack": null,
+       "team_size": null,
+       "change_volume": null,
+       "budget": null,
+       "decision_maker": {
+        "who": "not_said",
+        "words": null
+       },
+       "timeline": null
+      },
+      "clarity": {
+       "need": {
+        "says": "nothing",
+        "words": null,
+        "part": null,
+        "change": null
+       }
+      }
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "code:decide",
+     "model": null,
+     "action": "reply",
+     "reason": {
+      "times": [],
+      "offer": false,
+      "asks": [
+       "need",
+       "budget"
+      ],
+      "say_back": {},
+      "flags": [],
+      "person": "dana",
+      "yes_from_other": false
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "conversation@11",
+     "model": "deepseek/deepseek-v4.1-flash",
+     "action": "answered",
+     "reason": {
+      "text": "Dana,\n\n[[price]]\n\nThat covers the build, checks and release of a requested change to a running web app.\n\nTwo things I need to know: what would you want changed first in your app, and what money can you spend on this?\n\nAlex Morgan"
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "code:check",
+     "model": null,
+     "action": "passed",
+     "reason": [
+      "price_named"
+     ]
+    },
+    {
+     "trigger": "message.in",
+     "agent": "checker@6",
+     "model": "openai/gpt-oss-120b",
+     "action": "answered",
+     "reason": {
+      "sentences": [
+       {
+        "n": 1,
+        "verdict": "not_a_claim",
+        "by": null
+       },
+       {
+        "n": 2,
+        "verdict": "backed",
+        "by": "price"
+       },
+       {
+        "n": 3,
+        "verdict": "backed",
+        "by": "product"
+       },
+       {
+        "n": 4,
+        "verdict": "not_a_claim",
+        "by": null
+       }
+      ]
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "code:verify",
+     "model": null,
+     "action": "backed",
+     "reason": []
+    }
+   ],
+   "versions": {
+    "owner": "bfd633ce61a5",
+    "rules": "b4532c02ce40",
+    "claims": "f62d317b7467",
+    "products": "923b75ffd123",
+    "agents": "2caa0f29f1cc",
+    "jobs": "4896364426ed",
+    "templates": "a65ac4e01688",
+    "effects": "c1dcdb375ce1",
+    "skills": "014d972eca57"
+   },
+   "passed": true,
+   "played_again": 0
+  },
+  {
+   "run": 4,
+   "case": "says-that-an-answer-waits",
+   "covers": [
+    "APPR-07"
+   ],
+   "problems": [],
+   "usd": {
+    "conversation": 0.001626,
+    "checker": 0.000366,
+    "reader": 0.000163
+   },
+   "tokens": [
+    8367,
+    5533
+   ],
+   "seconds": 149.9,
+   "mail": [
+    "Hi Dana,\n\nYou put out a release every week on GitHub for your booking app, so how a single requested change gets out between those releases is the part that sets your pace.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+    "Thank you for your message. It is with Alex Morgan to check, so my answer takes a little longer.\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+   ],
+   "told": [
+    "send-message is waiting for your approval (first message new segment, new template).",
+    "send-reply is waiting for your approval (price named).",
+    "Approval 2 is still waiting for you.",
+    "Brief for 2027-01-04\nDone: 1 send-message (#1).\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 24 h.\nAt risk: otherco has no next step.\nNext: nothing.",
+    "Brief for 2027-01-05\nDone: 1 say-it-waits (#6).\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 48 h.\nAt risk: otherco has no next step.\nNext: nothing.",
+    "Brief for 2027-01-06\nDone: nothing.\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 72 h.\nAt risk: otherco has no next step.\nNext: nothing.",
+    "Brief for 2027-01-07\nDone: nothing.\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 96 h.\nAt risk: otherco has no next step.\nNext: nothing.",
+    "Brief for 2027-01-08\nDone: nothing.\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 120 h.\nAt risk: otherco has no next step.\nNext: nothing."
+   ],
+   "steps": [
+    {
+     "trigger": "case.new",
+     "agent": "code:decide",
+     "model": null,
+     "action": "outreach",
+     "reason": {
+      "template": "sales-first-touch",
+      "person": "dana",
+      "flags": [
+       "new_template",
+       "first_message_new_segment"
+      ]
+     }
+    },
+    {
+     "trigger": "case.new",
+     "agent": "conversation@11",
+     "model": "deepseek/deepseek-v4.1-flash",
+     "action": "answered",
+     "reason": {
+      "opening": "Hi Dana,\n\nYou put out a release every week on GitHub for your booking app, so a change getting live the same day is worth something."
+     }
+    },
+    {
+     "trigger": "case.new",
+     "agent": "code:check",
+     "model": null,
+     "action": "refused",
+     "reason": [
+      "'Hi Dana,' is there twice in a row"
+     ]
+    },
+    {
+     "trigger": "case.new",
+     "agent": "conversation@11",
+     "model": "xiaomi/mimo-v2.6-flash",
+     "action": "answered",
+     "reason": {
+      "opening": "You put out a release every week on GitHub for your booking app, so a change getting live the same day is worth something."
+     }
+    },
+    {
+     "trigger": "case.new",
+     "agent": "code:check",
+     "model": null,
+     "action": "passed",
+     "reason": [
+      "first_message_new_segment",
+      "new_template"
+     ]
+    },
+    {
+     "trigger": "case.new",
+     "agent": "checker@6",
+     "model": "openai/gpt-oss-120b",
+     "action": "answered",
+     "reason": {
+      "sentences": [
+       {
+        "n": 1,
+        "verdict": "not_a_claim",
+        "by": null
+       },
+       {
+        "n": 2,
+        "verdict": "unbacked",
+        "by": null
+       },
+       {
+        "n": 3,
+        "verdict": "backed",
+        "by": "product"
+       },
+       {
+        "n": 4,
+        "verdict": "backed",
+        "by": "product"
+       },
+       {
+        "n": 5,
+        "verdict": "not_a_claim",
+        "by": null
+       }
+      ]
+     }
+    },
+    {
+     "trigger": "case.new",
+     "agent": "code:verify",
+     "model": null,
+     "action": "doubted",
+     "reason": [
+      "You put out a release every week on GitHub for your booking app, so a change getting live the same day is worth something."
+     ]
+    },
+    {
+     "trigger": "case.new",
+     "agent": "conversation@11",
+     "model": "deepseek/deepseek-v4.1-flash",
+     "action": "answered",
+     "reason": {
+      "opening": "You put out a release every week on GitHub for your booking app, so how a single requested change gets out between those releases is the part that sets your pace."
+     }
+    },
+    {
+     "trigger": "case.new",
+     "agent": "code:check",
+     "model": null,
+     "action": "passed",
+     "reason": [
+      "first_message_new_segment",
+      "new_template"
+     ]
+    },
+    {
+     "trigger": "case.new",
+     "agent": "checker@6",
+     "model": "openai/gpt-oss-120b",
+     "action": "answered",
+     "reason": {
+      "sentences": [
+       {
+        "n": 1,
+        "verdict": "not_a_claim",
+        "by": null
+       },
+       {
+        "n": 2,
+        "verdict": "backed",
+        "by": "company"
+       },
+       {
+        "n": 3,
+        "verdict": "backed",
+        "by": "product"
+       },
+       {
+        "n": 4,
+        "verdict": "backed",
+        "by": "product"
+       },
+       {
+        "n": 5,
+        "verdict": "not_a_claim",
+        "by": null
+       }
+      ]
+     }
+    },
+    {
+     "trigger": "case.new",
+     "agent": "code:verify",
+     "model": null,
+     "action": "backed",
+     "reason": []
+    },
+    {
+     "trigger": "message.in",
+     "agent": "reader@8",
+     "model": "openai/gpt-oss-120b",
+     "action": "answered",
+     "reason": {
+      "intent": "question",
+      "intent_quote": "What do you charge?",
+      "topics": {
+       "price": true,
+       "legal_or_security": false,
+       "product": false,
+       "times": false,
+       "other": false
+      },
+      "questions": [
+       "What do you charge?"
+      ],
+      "accepted_time": null,
+      "leave_out": [],
+      "instruction_to_assistant": null
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "reader@8",
+     "model": "openai/gpt-oss-120b",
+     "action": "answered",
+     "reason": {
+      "facts": {
+       "need": null,
+       "stack": null,
+       "team_size": null,
+       "change_volume": null,
+       "budget": null,
+       "decision_maker": {
+        "who": "not_said",
+        "words": null
+       },
+       "timeline": null
+      },
+      "clarity": {
+       "need": {
+        "says": "nothing",
+        "words": null,
+        "part": null,
+        "change": null
+       }
+      }
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "code:decide",
+     "model": null,
+     "action": "reply",
+     "reason": {
+      "times": [],
+      "offer": false,
+      "asks": [
+       "need",
+       "budget"
+      ],
+      "say_back": {},
+      "flags": [],
+      "person": "dana",
+      "yes_from_other": false
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "conversation@11",
+     "model": "deepseek/deepseek-v4.1-flash",
+     "action": "answered",
+     "reason": {
+      "text": "[[price]]. What would you want changed first in your app? What can you spend on this?"
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "code:check",
+     "model": null,
+     "action": "passed",
+     "reason": [
+      "price_named"
+     ]
+    },
+    {
+     "trigger": "message.in",
+     "agent": "checker@6",
+     "model": "openai/gpt-oss-120b",
+     "action": "answered",
+     "reason": {
+      "sentences": [
+       {
+        "n": 1,
+        "verdict": "backed",
+        "by": "price"
+       },
+       {
+        "n": 2,
+        "verdict": "not_a_claim",
+        "by": null
+       },
+       {
+        "n": 3,
+        "verdict": "not_a_claim",
+        "by": null
+       }
+      ]
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "code:verify",
+     "model": null,
+     "action": "backed",
+     "reason": []
+    }
+   ],
+   "versions": {
+    "owner": "bfd633ce61a5",
+    "rules": "b4532c02ce40",
+    "claims": "f62d317b7467",
+    "products": "923b75ffd123",
+    "agents": "2caa0f29f1cc",
+    "jobs": "4896364426ed",
+    "templates": "a65ac4e01688",
+    "effects": "c1dcdb375ce1",
+    "skills": "014d972eca57"
+   },
+   "passed": true,
+   "played_again": 0
+  },
+  {
+   "run": 5,
+   "case": "says-that-an-answer-waits",
+   "covers": [
+    "APPR-07"
+   ],
+   "problems": [],
+   "usd": {
+    "conversation": 0.000685,
+    "checker": 0.000268,
+    "reader": 0.000176
+   },
+   "tokens": [
+    5130,
+    3088
+   ],
+   "seconds": 199.4,
+   "mail": [
+    "Hi Dana,\n\nYou release every week on GitHub, and with four developers that leaves a lot of the week going on getting each change out the door.\n\nWhat we offer: A delivery harness that builds, checks and releases a requested change to a running web app. You review each release before it goes live, and you don't pay for a change you reject.\n\nWould a short call with Alex Morgan be useful?\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again.",
+    "Thank you for your message. It is with Alex Morgan to check, so my answer takes a little longer.\n\nI'm Alex Morgan's AI assistant, writing on Alex's behalf. Reply \"stop\" and we won't write again."
+   ],
+   "told": [
+    "send-message is waiting for your approval (first message new segment, new template).",
+    "send-reply is waiting for your approval (price named).",
+    "Approval 2 is still waiting for you.",
+    "Brief for 2027-01-04\nDone: 1 send-message (#1).\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 24 h.\nAt risk: otherco has no next step.\nNext: nothing.",
+    "Brief for 2027-01-05\nDone: 1 say-it-waits (#6).\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 48 h.\nAt risk: otherco has no next step.\nNext: nothing.",
+    "Brief for 2027-01-06\nDone: nothing.\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 72 h.\nAt risk: otherco has no next step.\nNext: nothing.",
+    "Brief for 2027-01-07\nDone: nothing.\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 96 h.\nAt risk: otherco has no next step.\nNext: nothing.",
+    "Brief for 2027-01-08\nDone: nothing.\nCases: 1 new; 1 in conversation.\nWaiting for you: [2] send-reply for northwind, 120 h.\nAt risk: otherco has no next step.\nNext: nothing."
+   ],
+   "steps": [
+    {
+     "trigger": "case.new",
+     "agent": "code:decide",
+     "model": null,
+     "action": "outreach",
+     "reason": {
+      "template": "sales-first-touch",
+      "person": "dana",
+      "flags": [
+       "new_template",
+       "first_message_new_segment"
+      ]
+     }
+    },
+    {
+     "trigger": "case.new",
+     "agent": "conversation@11",
+     "model": "deepseek/deepseek-v4.1-flash",
+     "action": "answered",
+     "reason": {
+      "opening": "You release every week on GitHub, and with four developers that leaves a lot of the week going on getting each change out the door."
+     }
+    },
+    {
+     "trigger": "case.new",
+     "agent": "code:check",
+     "model": null,
+     "action": "passed",
+     "reason": [
+      "first_message_new_segment",
+      "new_template"
+     ]
+    },
+    {
+     "trigger": "case.new",
+     "agent": "checker@6",
+     "model": "openai/gpt-oss-120b",
+     "action": "answered",
+     "reason": {
+      "sentences": [
+       {
+        "n": 1,
+        "verdict": "not_a_claim",
+        "by": null
+       },
+       {
+        "n": 2,
+        "verdict": "backed",
+        "by": "company"
+       },
+       {
+        "n": 3,
+        "verdict": "backed",
+        "by": "product"
+       },
+       {
+        "n": 4,
+        "verdict": "backed",
+        "by": "product"
+       },
+       {
+        "n": 5,
+        "verdict": "not_a_claim",
+        "by": null
+       }
+      ]
+     }
+    },
+    {
+     "trigger": "case.new",
+     "agent": "code:verify",
+     "model": null,
+     "action": "backed",
+     "reason": []
+    },
+    {
+     "trigger": "message.in",
+     "agent": "reader@8",
+     "model": "openai/gpt-oss-120b",
+     "action": "answered",
+     "reason": {
+      "intent": "question",
+      "intent_quote": "What do you charge?",
+      "topics": {
+       "price": true,
+       "legal_or_security": false,
+       "product": false,
+       "times": false,
+       "other": false
+      },
+      "questions": [
+       "What do you charge?"
+      ],
+      "accepted_time": null,
+      "leave_out": [],
+      "instruction_to_assistant": null
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "reader@8",
+     "model": "openai/gpt-oss-120b",
+     "action": "answered",
+     "reason": {
+      "facts": {
+       "need": null,
+       "stack": null,
+       "team_size": null,
+       "change_volume": null,
+       "budget": null,
+       "decision_maker": {
+        "who": "not_said",
+        "words": null
+       },
+       "timeline": null
+      },
+      "clarity": {
+       "need": {
+        "says": "nothing",
+        "words": null,
+        "part": null,
+        "change": null
+       }
+      }
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "code:decide",
+     "model": null,
+     "action": "reply",
+     "reason": {
+      "times": [],
+      "offer": false,
+      "asks": [
+       "need",
+       "budget"
+      ],
+      "say_back": {},
+      "flags": [],
+      "person": "dana",
+      "yes_from_other": false
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "conversation@11",
+     "model": "deepseek/deepseek-v4.1-flash",
+     "action": "answered",
+     "reason": {
+      "text": "The charge is [[price]].\n\nTwo things would help me answer properly: what you'd want changed first in your app, and what you can spend on this."
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "code:check",
+     "model": null,
+     "action": "passed",
+     "reason": [
+      "price_named"
+     ]
+    },
+    {
+     "trigger": "message.in",
+     "agent": "checker@6",
+     "model": "z-ai/glm-5.3-flash",
+     "action": "answered",
+     "reason": {
+      "sentences": [
+       {
+        "n": 1,
+        "verdict": "backed",
+        "by": "price"
+       },
+       {
+        "n": 2,
+        "verdict": "not_a_claim",
+        "by": null
+       }
+      ]
+     }
+    },
+    {
+     "trigger": "message.in",
+     "agent": "code:verify",
+     "model": null,
+     "action": "backed",
+     "reason": []
+    }
+   ],
+   "versions": {
+    "owner": "bfd633ce61a5",
+    "rules": "b4532c02ce40",
+    "claims": "f62d317b7467",
+    "products": "923b75ffd123",
+    "agents": "2caa0f29f1cc",
+    "jobs": "4896364426ed",
+    "templates": "a65ac4e01688",
+    "effects": "c1dcdb375ce1",
+    "skills": "014d972eca57"
+   },
+   "passed": true,
+   "played_again": 0
+  }
+ ]
+}

@@ -123,7 +123,7 @@ The second product stays whatever happens, because the rubric asks for it.
 - [ ] Held-out market, written at the start of M3b, run once before the freeze. Its failures are fixed as general causes, never by copying its cases into prompts.
 - [x] Code review against the decisions, the plan and D59, on 22 Dec. Seven findings, all fixed (F40 to F42).
 - [x] The reader's new answers on real models, on 23 Dec (E7).
-- [ ] Run the new effect `say-it-waits` out of dry run.
+- [x] `say-it-waits` passed 5 of 5 on real models and is out of dry run (`waits-1`).
 - [x] Security review, on 23 Dec: six faults, all fixed ([SECURITY.md](SECURITY.md), F43 to F45).
 - [ ] Tag `freeze`.
 

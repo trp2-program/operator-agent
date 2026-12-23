@@ -17,3 +17,4 @@ tier: act
 undo: none
 emits: {ok: wait.sent, failed: wait.failed, unknown: wait.unknown}
 cases: [says-that-an-answer-waits]
+passed: waits-1

@@ -17,8 +17,9 @@ A dirty commit means the code had changes that weren't committed yet.
 | m3-2 | a52575b | 57 of 57 | 19 of 19 | 19 of 19 | 3 | $0.1312 | [m3-2.json](evals/results/m3-2.json) |
 | m3b-1 | 2376c5d | 50 of 57 | 14 of 19 | 19 of 19 | 3 | $0.1756 | [m3b-1.json](evals/results/m3b-1.json) |
 | m3b-4 | d9bff1d | 90 of 93 | 22 of 25 | 25 of 25 | 3 to 5 | $0.3368 | [m3b-4.json](evals/results/m3b-4.json) |
+| waits-1 | 0fb1ebf | 5 of 5 | 1 of 1 | 1 of 1 | 5 | $0.0092 | [waits-1.json](evals/results/waits-1.json) |
 
-## Latest version: m3b-4
+## Latest full round: m3b-4
 
 | Case | Covers | Passed | What went wrong |
 | --- | --- | --- | --- |

@@ -325,7 +325,7 @@ The next three were found by reviewing the code against the decisions, not by a 
 **Broke:** D24 says a waiting customer is told that we are checking. Only the owner's reminder existed.
 **Cause:** the decision had no requirement of its own, so no test missed it.
 **Fix:** APPR-07 and the effect `say-it-waits`: once per message, after 24 hours, in the owner's fixed words. It starts no follow-up, so nobody is chased for an answer we owe them.
-**Proof:** two tests, the case `says-that-an-answer-waits`, and the planted fault `waiting-person-not-told`. Like every new effect it stays in dry run until its case passes on real models.
+**Proof:** two tests, the case `says-that-an-answer-waits`, and the planted fault `waiting-person-not-told`. Its case passed 5 of 5 on real models on 23 Dec, so it is out of dry run.
 **Also fixed in the review:** the engine named the effect that books calls, so another booking effect would not have been called off; and graded weeks couldn't use the money reserved for them.
 
 ## F43. One unreadable answer stopped all work (23 Dec 2026)

@@ -124,6 +124,7 @@ The second product stays whatever happens, because the rubric asks for it.
 - [x] Code review against the decisions, the plan and D59, on 22 Dec. Seven findings, all fixed (F40 to F42).
 - [x] The reader's new answers on real models, on 23 Dec (E7).
 - [x] `say-it-waits` passed 5 of 5 on real models and is out of dry run (`waits-1`).
+- [x] The reader's question about a need, measured old against new on 36 labelled messages (E9). It was wrong in 25 of 72 readings and is now wrong in 10 of 72.
 - [x] Security review, on 23 Dec: six faults, all fixed ([SECURITY.md](SECURITY.md), F43 to F45).
 - [ ] Tag `freeze`.
 

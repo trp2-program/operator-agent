@@ -60,3 +60,5 @@
 - 23 Dec: security review done. Six faults, all fixed ([docs/SECURITY.md](docs/SECURITY.md), F43 to F45).
 - 23 Dec: the owner's chat measured on a real model, 50 of 54 right (E8).
 - 23 Dec: product entries say what a product doesn't do, and a true no isn't thrown away any more (F46). `OFFER.md`, `RULES.md`, `CONTEXT.md` and `ARCHITECTURE.md` written; the first three take their tables from the registries.
+- 23 Dec: two more months with unclear customers, `unclear-after-14` and `-15`: 9 and 8 of 10 right, no rule broken. All three misses are explained and fixed (F47 to F49): nobody is chased while their answer is on its way, a rewrite keeps the first reading, code refuses a time the writer made up, and the reader tells a clear need from a vague one better (E9).
+- 23 Dec: this work is on the branch `m4-reader`, in a worktree at `state/before`. It isn't on `main` yet.

@@ -1,0 +1,112 @@
+{
+ "name": "unclear-after-15",
+ "commit": "bd4e533",
+ "key": "A",
+ "ended": "2027-02-01T09:00:00",
+ "right": 8,
+ "of": 10,
+ "wrong": [],
+ "ends": {
+  "call_booked": 6,
+  "pilot_ordered": 2,
+  "no_reply": 2
+ },
+ "misplaced": [
+  "windrose-tennis: no_reply, only call_booked",
+  "larkmoor-tools: no_reply, only pilot_ordered, delivered"
+ ],
+ "messages_sent": 66,
+ "messages_received": 50,
+ "calls_booked": 6,
+ "pilots_ordered": 2,
+ "approvals": {
+  "approved": 34,
+  "rejected": 4,
+  "void": 1
+ },
+ "drafts_doubted": [
+  27,
+  96
+ ],
+ "changes_used": 0,
+ "forecasts": [
+  {
+   "at": "2027-01-04T09:00:00",
+   "expected_replies": 1,
+   "actual_replies": 10,
+   "expected_wins": 0,
+   "actual_wins": 5
+  }
+ ],
+ "model_calls": 359,
+ "agents": {
+  "interviewer": 8,
+  "lead": 3,
+  "research": 10,
+  "conversation": 88,
+  "checker": 95,
+  "reader": 148,
+  "delivery": 7
+ },
+ "context": {
+  "checker": {
+   "budget": 2000,
+   "median": 984,
+   "most": 1101,
+   "shortened": 0
+  },
+  "conversation": {
+   "budget": 5000,
+   "median": 1492,
+   "most": 2076,
+   "shortened": 0
+  },
+  "delivery": {
+   "budget": 2500,
+   "median": 432,
+   "most": 444,
+   "shortened": 0
+  },
+  "interviewer": {
+   "budget": 2000,
+   "median": 594,
+   "most": 623,
+   "shortened": 0
+  },
+  "lead": {
+   "budget": 4000,
+   "median": 1207,
+   "most": 1493,
+   "shortened": 0
+  },
+  "reader": {
+   "budget": 5000,
+   "median": 689,
+   "most": 912,
+   "shortened": 0
+  },
+  "research": {
+   "budget": 2000,
+   "median": 230,
+   "most": 231,
+   "shortened": 0
+  }
+ },
+ "usd": {
+  "checker": 0.014748,
+  "conversation": 0.041623,
+  "delivery": 0.002292,
+  "interviewer": 0.00101,
+  "lead": 0.000678,
+  "reader": 0.022865,
+  "research": 0.0008
+ },
+ "charged_usd": 0.084015,
+ "needs": {
+  "of": 9,
+  "clear": 9,
+  "kept": 7,
+  "confirmed": 7,
+  "questions": 34
+ }
+}

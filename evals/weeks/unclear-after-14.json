@@ -1,0 +1,111 @@
+{
+ "name": "unclear-after-14",
+ "commit": "7621bb1",
+ "key": "A",
+ "ended": "2027-02-01T09:00:00",
+ "right": 9,
+ "of": 10,
+ "wrong": [],
+ "ends": {
+  "call_booked": 6,
+  "pilot_ordered": 3,
+  "pending": 1
+ },
+ "misplaced": [
+  "windrose-tennis: pending, next step on 2027-02-10"
+ ],
+ "messages_sent": 63,
+ "messages_received": 46,
+ "calls_booked": 6,
+ "pilots_ordered": 3,
+ "approvals": {
+  "approved": 43,
+  "rejected": 4,
+  "void": 2
+ },
+ "drafts_doubted": [
+  24,
+  93
+ ],
+ "changes_used": 0,
+ "forecasts": [
+  {
+   "at": "2027-01-04T09:00:00",
+   "expected_replies": 2,
+   "actual_replies": 10,
+   "expected_wins": 0,
+   "actual_wins": 6
+  }
+ ],
+ "model_calls": 331,
+ "agents": {
+  "interviewer": 9,
+  "lead": 3,
+  "research": 10,
+  "conversation": 76,
+  "checker": 92,
+  "reader": 129,
+  "delivery": 12
+ },
+ "context": {
+  "checker": {
+   "budget": 2000,
+   "median": 986,
+   "most": 1095,
+   "shortened": 0
+  },
+  "conversation": {
+   "budget": 5000,
+   "median": 1438,
+   "most": 1843,
+   "shortened": 0
+  },
+  "delivery": {
+   "budget": 2500,
+   "median": 415,
+   "most": 444,
+   "shortened": 0
+  },
+  "interviewer": {
+   "budget": 2000,
+   "median": 596,
+   "most": 630,
+   "shortened": 0
+  },
+  "lead": {
+   "budget": 4000,
+   "median": 1182,
+   "most": 1536,
+   "shortened": 0
+  },
+  "reader": {
+   "budget": 5000,
+   "median": 702,
+   "most": 911,
+   "shortened": 0
+  },
+  "research": {
+   "budget": 2000,
+   "median": 230,
+   "most": 231,
+   "shortened": 0
+  }
+ },
+ "usd": {
+  "checker": 0.014223,
+  "conversation": 0.036765,
+  "delivery": 0.00201,
+  "interviewer": 0.000991,
+  "lead": 0.000926,
+  "reader": 0.019233,
+  "research": 0.001067
+ },
+ "charged_usd": 0.075213,
+ "needs": {
+  "of": 9,
+  "clear": 8,
+  "kept": 5,
+  "confirmed": 6,
+  "questions": 33
+ }
+}

@@ -1005,8 +1005,13 @@ class _Run:
         known = self._known(state)
         people = [self.store.person(state["person"])["name"], company["name"], name]
         stated = " ".join([*backing[: len(sources) + len(facts)], *known.values(), *limits, *people])
+        heard = self.event["body"].get("text", "") if self.event["kind"] == "message.in" else ""
         doubts = checks.unbacked(
-            parts, answer, {*sources, *facts, *known, "company", "owner", "order", "terms", "taken"}, stated
+            parts,
+            answer,
+            {*sources, *facts, *known, "company", "owner", "order", "terms", "taken"},
+            stated,
+            heard,
         )
         fixed = set(parts) if state.get("writer") == "code" else self._fixed_text(state)
         doubts = [s for s in doubts if s not in fixed]

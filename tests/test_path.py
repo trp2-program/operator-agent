@@ -460,6 +460,24 @@ def test_a_source_backs_no_name_it_never_mentions(sentence, by, doubted):
     assert bool(checks.unbacked([sentence], answer, listed, stated)) is doubted
 
 
+@pytest.mark.parametrize(
+    ("sentence", "asked", "doubted"),
+    [
+        ("No, it doesn't run on Kubernetes.", "Does it run on Kubernetes?", False),
+        ("It releases web apps, so a Kubernetes cluster is outside it.", "Is Kubernetes fine?", False),
+        ("No, it doesn't run on Kubernetes.", "Does it run on our cluster?", True),
+        ("No problem, Kubernetes works.", "Does it run on Kubernetes?", True),
+        ("It isn't slow, and it runs on Kubernetes.", "Does it run on Kubernetes?", True),
+        ("It runs not only on Kubernetes.", "Does it run on Kubernetes?", True),
+        ("It can't do Kubernetes, but it knows Rails.", "Do you know Kubernetes and Rails?", True),
+    ],
+)
+def test_a_no_may_name_what_the_customer_named_and_a_yes_may_not(sentence, asked, doubted):
+    answer = {"sentences": [{"n": 1, "verdict": "backed", "by": "product"}]}
+    stated = "It releases changes to a running web app."
+    assert bool(checks.unbacked([sentence], answer, {"product"}, stated, asked)) is doubted
+
+
 @pytest.mark.parametrize("by", ["price, product", "time:1,time:2", "time", "price and claim:halden-scores"])
 def test_a_sentence_may_rest_on_several_listed_sources(by):
     listed = {"claim:halden-scores", "price", "product", "time:1", "time:2"}

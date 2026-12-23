@@ -360,3 +360,11 @@ The next three were found by reviewing the code against the decisions, not by a 
 **Cause:** text was taken as it came. Only outreach had a limit on its number, because replies were thought to end by themselves.
 **Fix:** everything that comes in or goes out loses its invisible characters, in one place. After eight messages to one person in a day, from any job, the next waits for the owner. In all recorded weeks nobody got more than three.
 **Proof:** tests under SAFE-13 and SAFE-15, and the planted faults `hidden-text-kept` and `machines-answer-each-other`.
+
+## F46. A true "no" was thrown away (23 Dec 2026)
+
+**Broke:** a customer asked whether we could change their old Windows program too. The writer answered no, as the product entry says, and the claim checker agreed. Our own code refused the sentence, and the second draft said that the owner would answer.
+**Cause:** code refuses a name that our entries never mention, so that nobody can write "it supports Kubernetes". It didn't see that the customer had brought up the name, or that the sentence said no.
+**Fix:** a part of a sentence that says no may use a name from the customer's own message. A part that says something good about it is still refused, also when the same sentence starts with "no".
+**Also changed:** each product entry now lists what the product doesn't do, and the writer, the checker and `OFFER.md` read that list. Before, the agent could only say that it had to check.
+**Proof:** seven sentences about other names in `tests/test_path.py`, and the case `asks-for-what-it-does-not-do`.

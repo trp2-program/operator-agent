@@ -412,13 +412,25 @@ def sentences(text: str) -> list[str]:
 NAME = re.compile(r"(?<=[\w,;:)] )[A-Z][\w+#.-]*\w")
 
 
-def unnamed(sentence: str, stated: str) -> list[str]:
-    """Names in a sentence that its source never mentions, so the source can't be what backs it."""
-    known = {w.lower() for w in re.findall(r"[\w+#.-]*\w", stated)}
-    return [n for n in NAME.findall(sentence) if n.lower() not in known]
+PART = re.compile(r"[,;:]|\s[–—-]\s|\b(?:and|but)\b")
+SAYS_NO = re.compile(r"\b(?:not(?! only| just)|cannot|never|outside)\b|n['’]t\b", re.I)
 
 
-def unbacked(parts: list[str], answer: dict, sources: set[str], stated: str | None = None) -> list[str]:
+def unnamed(sentence: str, stated: str, heard: str = "") -> list[str]:
+    """Names in a sentence that its source never mentions, so the source can't be what backs it.
+
+    `heard` is the customer's message. Its names may be used where that part of the sentence says no.
+    """
+    known, theirs = ({w.lower() for w in re.findall(r"[\w+#.-]*\w", t)} for t in (stated, heard))
+    no = {n for part in PART.split(sentence) if SAYS_NO.search(part) for n in NAME.findall(f"- {part}")}
+    return [
+        n for n in NAME.findall(sentence) if n.lower() not in known and not (n in no and n.lower() in theirs)
+    ]
+
+
+def unbacked(
+    parts: list[str], answer: dict, sources: set[str], stated: str | None = None, heard: str = ""
+) -> list[str]:
     """Sentences the checker didn't clear. A skipped sentence or an unknown source counts as unbacked.
 
     `stated` is all that may be named when only the product or a claim backs a sentence.
@@ -438,7 +450,7 @@ def unbacked(parts: list[str], answer: dict, sources: set[str], stated: str | No
         ids = [i.strip(" []") for i in re.split(r",|;|\band\b|\+", v["by"] or "")]
         ours = all(i == "product" or i in claims for i in ids)
         n = v["n"]
-        return bool(stated and ours and 0 < n <= len(parts) and unnamed(parts[n - 1], stated))
+        return bool(stated and ours and 0 < n <= len(parts) and unnamed(parts[n - 1], stated, heard))
 
     claims = {i for s in sources if s.startswith("claim:") for i in (s, s.removeprefix("claim:"))}
     cleared = {

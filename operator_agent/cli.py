@@ -140,8 +140,9 @@ def main(argv: list[str] | None = None):
                     f"{r['key']}: {r['text']}  ({r['status']}, {r['trust']}, {r['source']}, {r['at'][:10]})"
                 )
         case "correct":
-            memory.correct(store, a.company, a.fact, a.text)
-            print("Corrected. Later work uses it.")
+            n = owner.correct(store, a.company, a.fact, a.text)
+            again = f" {n} waiting message{' is' if n == 1 else 's are'} written again." if n else ""
+            print(f"Corrected. Later work uses it.{again}")
         case "rules":
             for r in store.db.execute("SELECT * FROM found_rules WHERE run=? ORDER BY id", (store.run,)):
                 print(f'[{r["id"]}] {r["status"]}, {r["job"]}: {r["rule"]} ({r["who"]}: "{r["quote"]}")')

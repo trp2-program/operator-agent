@@ -129,6 +129,13 @@ def correct(store: Store, company: str, key: str, text: str):
             store.update_case(case["id"], facts=known | {key: text})
 
 
+def unsay(store: Store, case_id: str, fact: str):
+    """Drops what a customer said or confirmed about a fact the owner has corrected since."""
+    for r in entries(store, "work", case_id, "current"):
+        if r["key"] in (f"vague {fact}", f"confirmed {fact}") or r["key"].endswith(f" on {fact}"):
+            _mark(store, r, "replaced", None)
+
+
 def facts(store: Store, company: str) -> dict[str, str]:
     return {r["key"]: r["text"] for r in entries(store, "prospect", company, "current")}
 

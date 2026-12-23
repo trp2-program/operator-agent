@@ -346,7 +346,7 @@ class _Run:
         if self.event["kind"] != "message.in":
             return {}
         if self.event.get("again") and (known := self._read_before()):
-            return {"reading": known}
+            return {"reading": self._corrected(known)}
         text = self.event["body"]["text"]
         if checks.STOP.search(text):
             self._step("read", "opt_out", "the message asks to stop")
@@ -405,6 +405,13 @@ class _Run:
             ):
                 return s["reason"] if isinstance(s["reason"], dict) else None
         return None
+
+    def _corrected(self, reading: dict) -> dict:
+        """The same reading without what the owner has corrected since the message came."""
+        rows = memory.entries(self.store, "prospect", self.case["subject"], "current")
+        gone = {r["key"] for r in rows if r["trust"] == "owner" and r["at"] >= self.event["at"]}
+        parts = {k: reading[k] for k in ("facts", "vague", "confirmed") if isinstance(reading.get(k), dict)}
+        return {**reading, **{k: {f: w for f, w in v.items() if f not in gone} for k, v in parts.items()}}
 
     def _with_name(self, reading: dict) -> dict:
         """Adds the writer's name where they mean themself and our records couldn't tell from the words."""

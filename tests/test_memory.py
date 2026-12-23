@@ -119,10 +119,11 @@ async def test_a_promise_survives_the_summary_and_is_kept(folder):  # noqa: F811
     w = World(folder, ScriptedPool())
     w.pool.scripts = {
         "reader": [read() for _ in range(6)],
-        "conversation": [{"text": "I'll send you the list of steps next time."}]
-        + [{"text": "Noted.", "keeps": []} for _ in range(4)]
-        + [{"text": "Here are the steps: plan, build, check.", "keeps": [1]}],
+        "conversation": [{"text": "I'll send you the list of steps next time."}] * 2
+        + [{"text": "Noted.", "keeps": []} for _ in range(8)]
+        + [{"text": "Here are the steps: plan, build, check.", "keeps": [1]}] * 2,
     }
+    w.pool.asks = False  # each draft is written twice, and the case never runs out of questions
     for n in range(5):
         await w.hear(f"Point {n} please")
     assert "Point 0 please" not in w.pool.calls[-2][1][1]["content"]

@@ -2,7 +2,7 @@
 
 import json
 
-from operator_agent.core import vocab
+from operator_agent.core import memory, vocab
 from operator_agent.core.store import OPEN, Store, digest
 from operator_agent.effects.gate import later, stale
 from operator_agent.effects.request import EffectRefused, ask_owner, notify, request_effect
@@ -34,6 +34,24 @@ def void(store: Store, item, reason: str):
         n = len(store.logged("item.void"))
         body = {"decision": "void", "key": item["key"], "case": item["case_id"], "note": reason}
         store.record_event(f"void:{item['key']}:{n}", "owner.decision", body)
+
+
+def correct(store: Store, company: str, fact: str, text: str) -> int:
+    """Files the owner's word on a fact, and sends back what was written on the old one and isn't out yet."""
+    with store.tx():
+        memory.correct(store, company, fact, text)
+        rows = store.db.execute(
+            "SELECT id FROM cases WHERE run=? AND subject=? AND end_state IS NULL", (store.run, company)
+        )
+        n = 0
+        for case in [r["id"] for r in rows.fetchall()]:
+            memory.unsay(store, case, fact)
+            for item in store.items("waiting", "ready", case_id=case):
+                payload = json.loads(item["payload"])
+                if payload["params"].keys() & {"text", "brief"} and payload.get("about", {}).get("event"):
+                    void(store, item, f"the owner corrected a fact: {fact}")
+                    n += 1
+    return n
 
 
 def _open(store: Store, approval_id: int):

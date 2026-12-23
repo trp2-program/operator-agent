@@ -22,8 +22,8 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B1 Goal, report, at risk | GOAL-01, GOAL-02, OWN-01, OWN-04 |
 | B2 Lead and at least three specialists | AGENT-01 to AGENT-06 |
 | B3 Registries | JOB-01 to JOB-05, JOB-08 to JOB-11, APPR-05 |
-| B4 Context architecture | CTX-01 to CTX-03, APPR-04 |
-| B5 Memory | MEM-01 to MEM-09 |
+| B4 Context architecture | CTX-01 to CTX-04, APPR-04 |
+| B5 Memory | MEM-01 to MEM-10 |
 | B6 Evidence-backed claims | SAFE-04, SAFE-05, WORK-03, CLAIM-01 to CLAIM-04 |
 | B7 Persists and recovers | ONCE-01 to ONCE-08 |
 | B8 Events, schedules, heartbeat | WAKE-01 to WAKE-05 |
@@ -144,6 +144,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | CTX-01 | Any model call | Its context is recorded | It holds only what the agent's recipe lists, within its size budget | T | M3 |
 | CTX-02 | A conversation about one company | Its context is recorded | Nothing from another company is in it | T, E | M2 |
 | CTX-03 | The lead plans, or answers the owner | Its context is recorded | It holds no text written by a prospect | T | M3 |
+| CTX-04 | There is more text than an agent's budget | Its context is built | What was left out is logged and the owner is told once. When it is part of the message being answered, the reply waits for the owner | T | M4 |
 | MEM-01 | Any memory entry | It is stored | It has a scope, source, time and trust level | T | M3 |
 | MEM-02 | A newer fact | It replaces an older one | Only the newer one is used, and the older one is kept as replaced | T | M3 |
 | MEM-03 | A forget request | It is carried out | The person's content is in no table, checkpoint, summary or later context. Only a do-not-contact marker stays | T | M3 |
@@ -153,6 +154,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | MEM-07 | A summary or memory merge | It crashes midway, a note arrives during it, or two sources disagree on a fact | No note is lost; the new note waits for the next pass; both facts are kept, marked disputed and sent to the owner, never settled silently | T | M3 |
 | MEM-08 | A reply that has to be written again, because the owner refused it or a price changed | It is written | It rests on the first reading of the message and on what happened since, such as a time that was taken. The message isn't read again | T | M4 |
 | MEM-09 | A mail or order that rests on a fact isn't out yet | The owner corrects the fact | It is written again on the corrected one. An order then waits until the customer confirms the new words. What they say later still counts | T | M4 |
+| MEM-10 | A customer says something no field holds, such as when their season starts | Their message is older than the last six | It is still in the summary, in their own words, and only writers see it. A message with an instruction in it adds nothing | T | M4 |
 
 ## Claims and their evidence
 

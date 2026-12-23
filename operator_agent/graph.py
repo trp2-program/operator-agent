@@ -11,7 +11,7 @@ from langgraph.graph import END, START, StateGraph
 
 from operator_agent import learning, planning
 from operator_agent.agents import checks, formats
-from operator_agent.agents.run import Pool, run_agent
+from operator_agent.agents.run import Pool, fitted, run_agent
 from operator_agent.connectors.base import Connector
 from operator_agent.core import forget, memory, vocab
 from operator_agent.core.cases import MoveRefused, hand_over, move_case, reopen
@@ -334,9 +334,25 @@ class _Run:
 
     async def _ask(self, moment: str, parts: dict[str, str], schema: dict) -> tuple[dict, str]:
         agent = self.reg.agent_at(self.job, moment)
-        return await run_agent(
+        answer = await run_agent(
             self.pool, self.store, self.reg, agent, moment, parts, schema, trigger=self.trigger
         )
+        seen = fitted(self.reg, agent, parts)
+        if cut := [p.replace("_", " ") for p, v in seen.items() if v != parts[p]]:
+            text = (
+                f"Case {self.case['id']}: there was more text than the {agent.id} can take in, so the middle"
+                f" of this was left out: {', '.join(cut)}. Something in it may have been missed."
+            )
+            notify(self.store, self.reg, f"left out {self.event['id']}", text)
+        return answer
+
+    def _cut_off(self, moment: str, parts: dict[str, str]) -> bool:
+        """Whether the writer didn't get to see all of the message it answers."""
+        if self.event["kind"] != "message.in":
+            return False
+        seen = fitted(self.reg, self.reg.agent_at(self.job, moment), parts).get("last_messages", "")
+        whole = parts.get("last_messages", "")
+        return self.event["body"]["text"] in whole and self.event["body"]["text"] not in seen
 
     def _step(self, step: str, action: str, reason):
         self.store.log("step", {**self.trigger, "agent": f"code:{step}", "action": action, "reason": reason})
@@ -952,12 +968,15 @@ class _Run:
             schema = formats.outreach(open_slots, owed)
         else:
             schema = formats.reply(owed, state.get("say_back", {}))
-        answer, model = await self._ask(moment, self._parts(state), schema)
+        parts = self._parts(state)
+        answer, model = await self._ask(moment, parts, schema)
+        flags = {*state.get("flags", []), *(["not_read_in_full"] if self._cut_off(moment, parts) else [])}
         answer = self._owner_named(answer, state["person"])
         keeps = [n for n in answer.pop("keeps", []) if n in owed]
         words, says = state.get("say_back", {}), answer.pop("says_back", {})
         said = {f: {"words": words[f], "as": s} for f, s in says.items() if f in words}
-        return {"draft": answer, "drafts": drafts, "writer": model, "keeps": keeps, "said_back": said}
+        done = {"draft": answer, "drafts": drafts, "writer": model, "keeps": keeps, "said_back": said}
+        return done | {"flags": sorted(flags)}
 
     def _owner_named(self, answer: dict, person: str) -> dict:
         rows = self.store.db.execute(

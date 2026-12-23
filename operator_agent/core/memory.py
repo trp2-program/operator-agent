@@ -8,6 +8,7 @@ from operator_agent.core.store import Store
 SCOPES = ("prospect", "work", "business")
 TRUST = ("owner", "own_record", "said", "public")
 KEEP = 6
+NOTE_MAX = 400
 AGREED = "agreed offer"
 TOLD_US = "instruction from outside"
 SUMMARY_LINES = 30
@@ -214,7 +215,7 @@ def sent(store: Store, item, due: str) -> list[str]:
 def note(store: Store, case_id: str, person: str | None, who: str, text: str, source: str):
     store.db.execute(
         "INSERT OR IGNORE INTO notes (run, case_id, person, who, text, source, at) VALUES (?,?,?,?,?,?,?)",
-        (store.run, case_id, person, who, " ".join(text.split())[:300], source, store.now()),
+        (store.run, case_id, person, who, " ".join(text.split())[:NOTE_MAX], source, store.now()),
     )
 
 
@@ -223,7 +224,13 @@ def heard(reading: dict) -> str:
     said = [f"{k.replace('_', ' ')}: {v}" for k, v in reading["facts"].items() if v]
     said += [f"{k.replace('_', ' ')}, not clearly: {v}" for k, v in reading.get("vague", {}).items()]
     asked = [f"asked: {q}" for q in reading.get("questions", [])]
-    return "; ".join([reading["intent"].replace("_", " "), *asked, *said])
+    heard = "; ".join([reading["intent"].replace("_", " "), *asked, *said])
+    if reading.get("instruction_to_assistant"):
+        return heard
+    for s in reading.get("unread", []):  # their own words on anything else, for later messages only
+        more = f"{heard}; also said: {s}"
+        heard = more if len(more) <= NOTE_MAX else heard
+    return heard
 
 
 def summary(store: Store, case_id: str) -> str:

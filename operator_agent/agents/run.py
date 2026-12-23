@@ -45,13 +45,22 @@ def _shortened(parts: dict[str, str], room: int) -> dict[str, str]:
     return parts
 
 
+def _system(reg: Registry, agent: Agent) -> str:
+    return f"{agent.instructions}\n\nThe owner's voice: {reg.owner.voice}\n\n{DATA_ONLY}"
+
+
+def fitted(reg: Registry, agent: Agent, parts: dict[str, str]) -> dict[str, str]:
+    """The parts as this agent gets to see them: only those its entry lists, shortened to its budget."""
+    parts = {p: v for p, v in parts.items() if p in agent.context}
+    room = 4 * agent.context_tokens - len(_system(reg, agent)) - 40 * len(parts) - 200
+    return _shortened(parts, room)
+
+
 def context(reg: Registry, agent_id: str, parts: dict[str, str]) -> list[dict]:
     agent = reg.agents[agent_id]
     if extra := parts.keys() - set(agent.context):
         raise ContextError(f"{agent_id} may not see {', '.join(sorted(extra))}")
-    system = f"{agent.instructions}\n\nThe owner's voice: {reg.owner.voice}\n\n{DATA_ONLY}"
-    room = 4 * agent.context_tokens - len(system) - 40 * len(parts) - 200
-    parts = _shortened(parts, room)
+    system, parts = _system(reg, agent), fitted(reg, agent, parts)
     # a tag of ours inside the data would end its block early, or look like another one
     ours = re.compile(rf"<(?=\s*/|\s*(?:{'|'.join(vocab.CONTEXT_PARTS)})\b)", re.I)
     shown = [f"<{p}>\n{ours.sub('< ', parts[p])}\n</{p}>" for p in agent.context if p in parts]
@@ -83,6 +92,7 @@ async def run_agent(
             "moment": moment,
             "tools": [proposes] if proposes else [],
             "context": messages,
+            "cut": sorted(p for p, v in fitted(reg, agent, parts).items() if v != parts[p]),
             "model": reply.model,
             "usd": usage.charged_usd if usage else None,
             "tokens": [usage.input_tokens, usage.output_tokens] if usage else None,

@@ -9,7 +9,7 @@
 
 ## Next actions
 1. **You:** submit the interim on Sim Hours before Wed 23 Dec, 23:00. Five scenarios are admitted, none submitted, five submissions left.
-2. M4 is under way. The seven fixes from the review are built. Left: all planted faults on the final version (free), then a round and a full month on it (about $0.45), the gate, and the tag `freeze` (Fri 25 Dec, 08:00). **You:** say which key pays for the round and the month. Key A has $0.15 left of its $4.00, which isn't enough.
+2. M4 is under way. The seven fixes from the review are built, and the six findings of the second review are fixed. Left: all planted faults on the final version (free), then a round and a full month on it (about $0.45), the gate, and the tag `freeze` (Fri 25 Dec, 08:00). **You:** say which key pays for the round and the month. Key A has $0.14 left of its $4.00, which isn't enough.
 3. The operator tools' input shapes aren't published. An endpoint is registered (relay, key in `.env` as `SIMHOURS_RELAY_KEY`). `uv run --env-file .env python -m scripts.record_contract` records the inputs while **Check contract** runs. You stopped this on 22 Dec, so it only runs when you ask.
 4. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1, tried again on 23 Dec), so gpt-oss-120b checks claims on key A. Only OpenRouter support can say why.
 5. Keep checking Sim Hours for a practice scenario that uses the operator contract.
@@ -70,3 +70,5 @@
 - 23 Dec: the reader notices 8 of 32 quiet instructions with its new wording, 2 before (E10). The order guard doesn't depend on it.
 - 23 Dec: two of 18 played orders stopped because a clear need was called vague and the scripted customer didn't answer our question. Scripted customers now answer when asked (E9).
 - 23 Dec: the free month was at 29 of 30 since the morning, because a simulated customer answered our waiting notice instead of our reply. Fixed in the market (F57). The full check now plays the free month too.
+- 23 Dec, evening: you asked whether the seven fixes were fitted to our tests. Partly: six findings, all fixed (F58 to F60, D65, D66). The reader's new wording was fitted and is out again, so "8 of 32" no longer holds. 59 planted faults now.
+- 23 Dec: the release gate now also limits how often clear answers may be asked for again (one in four).

@@ -127,6 +127,7 @@ The second product stays whatever happens, because the rubric asks for it.
 - [ ] The reader's question about a need: two new versions measured (E9). The first failed in a whole month. With the second, 10 of 10 customers ended right (`unclear-after-17`), but 6 of 9 needs came out, against 8 and 9 with the old question.
 - [x] Security review, on 23 Dec: six faults, all fixed ([SECURITY.md](SECURITY.md), F43 to F45).
 - [x] Seven fixes from the review of orders, context and shared data, on 23 Dec (F53 to F56). 14 planted faults and two cases added.
+- [x] Review of those fixes for anything fitted to our tests, on 23 Dec: six findings, all fixed (F58 to F60). Six planted faults added.
 - [ ] Tag `freeze`.
 
 ### M5: Sim Hours adapter and practice market

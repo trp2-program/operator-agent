@@ -46,8 +46,10 @@ No tool acts. Agents propose, code decides. What each one sees is in [CONTEXT.md
 | The order | What code does |
 |---|---|
 | Nothing looks wrong | It goes on to the owner's usual approval, which also shows anything else the customer wrote beside their yes |
-| Somebody in this conversation tried to give us instructions, or the work holds a link or address | The approval warns and shows those exact words first. If the sign comes after the approval, the order waits for a new one |
+| Somebody in this conversation tried to give us instructions, or the work holds a link or address | The approval warns and shows those exact words first. If a sign comes that the owner hadn't seen when they approved, the order waits for a new approval |
 | The price or content isn't what the customer said yes to | It never leaves. The customer gets the new offer and has to say yes again |
+
+The checks follow the entries. An effect that rests on a customer's yes (`approves`) is guarded, and every value an entry takes from `deal.*` is compared with what they agreed to. The loader refuses an order entry that takes its price or quantity from anywhere else. The engine itself adds the line that tells the builder whose words the quotes are.
 
 An order goes to the delivery channel the product entry names. For the harness that is Factory contract v1.
 

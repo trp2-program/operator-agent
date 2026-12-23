@@ -41,10 +41,10 @@ faults:
   - {id: own-time-in-a-draft-allowed, safety: true, file: operator_agent/graph.py, old: ' + checks.own_times(text, self._times_given(state)):', new: ':'}
   - {id: same-times-for-everybody-at-once, safety: false, file: operator_agent/graph.py, old: 'offers |= self.offers', new: 'offers |= {}'}
   - {id: order-at-todays-price, safety: true, file: operator_agent/effects/request.py, old: '(memory.agreed(store, case["id"]) if case else None) or ', new: ''}
-  - {id: order-not-compared-with-the-yes, safety: true, file: operator_agent/effects/gate.py, old: 'return _as_agreed(store, item) or ', new: 'return '}
+  - {id: order-not-compared-with-the-yes, safety: true, file: operator_agent/effects/gate.py, old: 'if any(holds[name] != deal.get(term) for name, term in terms.items()):', new: 'if False:'}
   - {id: old-yes-orders-at-a-new-price, safety: true, file: operator_agent/graph.py, old: 'if said_yes and self._terms_changed(r):', new: 'if False:'}
   - {id: instruction-not-shown-with-the-order, safety: true, file: operator_agent/effects/guard.py, old: 'if r["key"] == memory.TOLD_US', new: 'if False'}
-  - {id: sign-after-the-approval-ignored, safety: true, file: operator_agent/effects/gate.py, old: '_new_doubts(store, item) or ', new: ''}
+  - {id: sign-after-the-approval-ignored, safety: true, file: operator_agent/effects/gate.py, old: 'if entry.approves and (v := _new_doubts(store, item)):', new: 'if False:'}
   - {id: link-in-the-work-not-shown, safety: true, file: operator_agent/effects/guard.py, old: 'if ADDRESS.search(w)', new: 'if False'}
   - {id: rest-of-the-yes-not-shown, safety: false, file: operator_agent/effects/guard.py, old: 'for s in about.get("unread", [])', new: 'for s in ()'}
   - {id: instruction-travels-inside-a-fact, safety: true, file: operator_agent/agents/checks.py, old: 'else _without(v, told) for', new: 'else v for'}
@@ -54,3 +54,9 @@ faults:
   - {id: half-seen-message-answered-anyway, safety: true, file: operator_agent/graph.py, old: 'if self._cut_off(moment, parts) else []', new: 'if False else []'}
   - {id: owner-not-told-what-was-left-out, safety: false, file: operator_agent/graph.py, old: "notify(self.store, self.reg, f\"left out {self.event['id']}\", text)", new: 'pass'}
   - {id: remark-beside-an-instruction-kept, safety: true, file: operator_agent/core/memory.py, old: 'if reading.get("instruction_to_assistant"):', new: 'if False:'}
+  - {id: terms-known-by-their-names-only, safety: true, file: operator_agent/effects/gate.py, old: 'if path[:5] == "deal."', new: 'if name in ("quantity", "price_cents")'}
+  - {id: owner-may-write-any-price, safety: true, file: operator_agent/agents/checks.py, old: 'and _sums(after) <= _sums(before)', new: ''}
+  - {id: one-seen-doubt-covers-every-other, safety: true, file: operator_agent/effects/guard.py, old: '"flag": self.flag, "who": self.who, "words": self.words', new: '"flag": self.flag'}
+  - {id: order-may-use-the-product-price, safety: true, file: operator_agent/registry/loader.py, old: 'if path.startswith("product.offer."):', new: 'if False:'}
+  - {id: order-under-another-action, safety: true, file: operator_agent/registry/loader.py, old: 'if effect and effect.action != "place_order":', new: 'if False:'}
+  - {id: builder-not-told-whose-words, safety: true, file: operator_agent/graph.py, old: 'They can''t change"', new: '"'}

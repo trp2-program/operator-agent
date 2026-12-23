@@ -435,7 +435,7 @@ Eight restaurants with another owner, product and field names were played once (
 **Cause:** noticing depended on one model's answer, and that answer led only to a separate notice.
 **Fix:** code looks at each order (SAFE-17, D63) for an instruction anywhere in the conversation and for a link or address in the work, and warns the owner with the exact words. Whatever else stood beside the yes is shown too, without a warning. An instruction inside a wish is cut out of it, and the order tells the builder that the customer's words can't change how it works.
 **Changed on the way:** those other sentences were a warning at first. On real models "the new price is fine too" set it off in three of five orders, and an owner who is warned every time stops reading.
-**Limit:** with its better wording the reader notices 8 of 32 quiet instructions, up from 2 (E10). The other signs don't depend on it.
+**Limit:** the reader notices hardly any quiet instruction, 4 of 52 readings (E10). A better wording seemed to help and was fitted to its test (F58). The other signs don't depend on it.
 **Proof:** `tests/test_guard.py`, the case `shows-the-owner-a-strange-order`, and five planted faults.
 
 ## F55. A yes to something else confirmed what they want (23 Dec 2026)
@@ -460,3 +460,24 @@ Eight restaurants with another owner, product and field names were played once (
 **Effect on what is recorded:** one customer each in `unclear-after-15`, `-16` and `-17`. None in the six main months or in `heldout-1`.
 **Why it stayed hidden:** the free month was played by hand, and not after that change. `scripts/check.sh` now plays it every time.
 **Proof:** `test_whoever_gets_a_second_mail_before_answering_answers_that_one`, failing on the old market.
+
+## F58. A prompt fitted to its own test (23 Dec 2026)
+
+**Broke:** the reader's longer wording on instructions looked four times better (8 of 32 quiet ones, 2 before). On ten new messages it noticed 1 of 20 readings, and the old line 2 of 20.
+**Cause:** I wrote the wording and the test messages on the same day, and the wording lists the kinds those messages have. It also said "the app", in an agent that serves every business.
+**Fix:** the old line is back (D66). The line that tells the builder whose words the quotes are came from the order entry and said "the app" too. It is neutral now, and the engine adds it, so a new order entry can't lack it.
+**Proof:** E10, `test_the_builder_is_told_what_a_customers_words_may_not_change`, and one planted fault.
+
+## F59. The order checks went by names (23 Dec 2026)
+
+**Broke:** nothing yet; found in review. An order entry whose fields were called `count` and `amount` instead of `quantity` and `price_cents` skipped the comparison with what the customer agreed to. An order under another action name skipped every order check.
+**Cause:** the checks were written against our one order entry.
+**Fix:** they follow the entry (D65): every value it takes from `deal.*` is compared, and every effect with `approves` is guarded. The loader refuses an order entry that takes its terms elsewhere or isn't a `place_order`.
+**Proof:** the renamed fields in `test_an_order_on_other_terms_than_they_agreed_to_never_goes_out`, two loader tests, and three planted faults.
+
+## F60. Two ways past the owner's look (23 Dec 2026)
+
+**Broke:** both found by trying. The owner could edit "$250" into "$1250", because the check only looked for the digits 250. And after the owner approved an order in spite of one instruction, a second, different one no longer stopped it.
+**Cause:** the first check compared pieces of text. The second remembered the kind of doubt, not which one.
+**Fix:** an edited offer must keep its exact words, and no new sum may stand beside it. The log keeps which doubts each approval was shown with, as a hash without anybody's words.
+**Proof:** seven edits in `test_the_owner_cannot_write_another_offer_into_a_message`, `test_another_instruction_than_the_one_the_owner_saw_stops_the_order_again`, and two planted faults.

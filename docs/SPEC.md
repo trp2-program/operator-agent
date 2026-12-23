@@ -505,6 +505,8 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D62 | The agreed price | An order and its invoice hold what the customer said yes to. When the offer changes before the owner's yes, the customer is asked again; after both yeses the agreed price stands | You approved the seven fixes, 23 Dec |
 | D63 | Order guard | Code decides whether an order goes on, waits with the suspicious words shown, or stops. The reader's word is one sign among several | You approved the seven fixes, 23 Dec |
 | D64 | Side remarks | Kept word for word in the notes, by code, for writers only. No model summarises | You approved the seven fixes, 23 Dec |
+| D65 | The order guard follows the entries (extends D62, D63) | It holds for every effect with `approves`, and compares every value taken from `deal.*`. An order entry must take price and quantity from there. No check goes by a field's name | You approved the six fixes, 23 Dec |
+| D66 | The reader's words on instructions (changes E10's decision) | Back to the old, general line. The longer one named kinds from our own test messages and helped with nothing else | You approved the six fixes, 23 Dec |
 | D53 | Effects as entries (revises the honest limit in section 5) | Connectors in code, effects as registry entries run through events and a dispatcher. The five existing effects become entries in M2. A new effect from entries only is proven in M3b and can be cut first | Your question, 21 Dec |
 
 D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026. D53 was approved on 21 Dec and D54 on 22 Dec, and D55 to D59 were added at your request on 22 Dec, all after G2.

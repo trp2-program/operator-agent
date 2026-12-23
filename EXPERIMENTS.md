@@ -192,3 +192,16 @@ The third was one more half-sentence in the question. On twelve new messages it 
 
 **What that means:** the gain of *named* came only from the eight messages written on the same day as the wording, whose kinds it lists. That is a wording fitted to its test. It is taken out again (D66, F58), and the claim "8 of 32" with it. Over all quiet messages the old line notices 4 of 52.
 **Lesson:** messages for a test have to be written by someone, or at a time, that doesn't know the wording. "None of their sentences is in a prompt" was true and not enough: their kinds were.
+
+## E11. Does "later" mean putting it off? (23 Dec 2026)
+
+**Question:** "Yes, maybe. The app feels clumsy" was read as *later*, whose definition was "not now, but maybe another time". Does a definition without "maybe" tell the two apart?
+**Setup:** gpt-oss-120b on key A, first half of the reading only. Six messages that hesitate and six that put it off, written for this test, four readings each, half of them as an answer to our question. $0.009.
+
+| Read as *later* | Old: "not now, but maybe another time" | New: "they put it off to another time, which is more than being unsure" |
+|---|---|---|
+| Hesitates (should be none) | 1 of 24 | 0 of 24 |
+| Puts it off (should be all) | 22 of 24 | 24 of 24 |
+
+**Decision:** the new one. The gain is small and could be chance, but it goes the right way on both sides.
+**Limits:** one model, twelve messages, and I knew the new wording when I wrote them (the mistake of F58), so this only shows that nothing got worse.

@@ -667,7 +667,7 @@ class _Run:
         owed = [f"{c['id']}. {c['what']} (by {c['due'][:10]})" for c in self._owed(state)]
         product = [f"[[{k}]] = {v}" for k, v in self._known(state).items()]
         if self.product:
-            product = [f"{self.product.name}: {self.product.summary}", *self.product.terms, *product]
+            product = [f"{self.product.name}: {self.product.summary}", *self.product.conditions, *product]
         task = self._task(state)
         return {
             "company": f"{json.dumps(about)}\nWriting to: {person['name']}, {person['role']}",
@@ -731,7 +731,7 @@ class _Run:
         return {
             "deal": f"Client: {company['name']} ({about})\n{what} {offer.starts}",
             "order": order,
-            "channel": f"{self.product.channel}. {' '.join(self.product.terms)}",
+            "channel": f"{self.product.channel}. {' '.join(self.product.conditions)}",
             "rules": "\n".join([*self._found(), "", task]),
         }
 
@@ -963,7 +963,9 @@ class _Run:
     async def verify(self, state: State) -> State:
         parts = checks.sentences(state["text"])
         sources = {f"claim:{c}": self.reg.claims[c] for c in (self.product.claims if self.product else [])}
-        facts = {"product": f"{self.product.summary} {' '.join(self.product.terms)}"} if self.product else {}
+        facts = (
+            {"product": f"{self.product.summary} {' '.join(self.product.conditions)}"} if self.product else {}
+        )
         backing = [f"{k}: {c.text}" for k, c in sources.items()] + [f"{k}: {v}" for k, v in facts.items()]
         company = self.store.company(self.case["subject"])
         name = self.reg.owner.name

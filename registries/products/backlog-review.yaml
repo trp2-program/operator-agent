@@ -1,5 +1,5 @@
 id: backlog-review
-version: 1
+version: 2
 status: live
 name: Backlog readiness review
 summary: A written review of up to 20 backlog items that says, for each one, whether it is clear enough to build and what is missing if it isn't.
@@ -10,8 +10,10 @@ says:
   no_discount: I can't offer a discount.
 terms:
   - One fixed price for up to 20 items.
-  - The review changes nothing in the backlog and builds nothing.
   - The client chooses which items are read.
+does_not:
+  - The review changes nothing in the backlog and builds nothing.
+  - It doesn't estimate how long an item takes to build.
 claims: []
 channel: by-hand
 capacity: 2

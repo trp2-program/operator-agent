@@ -48,6 +48,8 @@ class Rule(Entry):
     topic: str
     text: str
     scope: Literal["business", "product", "agent"]
+    # the one product or agent it holds for
+    applies_to: str | None = None
     source_quote: str
     effective_at: str
     status: Literal["proposed", "active", "replaced"]
@@ -109,11 +111,19 @@ class Product(Entry):
     # fixed sentences a writer may only use whole, as a placeholder
     says: dict[str, str] = {}
     terms: list[str] = []
+    does_not: list[str] = []
     claims: list[str] = []
     repo: str | None = None
+    # where a reader finds the evidence files
+    home: str | None = Field(None, pattern=r"^https://")
     channel: str
     capacity: int = Field(gt=0)
     fit_signs: list[str] = []
+
+    @property
+    def conditions(self) -> list[str]:
+        """What a buyer has to know besides the price: how we work, and what they don't get."""
+        return [*self.terms, *self.does_not]
 
 
 class Stage(Entry):

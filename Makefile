@@ -21,7 +21,10 @@ provider-test:
 evals:
 	uv run --env-file .env python -m evals.runner --name $(NAME) --runs 3
 
+offer:
+	uv run python -m scripts.build_offer
+
 results:
 	uv run python scripts/build_results.py
 
-.PHONY: test lint fmt trace check provider-test evals results
+.PHONY: test lint fmt trace check provider-test evals offer results

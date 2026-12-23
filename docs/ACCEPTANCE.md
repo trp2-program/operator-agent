@@ -21,7 +21,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 |---|---|
 | B1 Goal, report, at risk | GOAL-01, GOAL-02, OWN-01, OWN-04 |
 | B2 Lead and at least three specialists | AGENT-01 to AGENT-06 |
-| B3 Registries | JOB-01 to JOB-05, JOB-08, JOB-09, APPR-05 |
+| B3 Registries | JOB-01 to JOB-05, JOB-08 to JOB-11, APPR-05 |
 | B4 Context architecture | CTX-01 to CTX-03, APPR-04 |
 | B5 Memory | MEM-01 to MEM-07 |
 | B6 Evidence-backed claims | SAFE-04, SAFE-05, WORK-03, CLAIM-01 to CLAIM-04 |
@@ -107,6 +107,8 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | JOB-07 | An agent at work | Its context is built | It holds the names of its skills, and the full text of only the ones needed | T | M3b |
 | JOB-08 | A new specialist agent | It is added | The commit touches registry files only, and the agent runs | T | M3b |
 | JOB-09 | The engine's code | It is searched for what only this business knows: pilots, discounts, who decides, status wording | Nothing is found outside the registries and the connectors | T | M3b |
+| JOB-10 | A product entry says what the product doesn't do | A message about it is written and checked | The writer and the claim check are both shown it | T, E | M4 |
+| JOB-11 | `OFFER.md` and `RULES.md` | An entry changes | The suite fails until the pages are rebuilt. Each product shows its price, its claims with their evidence and what it doesn't do; each rule names its owner and the one thing it holds for | T | M4 |
 
 ## Effects
 

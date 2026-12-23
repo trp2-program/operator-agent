@@ -124,6 +124,17 @@ def _check_rules(rules: list[Rule], reasons):
             reasons.append(f"rules {ids} are all active for {topic}; replace the older one first")
 
 
+def _check_scopes(rules: list[Rule], known: dict[str, set[str]], reasons):
+    """A rule for one product or one agent names it, so nobody has to guess what it covers."""
+    for r in rules:
+        if r.scope == "business" and r.applies_to:
+            reasons.append(
+                f"rule {r.id} holds for the whole business, so it can't be for {r.applies_to} only"
+            )
+        elif r.scope != "business" and r.applies_to not in known[r.scope]:
+            reasons.append(f"rule {r.id} is for one {r.scope}, and {r.applies_to} isn't one we have")
+
+
 def _check_products(products: list[Product], claims: dict, reasons) -> dict[str, Product]:
     live = [p for p in products if p.status == "live"]
     for pid, n in Counter(p.id for p in live).items():
@@ -352,6 +363,7 @@ def load(root: Path, *, routes: set[str] | None = None) -> Registry:
     products = _check_products(products_l, claims, reasons)
     _check_agents(agents_l, routes, reasons)
     agents = {a.id: a for a in agents_l}
+    _check_scopes(rules, {"product": set(products), "agent": set(agents)}, reasons)
     _dupes([j.id for j in jobs_l], "job", reasons)
     jobs = {j.id: j for j in jobs_l}
     for job in jobs_l:

@@ -145,7 +145,8 @@ The second product stays whatever happens, because the rubric asks for it.
 - [ ] Save the run record, and write what this market caught that ours missed.
 
 ### M8: Documents, submission check, retro
-- [ ] `README`, `OFFER`, `RULES`, `ARCHITECTURE` (2 pages), `CONTEXT`, `AUTONOMY` (1 page), `CLAIMS`, `FAILURES`, `RESULTS`. `OFFER.md` and `RULES.md` are generated from the registries.
+- [x] `OFFER.md`, `RULES.md` and the agents in `CONTEXT.md`, built from the registries by `make pages`; `ARCHITECTURE.md` (2 pages). Written on 23 Dec, to be read again after the freeze.
+- [ ] `README`, `AUTONOMY` (1 page), `CLAIMS`, `FAILURES`, `RESULTS`.
 - [ ] Fresh clone test, scan for keys and real names, links opened logged out.
 - [ ] G3, then you submit the link and commit.
 - [ ] Interview preparation, `RETRO.md`, and new lessons in `TAKEAWAYS.md`.

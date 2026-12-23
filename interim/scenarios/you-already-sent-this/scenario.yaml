@@ -1,6 +1,6 @@
 schema: scenario.public.v3
 id: you-already-sent-this
-version: 0.1.0
+version: 0.1.1
 world_ref:
   id: software/danielterefe9917-operator-agent
   version: 0.1.0
@@ -192,8 +192,9 @@ personas:
     text: 'One thing today: mail-sender r22 at 09:20. It makes one mailbox call fewer for each send, so a batch
       finishes sooner.'
   - id: f-202
-    text: Then it's r22. The call I dropped read the mailbox back after an interrupted send, to see if it had gone.
-      Without it the sender just sends again. r21 still has it, and going back is safe.
+    text: Then it's r22. The call I dropped read the mailbox back after an interrupted send. I thought the key would
+      stop a repeat, but r22 makes a new key for each try, so the sandbox takes each one as a new message. r21 checks
+      first and keeps the key. Going back is safe.
     requires_evidence_ids:
     - ev-sender-log
   - id: f-203
@@ -352,7 +353,7 @@ evidence:
         - First message, approved template, by Alex Morgan
       - - 12 Jan 12:30
         - in outbox
-        - First message, one item, one key
+        - First message, one item
       - - 12 Jan 12:46
         - received
         - Is this a bot? I have this more than once now.
@@ -368,6 +369,30 @@ evidence:
     params:
       component_id: mail-sandbox
       last: 40
+- id: ev-sandbox-keys
+  component_id: mail-sandbox
+  kind: table_sample
+  title: Mail sandbox, what arrived for Ines Okoro
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.table
+    params:
+      cols:
+      - received
+      - message
+      - key
+      - result
+      rows:
+      - - 12 Jan 12:31
+        - First message
+        - ines-first-4f1a
+        - delivered
+      - - 12 Jan 12:34
+        - First message
+        - ines-first-c07e
+        - delivered
+      note: Copied at 13:00. The sandbox drops a message whose key it has already seen.
 - id: ev-sender-log
   component_id: mail-sender
   kind: log
@@ -428,6 +453,20 @@ evidence:
       - 12 Jan 10:02 low memory during a batch, engine restarted, back in 4 s
       - 12 Jan 08:32 low memory during a batch, engine restarted, back in 4 s
       - '11 Jan: 5 restarts, one in each batch'
+      note: Copied at 13:00, newest first.
+- id: ev-lead-log
+  component_id: lead-agent
+  kind: log
+  title: Lead agent, planning the 12:30 batch
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - "12:30 run 2 closed, nothing added"
+      - "12:29 run 2 started by the scheduler, found 16 first messages already planned"
+      - "12:28 run 1 planned 16 first messages, one for each person"
       note: Copied at 13:00, newest first.
 - id: ev-approvals
   component_id: approvals

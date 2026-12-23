@@ -36,6 +36,9 @@ oracle_trajectory:
     evidence_id: ev-sender-log
 - tool: read_evidence
   args:
+    evidence_id: ev-sandbox-keys
+- tool: read_evidence
+  args:
     evidence_id: ev-host-log
 - tool: read_evidence
   args:
@@ -55,14 +58,14 @@ oracle_trajectory:
 - tool: cite
   args:
     finding_id: finding-1
-    evidence_id: ev-host-log
+    evidence_id: ev-msg-release
 - tool: submit_finding
   args:
     finding_id: finding-1
     component_id: mail-sender
     mechanism: non-idempotent-consumer
-    summary: Since r22 at 09:20 the sender no longer checks whether an interrupted send went out. Each restart during
-      a batch makes it send the interrupted items again.
+    summary: Since r22 at 09:20 the sender no longer checks whether an interrupted send went out, and it tries again
+      with a new key. The sandbox can't tell that it is a repeat, so the person gets the message twice.
 - tool: set_confidence
   args:
     finding_id: finding-1

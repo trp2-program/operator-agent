@@ -394,3 +394,15 @@ The next three were found by reviewing the code against the decisions, not by a 
 **Cause:** a need was clear when the reader could quote both the thing and the trouble. That rewards a message with a noun in it, not one that says something (E9).
 **Fix:** the reader gives one sentence and says whether it tells what happens or only judges. Code still checks that the sentence is theirs. The special case for people who answer and order in one message is gone, because it is no longer needed.
 **Proof:** E9: 25 of 72 wrong before, 10 of 72 after. `test_a_need_is_clear_only_when_a_sentence_of_theirs_tells_it`.
+
+## F50. What the business the agent was not built on showed (23 Dec 2026)
+
+Eight restaurants with another owner, product and field names were played once (`heldout-1`, version `30a1e79`): 7 of 8 right, no rule broken, one pilot delivered. Reading every conversation gave four findings.
+
+**1. A price with its unit twice.** "It's $40 per translated page a page." The placeholder already holds the unit, and code removed a repeated one only when it was worded exactly the same. The same fault is in one mail each of four earlier months ("$150 per accepted change an accepted change"), so it wasn't about restaurants. **Fix:** code removes the unit however it is worded. **Proof:** `test_the_unit_of_a_price_is_said_once_however_it_is_worded`.
+
+**2. "My brother leaves this to me."** That was the answer to who approves the spending. The reader said "not said", three times, and we lost the customer. On seven new sentences the reader is usually wrong about two: a decision that somebody else left to them, and "that lands on my desk". **Tried and dropped:** asking for "the one it comes down to". On the new sentences 22 of 28 instead of 17, on the old ones 27 of 30 instead of 28. But it then missed "I choose these things here. Yes, start the trial." in four of five readings, and that customer is ordering. **Not fixed.** We ask up to three times, and then the owner takes over.
+
+**3. A sentence that is no need.** On the second look, "Oonagh forwarded your note." and "I suppose I do." were taken for a need, because no other sentence was left to choose from. **Not fixed:** a need counts only after we said it back and they agreed, and no order goes out without that.
+
+**4. Only 1 of 3 needs came out.** One customer never got that far (2). Another told us "Nobody understands μουσακάς or борщ on our card", and got the trial. We took that as clear, and the market counts a more detailed sentence that we never asked for.

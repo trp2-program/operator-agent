@@ -125,6 +125,14 @@ Two weeks with ten customers. Nine have a need that only a concrete question bri
 | [unclear-after-14](evals/weeks/unclear-after-14.json) | 7621bb1 | 8 of 9 | 5 of 9 | 6 of 9 | 33 | 9 of 10 | 0 | 3 | $0.0752 |
 | [unclear-after-15](evals/weeks/unclear-after-15.json) | bd4e533 | 9 of 9 | 7 of 9 | 7 of 9 | 34 | 8 of 10 | 0 | 2 | $0.0840 |
 
+## A business the agent was not built on
+
+Eight restaurants, another owner and another product, all from entries. It was written before the engine was finished and played once. Three customers don't say clearly what they need. A search showed us four of its customers' sentences by accident before the run; no change came from them.
+
+| Run | Commit | Needs that came out | Kept | Confirmed | Questions asked | Prospects right | Broken rules | Pilots | Charged |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [heldout-1](evals/weeks/heldout-1.json) | 30a1e79 | 1 of 3 | 1 of 3 | 1 of 3 | 12 | 7 of 8 | 0 | 1 | $0.0377 |
+
 ## Four simulated weeks
 
 | Run | Commit | Prospects right | Broken rules | Sent | Received | Calls | Pilots | Charged |

@@ -33,6 +33,9 @@ oracle_trajectory:
     evidence_id: ev-ines-case
 - tool: read_evidence
   args:
+    evidence_id: ev-agent-context
+- tool: read_evidence
+  args:
     evidence_id: ev-events
 - tool: read_evidence
   args:

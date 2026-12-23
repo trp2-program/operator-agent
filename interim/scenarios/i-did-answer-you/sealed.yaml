@@ -13,11 +13,12 @@ answer_key:
     mechanism: reply-webhook-dropped
   milestones:
   - id: m-1
-    description: Ines's answer reached the mailbox at 10:41 but our case has no reply, so it was lost between the
-      two
+    description: Ines's answer reached the mailbox at 10:41 but neither our case nor the agent's context at 12:28 has
+      it, so it was lost before any agent could see it
     evidence_ids:
     - ev-ines-mailbox
     - ev-ines-case
+    - ev-agent-context
   - id: m-2
     description: Replies since 09:10 are confirmed as handled while nothing is recorded for the person
     evidence_ids:

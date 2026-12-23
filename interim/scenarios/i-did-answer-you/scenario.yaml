@@ -1,6 +1,6 @@
 schema: scenario.public.v3
 id: i-did-answer-you
-version: 0.1.0
+version: 0.1.1
 world_ref:
   id: software/danielterefe9917-operator-agent
   version: 0.1.0
@@ -468,6 +468,39 @@ evidence:
       component_id: mail-sandbox
       from_hour: 7
       step_min: 30
+- id: ev-agent-context
+  component_id: context-builder
+  kind: table_sample
+  title: What the conversation agent was given for Tarnfield, 12:28
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.table
+    params:
+      cols:
+      - part
+      - read from
+      - content
+      rows:
+      - - stage
+        - case records
+        - contacted
+      - - thread
+        - case records
+        - 1 message, ours, 8 Jan 09:20
+      - - last answer from them
+        - case records
+        - none
+      - - opted out
+        - contact records
+        - 'no'
+      - - next step
+        - case records
+        - follow-up 1, approved, due 12:30
+      - - agent's decision
+        - '-'
+        - nothing to answer, the follow-up stands
+      note: Copied at 13:00. The agent sees only what is listed here.
 - id: ev-agent-lock
   component_id: conversation-agent
   kind: log

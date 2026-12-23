@@ -33,6 +33,12 @@ oracle_trajectory:
     evidence_id: ev-repeats
 - tool: read_evidence
   args:
+    evidence_id: ev-lead-log
+- tool: read_evidence
+  args:
+    evidence_id: ev-batches
+- tool: read_evidence
+  args:
     evidence_id: ev-sender-log
 - tool: read_evidence
   args:

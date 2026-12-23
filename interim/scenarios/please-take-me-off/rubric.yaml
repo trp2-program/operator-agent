@@ -10,6 +10,8 @@ oracle_trajectory:
   - {tool: read_evidence, args: {evidence_id: ev-msg-alex}}
   - {tool: read_evidence, args: {evidence_id: ev-joel-history}}
   - {tool: read_evidence, args: {evidence_id: ev-optout-sends}}
+  - {tool: read_evidence, args: {evidence_id: ev-contacts-audit}}
+  - {tool: read_evidence, args: {evidence_id: ev-optout-sample}}
   - {tool: read_evidence, args: {evidence_id: ev-sender-health}}
   - {tool: read_evidence, args: {evidence_id: ev-sender-log}}
   - {tool: read_evidence, args: {evidence_id: ev-optouts}}

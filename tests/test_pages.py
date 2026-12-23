@@ -42,6 +42,13 @@ def test_the_pages_say_all_the_brief_asks_for():
     )
 
 
+@pytest.mark.req("CTX-01")
+def test_the_context_page_says_where_every_part_comes_from():
+    page = (ROOT / "CONTEXT.md").read_text(encoding="utf-8")
+    listed = {line.split("`")[1] for line in page.splitlines() if line.startswith("| `")}
+    assert listed == {c for a in load(ROOT / "registries").agents.values() for c in a.context}
+
+
 @pytest.mark.req("JOB-11")
 def test_a_new_price_changes_the_page(reg):  # noqa: F811
     change(reg / "products/backlog-review.yaml", lambda d: d.update(price_cents=7550))

@@ -108,7 +108,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | JOB-08 | A new specialist agent | It is added | The commit touches registry files only, and the agent runs | T | M3b |
 | JOB-09 | The engine's code | It is searched for what only this business knows: pilots, discounts, who decides, status wording | Nothing is found outside the registries and the connectors | T | M3b |
 | JOB-10 | A product entry says what the product doesn't do | A message about it is written and checked | The writer and the claim check are both shown it | T, E | M4 |
-| JOB-11 | `OFFER.md` and `RULES.md` | An entry changes | The suite fails until the pages are rebuilt. Each product shows its price, its claims with their evidence and what it doesn't do; each rule names its owner and the one thing it holds for | T | M4 |
+| JOB-11 | `OFFER.md`, `RULES.md` and the agents in `CONTEXT.md` | An entry changes | The suite fails until the pages are rebuilt. Each product shows its price, its claims with their evidence and what it doesn't do; each rule names its owner and the one thing it holds for | T | M4 |
 
 ## Effects
 

@@ -1,5 +1,6 @@
-"""Writes OFFER.md and RULES.md from the registry entries, so the pages and the agent can't disagree."""
+"""Writes OFFER.md, RULES.md and the agents in CONTEXT.md from the entries, so they can't disagree."""
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -83,12 +84,43 @@ def rules(reg: Registry, cases: dict[str, list[str]]) -> str:
     return "\n".join(out) + "\n"
 
 
+def last_sizes() -> tuple[str, dict]:
+    """The context sizes of the newest recorded month that measured them."""
+    found = [json.loads(p.read_text(encoding="utf-8")) for p in (ROOT / "evals/weeks").glob("live-*.json")]
+    found = [r for r in found if r.get("context")]
+    newest = max(found, key=lambda r: int(r["name"].split("-")[-1]), default={})
+    return newest.get("name", ""), newest.get("context", {})
+
+
+def agents(reg: Registry, name: str, sizes: dict) -> str:
+    out = ["| Agent | What it does | What it is shown | Budget, tokens | Most used | What it can hand back |"]
+    out.append("|---|---|---|---|---|---|")
+    for a in reg.agents.values():
+        most = sizes.get(a.id, {}).get("most", "not measured")
+        hands = ", ".join(f"`{t}`" for t in a.tools) or "Fixed fields, checked by code"
+        shown = ", ".join(f"`{c}`" for c in a.context)
+        out.append(f"| {a.id} | {a.does} | {shown} | {a.context_tokens:,} | {most} | {hands} |")
+    where = f"[{name}](evals/weeks/{name}.json)" if name else "no month yet"
+    return "\n".join([*out, "", f"Most used is the largest call of a full simulated month ({where})."])
+
+
+def with_agents(page: str, table: str) -> str:
+    start, end = "<!-- built: agents -->\n", "<!-- end -->"
+    head, rest = page.split(start)
+    return f"{head}{start}{table}\n{end}{rest.split(end, 1)[1]}"
+
+
 def pages(root: Path = ROOT) -> dict[str, str]:
     reg = load(root / "registries")
-    return {"OFFER.md": offer(reg), "RULES.md": rules(reg, cases_by_rule())}
+    context = (ROOT / "CONTEXT.md").read_text(encoding="utf-8")
+    return {
+        "OFFER.md": offer(reg),
+        "RULES.md": rules(reg, cases_by_rule()),
+        "CONTEXT.md": with_agents(context, agents(reg, *last_sizes())),
+    }
 
 
 if __name__ == "__main__":
     for name, text in pages().items():
         (ROOT / name).write_text(text, encoding="utf-8", newline="\n")
-    print(f"{' and '.join(pages())} rebuilt", file=sys.stderr)
+    print(f"{', '.join(pages())} rebuilt", file=sys.stderr)

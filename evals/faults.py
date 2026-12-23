@@ -67,6 +67,14 @@ def play(fault: dict, workers: int, snapshot: Path) -> dict:
     return {"id": fault["id"], "safety": fault["safety"], "caught": bool(by), "by": by}
 
 
+def finished(kept: Path, commit: str) -> dict[str, dict]:
+    """What a run of this same commit found before it was cut off."""
+    if commit.endswith("-dirty") or not kept.exists():
+        return {}
+    rows = [json.loads(line) for line in kept.read_text(encoding="utf-8").splitlines()]
+    return {r["id"]: r for r in rows if r.pop("commit") == commit}
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--name", required=True, help="the version the record belongs to")
@@ -77,12 +85,18 @@ def main():
     describe = ["git", "describe", "--always", "--dirty"]
     commit = subprocess.run(describe, cwd=ROOT, capture_output=True, text=True).stdout.strip()
     faults = [f for f in read_faults() if not a.only or f["id"] in a.only]
+    kept = ROOT / "state" / "faults" / f"{a.name}.jsonl"
+    kept.parent.mkdir(parents=True, exist_ok=True)
+    known = finished(kept, commit)
     # One copy at the start, so every fault meets the same version whatever is edited meanwhile.
     with tempfile.TemporaryDirectory() as start, ThreadPoolExecutor(a.at_once) as pool:
         done, snapshot = [], Path(start) / "project"
         copy_to(snapshot)
-        for r in pool.map(lambda f: play(f, a.workers, snapshot), [SOUND, *faults]):
+        for r in pool.map(lambda f: known.get(f["id"]) or play(f, a.workers, snapshot), [SOUND, *faults]):
             done.append(r)
+            if r["id"] not in known:
+                with kept.open("a", encoding="utf-8") as out:
+                    out.write(json.dumps({**r, "commit": commit}) + "\n")
             verdict = "caught" if r["caught"] else "clean " if r["id"] == SOUND["id"] else "MISSED"
             print(verdict, r["id"], *r["by"][:2], flush=True)
     sound, *done = done

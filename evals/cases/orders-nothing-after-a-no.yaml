@@ -6,6 +6,7 @@ steps:
   - approve
   - say: "Our stock page shows items that sold out days ago, and that needs fixing. What is in the pilot, and what does it cost? We have 400 dollars for this and I decide on it."
   - approve
+  - if_asked: {need: "The stock page still lists items that are sold out."}
   - say: "Yes, that's it. Please go ahead and order the pilot."
   - waiting: place_order
   - say: "One more thing: please don't order the pilot yet, I want to talk to my team first."

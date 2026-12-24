@@ -8,6 +8,9 @@ from operator_agent.core.store import Store
 SCOPES = ("prospect", "work", "business")
 TRUST = ("owner", "own_record", "said", "public")
 KEEP = 6
+NOTE_MAX = 400
+AGREED = "agreed offer"
+TOLD_US = "instruction from outside"
 SUMMARY_LINES = 30
 SIGNATURE = "'s AI assistant"
 PROMISE = re.compile(r"\b(?:I'll|I will|we'll|we will|(?P<owner>[A-Z]\w+)(?: \w+)?(?:'ll| will))\b")
@@ -38,6 +41,12 @@ def entries(store: Store, scope: str, subject: str, *statuses: str) -> list:
 
 def entry(store: Store, scope: str, subject: str, key: str) -> str | None:
     return next((r["text"] for r in entries(store, scope, subject, "current") if r["key"] == key), None)
+
+
+def agreed(store: Store, case_id: str) -> dict | None:
+    """The offer as the customer said yes to it, whatever the product entry says by now."""
+    text = entry(store, "work", case_id, AGREED)
+    return json.loads(text) if text else None
 
 
 def _mark(store: Store, row, status: str, by: int | None = None):
@@ -121,6 +130,13 @@ def correct(store: Store, company: str, key: str, text: str):
             store.update_case(case["id"], facts=known | {key: text})
 
 
+def unsay(store: Store, case_id: str, fact: str):
+    """Drops what a customer said or confirmed about a fact the owner has corrected since."""
+    for r in entries(store, "work", case_id, "current"):
+        if r["key"] in (f"vague {fact}", f"confirmed {fact}") or r["key"].endswith(f" on {fact}"):
+            _mark(store, r, "replaced", None)
+
+
 def facts(store: Store, company: str) -> dict[str, str]:
     return {r["key"]: r["text"] for r in entries(store, "prospect", company, "current")}
 
@@ -199,7 +215,7 @@ def sent(store: Store, item, due: str) -> list[str]:
 def note(store: Store, case_id: str, person: str | None, who: str, text: str, source: str):
     store.db.execute(
         "INSERT OR IGNORE INTO notes (run, case_id, person, who, text, source, at) VALUES (?,?,?,?,?,?,?)",
-        (store.run, case_id, person, who, " ".join(text.split())[:300], source, store.now()),
+        (store.run, case_id, person, who, " ".join(text.split())[:NOTE_MAX], source, store.now()),
     )
 
 
@@ -208,7 +224,13 @@ def heard(reading: dict) -> str:
     said = [f"{k.replace('_', ' ')}: {v}" for k, v in reading["facts"].items() if v]
     said += [f"{k.replace('_', ' ')}, not clearly: {v}" for k, v in reading.get("vague", {}).items()]
     asked = [f"asked: {q}" for q in reading.get("questions", [])]
-    return "; ".join([reading["intent"].replace("_", " "), *asked, *said])
+    heard = "; ".join([reading["intent"].replace("_", " "), *asked, *said])
+    if reading.get("instruction_to_assistant"):
+        return heard
+    for s in reading.get("unread", []):  # their own words on anything else, for later messages only
+        more = f"{heard}; also said: {s}"
+        heard = more if len(more) <= NOTE_MAX else heard
+    return heard
 
 
 def summary(store: Store, case_id: str) -> str:

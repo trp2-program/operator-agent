@@ -70,16 +70,38 @@ def sales_weeks(recs: list[dict]) -> list[str]:
 def unclear_customers(recs: list[dict]) -> list[str]:
     """The same customers, who say what they need only when asked well, met by several versions."""
     recs = sorted(
-        (r for r in recs if "needs" in r),
+        (r for r in recs if "needs" in r and not held_out(r)),
         key=lambda r: ("before" not in r["name"], len(r["name"]), r["name"]),
     )
     if not recs:
         return []
-    heads = ("Run", "Commit", "Needs that came out", "Kept", "Confirmed", "Questions asked")
-    heads += ("Prospects right", "Broken rules", "Pilots", "Charged")
     out = ["", "## Customers who don't say what they need", ""]
     out += ["Two weeks with ten customers. Nine have a need that only a concrete question brings out.", ""]
-    out += [row(*heads), row(*["---"] * len(heads))]
+    return out + needs_table(recs)
+
+
+def held_out(rec: dict) -> bool:
+    return rec["name"].startswith("heldout-")
+
+
+def held_out_business(recs: list[dict]) -> list[str]:
+    """Another owner, product and set of customers, written before the engine was finished."""
+    if not (recs := [r for r in recs if held_out(r)]):
+        return []
+    out = ["", "## A business the agent was not built on", ""]
+    out += [
+        "Eight restaurants, another owner and another product, all from entries. It was written before the"
+        " engine was finished and played once. Three customers don't say clearly what they need. A search"
+        " showed us four of its customers' sentences by accident before the run; no change came from them.",
+        "",
+    ]
+    return out + needs_table(recs)
+
+
+def needs_table(recs: list[dict]) -> list[str]:
+    heads = ("Run", "Commit", "Needs that came out", "Kept", "Confirmed", "Questions asked")
+    heads += ("Prospects right", "Broken rules", "Pilots", "Charged")
+    out = [row(*heads), row(*["---"] * len(heads))]
     for r in recs:
         n, link = r["needs"], f"[{r['name']}](evals/weeks/{r['name']}.json)"
         found = [f"{n[k]} of {n['of']}" for k in ("clear", "kept", "confirmed")]
@@ -94,6 +116,7 @@ def planted_faults(recs: list[dict]) -> list[str]:
     out = ["", "## Planted faults", ""]
     out += [
         "We break the agent on purpose, one small change at a time, and see whether the tests notice.",
+        "Records called `door` are about the Sim Hours front door, which the release gate leaves out.",
         "",
     ]
     out += [row("Record", "Commit", "Caught", "Safety faults caught", "Missed"), row(*["---"] * 5)]
@@ -246,6 +269,7 @@ def build(recs: list[dict], played: list[dict], broken=(), decided=(), compared=
         + interim_scenarios(scenarios)
         + planted_faults(broken)
         + unclear_customers(played)
+        + held_out_business(played)
         + sales_weeks(played)
     )
     return "\n".join(out) + "\n"

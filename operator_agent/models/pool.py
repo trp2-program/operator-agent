@@ -27,6 +27,8 @@ class OverBudget(Outage):
 class Refused(Exception):
     """The provider refused the prompt. Resending it can get the key blocked."""
 
+    patience = 0
+
 
 class NoModel(Exception):
     pass

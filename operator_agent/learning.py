@@ -9,6 +9,7 @@ from operator_agent.core import memory
 from operator_agent.core.store import Store
 from operator_agent.effects.request import request_effect
 from operator_agent.registry.loader import Registry
+from operator_agent.registry.schemas import Job
 
 CHANGE = "adjust-playbook"
 TARGETS = ("first_message", "follow_up", "reply")
@@ -98,9 +99,19 @@ def refuse(target: str, change: str, price_words: list[str]) -> str | None:
     return "; ".join(checks.problems(change, {})) or None
 
 
+def reach(job: Job, target: str) -> str:
+    """What approving a change does. Its wording is free, so this is said every time and not judged."""
+    limits = job.limits
+    return (
+        f"It reaches only the words of a {target.replace('_', ' ')}. How many go out, when and to whom stays"
+        f" as it is: at most {limits.follow_ups} follow-ups, at least {limits.follow_up_gap_days} days apart."
+    )
+
+
 def propose(store: Store, reg: Registry, job: str, forecast, target: str, change: str, why: str, by: str):
     params = {"job": job, "target": target, "change": change, "why": why, "missed": str(forecast["id"])}
-    request_effect(store, reg, CHANGE, params, case_id=None, actor=by)
+    about = {"reach": reach(reg.jobs[job], target)}
+    request_effect(store, reg, CHANGE, params, case_id=None, actor=by, about=about)
 
 
 def active(store: Store, job: str) -> list[dict]:

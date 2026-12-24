@@ -2,10 +2,11 @@
 
 import json
 
-from operator_agent.core import vocab
+from operator_agent.agents.checks import offered, same_offer
+from operator_agent.core import memory, vocab
 from operator_agent.core.store import OPEN, Store, digest
 from operator_agent.effects.gate import later, stale
-from operator_agent.effects.request import EffectRefused, ask_owner, notify, request_effect
+from operator_agent.effects.request import EffectRefused, ask_owner, notify, record_result, request_effect
 from operator_agent.registry.loader import Registry
 
 KILL = "kill"
@@ -36,6 +37,24 @@ def void(store: Store, item, reason: str):
         store.record_event(f"void:{item['key']}:{n}", "owner.decision", body)
 
 
+def correct(store: Store, company: str, fact: str, text: str) -> int:
+    """Files the owner's word on a fact, and sends back what was written on the old one and isn't out yet."""
+    with store.tx():
+        memory.correct(store, company, fact, text)
+        rows = store.db.execute(
+            "SELECT id FROM cases WHERE run=? AND subject=? AND end_state IS NULL", (store.run, company)
+        )
+        n = 0
+        for case in [r["id"] for r in rows.fetchall()]:
+            memory.unsay(store, case, fact)
+            for item in store.items("waiting", "ready", case_id=case):
+                payload = json.loads(item["payload"])
+                if payload["params"].keys() & {"text", "brief"} and payload.get("about", {}).get("event"):
+                    void(store, item, f"the owner corrected a fact: {fact}")
+                    n += 1
+    return n
+
+
 def _open(store: Store, approval_id: int):
     a = store.approval(approval_id)
     item = store.item(a["key"]) if a else None
@@ -61,6 +80,12 @@ def approve(store: Store, reg: Registry, approval_id: int, *, text: str | None =
         if text is not None:
             payload = json.loads(item["payload"])
             before = payload["params"]["text"]
+            offer = payload.get("about", {}).get("offers")
+            if offer and not same_offer(offer, before, text):
+                raise NotOpen(
+                    f"the offer has to stay '{offered(offer)}', and no other price may stand beside it;"
+                    " to change it, change the product entry"
+                )
             payload["request"]["text"] = payload["request"]["text"].replace(before, text, 1)
             payload["params"]["text"] = text
             hashed = digest(payload)
@@ -128,9 +153,24 @@ def _say_it_waits(store: Store, reg: Registry, approval):
         store.log("wait.not_told", {"approval": approval["id"], "why": str(why)})
 
 
-def settle(store: Store, key: str, was_sent: bool):
-    """The owner says what became of a send nobody could confirm."""
-    store.move(key, "sent" if was_sent else "cancelled", reason="settled by the owner")
+def settle(store: Store, reg: Registry, key: str, was_sent: bool):
+    """The owner says what became of a send nobody could confirm, and its case goes on from there."""
+    item = store.find(key)
+    if item is None or item["status"] != "unknown":
+        raise NotOpen(f"nothing with the key {key} waits for your answer")
+    if was_sent:
+        said = {"id": f"owner:{item['key'][:12]}"}
+        record_result(store, reg.effects[item["effect"]], item, "ok", said, "the owner says it went out")
+    else:
+        store.move(item["key"], "ready", reason="the owner says it never went out", due_at=None)
+
+
+def try_again(store: Store, event_id: int):
+    """Once its cause is gone, what was set aside gets its tries again."""
+    event = store.event(event_id)
+    if event is None or event["run"] != store.run or event["status"] != "parked":
+        raise NotOpen(f"no event {event_id} was set aside")
+    store.reopen_event(event_id)
 
 
 def stop_contact(store: Store, person: str, status: str, source: str, also: tuple[str, ...] = ()):

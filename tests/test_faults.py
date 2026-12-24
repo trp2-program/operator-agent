@@ -1,13 +1,16 @@
 """The planted faults must keep fitting the code they break."""
 
+import json
+
 import pytest
 
 from evals import before_after, faults
 from evals.runner import play, read_cases, robot
 
 
-def test_every_planted_fault_still_fits_the_code():
-    found = faults.read_faults()
+@pytest.mark.parametrize("name", ["faults", "door_faults"])
+def test_every_planted_fault_still_fits_the_code(name):
+    found = faults.read_faults(name)
     assert len(found) >= 15 and len({f["id"] for f in found}) == len(found)
     for f in found:
         text = (faults.ROOT / f["file"]).read_text(encoding="utf-8")
@@ -29,3 +32,11 @@ def test_each_interim_scenario_has_a_case_and_edits_that_still_fit():
 async def test_our_agent_does_not_repeat_an_interim_failure(scenario):
     [case] = read_cases([scenario["case"]])
     assert (await play(case, robot()))["problems"] == []
+
+
+def test_a_cut_off_run_goes_on_only_for_the_same_commit(tmp_path):
+    kept, found = tmp_path / "x.jsonl", {"id": "a", "safety": True, "caught": True, "by": ["t"]}
+    assert faults.finished(kept, "abc") == {}
+    kept.write_text(json.dumps(found | {"commit": "abc"}) + "\n", encoding="utf-8")
+    assert faults.finished(kept, "abc") == {"a": found}
+    assert faults.finished(kept, "def") == faults.finished(kept, "abc-dirty") == {}

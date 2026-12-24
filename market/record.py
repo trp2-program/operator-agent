@@ -20,7 +20,7 @@ def context_sizes(steps: list[dict], registries: Path) -> dict[str, dict]:
     agents, seen = load(registries).agents, {}
     for s in steps:
         if s.get("tokens"):
-            cut = CUT.strip() in "".join(m["content"] for m in s["context"])
+            cut = CUT.strip() in str(s["context"])  # plain text once its case was erased
             seen.setdefault(s["agent"].split("@")[0], []).append((s["tokens"][0], cut))
     return {
         a: {

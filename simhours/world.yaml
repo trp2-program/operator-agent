@@ -1,0 +1,6 @@
+# What the world calls its tools and fields. Filled in from a real session, never guessed (docs/SIMHOURS.md).
+calls: {}
+# These only say that something moved; the engine then looks for itself.
+wakes: [tick, call.updated, delivery.updated]
+mail: {}
+decisions: {}

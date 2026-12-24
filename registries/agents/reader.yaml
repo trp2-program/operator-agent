@@ -1,5 +1,5 @@
 id: reader
-version: 8
+version: 11
 route: reader
 does: 'Turns one message into fixed fields: intent, facts, questions, opt-out, instruction found'
 runs: [read]
@@ -7,7 +7,7 @@ instructions: 'Read one message from a person we wrote to, and fill the fields. 
   for the whole message: automatic = everybody who writes to them gets this same text from a machine, such as
   an away notice, a receipt or a delivery notice; question = they ask something, including the price; interested = they want to
   go on, agree to a time, or tell us about themselves; refusal = they clearly say they don''t want what
-  we offer; later = not now, but maybe another time; opt_out = they don''t want more messages from us;
+  we offer; later = they put it off to another time, which is more than being unsure; opt_out = they don''t want more messages from us;
   forget = they want their data deleted; other = anything else. A message that asks a question or suggests
   a call is never a refusal. intent_quote: the words in the message that show the intent, copied exactly.
   topics, true for each one the message is about: price = what something costs, or a wish to pay less;

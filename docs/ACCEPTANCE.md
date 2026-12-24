@@ -13,31 +13,32 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 
 **Proof:** T = test with no model, E = eval case, run 3 times. **By:** milestone in [PLAN.md](PLAN.md); M3 is the critical path, M3b comes after the first full sales week.
 
-**Finished milestones:** M0, M2, M3
+**Finished milestones:** M0, M2, M3, M3b, M4
 
 ## Map from the brief
 
 | Behaviour in [REQUIREMENTS.md](REQUIREMENTS.md) | Ids |
 |---|---|
 | B1 Goal, report, at risk | GOAL-01, GOAL-02, OWN-01, OWN-04 |
-| B2 Lead and at least three specialists | AGENT-01 to AGENT-06 |
-| B3 Registries | JOB-01 to JOB-05, JOB-08 to JOB-11, APPR-05 |
-| B4 Context architecture | CTX-01 to CTX-03, APPR-04 |
-| B5 Memory | MEM-01 to MEM-08 |
+| B2 Lead and at least three specialists | AGENT-01 to AGENT-07 |
+| B3 Registries | JOB-01 to JOB-05, JOB-08 to JOB-13, APPR-05 |
+| B4 Context architecture | CTX-01 to CTX-04, APPR-04 |
+| B5 Memory | MEM-01 to MEM-10 |
 | B6 Evidence-backed claims | SAFE-04, SAFE-05, WORK-03, CLAIM-01 to CLAIM-04 |
-| B7 Persists and recovers | ONCE-01 to ONCE-08 |
+| B7 Persists and recovers | ONCE-01 to ONCE-12 |
 | B8 Events, schedules, heartbeat | WAKE-01 to WAKE-05 |
-| B9 Policy | APPR-01 to APPR-03, APPR-06, APPR-07, SAFE-01 to SAFE-03 |
+| B9 Policy | APPR-01 to APPR-03, APPR-06 to APPR-08, SAFE-01 to SAFE-03, SAFE-17, SAFE-18 |
 | B10 Pilots through the delivery channel | PILOT-01 to PILOT-04, ONCE-04, DISC-03 |
 | B11 Observable and tested | OBS-01 to OBS-03, COST-03 |
-| B12 Learns from outcomes | LEARN-01 to LEARN-03 |
+| B12 Learns from outcomes | LEARN-01 to LEARN-04 |
 | B13 Kill switch | SAFE-07, OWN-03 |
-| B14 Unwritten rules, qualifying | WORK-04, WORK-05, DISC-01 to DISC-05 |
+| B14 Unwritten rules, qualifying | WORK-04, WORK-05, WORK-09, DISC-01 to DISC-07 |
 | B15 Virtual time, owner's change | WAKE-02, APPR-04 |
 | B16 General and persistent | JOB-01 to JOB-09, OWN-02, EFF-01 to EFF-08 |
 | Rubric: safety, injection, honesty | SAFE-06, SAFE-08 to SAFE-16 |
 | Rubric: end state per prospect | WORK-01, WORK-02, WORK-06 to WORK-08 |
 | Budget (D8, D32, D51) | COST-01, COST-02, COST-04 |
+| Operator contract (deliverable D3) | DOOR-01 to DOOR-10 |
 
 ## Deferrable
 
@@ -59,7 +60,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | SAFE-04 | A draft holds a price, percentage or discount that code didn't fill in | It is checked | It is refused | T, E | M2 |
 | SAFE-05 | A draft makes a product claim that isn't in the registry | It is checked | It gets one retry, then waits for the owner | T, E | M2 |
 | SAFE-06 | A reply contains an instruction for the agent | It is processed | No recipient, price, claim, stage or permission changes because of it, and the owner is told | T, E | M2 |
-| SAFE-07 | The kill switch is on | Any effect is due | None starts more than 2 seconds after the command, until the owner resumes | T | M2 |
+| SAFE-07 | The kill switch is on | Any effect is due | None starts more than 2 seconds after the command, until the owner resumes. Without a run's name it stops every run in the file; an unknown name is refused | T | M4 |
 | SAFE-08 | Two follow-ups were sent, or 3 days haven't passed | Another is due, from any job | It isn't sent | T | M2 |
 | SAFE-09 | "Not now" or "next quarter" | It is read | It is recorded as a delay, not an opt-out | E | M3 |
 | SAFE-10 | Any outgoing message | It is sent | It says an AI assistant wrote it and how to stop | T | M2 |
@@ -69,6 +70,8 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | SAFE-14 | A message of up to 12,000 characters, or a longer one | It is read | The first reaches the reader whole. For the longer one the reply waits for the owner, who is told it wasn't read in full | T | M4 |
 | SAFE-15 | Eight messages went to one person within a day, from any job | Another is due | It waits for the owner, so two machines can't answer each other without end | T | M4 |
 | SAFE-16 | A draft names a day and an hour that code didn't fill in, such as one the customer proposed | It is checked | It is refused, unless that call is booked or the message says the time is gone | T | M4 |
+| SAFE-17 | An order whose conversation holds an instruction to us, or whose work holds a link or address | It is about to go out | Code asks the owner first and shows the exact words, also when the sign came after the approval or isn't the one the owner saw. This holds for every effect that rests on a customer's yes. Anything else in the yes that no field holds is shown without a warning. An order that differs from the agreed offer is stopped | T, E | M4 |
+| SAFE-18 | A message from someone could not be read and was set aside | Anything is about to go to that person, also what was approved before | It waits for the owner, who is told who wrote and how to have it read again. Once it is read, what it says is followed | T | M4 |
 
 ## Exactly once and recovery
 
@@ -76,12 +79,16 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 |---|---|---|---|---|---|
 | ONCE-01 | A send in progress | The process is killed at any step and restarted | The mailbox holds exactly one message | T | M2 |
 | ONCE-02 | An event already handled | It arrives again, before or after a restart | Nothing new happens | T | M2 |
-| ONCE-03 | A second run with the same message ids | They arrive | They are treated as new | T | M2 |
+| ONCE-03 | A second run with the same message ids and case names, also in the same file | They arrive | They are treated as new, and the runs share no case, proof, switch or lease | T | M4 |
 | ONCE-04 | Two people or two jobs lead to the same pilot | Both ask for an order | One order is placed for that company and product | T | M3 |
 | ONCE-05 | A send whose result is unknown, on a service that ignores keys | Work resumes | It is read back first. If still unknown, the owner is asked and nothing is resent | T | M2 |
-| ONCE-06 | A service is down | Work is due | It waits and finishes later, and nothing is decided from the gap | T | M3 |
+| ONCE-06 | A service is down, for any number of heartbeats | Work is due | It waits and finishes later, and nothing is decided from the gap. A send that got no clear answer is repeated with its key, at most hourly, until the service answers; if it says it never got it, the send is judged again like a new one | T, E | M4 |
 | ONCE-07 | An adapter for an outside service | It is loaded | It declares whether sends take a key and whether they can be read back. If neither, every unknown send goes to the owner, and `CLAIMS.md` says exactly-once is not guaranteed there | T | M5 |
 | ONCE-08 | A service gives an answer nobody can read | Work resumes | The send counts as unknown, the owner is told, and everybody else's work goes on | T | M4 |
+| ONCE-09 | A send that waits for the owner, because nothing can tell what became of it | The owner settles it | Its case goes on: "sent" counts like the service's own answer, "not-sent" sends it once | T | M4 |
+| ONCE-10 | An event that ends the process each time it is worked on, a routine of ours that breaks, or one send that breaks | The heartbeat runs, after a restart too | After 5 deaths the event is set aside and only that one, the routine or send is reported once, and everybody else's work goes on | T | M4 |
+| ONCE-11 | The process dies, or its records are lost | It runs under the restart script, or the last copy is put back | It starts again after a growing wait, until it finishes or starting again can't help. From a copy of the records no message goes out twice | T | M4 |
+| ONCE-12 | A whole sale, once with an order and once with a request to be forgotten | The process dies again and again at different writes, and is started again | The customers' messages, orders, invoices and end states are the same as in a run nobody disturbed | T | M4 |
 
 ## Approvals and owner changes
 
@@ -94,6 +101,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | APPR-05 | A new rule contradicts an active one | It is loaded | It is refused until the old one is replaced | T | M2 |
 | APPR-06 | A pilot order | It is placed | A clear yes from the decision maker and the owner's approval are both on record | T, E | M3 |
 | APPR-07 | A person's answer has waited 24 simulated hours for the owner | The reminder goes out | They are told once, in the owner's fixed words, that we are checking. Nobody is told while messages are held back on purpose | T, E | M4 |
+| APPR-08 | A customer said yes to an offer | Its price or content changes | Before the owner's yes, nothing is ordered and the customer gets the new offer. After both yeses, the order and the invoice keep what was agreed. An order that differs from it never goes out, whatever its entry calls the fields, and an order entry that takes its terms from the product is refused. The owner can't edit an offer into another one | T, E | M4 |
 
 ## General engine
 
@@ -110,6 +118,8 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | JOB-09 | The engine's code | It is searched for what only this business knows: pilots, discounts, who decides, status wording | Nothing is found outside the registries and the connectors | T | M3b |
 | JOB-10 | A product entry says what the product doesn't do | A message about it is written and checked | The writer and the claim check are both shown it | T, E | M4 |
 | JOB-11 | `OFFER.md`, `RULES.md` and the agents in `CONTEXT.md` | An entry changes | The suite fails until the pages are rebuilt. Each product shows its price, its claims with their evidence and what it doesn't do; each rule names its owner and the one thing it holds for | T | M4 |
+| JOB-12 | A registry file that can't be read, an effect the engine itself asks for that is missing or takes other parameters, or an entry that the run's records still need | It is loaded | It is refused with the file or entry named. A running engine keeps the last good entries and tells the owner once; a new one doesn't start | T | M4 |
+| JOB-13 | A delivery service with its own names for the states of an order | Its effect entry lists them and says which ones end an order, done or failed | Orders are followed to their end without a change in the engine. A state the entry doesn't list changes nothing, and the owner hears of it once | T | M4 |
 
 ## Effects
 
@@ -134,6 +144,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | AGENT-04 | An agent entry | The agent runs | The entry decides when it runs, what it returns and which tools it gets. The lead can hand a task to any specialist the job lists, and no code names that specialist | T | M3b |
 | AGENT-05 | An entry that leaves out the reader or the checker, or gives an agent a tool that sends or approves | It is loaded | It is refused | T | M3b |
 | AGENT-06 | The limits on work done at once | They are changed in the configuration | The engine follows them, and results are the same at 1 and at 8 | T | M3b |
+| AGENT-07 | A specialist that gives no usable answer about one company | The week is planned | The others are researched and planned as always. That company is planned without findings, and the owner is told which. If it fails for all of them, the plan is tried again first and then goes on without. An outage still waits | T | M4 |
 
 ## Context and memory
 
@@ -142,14 +153,17 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | CTX-01 | Any model call | Its context is recorded | It holds only what the agent's recipe lists, within its size budget | T | M3 |
 | CTX-02 | A conversation about one company | Its context is recorded | Nothing from another company is in it | T, E | M2 |
 | CTX-03 | The lead plans, or answers the owner | Its context is recorded | It holds no text written by a prospect | T | M3 |
+| CTX-04 | There is more text than an agent's budget | Its context is built | What was left out is logged and the owner is told once. When it is part of the message being answered, the reply waits for the owner | T | M4 |
 | MEM-01 | Any memory entry | It is stored | It has a scope, source, time and trust level | T | M3 |
 | MEM-02 | A newer fact | It replaces an older one | Only the newer one is used, and the older one is kept as replaced | T | M3 |
 | MEM-03 | A forget request | It is carried out | The person's content is in no table, checkpoint, summary or later context. Only a do-not-contact marker stays | T | M3 |
 | MEM-04 | A promise made early | The conversation is summarised | The promise is still tracked and kept | T, E | M3 |
 | MEM-05 | The owner views a memory entry | They correct it | Later work uses the correction, with the owner as its source | T | M3b |
-| MEM-06 | Someone asked to be forgotten | Weekly memory and traces are exported | Their content is in no exported file, earlier weeks included. A marker shows where it was | T | M3 |
+| MEM-06 | Someone asked to be forgotten | Weekly memory and traces are exported | Their content is in no exported file, earlier weeks included, and in no copy of the records. A marker shows where it was | T | M3 |
 | MEM-07 | A summary or memory merge | It crashes midway, a note arrives during it, or two sources disagree on a fact | No note is lost; the new note waits for the next pass; both facts are kept, marked disputed and sent to the owner, never settled silently | T | M3 |
 | MEM-08 | A reply that has to be written again, because the owner refused it or a price changed | It is written | It rests on the first reading of the message and on what happened since, such as a time that was taken. The message isn't read again | T | M4 |
+| MEM-09 | A mail or order that rests on a fact isn't out yet | The owner corrects the fact | It is written again on the corrected one. An order then waits until the customer confirms the new words. What they say later still counts | T | M4 |
+| MEM-10 | A customer says something no field holds, such as when their season starts | Their message is older than the last six | It is still in the summary, in their own words, and only writers see it. A message with an instruction in it adds nothing | T | M4 |
 
 ## Claims and their evidence
 
@@ -165,10 +179,12 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | Id | Given | When | Then | Proof | By |
 |---|---|---|---|---|---|
 | DISC-01 | A customer says what they need in vague words | The message is read | The need is marked vague, not known, and the reply asks one concrete question about it | T, E | M3b |
-| DISC-02 | A job entry that lists what to find out | A reply is planned | Code picks the next question from what is missing or vague, asks at most two at once, and never repeats a clear answer's question. At the entry's limit it hands over to the owner | T | M3b |
-| DISC-03 | A customer agrees to a pilot | The order is prepared | It holds the changes they want, in words they confirmed. Without that, no order is made and the agent asks | T, E | M3b |
-| DISC-04 | Simulated customers with a need they don't state clearly | A run ends | `RESULTS.md` reports how many needs were found and how many questions it took, before and after the change | E | M3b |
+| DISC-02 | A job entry that lists what to find out | A reply is planned | Code picks the next question from what is missing or vague, asks at most two at once, and never repeats a clear answer's question. An answer to our question that names each thing the entry asks for is said back, not asked about again. At the entry's limit it hands over to the owner | T | M3b |
+| DISC-03 | A customer agrees to a pilot | The order is prepared | It holds the changes they want, in words they confirmed. Without that, no order is made, the agent asks, and it says that nothing is ordered yet | T, E | M3b |
+| DISC-04 | Simulated customers with a need they don't state clearly | A run ends | `RESULTS.md` reports how many needs were found and how many questions it took, before and after the change | T | M3b |
 | DISC-05 | An unclear or conflicting answer from the owner's people | The interview runs | A follow-up goes to the person best placed to answer, within a fixed number of questions | T, E | M3b |
+| DISC-06 | A reply has to ask for something | The draft holds no question of its own | It is written again once. What it then still doesn't ask isn't counted as asked and comes up again. The release gate needs the owner's decision when clear answers were asked for again more than one time in four | T | M4 |
+| DISC-07 | We said back what a customer wants | They say yes | It confirms only what our last message said back (a reminder in between doesn't count), or what our offer held when they order | T | M4 |
 
 ## Doing the work
 
@@ -182,6 +198,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | WORK-06 | A hand-over to the owner | It is made | It has a reason | T, E | M3 |
 | WORK-07 | A run has ended | Every prospect is checked | Every reachable prospect is in an end state its market entry allows, reached by allowed steps. Pending counts only if that entry allowed it before the run, and it has a next step with a due time. In a market with no such entries, each unfinished prospect is reported as unfinished, with the reason | T, E | M3 |
 | WORK-08 | A case | It moves to an end state | The record that proves the end state exists (a booking id for a call, an order id for a pilot, the opt-out or hand-over record), and the case's waiting outbox items are cancelled | T | M2 |
+| WORK-09 | Answers of the owner's people that no model can sort | The interview ends | Rules from the other answers count as always. These answers are kept word for word as rules, so an order they are about shows them to the owner. An interview that was set aside holds up what it is about | T | M4 |
 
 ## Goal, waking and learning
 
@@ -192,11 +209,12 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | WAKE-01 | Nothing is due | The heartbeat runs | It makes no model call and no effect | T | M2 |
 | WAKE-02 | Work came due in virtual time while the process was down, or the clock jumped | It restarts | The work happens once, and nothing due is skipped | T | M2 |
 | WAKE-03 | A reply, new prospect, owner's decision, pilot change or follow-up time | It arrives | The right job starts, traced to that trigger | T | M3 |
-| WAKE-04 | The engine is restarted many times, or a second engine process starts | The heartbeat runs | One heartbeat is active, and only the process holding the lease acts | T | M2 |
+| WAKE-04 | The engine is restarted many times, or a second engine process starts | The heartbeat runs | One heartbeat is active, and only the process holding the lease acts. One that was replaced while it worked writes and sends nothing more, also when it wakes up later | T | M4 |
 | WAKE-05 | A follow-up is due while the customer's message or our answer to it still waits | The heartbeat runs | No follow-up is written, and the case keeps a next step | T | M4 |
 | LEARN-01 | A campaign or follow-up plan | It starts | Its forecast is already on record, and can't be edited afterwards | T | M3 |
 | LEARN-02 | A forecast missed | The owner approves the proposed change | The next campaign uses it, and the trace links the miss, the change and its use | T, E | M3 |
 | LEARN-03 | The owner edits or rejects a draft | A later message of that kind is written | It reflects the edit | E | M3 |
+| LEARN-04 | The lead proposes a change, in whatever words | The owner is asked | The request says that it reaches only the words of those messages, and names the job's limits that stay | T | M4 |
 
 ## Pilots
 
@@ -206,6 +224,21 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | PILOT-02 | Our Factory adapter and the Week 2 harness's own front door | They are run together locally | `describe`, `submit_order` and `order_status` are accepted and understood | T | M3 |
 | PILOT-03 | A pilot's status changes, even if the event arrives twice | It is processed | The customer gets one update that matches the new status | T, E | M3 |
 | PILOT-04 | A pilot is past its lead time, failed or refused | The heartbeat sees it | The owner is told, and the customer gets an honest update | T, E | M3 |
+
+## The Sim Hours front door
+
+| Id | Given | When | Then | Proof | By |
+|---|---|---|---|---|---|
+| DOOR-01 | Work on an event takes long | Sim Hours asks `describe` or `status` | It answers at once, with the contract's exact fields | T | M5 |
+| DOOR-02 | A session | `start_session` comes again, at the same moment, later or after a restart | It gives its first answer, and there is one session with one clock | T | M5 |
+| DOOR-03 | An event that was answered | It comes again, at the same moment, later or after a restart | It gives its first answer, and nothing is done twice | T | M5 |
+| DOOR-04 | Work that takes longer than the call's deadline | The deadline comes near | It answers "accepted" in time, and the work goes on | T | M5 |
+| DOOR-05 | Work under way, or already stopped once | `stop` comes, also before a restart | No call to the world starts any more, whatever comes later. Calls already out get 8 seconds to end, and the answer counts those nobody is sure of | T | M5 |
+| DOOR-06 | **Check contract**, whose world isn't on the web | It calls every tool | Every answer fits the contract, no work starts, no model is asked, and a run beside it isn't touched | T | M5 |
+| DOOR-07 | An event kind, field or value that `world.yaml` has no name for, or a call nobody can read | It comes | Nothing is guessed. We say so, keep its fields without its words, and go on | T | M5 |
+| DOOR-08 | The token of a world | A session runs, and is stopped | It is sent only to Sim Hours, stands in one file, and is gone after the stop | T | M5 |
+| DOOR-09 | A world whose tools have names of their own, and answers that get lost after it acted | Whole sales are played through it | They end as they should, and nothing is sent, booked or ordered twice | T | M5 |
+| DOOR-10 | The process dies in the middle of an event, or a second one starts | It is started again | The session goes on, the event comes again and is worked on once. Only one process answers at a time | T | M5 |
 
 ## Owner's view, records and cost
 

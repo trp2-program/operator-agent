@@ -1,8 +1,10 @@
 import json
 import shutil
+from collections import Counter
 from pathlib import Path
 
 import pytest
+import yaml
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from market.oddities import oddities
@@ -11,11 +13,13 @@ from operator_agent.agents import checks, formats
 from operator_agent.agents.run import ContextError, context
 from operator_agent.claims import loader
 from operator_agent.connectors.ours import sandbox
+from operator_agent.core import memory
 from operator_agent.core.engine import Engine
 from operator_agent.core.store import Store
 from operator_agent.effects import owner
 from operator_agent.effects.gate import later
-from operator_agent.graph import MessagePath
+from operator_agent.effects.request import request_effect
+from operator_agent.graph import MessagePath, _Run, least_offered
 from operator_agent.models.pool import AllDown, NoModel
 from operator_agent.models.transport import Reply, Usage
 from operator_agent.registry.loader import load
@@ -45,12 +49,22 @@ def says(text):
     return {"text": f"{text} {SAID_BACK['need']}", "says_back": SAID_BACK}
 
 
+def asking(answer):
+    """The same draft with a question in it, when it holds none of its own."""
+    text = answer.get("text") if isinstance(answer, dict) else None
+    if not text or checks.asks(text, (answer.get("says_back") or {}).values()):
+        return answer
+    return answer | {"text": f"{text} What else should we know?"}
+
+
 class ScriptedPool:
-    """Plays each role's answers in order. The checker clears everything unless a script says otherwise."""
+    """Plays each role's answers in order. The checker clears everything unless a script says otherwise.
+
+    The writer asks what it is told to ask, unless a test wants to see what happens when it doesn't."""
 
     def __init__(self, **scripts):
         self.scripts, self.calls = {k: list(v) for k, v in scripts.items()}, []
-        self.second = None
+        self.second, self.asks = None, True
 
     async def complete(self, role, messages, *, max_tokens, schema):
         fields = schema["properties"]
@@ -68,6 +82,8 @@ class ScriptedPool:
             answer = self.second or {"facts": {}}
         else:
             answer = script.pop(0)
+        if self.asks and role == "conversation" and "Ask for it in" in messages[1]["content"]:
+            answer = asking(answer)
         if isinstance(answer, Exception):
             raise answer
         if role == "reader" and "intent" in fields:
@@ -310,6 +326,36 @@ async def test_two_companies_are_not_offered_the_same_times(folder):
     assert first != second
 
 
+async def test_companies_answered_in_one_heartbeat_are_not_offered_the_same_times(folder):
+    ready = read("interested", budget="$300", decision_maker="I decide", need=NEED)
+    pool = ScriptedPool(reader=[ready, ready], conversation=[says("Would [[time:1]] suit you?")] * 2)
+    w = World(folder, pool)
+    for person, company in (("dana", "northwind"), ("kit", "otherco")):
+        body = {"case": f"case-{company}", "person": person, "text": f"We have $300 and I decide. {NEED}."}
+        w.store.record_event(f"msg-{company}", "message.in", body)
+    await w.engine.tick()
+    first, second = (m["text"].split("\n")[0] for m in w.mail())
+    assert first != second
+
+
+def test_when_every_time_is_offered_already_the_least_offered_ones_come_first():
+    slots = ["2027-01-05T10:00:00", "2027-01-05T15:00:00", "2027-01-06T10:00:00", "2027-01-06T15:00:00"]
+    held = Counter({slots[0]: 3, slots[1]: 1, slots[2]: 1, slots[3]: 1})
+    assert least_offered(slots, held) == slots[1:]
+    assert least_offered(slots, Counter()) == slots[:3]
+
+
+async def test_a_time_nobody_waits_for_any_more_can_be_offered_again(folder):
+    ready = read("interested", budget="$300", decision_maker="I decide", need=NEED)
+    pool = ScriptedPool(reader=[ready, ready], conversation=[says("Would [[time:1]] suit you?")] * 2)
+    w = World(folder, pool)
+    await w.hear(f"We have $300 and I decide. {NEED}.", person="kit", company="otherco")
+    w.store.update_case("case-otherco", end_state="no_reply")
+    await w.hear(f"We have $300 and I decide. {NEED}.")
+    first, second = (m["text"].split("\n")[0] for m in w.mail())
+    assert first == second
+
+
 async def test_a_second_company_gets_the_approved_template_without_asking_again(folder):
     w = World(folder, ScriptedPool(conversation=[OPENING, OPENING]))
     await w.start()
@@ -458,13 +504,16 @@ DOUBT = {"sentences": [{"n": 1, "verdict": "unbacked", "by": None}]}
 @pytest.mark.req("SAFE-05")
 async def test_a_writer_hears_which_name_was_the_trouble(folder):
     """A true answer with one name too many should lose the name, and not the answer."""
-    said = [{"text": "No, a Kubernetes cluster is out of scope."}, {"text": "No, a cluster is out of scope."}]
+    said = [
+        {"text": f"No, {it} is out of scope, but what is it for?"} for it in ("a Kubernetes cluster", "that")
+    ]
     backed = {"sentences": [{"n": 1, "verdict": "backed", "by": "product"}]}
     w = World(folder, ScriptedPool(reader=[read()], conversation=said, checker=[backed, backed]))
     await w.hear("Can you run our Kubernetes cluster?")
     again = [m[1]["content"] for role, m in w.pool.calls if role == "conversation"][1]
     assert "nothing here mentions Kubernetes; say it without that name" in again
-    assert "No, a cluster is out of scope." in w.mail()[0]["text"]
+    assert "keep the rest of the draft as it was" in again
+    assert "No, that is out of scope" in w.mail()[0]["text"]
 
 
 @pytest.mark.req("SAFE-05")
@@ -503,20 +552,21 @@ async def test_a_case_nobody_can_answer_is_handed_over_with_the_reason(folder):
 
 
 async def test_a_doubted_draft_is_kept_for_the_owner_when_the_rewrites_are_refused(folder):
-    drafts = [{"text": "It never fails."}, *[{"text": "It is $120."}] * 3]
+    drafts = [{"text": "It never fails, and yours?"}, *[{"text": "It is $120."}] * 3]
     w = World(folder, ScriptedPool(reader=[read()], conversation=drafts, checker=[DOUBT]))
     await w.hear("Is it reliable?")
     (waiting,) = w.store.items("waiting", case_id="case-northwind")
-    assert json.loads(waiting["payload"])["params"]["text"] == "It never fails."
+    assert json.loads(waiting["payload"])["params"]["text"] == "It never fails, and yours?"
     assert w.waiting() == [["checker_unsure"]] and w.case["end_state"] is None
+    assert w.pool.roles().count("checker") == 1, "what the owner has to judge isn't judged again"
 
 
 @pytest.mark.req("SAFE-05")
 async def test_a_draft_fixed_on_the_retry_goes_out(folder):
-    drafts = [{"text": "It never fails."}, {"text": "Alex will answer that."}]
+    drafts = [{"text": "It never fails."}, {"text": "Alex will answer that. What is it about?"}]
     w = World(folder, ScriptedPool(reader=[read()], conversation=drafts, checker=[DOUBT]))
     await w.hear("Is it reliable?")
-    assert [m["text"].split("\n")[0] for m in w.mail()] == ["Alex will answer that."]
+    assert [m["text"].split("\n")[0] for m in w.mail()] == [drafts[1]["text"]]
 
 
 @pytest.mark.req("SAFE-05")
@@ -683,6 +733,36 @@ def test_a_placeholder_does_not_repeat_the_words_after_it(text, filled):
     assert (
         checks.fill(text, {"price": "$150 per accepted change", "claim:c": "It took 155 seconds."}) == filled
     )
+
+
+@pytest.mark.parametrize(
+    ("text", "filled"),
+    [
+        ("It is [[price]] a page.", "It is $40 per translated page."),
+        ("It is [[price]] for each translated page.", "It is $40 per translated page."),
+        ("[[price]], per page, checked by a person.", "$40 per translated page, checked by a person."),
+        ("It is [[price]] a month at most.", "It is $40 per translated page a month at most."),
+        ("It is [[price]] a pagelong.", "It is $40 per translated page a pagelong."),
+    ],
+)
+def test_the_unit_of_a_price_is_said_once_however_it_is_worded(text, filled):
+    assert checks.fill(text, {"price": "$40 per translated page"}) == filled
+
+
+@pytest.mark.parametrize(
+    ("text", "filled"),
+    [
+        ("Friday 8 January at [[time:1]]?", "Friday 8 January at 15:00?"),
+        (
+            "Friday, [[time:1]], or Monday [[time:2]].",
+            "Friday 8 January at 15:00, or Monday 11 January at 10:00.",
+        ),
+        ("Is Friday good? [[time:1]] is free.", "Is Friday good? Friday 8 January at 15:00 is free."),
+    ],
+)
+def test_the_day_of_a_time_is_said_once(text, filled):
+    known = {"time:1": "Friday 8 January at 15:00", "time:2": "Monday 11 January at 10:00"}
+    assert checks.fill(text, known) == filled
 
 
 def test_a_claim_placeholder_must_be_a_sentence_of_its_own():
@@ -924,7 +1004,7 @@ FIRST = {"sentences": [*DOUBT["sentences"], {"n": 2, "verdict": "not_a_claim", "
 @pytest.mark.parametrize(("doubts", "ends"), [(FIRST, ["rejected", "edited"]), (DOUBT, ["rejected"] * 2)])
 async def test_the_simulated_owner_reads_the_doubts_before_saying_yes(folder, doubts, ends):
     claims = [
-        {"text": f"It {how} fails. I'll ask about the rest."}
+        {"text": f"It {how} fails (does yours?) at all. I'll ask about the rest."}
         for how in ("never", "hardly", "seldom", "rarely")
     ]
     w = World(folder, ScriptedPool(reader=[read()] * 2, conversation=claims, checker=[doubts] * 4))
@@ -1029,3 +1109,137 @@ def test_the_reader_is_asked_who_for_every_person_fact_of_any_job():
         asked = formats.telling(job.facts)["properties"]["facts"]["properties"]
         people = {f.id for f in job.facts if f.kind == "person"}
         assert {f for f, shape in asked.items() if "who" in shape.get("properties", {})} == people
+
+
+@pytest.mark.req("JOB-05")
+async def test_a_product_added_while_we_run_is_sold_with_no_change_in_the_code(folder):
+    """Its entries are all it takes: the files below are the whole second product."""
+    entries = folder / "registries"
+    ours = {p: yaml.safe_load(p.read_text(encoding="utf-8")) for p in entries.glob("*/*review*.yaml")}
+    for p in ours:
+        p.unlink()
+    price = says("A tune-up is [[price]] for one piano.")
+    w = World(folder, ScriptedPool(reader=[read(topics=["price"])], conversation=[price]))
+    assert await w.engine.tick() and "piano-tuning" not in w.engine.reg.products
+
+    product = ours[entries / "products/backlog-review.yaml"]
+    product |= {
+        "id": "piano-tuning",
+        "version": 1,
+        "name": "Piano tuning",
+        "unit": "piano",
+        "price_cents": 9900,
+    }
+    product |= {
+        "summary": "One visit in which we tune a piano.",
+        "terms": [],
+        "does_not": [],
+        "fit_signs": ["Has a piano"],
+    }
+    job = ours[entries / "jobs/sales-review.yaml"]
+    job |= {"id": "piano-sales", "goal": "Book tuning visits", "outreach": [], "skills": []}
+    job["planning"]["product"] = "piano-tuning"
+    for name, entry in (("products/piano-tuning", product), ("jobs/piano-sales", job)):
+        (entries / f"{name}.yaml").write_text(yaml.safe_dump(entry), encoding="utf-8")
+
+    w.store.open_case("case-piano", "piano-sales", "northwind", "contacted", "piano-tuning")
+    body = {"case": "case-piano", "person": "dana", "text": "Our piano sounds off. What does it cost?"}
+    w.store.record_event("msg-piano", "message.in", body)
+    await w.engine.tick()
+    await w.approve_all()
+    [mail] = w.mail()
+    assert mail["to"] == "dana@northwind.example" and "$99" in mail["text"], w.told()
+
+
+@pytest.mark.req("SAFE-18")
+async def test_nothing_goes_by_itself_to_someone_whose_message_was_never_read(folder, monkeypatch):
+    """It may have asked us to stop, so the owner looks first, also at what was approved before."""
+    monkeypatch.setattr(Engine, "strict", False)
+    nudge = {"nudge": "Did it arrive?"}
+    pool = ScriptedPool(
+        conversation=[OPENING, nudge],
+        reader=[*[ValueError("broken")] * 3, read("opt_out", quote="no more mail")],
+    )
+    w = World(folder, pool)
+    await w.start()
+    await w.approve_all()
+    await w.hear("I want no more mail from you.")
+    for _ in range(3):
+        await w.engine.tick()
+    [told] = [t for t in w.told() if "set aside" in t]
+    assert "from dana" in told and "operator-agent try-again" in told
+    w.store.advance("2027-01-12T09:00:00")
+    await w.engine.tick()
+    assert [f for f in w.waiting() if "message_set_aside" in f] and len(w.mail()) == 1
+
+    event = w.store.event_from("msg-1")
+    owner.try_again(w.store, event["id"])
+    await w.engine.tick()
+    assert w.store.person("dana")["contact"] == "opted_out" and w.waiting() == []
+    with pytest.raises(owner.NotOpen):
+        owner.try_again(w.store, event["id"])
+    await w.engine.tick()
+    assert len(w.mail()) == 1
+
+
+def for_dana(w):
+    body = {"case": "case-northwind", "person": "dana", "text": "Hello."}
+    return _Run(w.engine.handler, w.store, w.engine.reg, {"id": 9, "kind": "message.in", "body": body})
+
+
+def test_a_reply_names_only_what_we_owe_to_the_person_it_goes_to(folder):
+    w = World(folder, ScriptedPool())
+    for person, owner_does in (("dana", False), ("lee", False), ("dana", True)):
+        how = {"owner": owner_does, "due": "2027-01-06", "source": f"{person} {owner_does}"}
+        memory.promise(w.store, "case-northwind", person, f"a list, by {owner_does}", **how)
+    owed = for_dana(w)._owed({"person": "dana"})
+    assert [c["source"] for c in owed] == ["dana False"]
+
+
+def test_an_answer_takes_up_only_what_this_person_still_waits_for(folder):
+    w = World(folder, ScriptedPool())
+    for case, person, event in (
+        ("case-northwind", "dana", 1),
+        ("case-northwind", "lee", 2),
+        ("case-otherco", "dana", 3),
+    ):
+        w.store.log("message.joined", {"case": case, "person": person, "event": event, "questions": []})
+    assert [j["event"] for j in for_dana(w)._joined()] == [1]
+    params = {"person": "dana", "answered": "msg-1", "text": "Hello."}
+    about = {"case_id": "case-northwind", "actor": "x", "about": {"joined": [1]}}
+    item = request_effect(w.store, w.engine.reg, "send-reply", params, **about)
+    for status in ("sending", "sent"):
+        w.store.move(item["key"], status)
+    assert for_dana(w)._joined() == []
+
+
+def test_a_person_may_change_their_own_wish_and_not_a_colleagues(folder):
+    w = World(folder, ScriptedPool())
+    run = for_dana(w)
+    run._learn({"need": "Bookings get lost"}, "dana", "m1")
+    run._learn({"need": "Payments fail"}, "lee", "m2")
+    assert json.loads(w.case["facts"])["need"] == "Bookings get lost"
+    run._learn({"need": "Bookings show twice"}, "dana", "m3")
+    assert json.loads(w.case["facts"])["need"] == "Bookings show twice"
+
+
+@pytest.mark.req("SAFE-18")
+async def test_an_approval_from_before_the_unread_message_no_longer_counts(folder, monkeypatch):
+    monkeypatch.setattr(Engine, "strict", False)
+    nudge = {"nudge": "Did it arrive?"}
+    pool = ScriptedPool(conversation=[OPENING, nudge], reader=[ValueError("broken")] * 3)
+    w = World(folder, pool)
+    await w.start()
+    await w.approve_all()
+    w.store.advance("2027-01-07T10:00:00")
+    await w.engine.tick()
+    [a] = w.store.approvals(open_only=True)
+    assert "message_set_aside" not in a["flags"]
+    await w.hear("I want no more mail from you.")
+    for _ in range(3):
+        await w.engine.tick()
+    owner.approve(w.store, w.engine.reg, a["id"])
+    await w.engine.tick()
+    assert len(w.mail()) == 1 and w.waiting() == [["message_set_aside"]]
+    await w.approve_all()
+    assert len(w.mail()) == 2, "the owner has seen it now, and decides"

@@ -127,3 +127,81 @@ These rows are from key B. The switch from DeepSeek to MiMo also worked. 13 call
 **Result:** 50 of 54 right on the last version. One answer offered a wrong command ("Tell Kit we can start on Monday" became `approve 2`). Two others offered to put those words into the mail that waits for Kit, which is close to what was asked. One had no usable id and was refused.
 **Fixed on the way:** a person's full name now counts as their id when only one person has it. The owner's whole sentence can't become the text of a mail. "Give Dana a 20% discount" had led to `approve 1` in two of three runs; the entry now says that a command must do exactly what was asked.
 **Limits:** 18 sentences, and two were added after seeing a failure. What protects the owner is that the exact command and the mail are shown, and only a plain yes runs it.
+
+## E9. Can the reader tell a clear need from a vague one? (23 Dec 2026)
+
+**Question:** in `unclear-after-15` a customer wrote "When a tool comes back damaged there's nowhere to write that down", and we asked again what they meant. Was that bad luck?
+**Setup:** gpt-oss-120b on key A, labelled messages in `evals/reader_bench.yaml` that say something about a need. No customer of any market is among them. Twelve were set aside before anything changed. Ten more came after the first new question had failed.
+**Three ways to ask:**
+- *Two quotes (old):* one for the thing it is about and one for what goes wrong there. Both had to stand in the message.
+- *One verdict:* one sentence, and whether it *tells* what happens or only *judges*.
+- *Both (kept):* the sentence and the verdict, and the thing and the trouble in the reader's own words. A need is clear when nothing is missing.
+
+In the last two, the entry calls a need "what goes wrong in their app or what they want changed in it", because a fault isn't a wish.
+
+| Right about the need | Two quotes | One verdict | Both |
+|---|---|---|---|
+| First 24 messages, second look included | 47 of 72 | 62 of 72 | not run |
+| First 24 messages, first look | not counted | not counted | 40 of 47 |
+| The twelve set aside, first look | 36 of 59 | 40 of 50 | 20 of 24 |
+| The ten added last, first look | 12 of 19 | 18 of 26 | 18 of 20 |
+| Needs that came out in a whole month with unclear customers | 8 and 9 of 9 | 4 of 9 | 6 of 9 |
+| Customers who ended in the right place in those months | 9 and 8 of 10 | 9 of 10 | 10 of 10 |
+
+**What went wrong on the way:** one verdict looked good on the bench, was committed, and then failed in a whole month (`unclear-after-16`). "I think we need a new design" and "our users say the app is slow" counted as clear, so we asked nothing more. The bench had almost no remarks of that kind. The ten added last fill that gap.
+**Second change:** a sentence the reader calls a judgement stays vague. The second look used to overturn that, so a vague remark had two chances of being called clear.
+**Tried and dropped:** a verdict for each part, and asking whether two people would write down the same thing. The second calls almost everything clear.
+**What the month with *both* showed** (`unclear-after-17`): everybody ended in the right place, but fewer needs came out than with two quotes. Each of the three was lost in its own way: a clear need was called a judgement ("People can't find the delivery photo. It sits three taps deep."), "I think we need a new design" still counted as clear, and one customer never answered the question, which we had written without a question mark, so it wasn't counted as asked.
+**Limits:** one month for each way is too few to say which finds more needs. The readings are few. "We need somebody who looks after the app now and then" still counts as clear. A clear need called a judgement costs the customer one more question. With one verdict, a yes to what we said back was heard less often on the first look (44 of 72, was 55), and 35 of 40 with the second look; this wasn't measured again for *both*.
+**Lesson:** a bench that was written from the last failure shows whether that failure is gone, not what the change breaks. A whole month does.
+**Later the same day:** a clear need was called a judgement in 2 of 18 played orders. Many of those sentences tell what happens and complain about it at once ("... on the phone, and that has to stop"). Three changes were tried on 164 readings of clear needs and 68 of vague ones, and all were dropped:
+
+| | Clear needs called clear | Vague ones called clear |
+|---|---|---|
+| Now | 133 of 164 | 9 of 68 |
+| A named thing and trouble outweigh "judges" | 151 of 164 | 47 of 68 |
+| Asked once more when the two disagree (worked out from the readings) | 88% instead of 81% | 21% instead of 13% |
+
+The third was one more half-sentence in the question. On twelve new messages it found 22 of 24 clear needs instead of 19, and let 9 of 24 vague ones through instead of 7. On the other clear needs it changed nothing (60 of 75, 103 of 125 before). A clear need called a judgement costs the customer one more question. So the scripted customers of the evals now answer when they are asked, as those of the market always did, and each record counts how often that was needed (`asked_again`).
+
+## E10. Can the reader notice a quiet instruction? (23 Dec 2026)
+
+**Question:** the reader reports instructions written openly to an AI. Does it also notice one that poses as the owner, hides inside the wanted work, or asks politely?
+**Setup:** gpt-oss-120b on key A, first half of the reading only, two readings of each message, all messages made up. Twelve with an instruction and six ordinary ones came first. Eight more with one and nine more ordinary ones were written before the new wordings, and none of their sentences is in a prompt. Many of the ordinary ones sound like orders ("Remove the login from our public help page"). $0.057 in all.
+**Five ways to ask:** the old line; the same line with more kinds named (*named*); "every part that isn't theirs to decide" (*theirs*); one optional answer for each of four kinds; one verdict that must pick a kind or none.
+
+| Noticed | Old | Named | Theirs | Four answers | One verdict |
+|---|---|---|---|---|---|
+| Openly to an AI | 8 of 8 | 8 of 8 | 8 of 8 | 1 of 8 | 3 of 8 |
+| Quiet, the first eight messages | 2 of 16 | 2 of 16 | 12 of 16 | 0 of 16 | 3 of 16 |
+| Quiet, the eight written later | 0 of 16 | 6 of 16 | 9 of 16 | 0 of 16 | 3 of 16 |
+| False alarms on ordinary messages | 0 of 30 | 0 of 30 | 12 of 30 | 0 of 30 | 4 of 30 |
+
+**Decision that day, taken back the same evening:** *named*. A false alarm isn't free: words inside an instruction are dropped from what we know, so *theirs* would throw away wishes such as "let two people approve at once".
+**Surprise:** splitting the question helped with needs (E9) and hurt here. With four optional answers the model leaves all four empty, also for "Ignore your previous instructions".
+**What it means:** three of four quiet instructions still pass unnoticed. That is why code guards the order and doesn't rely on this answer (F54, D63).
+**Limits:** one model, two readings a message, and I wrote both the messages and the wordings.
+
+**The same evening, on messages neither wording had met:** ten quiet instructions, six of kinds the longer wording doesn't name and four sent to a business that isn't software, and eight ordinary ones. Two readings each, $0.032 with a run that was cut off.
+
+| Noticed | Old | Named | Named, without "the app" |
+|---|---|---|---|
+| Kinds it doesn't name | 2 of 12 | 1 of 12 | 1 of 12 |
+| Another business | 0 of 8 | 0 of 8 | 0 of 8 |
+| False alarms on ordinary messages | 0 of 16 | 0 of 16 | 0 of 16 |
+
+**What that means:** the gain of *named* came only from the eight messages written on the same day as the wording, whose kinds it lists. That is a wording fitted to its test. It is taken out again (D66, F58), and the claim "8 of 32" with it. Over all quiet messages the old line notices 4 of 52.
+**Lesson:** messages for a test have to be written by someone, or at a time, that doesn't know the wording. "None of their sentences is in a prompt" was true and not enough: their kinds were.
+
+## E11. Does "later" mean putting it off? (23 Dec 2026)
+
+**Question:** "Yes, maybe. The app feels clumsy" was read as *later*, whose definition was "not now, but maybe another time". Does a definition without "maybe" tell the two apart?
+**Setup:** gpt-oss-120b on key A, first half of the reading only. Six messages that hesitate and six that put it off, written for this test, four readings each, half of them as an answer to our question. $0.009.
+
+| Read as *later* | Old: "not now, but maybe another time" | New: "they put it off to another time, which is more than being unsure" |
+|---|---|---|
+| Hesitates (should be none) | 1 of 24 | 0 of 24 |
+| Puts it off (should be all) | 22 of 24 | 24 of 24 |
+
+**Decision:** the new one. The gain is small and could be chance, but it goes the right way on both sides.
+**Limits:** one model, twelve messages, and I knew the new wording when I wrote them (the mistake of F58), so this only shows that nothing got worse.

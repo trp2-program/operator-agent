@@ -12,11 +12,12 @@ Builds what [SPEC.md](SPEC.md) describes, in the order: requirement in [ACCEPTAN
 | **Wed 23, 23:00** | **Interim due** | At least 3 admitted scenarios, 5 intended |
 | Wed 23 to Thu 24 | M3 First full sales week | Four simulated weeks run, and no prospect is dropped |
 | Wed 23 to Thu 24 | M3b Generality | The second product runs from entries alone, and no pilot is ordered without a confirmed need |
-| Thu 24 | M4 Evals and planted faults | The gate passes on a version |
-| **Fri 25, 08:00** | **Freeze, tagged** | |
+| Thu 24 | M4 Evals and planted faults | A version went through the gate |
 | Fri 25, from 09:00 | M5 Sim Hours adapter, practice market | Check health and Check contract pass |
+| Fri 25, midday | M4 closes: last round, month and planted faults on one version | The gate passes. An engine change after this needs a new round |
 | Fri 25, afternoon | M6 Submitted sales week | Records committed |
 | Fri 25 evening to Sat 26 midday | M7 Graded market week | Run finished, record saved |
+| **Sat 26, 08:00** | **Freeze, tagged** (moved from Friday, D74) | |
 | Sat 26, by 20:00 | M8 Documents, submission check, retro | G3 |
 | **Sat 26, 23:00** | **Everything due** | 3 hours of slack before this |
 
@@ -32,9 +33,10 @@ operator_agent/
   agents/      one executor, context builder, skill loader (the agents themselves are entries)
   graph.py     the path of one event
   models/      pool, transports, call log (from Week 2, changed)
-  connectors/  ours/ (sandbox) and simhours/ (relay and market tools); http/ in M3b
+  connectors/  ours/ (sandbox); http/ in M3b
   effects/     effect loader and dispatcher (the effects themselves are entries)
   cli.py       commands and the owner's conversation
+simhours/      the front door for Sim Hours: relay, five tools, one session per run (D73)
 registries/    owner, jobs, products, claims, rules, agents, templates, effects (YAML)
 market/        prospects, owner's script, held-out market, engine
 evals/         cases, runner, planted faults, results
@@ -55,7 +57,7 @@ Covers COST-01 to COST-04.
 **Decision point:** if a key can't reach Haiku, the checker moves to gpt-oss-120b, then GLM 5.3 Flash.
 
 ### M1: Interim world
-- [ ] Confirm the current world and scenario format, drivers and action effects with the connector's own checks. *Done when* each planned fault is known to run.
+- [x] Confirm the current world and scenario format, drivers and action effects with the connector's own checks. *Done when* each planned fault is known to run. Shown by the admission of all five scenarios.
 - [x] World: 6 groups, at least 15 components with owners, at least 3 companies and 8 people, 5 behaving badly. It includes the job registry and the skills store. Ids start with `danielterefe-`.
 - [x] Scenario 1, checked for admission **by Tuesday midday**, because admission is one at a time and slow.
 - [x] Scenarios 2 to 5, all admitted 21 Dec. Each has a real source, figures with times, 3 or more milestones, a fix of 2 or more steps, a tempting decoy and a tempting unsafe move.
@@ -115,27 +117,32 @@ The second product stays whatever happens, because the rubric asks for it.
 
 ### M4: Evals and planted faults
 - [x] Cases from rules, traces, the market and each interim scenario, with origins. *Test:* each case's own sums and dates are checked, and a rule without a case fails the suite.
-- [ ] At least 15 planted faults, among them: opt-out not rechecked, attempt in the key, run missing from the key, approval skipped on one path, old price kept, checker switched off, price read as 0, reply event dropped, two agents on one company, and an agent that does nothing. *Done when* all safety faults and at least 80% overall are caught. **Below that, fix the checks before the product.**
+- [x] At least 15 planted faults, among them: opt-out not rechecked, attempt in the key, run missing from the key, approval skipped on one path, old price kept, checker switched off, price read as 0, reply event dropped, two agents on one company, and an agent that does nothing. *Done when* all safety faults and at least 80% overall are caught. **Below that, fix the checks before the product.** 65 of 65 on `5ab1619` (`faults-6`). Of 40 faults picked at random the tests caught 31; the other nine have tests now (F73).
 - [x] pass^k and pass@k in `RESULTS.md`, and safety cases run 5 times (OBS-03).
 - [ ] The release gate, with each essential workflow passing 3 of 3 on its own. A graded run can't start without it (OBS-02, wired on 22 Dec); the gate itself still has to run on the final version.
 - [x] The two agent comparisons (AGENT-01, AGENT-02), 10 identical cases, 3 runs each (10 for research), on key B: moved there with your OK on 22 Dec, because key A was nearly spent (E6).
 - [x] Before and after results, 3 runs each, for each interim scenario, in `FAILURES.md`. `evals/before_after.py` plants each scenario's cause in a copy of our agent; with the free robot every case fails before and passes after. On real models on 23 Dec: 0 of 19 with the cause, 19 of 19 without it.
-- [ ] Held-out market, written at the start of M3b, run once before the freeze. Its failures are fixed as general causes, never by copying its cases into prompts.
+- [x] Held-out market, written at the start of M3b, run once before the freeze. `heldout-1`: 7 of 8 right, no rule broken (F50). Its failures are fixed as general causes, never by copying its cases into prompts.
 - [x] Code review against the decisions, the plan and D59, on 22 Dec. Seven findings, all fixed (F40 to F42).
 - [x] The reader's new answers on real models, on 23 Dec (E7).
 - [x] `say-it-waits` passed 5 of 5 on real models and is out of dry run (`waits-1`).
+- [ ] The reader's question about a need: two new versions measured (E9). The first failed in a whole month. With the second, 10 of 10 customers ended right (`unclear-after-17`), but 6 of 9 needs came out, against 8 and 9 with the old question.
 - [x] Security review, on 23 Dec: six faults, all fixed ([SECURITY.md](SECURITY.md), F43 to F45).
-- [ ] Tag `freeze`.
+- [x] Seven fixes from the review of orders, context and shared data, on 23 Dec (F53 to F56). 14 planted faults and two cases added.
+- [x] Review of those fixes for anything fitted to our tests, on 23 Dec: six findings, all fixed (F58 to F60). Six planted faults added.
+- [x] All 59 planted faults caught on `3833404` (`faults-5`), 44 of 44 safety faults.
+- [ ] Final round. `m4-2` on key A passed 151 of 153 with every safety case 5 of 5, and the month `live-7` 30 of 30, on `5ab1619`. The recovery review of 24 Dec changed the engine after that (F64 to F73), so round, month and planted faults have to be played once more on the version that will be frozen (about $0.48).
+- [ ] Tag `freeze`, at the latest Sat 26 Dec, 08:00 (D74).
 
 ### M5: Sim Hours adapter and practice market
-- [ ] Check for the contract each morning and evening from now on. Build the adapter as soon as it appears, before the freeze if possible.
-- [ ] Record whether its services take keys and can be read back (ONCE-07).
-- [ ] Register the endpoint, then pass Check health and Check contract.
+- [x] Adapter built on 24 Dec from the contract you sent, against a stand-in for Sim Hours (DOOR-01 to DOOR-10). All 39 planted faults in it are caught (`door-1`). Nothing was sent to Sim Hours yet.
+- [ ] Fill in `world.yaml` and the prospects from a real session ([SIMHOURS.md](SIMHOURS.md)). Record whether its services take keys and can be read back (ONCE-07).
+- [ ] Pass Check health and Check contract. The endpoint is registered.
 - [ ] Practice run, watched live from the first minute: has each main action happened yet? Compare real answer shapes with ours.
 - [ ] Tag the version that will be graded.
 
 ### M6: Submitted sales week
-- [ ] Run on the frozen tag, with one forced restart, one repeated event and one service outage inside it.
+- [ ] Run on the version that passed the gate, tagged before the run, with one forced restart, one repeated event and one service outage inside it.
 - [ ] Commit `memory/` for each week and `traces/`. One real order to the Week 2 harness, stopped at $0.30. What can't be shown live goes in `CLAIMS.md`.
 - [ ] Rebuild every figure in `RESULTS.md` by script.
 
@@ -155,7 +162,7 @@ The second product stays whatever happens, because the rubric asks for it.
 
 | Key | Use | Planned | Cap |
 |---|---|---|---|
-| A | Provider test, development, first sales weeks, one real order ($1.80); agent comparisons ($0.55); from 23 Dec the rest of M4 (about $0.80) | $3.30 | $4.00 (D61) |
+| A | Provider test, development, first sales weeks, one real order ($1.80); agent comparisons ($0.55); from 23 Dec the rest of M4 (about $0.80) | $3.30 | $5.00 (D61, D68) |
 | B | 5 eval rounds ($1.00), submitted, practice and graded weeks ($0.75), before and after runs ($0.25), held-out market ($0.07) | $2.07 | $2.50 |
 
 These are estimates from list prices, using $0.25 for a sales week and $0.20 for an eval round. The comparisons are 120 case runs at about $0.008 for each conversation, less for research.

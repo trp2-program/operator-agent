@@ -8,6 +8,7 @@ from market.robot import Robot
 from operator_agent import cli, learning
 from operator_agent.effects import owner
 from operator_agent.models.transport import Reply, Usage
+from operator_agent.registry.schemas import JobLimits
 from tests.test_path import ScriptedPool, World, folder, read  # noqa: F401
 from tests.test_planning import REG, Lead, call, forecasts, world
 
@@ -16,6 +17,11 @@ PRICE = {"text": "Hi Dana, it is [[price]]. Let me know."}
 
 def priced():
     return read(topics=["price"])
+
+
+def notices(store) -> list[str]:
+    rows = store.db.execute("SELECT payload FROM outbox WHERE effect='notify-owner'")
+    return [json.loads(r["payload"])["params"]["text"] for r in rows]
 
 
 def prompt(pool, role="conversation") -> str:
@@ -119,6 +125,38 @@ async def test_a_change_that_touches_a_rule_or_price_is_refused_and_code_propose
     [item] = [i for i in store.items("waiting") if i["effect"] == learning.CHANGE]
     params = json.loads(item["payload"])["params"]
     assert params["change"] == learning.DEFAULTS["replies"][1] and "standard first step" in params["why"]
+
+
+@pytest.mark.req("LEARN-04")
+@pytest.mark.parametrize(
+    "change",
+    [
+        "Double the number of follow-ups.",
+        "Write to them every morning until they answer.",
+        "Give the bigger companies more attention than the small ones.",
+        "Open with their release rhythm.",
+    ],
+)
+async def test_the_owner_is_told_what_a_change_can_reach_whatever_it_says(tmp_path, capsys, change):
+    """No list of words decides it: the wording is free, so the limit of what it does is always said."""
+    propose = call("propose_change", target="follow_up", change=change, why="Few wrote back.")
+    store, engine, pool = await missed_week(tmp_path, propose, first_plan(NAMES[10:], replies=1, wins=0))
+    [item] = [i for i in store.items("waiting") if i["effect"] == learning.CHANGE]
+    limits = engine.reg.jobs["sales"].limits
+    said = f"at most {limits.follow_ups} follow-ups, at least {limits.follow_up_gap_days} days apart"
+    [told] = [t for t in notices(store) if change in t]
+    assert "only the words" in told and said in told
+    cli.main(["--db", str(tmp_path / "records.db"), "--run", "run-1", "approvals"])
+    shown = capsys.readouterr().out
+    assert change in shown and said in shown
+    system = [m[0]["content"] for r, m in pool.calls if r == "lead"][-1]
+    assert "only the words" in system, "the lead knows it as well"
+
+
+def test_what_a_change_can_reach_follows_the_jobs_own_limits():
+    job = REG.jobs["sales"]
+    other = job.model_copy(update={"limits": JobLimits(follow_ups=1, follow_up_gap_days=9)})
+    assert "at most 1 follow-ups, at least 9 days apart" in learning.reach(other, "reply")
 
 
 async def test_a_change_can_be_dropped_and_a_good_week_proposes_none(tmp_path, capsys):

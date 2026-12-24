@@ -148,6 +148,9 @@ def office_hours(at: datetime) -> datetime:
     return at.replace(second=0, microsecond=0)
 
 
+NEXT_STEP = "OK. So what's the next step?"
+
+
 class Market:
     """Reads the mail sandbox and queues answers. All its state is one JSON file, so it survives restarts."""
 
@@ -224,9 +227,14 @@ class Market:
         s["outreach"] += outreach
         if outreach and s["outreach"] == 1 and person.auto:
             self._queue(address, datetime.fromisoformat(now) + timedelta(minutes=5), person.auto)
-        waiting = any(
-            q["who"] == address and not q["sent"] and q["text"] != person.auto for q in self.state["queue"]
-        )
+        queue = self.state["queue"]
+        if nothing_yet := [
+            q for q in queue if q["who"] == address and not q["sent"] and q["text"] == NEXT_STEP
+        ]:
+            # they had nothing to answer, and this mail reaches them before they write
+            queue.remove(nothing_yet[0])
+            s["nudged"], s["replies"] = False, s["replies"] - 1
+        waiting = any(q["who"] == address and not q["sent"] and q["text"] != person.auto for q in queue)
         if s["done"] == "yes" and hear(mail["text"])["times"]:
             s["done"] = None
         if s["done"] == "yes" and outreach and person.how_it_went and HOW_IT_WENT.search(mail["text"]):
@@ -298,7 +306,7 @@ class Market:
             say.append(self.buys)
         elif not say and p.wants != "nothing" and not s.get("nudged"):
             s["nudged"] = True
-            say.append("OK. So what's the next step?")
+            say.append(NEXT_STEP)
         return [" ".join(say)] if say else []
 
     def _tell(self, p: Person, s: dict, heard: dict, text: str) -> list[str]:

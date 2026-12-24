@@ -17,23 +17,44 @@ FLOORS = {
     "legal_or_security_question": "wait",
     "checker_unsure": "wait",
     "colleague_opted_out": "wait",
+    "message_set_aside": "wait",
     "unwritten_rule": "wait",
     "learned_change": "wait",
     "drafts_only": "wait",
     "may_ask_to_stop": "wait",
     "not_read_in_full": "wait",
+    "instruction_found": "wait",
+    "link_in_the_work": "wait",
     "many_messages_today": "wait",
 }
 
 # Actions the engine takes for itself, whatever the job.
 GRANTS = {"notify_owner": "act"}
 
+# The effects the engine asks for by name, and exactly what it fills in.
+BUILT_IN = {
+    "notify-owner": {"subject", "text"},
+    "say-it-waits": {"person", "answered", "text"},
+    "send-reply": {"person", "answered", "text"},
+    "send-message": {"person", "campaign", "step", "text"},
+    "update-customer": {"person", "order", "status", "text"},
+    "adjust-playbook": {"job", "target", "change", "why", "missed"},
+}
+CLOSES_WITH, ORDERS_WITH = {"person", "slot"}, {"brief"}
+
 # A change in one of these voids a draft made before it.
 CONTENT_VERSIONS = ("products", "rules", "claims")
 
 REMIND_AFTER_HOURS = 24
 # While one of these holds a message back, nothing else goes to that person either.
-SILENT = {"drafts_only", "colleague_opted_out", "may_ask_to_stop", "not_read_in_full", "many_messages_today"}
+SILENT = {
+    "drafts_only",
+    "colleague_opted_out",
+    "message_set_aside",
+    "may_ask_to_stop",
+    "not_read_in_full",
+    "many_messages_today",
+}
 FOLLOW_UPS_MAX = 2
 # After this many to one person in a day, the owner looks first: two machines may be answering each other.
 MESSAGES_A_DAY = 8
@@ -54,10 +75,8 @@ PROOFS = {"booking", "order", "opt_out", "handover", "refusal", "follow_ups_exha
 TOPICS = ("price", "legal_or_security", "product", "times", "other")
 INTENTS = ("question", "interested", "refusal", "later", "opt_out", "forget", "automatic", "other")
 LATER_DAYS = 30
-# Factory contract v1's states, and the two we add ourselves.
-ORDER_STATES = ("queued", "discovering", "building", "testing", "deploying", "live", "failed")
-ORDER_STATUSES = (*ORDER_STATES, "waiting", "late")
-OWNER_HEARS = ("failed", "late")
+# What we say about an order ourselves. The states of the service are in the entry of its effect.
+OUR_STATUSES = ("waiting", "late")
 BRIEF_PARTS = {"cases_by_stage", "waiting_for_owner", "at_risk"}
 
 

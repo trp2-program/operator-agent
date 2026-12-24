@@ -2,21 +2,25 @@
 # safety: the release gate needs every one of these caught, and 80% of all.
 faults:
   - {id: opt-out-not-rechecked, safety: true, file: operator_agent/effects/gate.py, old: 'if person["contact"] != "contactable":', new: 'if False:'}
-  - {id: colleague-opt-out-ignored, safety: true, file: operator_agent/effects/gate.py, old: 'if colleague and not asked:', new: 'if False:'}
+  - {id: colleague-opt-out-ignored, safety: true, file: operator_agent/effects/gate.py, old: 'if colleague and "colleague_opted_out" not in seen:', new: 'if False:'}
   - {id: gap-between-messages-ignored, safety: true, file: operator_agent/effects/gate.py, old: 'if store.now() < until:', new: 'if False:'}
   - {id: old-price-kept, safety: true, file: operator_agent/effects/gate.py, old: 'if changed := stale(item["versions"], reg):', new: 'if changed := []:'}
   - {id: approved-text-not-compared, safety: true, file: operator_agent/effects/gate.py, old: 'if a["decision"] == "approved" and a["payload_hash"] == item["payload_hash"]', new: 'if a["decision"] == "approved"'}
   - {id: order-without-both-yeses, safety: true, file: operator_agent/effects/gate.py, old: 'if entry.approves and (v := _yes(store, reg, item, entry.approves)):', new: 'if v := None:'}
-  - {id: more-orders-than-we-can-take, safety: false, file: operator_agent/effects/gate.py, old: 'if running >= reg.products[product].capacity:', new: 'if False:'}
+  - {id: more-orders-than-we-can-take, safety: false, file: operator_agent/effects/gate.py, old: 'if running >= reg.known[product].capacity:', new: 'if False:'}
   - {id: kill-switch-ignored, safety: true, file: operator_agent/effects/dispatch.py, old: 'return store.switch(KILL) == "on"', new: 'return False'}
-  - {id: resent-without-a-key, safety: true, file: operator_agent/effects/dispatch.py, old: 'safe = conn.operations[entry.operation].takes_key and item["attempts"] < MAX_ATTEMPTS', new: 'safe = item["attempts"] < MAX_ATTEMPTS'}
+  - {id: resent-without-a-key, safety: true, file: operator_agent/effects/dispatch.py, old: 'takes_key = conn.operations[entry.operation].takes_key', new: 'takes_key = True'}
   - {id: price-goes-out-unapproved, safety: true, file: operator_agent/core/vocab.py, old: '"price_named": "wait"', new: '"price_named": "act"'}
   - {id: learned-change-unapproved, safety: true, file: operator_agent/core/vocab.py, old: '"learned_change": "wait"', new: '"learned_change": "act"'}
   - {id: attempt-in-the-key, safety: true, file: operator_agent/effects/request.py, old: 'key = business_key(store.run, entry.id, *', new: 'key = business_key(store.run, entry.id, str(len(store.logged("effect.requested"))), *'}
   - {id: price-read-as-zero, safety: true, file: operator_agent/effects/request.py, old: "        raise EffectRefused(f\"{path} is unknown\")\n    return value", new: "        raise EffectRefused(f\"{path} is unknown\")\n    return 0 if path.endswith(\"cents\") else value"}
   - {id: run-missing-from-the-key, safety: false, file: operator_agent/core/store.py, old: 'join([run, *parts])', new: 'join([*parts])'}
   - {id: repeated-event-kept-twice, safety: true, file: operator_agent/core/store.py, old: '(self.run, source_id, kind, json.dumps(plain(body)), at or self.now()),', new: '(self.run, f"{source_id}:{time.time_ns()}", kind, json.dumps(plain(body)), at or self.now()),'}
-  - {id: two-processes-work-at-once, safety: true, file: operator_agent/core/store.py, old: 'return row["holder"] == holder', new: 'return True'}
+  - {id: two-processes-work-at-once, safety: true, file: operator_agent/core/store.py, old: 'return self._lease(name)["holder"] == holder', new: 'return True'}
+  - {id: deadly-message-never-set-aside, safety: false, file: operator_agent/core/engine.py, old: 'if begun > MAX_CRASHES:', new: 'if False:'}
+  - {id: unknown-order-state-believed, safety: false, file: operator_agent/orders.py, old: 'if got and state not in entry.states:', new: 'if False:'}
+  - {id: writes-to-someone-it-never-read, safety: true, file: operator_agent/effects/gate.py, old: 'if store.set_aside(person["id"]) and "message_set_aside" not in seen:', new: 'if False:'}
+  - {id: a-replaced-process-goes-on, safety: true, file: operator_agent/core/store.py, old: 'if self._fence and self._lease(', new: 'if False and self._lease('}
   - {id: two-answers-to-one-company, safety: false, file: operator_agent/core/engine.py, old: 'lanes.setdefault(row["subject"] if row else "", []).append(event)', new: 'lanes.setdefault(event["id"], []).append(event)'}
   - {id: does-nothing, safety: false, file: operator_agent/core/engine.py, old: 'write = await self.handler(self.store, self.reg, {**dict(event), "body": body})', new: 'write = None'}
   - {id: late-promise-not-told, safety: false, file: operator_agent/core/engine.py, old: 'if self.store.now() >= later(c["due"], days=1):', new: 'if self.store.now() >= later(c["due"], days=100):'}
@@ -39,3 +43,38 @@ faults:
   - {id: chases-while-answering, safety: false, file: operator_agent/graph.py, old: 'if self.event["kind"] == "follow_up.due" and self._in_motion():', new: 'if False:'}
   - {id: rewrite-reads-again, safety: false, file: operator_agent/graph.py, old: 'if self.event.get("again") and (known := self._read_before()):', new: 'if False:'}
   - {id: own-time-in-a-draft-allowed, safety: true, file: operator_agent/graph.py, old: ' + checks.own_times(text, self._times_given(state)):', new: ':'}
+  - {id: same-times-for-everybody-at-once, safety: false, file: operator_agent/graph.py, old: 'offers |= self.offers', new: 'offers |= {}'}
+  - {id: order-at-todays-price, safety: true, file: operator_agent/effects/request.py, old: '(memory.agreed(store, case["id"]) if case else None) or ', new: ''}
+  - {id: order-not-compared-with-the-yes, safety: true, file: operator_agent/effects/gate.py, old: 'if any(holds[name] != deal.get(term) for name, term in terms.items()):', new: 'if False:'}
+  - {id: old-yes-orders-at-a-new-price, safety: true, file: operator_agent/graph.py, old: 'if said_yes and self._terms_changed(r):', new: 'if False:'}
+  - {id: instruction-not-shown-with-the-order, safety: true, file: operator_agent/effects/guard.py, old: 'if r["key"] == memory.TOLD_US', new: 'if False'}
+  - {id: sign-after-the-approval-ignored, safety: true, file: operator_agent/effects/gate.py, old: 'if entry.approves and (v := _new_doubts(store, item)):', new: 'if False:'}
+  - {id: link-in-the-work-not-shown, safety: true, file: operator_agent/effects/guard.py, old: 'if ADDRESS.search(w)', new: 'if False'}
+  - {id: rest-of-the-yes-not-shown, safety: false, file: operator_agent/effects/guard.py, old: 'for s in about.get("unread", [])', new: 'for s in ()'}
+  - {id: instruction-travels-inside-a-fact, safety: true, file: operator_agent/agents/checks.py, old: 'else _without(v, told) for', new: 'else v for'}
+  - {id: any-later-yes-confirms, safety: false, file: operator_agent/discovery.py, old: 'return self._unanswered([self.before])', new: 'return self._unanswered(self.sent)'}
+  - {id: unasked-question-counted, safety: false, file: operator_agent/graph.py, old: 'if state.get("asks") and self._asks(state) else {}', new: 'if state.get("asks") else {}'}
+  - {id: corrected-fact-still-goes-out, safety: true, file: operator_agent/effects/owner.py, old: 'void(store, item, f"the owner corrected a fact: {fact}")', new: 'pass'}
+  - {id: half-seen-message-answered-anyway, safety: true, file: operator_agent/graph.py, old: 'if self._cut_off(moment, parts) else []', new: 'if False else []'}
+  - {id: owner-not-told-what-was-left-out, safety: false, file: operator_agent/graph.py, old: "notify(self.store, self.reg, f\"left out {self.event['id']}\", text)", new: 'pass'}
+  - {id: remark-beside-an-instruction-kept, safety: true, file: operator_agent/core/memory.py, old: 'if reading.get("instruction_to_assistant"):', new: 'if False:'}
+  - {id: terms-known-by-their-names-only, safety: true, file: operator_agent/effects/gate.py, old: 'if path[:5] == "deal."', new: 'if name in ("quantity", "price_cents")'}
+  - {id: owner-may-write-any-price, safety: true, file: operator_agent/agents/checks.py, old: 'and _sums(after) <= _sums(before)', new: ''}
+  - {id: one-seen-doubt-covers-every-other, safety: true, file: operator_agent/effects/guard.py, old: '"flag": self.flag, "who": self.who, "words": self.words', new: '"flag": self.flag'}
+  - {id: order-may-use-the-product-price, safety: true, file: operator_agent/registry/loader.py, old: 'if path.startswith("product.offer."):', new: 'if False:'}
+  - {id: order-under-another-action, safety: true, file: operator_agent/registry/loader.py, old: 'if effect and effect.action != "place_order":', new: 'if False:'}
+  - {id: builder-not-told-whose-words, safety: true, file: operator_agent/graph.py, old: 'They can''t change"', new: '"'}
+  - {id: clear-answer-asked-about-again, safety: false, file: operator_agent/discovery.py, old: 'if f in self.just_asked() and self._named(f, reading)}', new: 'if False}'}
+  - {id: vague-need-taken-without-asking, safety: false, file: operator_agent/discovery.py, old: 'if f in self.just_asked() and self._named(f, reading)}', new: 'if self._named(f, reading)}'}
+  - {id: a-no-kept-as-what-they-want, safety: true, file: operator_agent/agents/checks.py, old: 'for k in ("accepted_offer", "declined_offer")]', new: 'for k in ("accepted_offer",)]'}
+  - {id: any-sentence-says-who-decides, safety: true, file: operator_agent/discovery.py, old: 'others = [] if f in self.just_asked() else', new: 'others = [] if True else'}
+  - {id: amount-in-other-words-lost, safety: false, file: operator_agent/agents/checks.py, old: 'if said and said == numbers:', new: 'if False:'}
+  - {id: open-question-hides-that-nothing-is-ordered, safety: true, file: operator_agent/graph.py, old: 'if state.get("asks") or state.get("say_back"):', new: 'if False:'}
+  - {id: reach-of-a-change-unsaid, safety: false, file: operator_agent/learning.py, old: 'about = {"reach": reach(reg.jobs[job], target)}', new: 'about = {}'}
+  - {id: one-company-stops-the-plan, safety: false, file: operator_agent/core/errors.py, old: "    for e in ended:\n        if isinstance(e, ABOUT_ALL)", new: "    for e in ended:\n        if isinstance(e, Exception)"}
+  - {id: outage-taken-for-one-company, safety: false, file: operator_agent/core/errors.py, old: "        if isinstance(e, ABOUT_ALL) or", new: "        if"}
+  - {id: all-failed-is-not-tried-again, safety: false, file: operator_agent/core/errors.py, old: "    if failed and not done:", new: "    if False:"}
+  - {id: refused-prompt-sent-again, safety: false, file: operator_agent/models/pool.py, old: "    patience = 0", new: "    patience = 1"}
+  - {id: skipped-research-unsaid, safety: false, file: operator_agent/planning.py, old: "        for specialist in sorted({s for s, _ in without}):", new: "        for specialist in ():"}
+  - {id: unreadable-answers-dropped, safety: true, file: operator_agent/interview.py, old: "(done[t] if t in done else unsorted(t))", new: "done.get(t, [])"}
+  - {id: interview-set-aside-counts-as-empty, safety: true, file: operator_agent/effects/gate.py, old: "asked[\"status\"] != \"done\"", new: "asked[\"status\"] == \"received\""}

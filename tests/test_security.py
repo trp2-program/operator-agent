@@ -66,8 +66,37 @@ def test_a_long_message_reaches_the_reader_whole(reg):  # noqa: F811
 async def test_a_reply_to_a_message_nobody_read_in_full_waits_for_the_owner(folder):  # noqa: F811
     pool = ScriptedPool(reader=[read()], conversation=[{"text": "Happy to help."}])
     w = World(folder, pool)
-    await w.hear("How does it work? " + "We make tours. " * 1200 + "Thanks.")
+    await w.hear("How does it work? " + "We make tours. " * 830 + "Thanks.")
     assert w.mail() == [] and w.waiting() == [["not_read_in_full"]]
+    assert ["last_messages"] not in [s.get("cut") for s in w.store.logged("step")]
+
+
+LONG = "We have a long story. " * 480
+
+
+@pytest.mark.req("CTX-04")
+async def test_the_owner_hears_what_the_writer_did_not_get_to_see(folder):  # noqa: F811
+    talk = [{"text": "It works on web pages."}] * 2
+    w = World(folder, ScriptedPool(reader=[read(), read()], conversation=talk))
+    await w.hear(f"{LONG}Does it work with our login page?")
+    assert not [t for t in w.told() if "left out" in t]
+    await w.hear(f"{LONG}And with our menu page?")
+    [told] = [t for t in w.told() if "left out" in t]
+    assert "last messages" in told and "long story" not in told
+    assert w.waiting() == [["not_read_in_full"]] and len(w.mail()) == 1
+    cuts = [s["cut"] for s in w.store.logged("step") if s.get("cut")]
+    assert cuts == [["last_messages"]]
+
+
+@pytest.mark.req("CTX-04")
+async def test_a_reply_goes_out_when_only_older_words_were_left_out(folder):  # noqa: F811
+    talk = [{"text": "It works on web pages."}] * 3
+    w = World(folder, ScriptedPool(reader=[read()] * 3, conversation=talk))
+    await w.hear(f"{LONG}Does it work with our login page?")
+    await w.hear(f"{LONG}And with our menu page?")
+    await w.approve_all()
+    await w.hear("And with our map?")
+    assert len(w.mail()) == 3 and len([t for t in w.told() if "left out" in t]) == 2
 
 
 @pytest.mark.parametrize("words", ["see acme-deals.com", "go to acme.example/pay", "open bit.ly/3xYz"])

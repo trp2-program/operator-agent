@@ -4,9 +4,11 @@ import json
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from operator_agent.core import vocab
+from operator_agent.core import memory, vocab
 from operator_agent.core.store import Store
+from operator_agent.effects.guard import doubts, shown
 from operator_agent.registry.loader import Registry
+from operator_agent.registry.schemas import Effect
 
 FULL = "every place for an order is taken"
 
@@ -41,9 +43,12 @@ def _contact(store: Store, reg: Registry, item) -> Verdict | None:
     if person["contact"] != "contactable":
         return Verdict("cancelled", f"{person['id']} is {person['contact'].replace('_', ' ')}")
     colleague = store.opted_out_colleague(person)
-    asked = any("colleague_opted_out" in json.loads(a["flags"]) for a in _approved(store, item))
-    if colleague and not asked:
+    seen = {f for a in _approved(store, item) for f in json.loads(a["flags"])}
+    if colleague and "colleague_opted_out" not in seen:
         return Verdict("waiting", f"{colleague} at the same company opted out", flag="colleague_opted_out")
+    if store.set_aside(person["id"]) and "message_set_aside" not in seen:
+        why = f"I never read a message from {person['id']}, and it may ask us to stop"
+        return Verdict("waiting", why, flag="message_set_aside")
     if item["contact"] != "outreach":
         return None
     sent = [i for i in store.sent_to(person["id"]) if i["key"] != item["key"]]
@@ -71,25 +76,45 @@ def _yes(store: Store, reg: Registry, item, stage_id: str) -> Verdict | None:
     return None
 
 
+def _as_agreed(store: Store, entry: Effect, item) -> Verdict | None:
+    """The last look at the terms, whatever the entry calls them: only what the customer said yes to."""
+    terms = {name: path.removeprefix("deal.") for name, path in entry.derived.items() if path[:5] == "deal."}
+    if not terms:
+        return None
+    holds, deal = json.loads(item["payload"])["derived"], memory.agreed(store, item["case_id"]) or {}
+    if any(holds[name] != deal.get(term) for name, term in terms.items()):
+        return Verdict("cancelled", "this is not what the customer agreed to")
+    return None
+
+
+def _new_doubts(store: Store, item) -> Verdict | None:
+    """Something to look at that the owner hadn't seen when they approved."""
+    about = json.loads(item["payload"]).get("about", {})
+    seen = shown(store, {a["id"] for a in _approved(store, item)})
+    for d in doubts(store, item["case_id"], about):
+        if d.mark not in seen:
+            return Verdict("waiting", f"since the approval, {d}", flag=d.flag)
+    return None
+
+
 def _still_asking(store: Store, reg: Registry, item, action: str) -> bool:
-    """An unfinished interview isn't an empty one, so what its topics are about waits."""
+    """An interview that isn't finished, or was set aside, isn't an empty one. What it is about waits."""
     case = store.case(item["case_id"]) if item["case_id"] else None
     job = reg.jobs.get(case["job"]) if case else None
     if job is None or action not in {t.action for t in job.interview}:
         return False
     asked = store.event_from(f"interview:{job.id}")
-    return asked is not None and asked["status"] == "received"
+    return asked is not None and asked["status"] != "done"
 
 
 def _room(store: Store, reg: Registry, item) -> Verdict | None:
     """One order more than the product can take waits for its turn."""
-    product = json.loads(item["payload"])["derived"]["product"]
-    running = 0
+    product, running = store.case(item["case_id"])["product"], 0
     for other in store.items("sending", "sent", "unknown"):
         if other["effect"] == item["effect"] and other["key"] != item["key"]:
-            same = json.loads(other["payload"])["derived"]["product"] == product
+            same = store.case(other["case_id"])["product"] == product
             running += same and not store.order_ended(other["key"])
-    if running >= reg.products[product].capacity:
+    if running >= reg.known[product].capacity:
         return Verdict("hold", FULL, until=later(store.now(), days=1))
     return None
 
@@ -111,6 +136,8 @@ def gate(store: Store, reg: Registry, item) -> Verdict | None:
         return Verdict(
             "hold", "the owner's people haven't all answered yet", until=later(store.now(), hours=1)
         )
-    if entry.action == "place_order":
-        return _room(store, reg, item)
-    return None
+    if v := _as_agreed(store, entry, item):
+        return v
+    if entry.approves and (v := _new_doubts(store, item)):
+        return v
+    return _room(store, reg, item) if entry.action == "place_order" else None

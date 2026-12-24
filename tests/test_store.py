@@ -1,6 +1,15 @@
+import sqlite3
+
 import pytest
 
-from operator_agent.core.store import BadTransition, ClockBackwards, Store, business_key
+from operator_agent.core.store import (
+    BadTransition,
+    ClockBackwards,
+    LeaseLost,
+    OldRecords,
+    Store,
+    business_key,
+)
 
 T0 = "2027-01-04T09:00:00"
 
@@ -83,3 +92,77 @@ def test_only_one_holder_has_a_lease_until_it_expires(path):
     assert a.acquire("engine", "proc-a", ttl_s=30, now=1020)
     assert b.acquire("engine", "proc-b", ttl_s=30, now=1051)
     assert not a.acquire("engine", "proc-a", ttl_s=30, now=1052)
+
+
+@pytest.mark.req("WAKE-04")
+def test_a_holder_who_was_replaced_can_write_nothing_more(path):
+    a, b = store(path), store(path)
+    a.acquire("engine", "proc-a", ttl_s=30, now=1000)
+    a.fence("engine")
+    with a.tx():
+        a.log("mine", {})
+    assert b.acquire("engine", "proc-b", ttl_s=30, now=1031)
+    b.release("engine", "proc-b")
+    for later_on in (None, 1100):
+        if later_on:
+            assert a.acquire("engine", "proc-a", ttl_s=30, now=later_on), "it is free again"
+        with pytest.raises(LeaseLost), a.tx():
+            a.log("mine", {})
+    a.fence(None)
+    with a.tx():
+        a.log("mine", {})
+    assert len(a.logged("mine")) == 2
+
+
+@pytest.mark.req("ONCE-03")
+def test_two_runs_in_one_file_share_nothing(path):
+    a, b = store(path, "run-1"), store(path, "run-2")
+    for s, stage in ((a, "new"), (b, "won")):
+        s.open_case("c1", "job-a", "co-1", stage)
+    a.update_case("c1", next_due=T0)
+    a.add_evidence("c1", "refusal", "msg-1")
+    a.set_switch("kill", "on")
+    assert (a.case("c1")["stage"], b.case("c1")["stage"]) == ("new", "won")
+    assert b.case("c1")["next_due"] is None and b.evidence("c1", "refusal") is None
+    b.add_evidence("c1", "refusal", "msg-1")
+    assert b.evidence("c1", "refusal") == "msg-1"
+    assert a.switch("kill") == "on" and b.switch("kill") is None
+    assert a.acquire("engine", "proc-a", ttl_s=30) and b.acquire("engine", "proc-b", ttl_s=30)
+    assert a.runs() == ["run-1", "run-2"]
+
+
+def test_a_file_from_an_older_version_is_refused_and_left_alone(path):
+    old = sqlite3.connect(path)
+    old.execute("CREATE TABLE cases (id TEXT PRIMARY KEY, run TEXT)")
+    old.execute("INSERT INTO cases VALUES ('c1', 'run-1')")
+    old.commit()
+    with pytest.raises(OldRecords, match="records.db"):
+        Store(path, "run-1")
+    assert old.execute("SELECT * FROM cases").fetchall() == [("c1", "run-1")]
+    old.close()
+
+
+def test_a_full_disk_is_reported_as_one_and_keeps_what_was_there(path):
+    s = store(path)
+    s.log("before", {})
+    pages = s.db.execute("PRAGMA page_count").fetchone()[0]
+    s.db.execute(f"PRAGMA max_page_count={pages}")
+    with pytest.raises(sqlite3.OperationalError, match="full"), s.tx():
+        for _ in range(500):
+            s.log("more", {"text": "x" * 1000})
+    s.db.execute("PRAGMA max_page_count=100000")
+    with s.tx():
+        s.log("after", {})
+    assert len(s.logged("before")) == 1 and s.logged("more") == [] and len(s.logged("after")) == 1
+
+
+def test_the_steps_of_one_message_are_found_without_reading_the_others(tmp_path):
+    s = Store(tmp_path / "r.db", "run-1")
+    s.start_clock("2027-01-04T09:00:00")
+    for event in (1, 2, 1):
+        s.log("step", {"event": event, "n": event * 10})
+    assert [x["n"] for x in s.logged("step", event=1)] == [10, 10] and len(s.logged("step")) == 3
+    sql = "SELECT body FROM log WHERE run=? AND kind=? AND json_extract(body, '$.event')=? ORDER BY id"
+    plan = s.db.execute(f"EXPLAIN QUERY PLAN {sql}", ("run-1", "step", 1)).fetchall()
+    assert "USING INDEX log_of_event (run=? AND kind=? AND <expr>=?)" in plan[0]["detail"]
+    s.close()

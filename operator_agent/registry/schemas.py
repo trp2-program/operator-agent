@@ -125,6 +125,13 @@ class Product(Entry):
         """What a buyer has to know besides the price: how we work, and what they don't get."""
         return [*self.terms, *self.does_not]
 
+    def deal(self) -> dict:
+        """What a customer says yes to when they accept the offer."""
+        if not (o := self.offer):
+            return {}
+        what = {"name": o.name, "quantity": o.quantity, "item": o.item}
+        return what | {"price_cents": o.price_cents, "currency": self.currency}
+
 
 class Stage(Entry):
     id: str
@@ -184,7 +191,7 @@ class Ordering(Entry):
 class Fact(Entry):
     """Something to find out. kind: how two people's answers are compared.
 
-    clear: the parts a clear answer has, each with what it means; without all of them it is vague.
+    clear: what follows from a clear answer, each with what it means; an answer that leaves one open is vague.
     ask: how to ask for it. narrow: what to ask when the answer was vague.
     confirm: it counts only after we said it back and they agreed.
     """
@@ -352,6 +359,8 @@ class Effect(Entry):
     limits: EffectLimits = EffectLimits()
     undo: str
     emits: Emits
+    # what the service calls the states of an order, and whether each one ends it
+    states: dict[str, Literal["open", "done", "failed"]] = {}
     # the eval cases that prove it, and the round in which they passed; without one it only runs dry
     cases: list[str] = []
     passed: str | None = None

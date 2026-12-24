@@ -10,7 +10,8 @@ from operator_agent.core import forget, memory
 from operator_agent.core.rules import drop_rule
 from operator_agent.core.store import Store
 from operator_agent.effects import owner
-from operator_agent.registry.loader import load
+from operator_agent.effects.guard import doubts, remarks
+from operator_agent.registry.loader import RegistryError, load
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -25,8 +26,15 @@ def show(store: Store, only: int | None = None) -> bool:
         payload = json.loads(item["payload"])
         for name, value in (payload["derived"] | payload["request"]).items():
             print(f"    {name}: {value}")
-        for doubt in payload.get("about", {}).get("doubts", []):
+        about = payload.get("about", {})
+        if reach := about.get("reach"):
+            print(f"    {reach}")
+        for doubt in about.get("doubts", []):
             print(f"    Not backed: {doubt}")
+        for doubt in doubts(store, item["case_id"], about) if "work" in about else []:
+            print(f"    Look at this first. {doubt}")
+        if also := remarks(about):
+            print(f"    {also}")
         for rule in payload.get("about", {}).get("rules", []):
             print(f"    Only if this is met. {rule}")
     return bool(waiting)
@@ -35,7 +43,7 @@ def show(store: Store, only: int | None = None) -> bool:
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="operator-agent")
     p.add_argument("--db", default="state/run.db")
-    p.add_argument("--run", default="run-1")
+    p.add_argument("--run", help="needed only when the records hold more than one run")
     p.add_argument("--registries", default=str(ROOT / "registries"))
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("kill", help="stop every effect now")
@@ -69,8 +77,10 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("id")
     c.add_argument("--accept", action="store_true", help="take over the new sentence if it changed")
     c = sub.add_parser("settle", help="say what became of a send nobody could confirm")
-    c.add_argument("key")
+    c.add_argument("key", help="as the notice shows it")
     c.add_argument("outcome", choices=["sent", "not-sent"])
+    c = sub.add_parser("try-again", help="work again on an event that was set aside")
+    c.add_argument("event", type=int, help="its number, as the notice shows it")
     c = sub.add_parser("chat", help="say it in plain words, and confirm the command it becomes")
     c.add_argument("--key", default="A", help="which model key to use")
     return p
@@ -83,7 +93,7 @@ def _chat(a: argparse.Namespace, store: Store):
     from operator_agent.models.pool import build_pool
 
     pool = build_pool(a.key, "chat", CallLog(ROOT / "state/calls.db"))
-    base = ["--db", a.db, "--run", a.run, "--registries", a.registries]
+    base = ["--db", a.db, "--run", store.run, "--registries", a.registries]
     entries = claims.loader(Path(a.registries), claims.Git())
     asyncio.run(
         chat.talk(pool, store, entries, parser(), lambda c: main([*base, *c]), lambda n: show(store, n))
@@ -91,14 +101,40 @@ def _chat(a: argparse.Namespace, store: Store):
 
 
 def main(argv: list[str] | None = None):
-    a = parser().parse_args(argv)
-    store = Store(a.db, a.run)
+    try:
+        _run(parser().parse_args(argv))
+    except RegistryError as e:
+        raise SystemExit(f"Not done, the registry files have a problem: {e}") from e
+
+
+def _open(a: argparse.Namespace) -> Store:
+    """The records of the run the command is for. A wrong name is refused, never started as a new run."""
+    if not Path(a.db).exists():
+        raise SystemExit(f"Not done: there are no records at {a.db}.")
+    store = Store(a.db, a.run or "")
+    runs = store.runs()
+    if a.run is None and (len(runs) == 1 or (runs and a.command in ("kill", "resume"))):
+        store.run = runs[0]
+    if store.run not in runs:
+        raise SystemExit(f"Not done: say which run it is for with --run: {', '.join(runs) or 'it has none'}.")
+    return store
+
+
+def _switch(a: argparse.Namespace, store: Store, turn):
+    """Without a name, stopping and resuming are for every run in the file."""
+    for run in [a.run] if a.run else store.runs():
+        store.run = run
+        turn(store)
+
+
+def _run(a: argparse.Namespace):
+    store = _open(a)
     match a.command:
         case "kill":
-            owner.kill(store)
+            _switch(a, store, owner.kill)
             print("Stopped. Nothing goes out until you resume.")
         case "resume":
-            owner.resume(store)
+            _switch(a, store, owner.resume)
             print("Running again.")
         case "chat":
             _chat(a, store)
@@ -106,7 +142,11 @@ def main(argv: list[str] | None = None):
             show(store)
         case "approve" | "edit":
             text = a.text if a.command == "edit" else None
-            answer = owner.approve(store, claims.loader(Path(a.registries), claims.Git())(), a.id, text=text)
+            reg = claims.loader(Path(a.registries), claims.Git())()
+            try:
+                answer = owner.approve(store, reg, a.id, text=text)
+            except owner.NotOpen as e:
+                raise SystemExit(f"Not done: {e}.") from e
             print(
                 "Approved."
                 if answer == "approved"
@@ -132,8 +172,9 @@ def main(argv: list[str] | None = None):
                     f"{r['key']}: {r['text']}  ({r['status']}, {r['trust']}, {r['source']}, {r['at'][:10]})"
                 )
         case "correct":
-            memory.correct(store, a.company, a.fact, a.text)
-            print("Corrected. Later work uses it.")
+            n = owner.correct(store, a.company, a.fact, a.text)
+            again = f" {n} waiting message{' is' if n == 1 else 's are'} written again." if n else ""
+            print(f"Corrected. Later work uses it.{again}")
         case "rules":
             for r in store.db.execute("SELECT * FROM found_rules WHERE run=? ORDER BY id", (store.run,)):
                 print(f'[{r["id"]}] {r["status"]}, {r["job"]}: {r["rule"]} ({r["who"]}: "{r["quote"]}")')
@@ -164,8 +205,17 @@ def main(argv: list[str] | None = None):
             if not usable:
                 raise SystemExit(1)
         case "settle":
-            owner.settle(store, a.key, a.outcome == "sent")
-            print("Noted.")
+            try:
+                owner.settle(store, load(Path(a.registries)), a.key, a.outcome == "sent")
+            except owner.NotOpen as e:
+                raise SystemExit(f"Not done: {e}.") from e
+            print("Noted." if a.outcome == "sent" else "Noted. It goes out at the next heartbeat.")
+        case "try-again":
+            try:
+                owner.try_again(store, a.event)
+            except owner.NotOpen as e:
+                raise SystemExit(f"Not done: {e}.") from e
+            print("I work on it again at the next heartbeat.")
 
 
 if __name__ == "__main__":

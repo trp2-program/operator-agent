@@ -4,12 +4,13 @@ import json
 import re
 import sqlite3
 
-from operator_agent.core import vocab
+from operator_agent.core import memory, vocab
 from operator_agent.core.plain import plain
 from operator_agent.core.policy import tier_for
 from operator_agent.core.rules import found_rules
 from operator_agent.core.store import Store, business_key
 from operator_agent.effects.gate import later
+from operator_agent.effects.guard import doubts, remarks, show
 from operator_agent.registry.loader import Registry
 from operator_agent.registry.schemas import Effect
 
@@ -50,6 +51,7 @@ def _records(store: Store, reg: Registry, case, person) -> dict[str, dict]:
     return {
         "case": {**dict(case), "facts": json.loads(case["facts"])} if case else {},
         "product": product.model_dump() if product else {},
+        "deal": (memory.agreed(store, case["id"]) if case else None) or (product.deal() if product else {}),
         "person": dict(person) if person else {},
         "company": dict(store.company(case["subject"]) or {}) if case else {},
         "owner": reg.owner.model_dump(),
@@ -90,6 +92,8 @@ def _flags(store: Store, entry: Effect, params: dict, flags: frozenset[str]) -> 
         flags |= {DRAFTS}
     if store.opted_out_colleague(store.person(params["person"])):
         flags |= {"colleague_opted_out"}
+    if store.set_aside(params["person"]):
+        flags |= {"message_set_aside"}
     since = later(store.now(), days=-1)
     if sum(i["updated_at"] > since for i in store.sent_to(params["person"])) >= vocab.MESSAGES_A_DAY:
         flags |= {"many_messages_today"}
@@ -117,6 +121,8 @@ def request_effect(
             if rules := found_rules(store, entry.action):
                 flags |= {"unwritten_rule"}
                 payload["about"]["rules"] = [f'{r["who"]} says: "{r["quote"]}"' for r in rules]
+            if entry.approves and case_id:
+                flags |= {d.flag for d in doubts(store, case_id, payload["about"])}
             tier = tier_for(entry.action, entry.tier, job, flags)
             before = store.item(key)
             item = store.enqueue(
@@ -144,10 +150,27 @@ def request_effect(
         raise
 
 
-def notify(store: Store, reg: Registry, subject: str, text: str, person: str | None = None):
-    """The same subject reaches the owner once. person: whose words it holds, so they can be erased."""
-    params, about = {"subject": subject, "text": text}, {"person": person} if person else None
+def notify(store: Store, reg: Registry, subject: str, text: str, person: str | None = None, people=()):
+    """The same subject reaches the owner once. person, people: whose words it holds, so it can be erased."""
+    params, about = {"subject": subject, "text": text}, {"person": person} if person else {}
+    about |= {"people": sorted(people)} if people else {}
     request_effect(store, reg, "notify-owner", params, case_id=None, actor="engine", about=about)
+
+
+def record_result(
+    store: Store, entry: Effect, item, outcome: str, result: dict | None, reason: str | None, **fields
+) -> str:
+    """Moves an item to what became of it and publishes that, in one transaction."""
+    status = {"ok": "sent", "failed": "failed", "unknown": "unknown"}[outcome]
+    body = {"effect": entry.id, "key": item["key"], "case": item["case_id"], "outcome": outcome}
+    with store.tx():
+        store.move(item["key"], status, reason=reason, result=result, **fields)
+        attempt = store.item(item["key"])["attempts"]
+        source = f"effect:{item['key']}:{outcome}" + ("" if outcome == "unknown" else f":{attempt}")
+        event = {**body, "event": getattr(entry.emits, outcome), "result": result}
+        store.record_event(source, "effect.result", event)
+        store.log("effect.done", {**body, "reason": reason})
+    return status
 
 
 def ask_owner(store: Store, reg: Registry, item, flags: list[str]) -> int:
@@ -158,9 +181,16 @@ def ask_owner(store: Store, reg: Registry, item, flags: list[str]) -> int:
     if "change" in params:
         text += f" {params['target'].replace('_', ' ')}: {params['change']} {params['why']}"
     about = json.loads(item["payload"]).get("about", {})
-    if doubts := about.get("doubts"):
-        text += f" Not backed by anything I know: {' '.join(doubts)}"
+    text += f" {reach}" if (reach := about.get("reach")) else ""
+    if unbacked := about.get("doubts"):
+        text += f" Not backed by anything I know: {' '.join(unbacked)}"
+    on_their_yes = reg.effects[item["effect"]].approves
+    if look := doubts(store, item["case_id"], about) if on_their_yes else []:
+        show(store, n, look)
+        text += f" Look at this first. {' '.join(f'{d}.' for d in look)}"
+    text += f" {also}" if (also := remarks(about) if on_their_yes else "") else ""
     if rules := about.get("rules"):
         text += f" {' '.join(rules)} Approve it only if that is met."
-    notify(store, reg, f"approval {n}", text)
+    whose = {d.who for d in look} | {about.get("person")} if on_their_yes else set()
+    notify(store, reg, f"approval {n}", text, people=whose - {None})
     return n

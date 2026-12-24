@@ -24,6 +24,8 @@ class Discovery:
         items = store.items("sent", "sending", "unknown", case_id=case["id"])
         abouts = [json.loads(i["payload"]).get("about", {}) for i in items if i["person"] == person]
         self.sent = [a for a in abouts if not a.get("waits")]
+        # a reminder repeats nothing we asked, so their answer is to the message before it
+        self.before = ([a for a in self.sent if not a.get("template")] or [{}])[-1]
 
     def _kept(self, what: str, fact: str):
         rows = memory.entries(self.store, "work", self.case["id"], "current")
@@ -44,10 +46,18 @@ class Discovery:
         return reading.get("vague", {}).get(fact) or (row["text"] if row else None)
 
     def open(self) -> dict[str, str]:
-        """What we said back to them and they haven't answered yet: the fact and our sentence."""
+        """What our last message said back to them: the fact and our sentence. A yes confirms only that."""
+        return self._unanswered([self.before])
+
+    def _offered(self) -> dict[str, str]:
+        """What we said back in our last offer or since. Whoever orders says yes to that too."""
+        offers = [n for n, a in enumerate(self.sent) if a.get("offers")]
+        return self._unanswered(self.sent[offers[-1] :] if offers else [])
+
+    def _unanswered(self, messages: list[dict]) -> dict[str, str]:
         found = {}
         for f in (f.id for f in self.job.facts if f.confirm):
-            last = (self._said_back(f) or [None])[-1]
+            last = ([a["says_back"][f] for a in messages if f in a.get("says_back", {})] or [None])[-1]
             if last and last["words"] == self.words(f) and not self._kept("confirmed", f):
                 found[f] = last["as"]
         return found
@@ -58,25 +68,30 @@ class Discovery:
 
     def just_asked(self) -> list[str]:
         """What our last message to them asked for. An answer such as "I do" means nothing without it."""
-        return self.sent[-1].get("asks", []) if self.sent else []
+        return self.before.get("asks", [])
 
     def sort_out(self, reading: dict) -> dict:
         """Splits what the reader found into clear, vague and confirmed."""
         reading = self._one_use(reading)
         facts, open_now = dict(reading["facts"]), self.open()
-        # we asked, they answered and ordered: saying it back is better than asking once more
-        settled = set(reading.get("specific", [])) & set(self.just_asked())
-        settled = settled if reading.get("accepted_offer") else set()
-        vague = {f: facts.pop(f) for f in reading.get("vague", []) if f in facts and f not in settled}
+        vague = {f: facts.pop(f) for f in reading.get("vague", []) if f in facts}
         vague = {f: w for f, w in vague.items() if not self.words(f)}
+        # they answered our question as well as they can, and only their yes to what we say back settles it
+        facts |= {f: vague.pop(f) for f in list(vague) if f in self.just_asked() and self._named(f, reading)}
         yes = {f for f, q in (reading.get("confirmed") or {}).items() if q}
         if reading.get("accepted_offer"):
-            yes |= open_now.keys() - facts.keys()  # they ordered what that message described
+            open_now = self._offered() | open_now
+            yes |= open_now.keys() - facts.keys()
         confirmed = {f: open_now[f] for f in yes if f in open_now}
         for f in [f.id for f in self.job.facts if f.confirm and f.id in facts]:
             if f in confirmed or quoted(facts[f], self.words(f) or ""):
                 del facts[f]
         return {**reading, "facts": facts, "vague": vague, "confirmed": confirmed}
+
+    def _named(self, fact: str, reading: dict) -> bool:
+        """Whether the reader found each thing the entry asks of a clear answer, whatever its verdict."""
+        said = (reading.get("clarity") or {}).get(fact) or {}
+        return all(said.get(part) for part in self.job.fact(fact).clear)
 
     def _one_use(self, reading: dict) -> dict:
         """Words that answer the question we just asked aren't also an order, a yes or a need."""
@@ -93,7 +108,9 @@ class Discovery:
         facts = {f: w for f, w in reading["facts"].items() if f not in people or not quoted(w, yes)}
         for f in reading.get("themself", []):
             w = facts.get(f) or ""
-            if (quoted(w, yes) or quoted(yes, w)) and not MYSELF.search(w):
+            # nor does a sentence that already told us something else
+            others = [] if f in self.just_asked() else [v for g, v in facts.items() if g != f]
+            if any(quoted(w, o) or quoted(o, w) for o in (yes, *others)) and not MYSELF.search(w):
                 facts.pop(f, None)
         return {
             **reading,

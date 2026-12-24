@@ -36,12 +36,22 @@ No tool acts. Agents propose, code decides. What each one sees is in [CONTEXT.md
 ## How work moves
 
 1. **Something happens:** a message, an order status, an owner's decision, a due date. It becomes an event with an id, stored once.
-2. **The heartbeat** takes open events, and wakes a case whose next step is due. Only the process that holds the lease works.
+2. **The heartbeat** takes open events, and wakes a case whose next step is due. Only the process that holds the lease works, and one failing routine or send doesn't stop the others.
 3. **The graph** for a message: read, decide what is allowed (code), draft, fill in prices and claims (code), check with code, check the claims, decide the tier.
 4. **The effect** waits for the owner or goes on. Right before it leaves, the gate checks the kill switch, opt-out, price, claim and limits again.
 5. **The result** is an event too, so a case hears what became of its message or order.
 
-An order goes to the delivery channel the product entry names. For the harness that is Factory contract v1.
+**An order gets one more look, in code** (`effects/guard.py`), when it is made and again right before it leaves:
+
+| The order | What code does |
+|---|---|
+| Nothing looks wrong | It goes on to the owner's usual approval, which also shows anything else the customer wrote beside their yes |
+| Somebody in this conversation tried to give us instructions, or the work holds a link or address | The approval warns and shows those exact words first. If a sign comes that the owner hadn't seen when they approved, the order waits for a new approval |
+| The price or content isn't what the customer said yes to | It never leaves. The customer gets the new offer and has to say yes again |
+
+The checks follow the entries. An effect that rests on a customer's yes (`approves`) is guarded, and every value an entry takes from `deal.*` is compared with what they agreed to. The loader refuses an order entry that takes its price or quantity from anywhere else. The engine itself adds the line that tells the builder whose words the quotes are.
+
+An order goes to the delivery channel the product entry names. For the harness that is Factory contract v1. The entry of the order effect lists that service's states and which ones end an order.
 
 ## One agent or several
 
@@ -57,8 +67,16 @@ An order goes to the delivery channel the product entry names. For the harness t
 
 - **Records come first.** Every event, draft, approval, effect and model call is in SQLite before the next step starts. The graph saves a checkpoint after each step.
 - **An effect has one key,** made from the message or order itself, never from the attempt. It is recorded before the call. After a crash we look it up at the service, or send it again with the same key.
-- **If nobody can tell** whether a send arrived, it is marked unknown and the owner is asked. It isn't repeated.
+- **If nobody can tell** whether a send arrived, it is repeated with its key, first within minutes and then every hour, until the service answers. Where a repeat could make two, the owner is asked instead.
+- **One process per run.** Taking the lease starts a new turn, and every transaction checks its turn first. A process that was replaced can write nothing more.
+- **A crash** loses at most the work on one event. The restart script starts the run again. An event that has ended the process five times is set aside, and nothing goes to its writer without the owner's yes.
+- **Several runs** can share a file and never each other's cases, sends, switches or lease. The records are copied once per simulated day.
 - **An outage** of a model moves work to the next model on the list. If none answers, the event stays open for the next heartbeat.
+- **One company or question that no agent can handle** doesn't stop the others. The plan goes on without its findings, or the interview keeps the answers word for word, and the owner is told.
+
+## Sim Hours
+
+[`simhours/`](simhours/) turns Sim Hours' five calls into our events and its world's tools into our connectors. The engine doesn't know it exists. It keeps every first answer, so a repeated call does nothing twice, and it answers before the deadline while the work goes on. The names of a world's tools are data ([docs/SIMHOURS.md](docs/SIMHOURS.md)).
 
 ## Policy tiers
 

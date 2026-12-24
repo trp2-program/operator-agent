@@ -83,7 +83,7 @@ A job entry says what to work toward and how far it may go. The engine supplies 
 | Waits for the owner | As section 9 | Its first message template |
 
 - **Each end state names its proof**, a record that code checks before the case closes: a booking id for `call booked`, an order id for `pilot ordered`, the opt-out or hand-over record, the reader's "no" for `declined`, two sent follow-ups for `no reply`. Closing a case cancels its waiting outbox items (WORK-08).
-- **One heartbeat advances every case** by its due time; no case gets its own schedule. The daily brief has its own schedule. Only the process holding the lease acts (WAKE-04).
+- **One heartbeat advances every case** by its due time; no case gets its own schedule. The daily brief has its own schedule. Only the process holding the lease acts (WAKE-04). Each change of holder is a new turn, and every transaction checks the turn first, so a process that was replaced stops at its next write.
 - **An end state can list the facts that prove it** (`needs`), for example what a customer says is wrong. Once they are given, the case ends that way, or goes to the owner with the customer's own words.
 - **A stage lists the facts and approvals it needs**, for example `needs: [budget, decision_maker]`. Code checks them.
 - **Contact limits, opt-outs and the company lock count across all jobs,** so two jobs can't pester one person.
@@ -136,6 +136,10 @@ A job entry says what to work toward and how far it may go. The engine supplies 
 | Idempotency keys | Exactly once |
 | Only a reliable way to read back | No repeat once the earlier request has settled |
 | Neither | No blind resend, but an unknown send may be lost or wait for the owner |
+
+An unclear send is repeated with its key after 0, 1, 5, 15 and 30 minutes and then every hour, until the service answers. If it says it never got the send, the send goes through every check again, so a changed price means a new draft. Without a way to look a send up, a key is trusted for a day; after that the owner settles it, and the case goes on from their answer.
+
+**What a crash may cost.** Work on one event is lost and done again, which can cost a model call. Five deaths on one event set it aside. A failing routine of ours (a brief, a reminder, a report) or a failing send stops only itself.
 
 **Forgetting and exported files.** Weekly snapshots and traces are written from the records after a forget request has been applied to all of them, earlier weeks included. A marker with the entry's id and date stays, so the gap is visible. Everyone in the records is fictional.
 
@@ -194,21 +198,23 @@ The five effects below (reply, message, call, pilot order, pilot update) are the
 
 The core talks only to connectors, so our market and Sim Hours are two sets of connectors for the same system.
 
-The Sim Hours operator contract was published on 22 Dec: `operator` 1.0.0 with `describe`, `start_session`, `deliver`, `status` and `stop`. Its **input shapes aren't**. The adapter logs the shape of each answer, and refuses a field it doesn't know rather than guessing.
-
-What the contract pages do say (read 22 Dec), and what we do about it:
+**Sim Hours** calls us by its operator contract v1: `describe`, `start_session`, `deliver`, `status` and `stop`. You gave us its full text on 24 Dec. Our side is the package `simhours/`, outside the engine (D73). How to use it is in [SIMHOURS.md](SIMHOURS.md), and what it promises is DOOR-01 to DOOR-10.
 
 | Sim Hours | Us |
 |---|---|
-| An app may connect out through a relay, with a key per endpoint shown once | `connectors/relay.py`; the key is only in `.env` |
-| A run ends at once unless the start tool answers `accepted: true` | `start_session` records the session, answers, and works in the background |
-| An item not acknowledged comes back after 30 seconds with the same `message_id`; the first answer wins | Items are recorded by id before anything else (ONCE rules) |
-| Each call has a deadline that starts when it is offered; an answer is at most 64 KiB | Answer first, then work |
+| An app may connect out through a relay, with a key per endpoint shown once | `simhours/relay.py`; the key is only in `.env` |
+| A repeated call must get the first answer | Every first answer is kept in `door.db`, under tool, run and id |
+| A run ends at once unless the start tool answers `accepted: true` | `start_session` opens the session, answers, and works in the background |
+| An item without an answer comes back after 30 seconds with the same `message_id`; the first answer wins | We don't acknowledge an item before it is answered, so it comes back when we die with it |
+| Each call has a deadline; an answer is at most 64 KiB | We answer 12 seconds before the deadline at the latest, with `accepted` if the work isn't done, and go on |
 | Tools may fail after they have acted, be slow, repeat or reorder events, or carry injected text | Keys on every send, unknown sends are looked up, events are kept once, text in an answer is data |
-| **Check contract** calls every tool and isn't a run | `scripts/record_contract.py` saves the inputs, with tokens hidden |
+| **Check contract** calls every tool and isn't a run | Its world isn't on the web. It gets proper answers and starts nothing |
+| After `stop` nothing may be written | The kill switch, and a second stop below the engine at the only place that calls the world |
 
-**Owner's command line** (`python -m operator_agent.cli <command>`):
-- Deciding: `approvals`, `approve`, `edit`, `reject`, `settle` (what became of a send nobody could confirm)
+The contract doesn't say what a world's own tools and event fields are called. `simhours/world.yaml` holds those names. An empty or wrong one stops the start, and an event without a name is reported, not guessed.
+
+**Owner's command line** (`uv run operator-agent <command>`; `--run` only when the file holds several runs):
+- Deciding: `approvals`, `approve`, `edit`, `reject`, `settle` (what became of a send nobody could confirm; `not-sent` lets it go out once more), `try-again` (an event that was set aside), `recheck-claim`
 - Stopping: `kill`, `resume`, `opt-out`, `forget`
 - Seeing: `brief`, `goal`, `memory`, `rules`, `changes`
 - Correcting: `correct`, `drop-rule`, `drop-change`
@@ -260,6 +266,8 @@ Agents are registry entries that jobs share. The table shows them in the sales j
 
 **What the reader reports is checked too.** It quotes the words that show the intent, and code drops any fact, name or refusal the message doesn't contain, and any fact found inside an instruction to the assistant. If it reports an opt-out or a deletion request without matching words, nobody is answered, the follow-ups stop, and the owner is told.
 
+**A yes counts for what it answered.** A confirmation counts only for what our last message said back; a reminder in between changes nothing (DISC-07). A yes to an offer is kept with the offer as they read it, and the order and the invoice use that (APPR-08). A draft that has to ask something and doesn't is written again once, and a question that still isn't in it doesn't count as asked (DISC-06).
+
 **What the customer reads is checked twice.** Code refuses a draft that shows how it was made or that writes more than its gap in the template (SAFE-11). A word such as "registry" or another script is refused only when the customer and our entries never used it (SAFE-12). The evals and the market then look at every sent message with patterns of their own, so a hole in the product's check doesn't hide itself.
 
 **Skills** are folders among the registries, `registries/skills/<name>/SKILL.md`: `price-question`, `vague-need` and `security-question` so far. A writer always sees the names and descriptions of its job's skills. The full text is added only when the message calls for it. Each skill names its signals (`when`, such as `topic.price` or `vague`), and code finds those in the reader's fields and in the reply it plans. A skill holds advice only: it can't add a tool or change a permission, and the rules win where they differ.
@@ -284,12 +292,15 @@ The checker is never from the writer's family. If all its models fail, the messa
 
 Interviewer 2,000 tokens · Reader 5,000 · Conversation 5,000 · Research 2,000 · Lead 4,000 · Delivery 2,500 · Checker 3,000 · Assistant 3,000. Each month's record holds what was really used. Stable text goes first so providers can cache it. Commitments and opt-outs are read from their tables every time, so summarising a conversation can't lose them.
 
+**Too much text** is cut in the middle of the longest thing somebody wrote, never in our own rules. The cut is logged and the owner is told once. When it is part of the message being answered, the reply waits for the owner (CTX-04).
+
 ### Memory
 
 No model writes memory. Code keeps it, so a summary can't invent or lose anything.
 - **Facts** are the prospect's own words with their source, person, time and trust. Two answers are compared by what they mean (an amount, a person), as the job's `fact_kinds` says. A clash is kept as disputed, sent to the owner, and the fact counts as unknown until it is settled.
 - **Promises** are found by code in our own sent messages, with a due date. The writer sees the open ones and names those it keeps. A day after its date a promise counts as broken, and the owner hears it once.
-- **Summaries** are one dated line per older note; the last six messages stay in full.
+- **Summaries** are one dated line per older note; the last six messages stay in full. A note also holds what the customer said that fits no field, in their own words and at most 400 characters in all. Only writers see it, and code decides nothing by it. A message with an instruction in it adds none (MEM-10).
+- **Corrections** by the owner replace the fact and send back every mail or order written on the old one that isn't out yet (MEM-09).
 - **Forgetting** runs in one transaction over every table, then cleans the services, checkpoints and exported files. A crash only repeats it. A hash of the address keeps the person recognisable if they write again.
 
 ### Claims stay current
@@ -307,14 +318,14 @@ A claim is only as good as the version it was tested on (D55).
 
 When a run starts, code asks each of the owner's people the questions listed under `interview` in the job's entry, one topic each. Every answer is stored at once, so an outage resumes where it stopped and is never read as "no rule". The interviewer extracts rules, and code drops any whose quote that person didn't say.
 
-A found rule can only make us stricter. Writers and the checker see the person's own words, not the model's version of them. If its topic names an action, that action always waits for the owner, who sees the quote. While the interview is unfinished, those actions wait too. The owner can list the rules and drop one (`rules`, `drop-rule`).
+A found rule can only make us stricter. Writers and the checker see the person's own words, not the model's version of them. If its topic names an action, that action always waits for the owner, who sees the quote. While the interview is unfinished or set aside, those actions wait too. Answers that no model can sort are kept word for word as rules, so nothing somebody said is lost (WORK-09). The owner can list the rules and drop one (`rules`, `drop-rule`).
 
 ### Discovery
 
 What the customer wants changed was kept only if they happened to say it. Now the agent finds it out (D56).
 
 - **The job entry lists what to find out.** For each fact it can say what a clear answer holds (`clear`), how to ask (`ask`), what to ask when the answer was vague (`narrow`) and whether it must be confirmed (`confirm`). A stage lists what it can't do without (`needs`) and what we would like to know first (`asks`).
-- **The reader marks a fact as vague** when its words don't meet `clear`. A vague fact isn't known. Code keeps the words, and the reply asks one concrete question about them.
+- **The reader marks a fact as vague** unless a sentence of theirs tells what is wrong, and every line of `clear` can be filled in from it (E9). A sentence that only says how good or bad something is stays vague. A vague fact isn't known. Code keeps the words, and the reply asks one concrete question about them.
 - **Code picks the questions** (`discovery.py`): at most two at once, three times for one fact and eight in all for one person, as the entry sets it. A question somebody passed over is asked again only when we can't go on without the answer. At the limit the owner takes over.
 - **One quote answers one thing.** Words that answer the question we just asked don't also count as an order, a confirmation or a need (F27).
 - **A clear need is said back** in one sentence of our own, which code checks against the customer's words. It counts as confirmed when they agree, or when they order what that message described. If they correct it or add to it, we say it back again.
@@ -324,7 +335,7 @@ What the customer wants changed was kept only if they happened to say it. Now th
 
 ### Weekly plan
 
-`plan.due` wakes a job every `planning.every_days`. The lead has research done, then proposes a batch and a forecast. Code checks both and fixes the forecast in the records before the first message. If the lead gives no usable plan, code takes the next companies on the list and tells the owner.
+`plan.due` wakes a job every `planning.every_days`. The lead has research done, then proposes a batch and a forecast. Code checks both and fixes the forecast in the records before the first message. If the lead gives no usable plan, code takes the next companies on the list and tells the owner. A company that no specialist gives a usable answer about is planned without findings, and the owner hears which (AGENT-07).
 
 `deepagents` needs its `read_file` tool, so it stays in the library over an empty store, but the lead is never shown it.
 
@@ -336,10 +347,10 @@ The Factory adapter is mandatory. It is checked against the Week 2 harness's own
 
 ### Learning
 
-Forecast before a campaign → count what happened → score the miss → propose one change → owner approves → the next campaign uses it. It can't touch rules, prices or tiers.
+Forecast before a campaign → count what happened → score the miss → propose one change → owner approves → the next campaign uses it. It can't touch rules, prices or tiers, and it reaches only the words of one message.
 
 - **A miss** is fewer replies or wins than forecast. The lead proposes the change; if it doesn't, code proposes a standard one.
-- **A change** is one short instruction for first messages, follow-ups or replies. It is an effect that always waits for the owner. Changes to timing aren't built.
+- **A change** is one short instruction for first messages, follow-ups or replies. It is an effect that always waits for the owner. How many messages go out, when and to whom comes from the job's limits, and no change touches them. Code says so in every approval, with the limits, because the wording itself is free (D75).
 - **Its use** is recorded per plan. A campaign planned before the approval keeps working without it, so the two can be compared.
 - **The owner's edits** become wishes for later messages of that kind. Only the changed words are kept, and a change that names a person, a company, a price or a link is left out, so nothing crosses from one company to another.
 
@@ -361,10 +372,10 @@ An unknown action gets **wait**. No registry entry can loosen a **never**. What 
 
 ## 10. Non-functional requirements
 
-- **Recovery:** killed at any step, a restart finishes the work with no repeat and no loss.
+- **Recovery:** killed at any step, a restart finishes the work with no repeat and no loss. `make graded` runs the week under `scripts/keep_running.py`, which starts it again after 1 to 60 seconds; the new process first waits until the old one's lease has run out. Once per simulated day the records are copied to `backups/` (the last two are kept). To go back, stop the run and put a copy in place of `records.db`: sends made since then have the same keys, so none goes out twice, but messages received since then are gone.
 - **Speed:** up to eight companies are handled at once, but one company's messages always one after the other. A checked message takes 15 to 40 seconds, most of it the claim checker.
 - **Kill switch:** the last effect starts no later than 2 seconds after the command.
-- **Cost:** at most $4.00 on key A and $2.50 on key B (D61), counted from the provider's real charge, failed calls included, and kept across restarts.
+- **Cost:** at most $5.00 on key A and $2.50 on key B (D61, D68), counted from the provider's real charge, failed calls included, and kept across restarts.
 - **Every model call is logged:** role, model, tokens, cached tokens, charge, time, outcome, key name (never the key).
 - **Timeouts** on every outside call. A refused prompt is never resent.
 - **Runs from a clean clone** on Windows, with one command for the sales week.
@@ -425,7 +436,7 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | A new limit was added beside the old one | One active value per fact, checked by the registry |
 | A build matched the word "return" and passed | Cases reworded, plus the opposite mistake ("not now" is not "stop") |
 | A model repeated a private detail after being told not to | Private data is removed before the model sees it |
-| Fixing at 07:45 for an 08:00 deadline | Freeze Friday 08:00; only the Sim Hours adapter may change after (D33) |
+| Fixing at 07:45 for an 08:00 deadline | Freeze Saturday 08:00 (D74); only the Sim Hours adapter may change after (D33) |
 | Zero refunds showed from the first minutes, but nobody looked for 24 | A live view: has it done each main action yet? |
 | Week 1 admission is one at a time and slow; a graded peer lost marks for missing sources and numbers | First scenario check by Tuesday midday; each scenario has a source, figures, 3+ milestones and a fix of 2+ steps |
 | No project has had a retro | It is a step in the plan |
@@ -437,7 +448,7 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | # | Question | Answer | Reason |
 |---|---|---|---|
 | D1 | Framework | LangGraph + deepagents; settled in D19 | Python, matches "deep agent", reuses Week 2 code |
-| D2 | Priorities | Interim first, then safety, then a working market-week run, then docs; freeze code Fri 25 Dec 08:00 EAT | Grilling Q1 |
+| D2 | Priorities | Interim first, then safety, then a working market-week run, then docs; freeze code Sat 26 Dec 08:00 EAT (was Fri 25 Dec, D74) | Grilling Q1 |
 | D3 | Goal | 5 qualified calls in 4 simulated weeks from 30 prospects; pilots are a second figure | Q2 |
 | D4 | Harness offer | $150 per accepted change; paid pilot of 2 changes for $250; one pilot at a time; owner reviews each release; no payment for a rejected change; no discount without approval | Q3 |
 | D5 | Second product | Backlog readiness review, fixed $50 | Q4 |
@@ -468,7 +479,7 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D30 | What counts as the same thing | Pilots and calls are keyed on company and product; one lock per company | Takeaways, F-DUP1 |
 | D31 | Unknown Sim Hours contract | Ports with two adapters; unknown fields refused and logged | Takeaways, F-SHAPE1 |
 | D32 | Cost control | Price ceiling per model, about 10 to 15% above its list price (DeepSeek V4.1 Flash: $0.15 in, $0.65 out per million tokens), fastest provider under it, fallback model if none fits; real charges, failed calls counted, caps per key kept across restarts | Takeaways, F-COST1 |
-| D33 | Freeze | Friday 08:00, tagged. Afterwards only the Sim Hours adapter may change; anything else is recorded | Refines D2 |
+| D33 | Freeze | Saturday 08:00 (was Friday, D74), tagged. Afterwards only the Sim Hours adapter may change; anything else is recorded | Refines D2 |
 | D34 | Evidence for claims | Week 2 at commit `29660f5`, which is on GitHub. Its uncommitted changes are not used | Week 2 repository, 21 Dec |
 | D35 | One editor per folder | Only one tool or session edits this repository at a time | Takeaways, section 7 |
 
@@ -497,6 +508,22 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D59 | Keep it general | Sales wording and rules move out of the engine; fixes follow the general-cause rule; the held-out market is written before M3b's changes | Your question, 22 Dec |
 | D60 | The reader decides what a message means (follows D59) | Word lists may only add caution, never overrule the reader. A line that says only "stop" still needs no model. A yes counts only while it stands | You asked for the review's fixes, 22 Dec |
 | D61 | Key A's cap (changes D8) | Raised by $1.50 to $4.00, so the rest of M4 runs on key A. Key B stays at $2.50, for the submitted, practice and graded weeks | You decided, 23 Dec |
+| D62 | The agreed price | An order and its invoice hold what the customer said yes to. When the offer changes before the owner's yes, the customer is asked again; after both yeses the agreed price stands | You approved the seven fixes, 23 Dec |
+| D63 | Order guard | Code decides whether an order goes on, waits with the suspicious words shown, or stops. The reader's word is one sign among several | You approved the seven fixes, 23 Dec |
+| D64 | Side remarks | Kept word for word in the notes, by code, for writers only. No model summarises | You approved the seven fixes, 23 Dec |
+| D65 | The order guard follows the entries (extends D62, D63) | It holds for every effect with `approves`, and compares every value taken from `deal.*`. An order entry must take price and quantity from there. No check goes by a field's name | You approved the six fixes, 23 Dec |
+| D66 | The reader's words on instructions (changes E10's decision) | Back to the old, general line. The longer one named kinds from our own test messages and helped with nothing else | You approved the six fixes, 23 Dec |
+| D67 | Answers to our own question (narrows E9's rule) | When the reader finds each thing the entry asks for, the answer is said back and only their yes settles it, whatever the reader's verdict. Unasked, the verdict stands | Found in the final round `m4-1`, 23 Dec (F61). To be confirmed by you |
+| D68 | Key A's cap (changes D61) | Raised by $1.00 to $5.00. The final round is played again on key A, and so is the full month. Key B's cap stays | You decided, 24 Dec |
+| D69 | A send without a clear answer | It is repeated with its key until the service answers. `settle … not-sent` lets it go out once more; before, it was cancelled and the case stood still | You asked for the recovery review's fixes, 24 Dec (F64) |
+| D70 | One file, several runs | Every record, switch and lease belongs to its run. Records of an older version are refused and stay readable for that version only, so a month can't be continued with a newer one | Same, 24 Dec (F66) |
+| D71 | What keeps ending the process | Set aside after five deaths, and nothing goes to its writer without the owner's yes | Same, 24 Dec (F67, F68) |
+| D72 | Copies of the records | One per simulated day, the last two are kept, and an erasure removes them | Same, 24 Dec (F69) |
+| D73 | Sim Hours outside the engine (follows D31, D33) | The adapter is its own package, `simhours/`, and the world's names are data in `world.yaml`. The gate covers the engine and the registries, so the adapter can still change after the freeze | You sent the operator contract, 24 Dec |
+| D74 | Later freeze (changes D2, D33) | Moved by one day, to Sat 26 Dec 08:00 EAT. The market week still opens Fri 25 Dec 09:00. The gate stays as it was: a submitted or graded week runs only on a version that passed it, so an engine change after the last round means playing that round again | You decided, 24 Dec |
+| D75 | What a learned change can do | Code says in every approval that it reaches only the words, and names the limits that stay. Nothing judges the wording by a list of phrases (D59) | Gap found in the forked session, 24 Dec (F76) |
+| D76 | One item that fails | Work on several items at once (companies of a plan, topics of an interview) goes on without the one that fails, and the owner is told. If nothing works, the event gets its other tries first. An outage always waits. What is lost makes us stricter, never freer: unread answers count as rules | Crash review in the forked session, 24 Dec (F77, F78) |
+| D77 | Refused prompts | A prompt the provider refused is sent once. Its event is set aside at once instead of after three tries | Found with F77, 24 Dec (F79) |
 | D53 | Effects as entries (revises the honest limit in section 5) | Connectors in code, effects as registry entries run through events and a dispatcher. The five existing effects become entries in M2. A new effect from entries only is proven in M3b and can be cut first | Your question, 21 Dec |
 
 D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026. D53 was approved on 21 Dec and D54 on 22 Dec, and D55 to D59 were added at your request on 22 Dec, all after G2.

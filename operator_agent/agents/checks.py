@@ -135,9 +135,23 @@ def tokens(reg: Registry, product: Product | None, times: list[str]) -> dict[str
         known["price"] = f"{money(product.price_cents)} per {product.unit}"
         known |= {f"claim:{c}": reg.claims[c].text for c in product.claims}
         known |= product.says
-        if offer := product.offer:
-            known["offer"] = f"{offer.quantity} {offer.item} for {money(offer.price_cents)}"
+        if product.offer:
+            known["offer"] = offered(product.deal())
     return known
+
+
+def offered(deal: dict) -> str:
+    return f"{deal['quantity']} {deal['item']} for {money(deal['price_cents'])}"
+
+
+def _sums(text: str) -> set[str]:
+    return {re.sub(r"[\s,]", "", m.group(0)).lower() for m in MONEY.finditer(text)}
+
+
+def same_offer(deal: dict, before: str, after: str) -> bool:
+    """Whether an edit leaves our offer as it was: the same words, and no sum that wasn't there."""
+    whole = rf"(?<![\w.,]){re.escape(offered(deal))}(?!\d|[.,]\d)"
+    return bool(re.search(whole, " ".join(after.split()))) and _sums(after) <= _sums(before)
 
 
 def _ascii(s: str) -> str:
@@ -166,9 +180,12 @@ def _telling(s: str) -> set[str]:
 def _reworded(fact: str, text: str) -> str | None:
     """The one sentence of theirs that holds most of a reworded fact and every number in it."""
     said, best = _telling(fact), None
+    numbers = {w for w in said if w.isdigit()}
+    if said and said == numbers:  # an amount with its currency written another way
+        holds = [s for s in sentences(text) if said <= _telling(s)]
+        return holds[0] if len(holds) == 1 else None
     for s in sentences(text):
         shared = said & _telling(s)
-        numbers = {w for w in said if w.isdigit()}
         if len(shared) >= 3 and 2 * len(shared) >= len(said) and numbers <= shared:
             best = max(best or (0, ""), (len(shared), s), key=lambda x: x[0])
     return best[1] if best else None
@@ -180,9 +197,8 @@ def _in_full(fact: str | None, text: str) -> str | None:
         return fact
     if len(fact.split()) > 1:
         return fact if quoted(fact, text) else _reworded(fact, text) or fact
-    return (
-        " ... ".join(s for s in sentences(text) if re.search(rf"(?<!\w){re.escape(fact)}(?!\w)", s)) or fact
-    )
+    holds = [s for s in sentences(text) if re.search(rf"(?<!\w){re.escape(fact)}(?!\w)", s)]
+    return " ... ".join(holds) or _reworded(fact, text) or fact
 
 
 def unread(text: str, used: Iterable[str], answering: bool = False) -> list[str]:
@@ -215,23 +231,33 @@ def stated(answer: str | dict | None) -> str | None:
     return None if answer["who"] == "not_said" else answer["words"]
 
 
+def _without(fact: str | None, told: str) -> str | None:
+    """Their words minus the part that isn't theirs to decide, so it can't travel on inside a fact."""
+    if not fact or not told or not quoted(told, fact):
+        return fact
+    rest = _ascii(fact)
+    for piece in filter(None, (p.strip(" .,;:!?\"'") for p in re.split(r"\.{3}|\n", _ascii(told)))):
+        rest = re.sub(r"\s+".join(map(re.escape, piece.split())), "", rest, flags=re.I)
+    rest = re.sub(r"[\s,;:]*(?:\b(?:and|but)\b)?[\s,;:.]*$", "", rest).strip()
+    return rest if len(rest.split()) > 2 else None
+
+
 def grounded(reading: dict, text: str) -> dict:
     """Keeps only what the message says, and no fact from words that try to direct the assistant."""
     told = reading["instruction_to_assistant"] or ""
     themself = [k for k, v in reading["facts"].items() if isinstance(v, dict) and v["who"] == "writer"]
     facts = {k: _in_full(stated(v), text) for k, v in reading["facts"].items()}
-    judged = {
-        f: {k: q if quoted(q, text) else _reworded(q or "", text) for k, q in p.items() if k != "says"}
-        for f, p in (reading.get("clarity") or {}).items()
-    }
-    parts = {f: [q for k, q in p.items() if k != "words"] for f, p in judged.items()}
-    for f, given in parts.items():
-        if all(given) and not quoted(facts.get(f), text):
-            facts[f] = " ... ".join(s for s in sentences(text) if any(quoted(q, s) for q in given)) or None
-        elif not facts.get(f):
-            facts[f] = next((q for q in judged[f].values() if q), None)
-        if quoted(facts.get(f), reading.get("accepted_offer") or ""):
-            facts[f] = None  # a yes to our offer says nothing about what they want
+    clarity, clear = reading.get("clarity") or {}, set()
+    for f, said in clarity.items():
+        words = said["words"] if quoted(said["words"], text) else _reworded(said["words"] or "", text)
+        if not quoted(facts.get(f), text):
+            facts[f] = words
+        if said["answer"] == "tells" and facts[f] and all(v for k, v in said.items() if k != "words"):
+            clear.add(f)
+        answers = [reading.get(k) or "" for k in ("accepted_offer", "declined_offer")]
+        if any(quoted(w, a) for w in (facts[f], words) if w for a in answers):
+            facts[f] = None  # a yes or a no to our offer says nothing about what they want
+    facts = {k: v if quoted(v, told) else _without(v, told) for k, v in facts.items()}
     topics = reading["topics"]
     topics = [t for t, yes in topics.items() if yes] if isinstance(topics, dict) else topics
     reading = {**reading, "facts": facts, "topics": topics}
@@ -240,9 +266,7 @@ def grounded(reading: dict, text: str) -> dict:
         "facts": {k: v for k, v in reading["facts"].items() if quoted(v, text) and not quoted(v, told)},
         "leave_out": [n for n in reading["leave_out"] if quoted(n, text)],
     }
-    kept["vague"] = [f for f, given in parts.items() if not all(given) and f in kept["facts"]]
-    says = {f: p.get("says") for f, p in (reading.get("clarity") or {}).items()}
-    kept["specific"] = [f for f in kept["vague"] if says[f] == "specific"]
+    kept["vague"] = [f for f in clarity if f in kept["facts"] and f not in clear]
     answers = reading.get("confirmed") or {}
     agreed = {f: a["words"] for f, a in answers.items() if a["answer"] == "agrees"}
     kept["confirmed"] = {f: q for f, q in agreed.items() if quoted(q, text) and not quoted(q, told)}
@@ -262,16 +286,23 @@ def grounded(reading: dict, text: str) -> dict:
     return kept
 
 
+def judged(reading: dict) -> set[str]:
+    """What a sentence of theirs only judges. Asked twice, the model sooner or later calls it clear."""
+    said = reading.get("clarity") or {}
+    return {f for f in reading["vague"] if f in said and said[f]["answer"] == "judges"}
+
+
 def with_second_look(reading: dict, more: dict) -> tuple[dict, dict]:
     """Both readings together, and the facts only the second one gave."""
-    unsure = reading["vague"]
-    clear = {f: w for f, w in more["facts"].items() if w and f not in more["vague"]}
+    unsure, settled = reading["vague"], judged(reading)
+    clear = {f: w for f, w in more["facts"].items() if w and f not in more["vague"] and f not in settled}
     found = {f: w for f, w in more["facts"].items() if w and f not in unsure} | clear
     both = {
         "facts": reading["facts"] | found,
         "vague": [f for f in {*unsure, *more["vague"]} if f not in clear],
         "confirmed": reading["confirmed"] | more["confirmed"],
-        "specific": [*reading["specific"], *more["specific"]],
+        "clarity": (reading.get("clarity") or {})
+        | {f: c for f, c in (more.get("clarity") or {}).items() if f in found},
         "themself": [
             f for f in (reading["facts"] | found) if f in (more if f in found else reading)["themself"]
         ],
@@ -393,7 +424,7 @@ def unsigned(text: str, owner: str) -> str:
 
 
 def fill(text: str, known: dict[str, str]) -> str:
-    """Also drops what a writer tends to repeat after a placeholder: the unit, or a second full stop."""
+    """Also drops what writers repeat beside a placeholder: the unit, the day, a second full stop."""
 
     def put(m: re.Match) -> str:
         value = known[m.group(1)]
@@ -401,7 +432,10 @@ def fill(text: str, known: dict[str, str]) -> str:
 
     if "price" in known:
         unit = known["price"][known["price"].find("per ") :]
-        text = re.sub(rf"(\[\[price\]\]),?\s*{re.escape(unit)}", r"\1", text)
+        *words, thing = map(re.escape, unit.removeprefix("per ").split())
+        some = "".join(rf"(?:{w} )?" for w in words)
+        again = rf",?\s*(?:for )?(?:per|an?|each|every) {some}{thing}\b"
+        text = re.sub(rf"(\[\[price\]\]){again}", r"\1", text, flags=re.I)
         # "each <unit> is [[price]]" already says what the price is for
         each = re.escape(unit.removeprefix("per "))
         amount = known["price"].removesuffix(f" {unit}")
@@ -411,6 +445,8 @@ def fill(text: str, known: dict[str, str]) -> str:
             text,
             flags=re.I,
         )
+    # a day written in front of a time says the day that the time already says
+    text = re.sub(rf"\b(?:{DAY})(?:,? \d{{1,2}} (?:{MONTH}))?,?(?: at)? (?=\[\[time:)", "", text)
     return TOKEN.sub(put, text)
 
 
@@ -418,6 +454,14 @@ def names_price(text: str, product: Product | None, price_words: Iterable[str]) 
     """Whether a draft states a price or talks about one, in a placeholder or in words."""
     says = {k for k, s in product.says.items() if price_talk(s, price_words)} if product else set()
     return bool(({"price", "offer"} | says) & set(TOKEN.findall(text)) or price_talk(text, price_words))
+
+
+def asks(text: str, besides: Iterable[str] = ()) -> bool:
+    """Whether a draft holds a question of its own, next to the sentences that say something back."""
+    rest = " ".join(_ascii(text).split())
+    for said in besides:
+        rest = rest.replace(" ".join(_ascii(said).split()), "")
+    return any(mark in rest for mark in "?\uff1f\u061f")
 
 
 def sentences(text: str) -> list[str]:

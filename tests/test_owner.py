@@ -1,13 +1,16 @@
 import asyncio
 import json
+import re
 import subprocess
 import sys
 import time
 from dataclasses import replace
+from importlib.metadata import entry_points
 from pathlib import Path
 
 import pytest
 
+from operator_agent import cli
 from operator_agent.claims import Git, loader
 from operator_agent.connectors.base import CATALOG
 from operator_agent.connectors.ours import sandbox
@@ -282,3 +285,36 @@ def test_a_reply_after_the_case_ended_is_still_heard(store):
     store.update_case("c1", end_state="no_reply")
     event = receive(store, "dana@northwind.example", "m-1", "Sorry, I was away.")
     assert event is not None and [e["id"] for e in store.pending_events()] == [event]
+
+
+@pytest.mark.req("SAFE-07")
+def test_a_command_finds_the_run_it_is_for_and_a_kill_stops_them_all(tmp_path, capsys):
+    path = str(tmp_path / "records.db")
+    first = Store(path, "week-1")
+    first.start_clock("2027-01-04T09:00:00")
+    cli.main(["--db", path, "kill"])
+    assert first.switch("kill") == "on"
+    cli.main(["--db", path, "resume"])
+    second = Store(path, "week-2")
+    second.start_clock("2027-01-04T09:00:00")
+    cli.main(["--db", path, "kill"])
+    assert first.switch("kill") == second.switch("kill") == "on"
+    cli.main(["--db", path, "--run", "week-2", "resume"])
+    assert (first.switch("kill"), second.switch("kill")) == ("on", "off")
+    for args, says in [
+        (["--db", path, "approvals"], "week-1, week-2"),
+        (["--db", path, "--run", "week-3", "kill"], "week-1, week-2"),
+        (["--db", str(tmp_path / "none.db"), "kill"], "none.db"),
+    ]:
+        with pytest.raises(SystemExit, match=says):
+            cli.main(args)
+    assert not (tmp_path / "none.db").exists()
+
+
+def test_every_command_a_notice_names_can_be_typed():
+    [script] = [e for e in entry_points(group="console_scripts") if e.name == "operator-agent"]
+    assert script.load() is cli.main
+    code = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "operator_agent").rglob("*.py"))
+    named = set(re.findall(r"operator-agent ([a-z][a-z-]+)", code))
+    commands = next(a.choices for a in cli.parser()._actions if isinstance(a.choices, dict))
+    assert {"opt-out", "try-again"} <= named <= commands.keys()

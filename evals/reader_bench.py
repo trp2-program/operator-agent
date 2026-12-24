@@ -52,7 +52,7 @@ async def main():
     p.add_argument("--models", nargs="+", required=True)
     p.add_argument(
         "--only",
-        choices=["need", "agrees", "orders", "person", "instruction", "mixed", "verdict"],
+        choices=["need", "agrees", "orders", "person", "instruction", "mixed", "verdict", "told", "fresh"],
         help="only messages with this label",
     )
     p.add_argument("--second", action="store_true", help="add the second look at whatever is still unread")
@@ -80,16 +80,21 @@ async def main():
         prompt = context(reg, "reader", {"message": text, "field_list": fields})
         return json.loads((await ask(model, prompt, schema)).text)
 
-    async def again(model, want, answer, first) -> list[str]:
+    async def again(model, want, answer, first, said) -> list[str]:
         text, asked = want["text"], want.get("asked", [])
         known = [w for f, w in first["facts"].items() if f not in first["vague"]]
         used = [u for u in (*known, answer.get("accepted_offer"), *first["confirmed"].values()) if u]
         left = [f for f in facts if f.id in asked and (f.id in first["vague"] or f.id not in first["facts"])]
-        unread = checks.unread(text, used, bool(asked))
-        if not left or not unread:
+        left = [f for f in left if f.id not in checks.judged(first)]
+        said = {
+            f: s for f, s in said.items() if f not in first["confirmed"] and not answer.get("accepted_offer")
+        }
+        said = {f: s for f, s in said.items() if answer["confirmed"][f]["answer"] != "changes"}
+        unread = checks.unread(text, used, bool(asked or said))
+        if not (left or said) or not unread:
             return wrong(want, first)
-        fields = "Look again. " + facts_to_find(left, {}, asked)
-        got = await look(model, " ".join(unread), fields, formats.telling(left, {}))
+        fields = "Look again. " + facts_to_find(left, said, asked)
+        got = await look(model, " ".join(unread), fields, formats.telling(left, said))
         more = checks.grounded({**answer, "clarity": {}, **got}, text)
         return wrong(want, checks.with_second_look(first, more)[0])
 
@@ -111,7 +116,7 @@ async def main():
             answer |= checks.accepted(json.loads(reply.text))
             usd, out = usd + (reply.usage.charged_usd or 0), out + reply.usage.output_tokens
         first = checks.grounded(answer, want["text"])
-        after = await again(model, want, answer, first) if a.second else []
+        after = await again(model, want, answer, first, said) if a.second else []
         return model, want, wrong(want, first), usd, out, after
 
     jobs = [one(m, w) for m in a.models for w in messages for _ in range(a.runs)]

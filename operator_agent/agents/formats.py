@@ -20,13 +20,16 @@ MAYBE = {"type": ["string", "null"]}
 # asked for words alone, the model often passed over "I do" because it names nobody
 PERSON = _object(who={"type": "string", "enum": ["writer", "someone_else", "not_said"]}, words=MAYBE)
 
-SAYS = {"type": "string", "enum": ["specific", "general", "nothing"]}
+TELLS = {"type": "string", "enum": ["tells", "judges", "nothing"]}
 ACCEPTED = _object(answer={"type": "string", "enum": ["yes", "no_or_wait", "not_said"]}, words=MAYBE)
 
 
 def _found(facts: list[Fact]) -> dict:
     # a fixed place for every answer: a free list let the model repeat an entry, or leave one out
-    parts = {f.id: _object(says=SAYS, words=MAYBE, **dict.fromkeys(f.clear, MAYBE)) for f in facts if f.clear}
+    # neither the verdict nor the quotes are enough alone: each lets other vague needs through
+    parts = {
+        f.id: _object(words=MAYBE, **dict.fromkeys(f.clear, MAYBE), answer=TELLS) for f in facts if f.clear
+    }
     judged = {"clarity": _object(**parts)} if parts else {}
     return {"facts": _object(**{f.id: PERSON if f.kind == "person" else MAYBE for f in facts}), **judged}
 

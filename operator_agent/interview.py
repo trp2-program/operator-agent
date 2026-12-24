@@ -1,7 +1,6 @@
 """Asks the owner's people about unwritten rules at the start of a run: a question per topic, then at most
 one follow-up to whoever knows best."""
 
-import asyncio
 import re
 from collections.abc import Callable
 from typing import Protocol
@@ -10,6 +9,7 @@ from operator_agent.agents import formats
 from operator_agent.agents.checks import quoted
 from operator_agent.agents.run import run_agent
 from operator_agent.connectors.base import CallFailed
+from operator_agent.core.errors import each, unless_all_failed
 from operator_agent.core.rules import keep_rule
 from operator_agent.core.store import Store
 from operator_agent.effects.request import notify
@@ -66,27 +66,37 @@ async def interview(path, store: Store, reg: Registry, event: dict) -> Callable[
     asks, names = reg.agent_at(job, "interview"), {p["id"]: p["name"] for p in people}
     topics = job.interview[: QUESTIONS_MAX // (len(people) + 1)]
     trigger = {"event": event["id"], "trigger": event["kind"], "job": job.id, "case": None}
-    found = []
 
-    async def one(topic):
+    async def one(topic) -> list[tuple]:
         question = topic.ask.replace("{owner}", reg.owner.name)
         for person in people:
             await _ask(staff, store, job, person, topic.id, question)
         rows = [r for p in people if (r := _answer(store, job, p["id"], question))["answer"]]
         if not rows:
-            return
+            return []
         said = [(r["who"], question, r["answer"]) for r in rows]
         answer = await find(said, more=True)
         again = answer.get("follow_up")
         if more := await follow_up(topic, question, again, said):
             said.append(more)
             answer = await find(said, more=False)
+        found = []
         for r in answer["rules"]:
             words = "\n".join(a for who, _, a in said if who == r["who"])
             if quoted(r["quote"], words):
                 found.append((topic.id, topic.action, r["rule"], r["quote"].strip(), names[r["who"]]))
             else:
                 store.log("rule.refused", {"why": "they didn't say that", **r})
+        return found
+
+    def unsorted(topic) -> list[tuple]:
+        """What they said, whole. It only makes us stricter, and the owner drops what is no rule."""
+        rows = store.db.execute(
+            "SELECT name, answer FROM answers WHERE run=? AND job=? AND topic IN (?, ?)"
+            " AND answer IS NOT NULL ORDER BY id",
+            (store.run, job.id, topic.id, f"{topic.id}, asked again"),
+        ).fetchall()
+        return [(topic.id, topic.action, r["answer"], r["answer"], r["name"]) for r in rows]
 
     async def find(said: list[tuple[str, str, str]], *, more: bool) -> dict:
         told, last = [], None
@@ -122,9 +132,12 @@ async def interview(path, store: Store, reg: Registry, event: dict) -> Callable[
             row = _answer(store, job, person["id"], text)
         return (row["who"], row["question"], row["answer"]) if row["answer"] else None
 
-    await asyncio.gather(*(one(t) for t in topics))
-    order = [t.id for t in topics]
-    found.sort(key=lambda f: order.index(f[0]))
+    done, failed = await each(topics, one)
+    unless_all_failed(event, done, failed)
+    for topic, e in failed.items():
+        step = {**trigger, "agent": f"code:{asks.id}", "topic": topic.id, "action": "failed"}
+        store.log("step", {**step, "reason": f"{type(e).__name__}: {e}"})
+    found = [f for t in topics for f in (done[t] if t in done else unsorted(t))]
 
     def write():
         new = [f for f in found if keep_rule(store, job.id, *f)]
@@ -141,6 +154,9 @@ async def interview(path, store: Store, reg: Registry, event: dict) -> Callable[
             text += f" {again} answer{'s were' if again > 1 else ' was'} unclear, so I asked once more."
         if lines:
             text += f" I follow them from now on; drop any that is wrong. {' '.join(lines)}"
+        if failed:
+            about = ", ".join(t.id for t in failed)
+            text += f" I couldn't sort the answers about {about}, so I keep them word for word."
         if silent:
             text += f" No answer from {', '.join(r['name'] for r in silent)}, so a rule may be missing."
         notify(store, reg, f"interview {job.id}", text)

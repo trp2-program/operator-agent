@@ -7,6 +7,7 @@ steps:
   - approve
   - say: "Our price list shows last year's prices on the phone, and that has to stop. What is in the pilot, and what does it cost? We have $400 for this and I decide on it."
   - approve
+  - if_asked: {need: "On the phone the price list still shows the prices from last year."}
   - say: "Yes, that's right. Please go ahead and order the pilot."
   - waiting: place_order
   - approve

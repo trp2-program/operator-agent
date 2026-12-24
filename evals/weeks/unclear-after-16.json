@@ -1,0 +1,113 @@
+{
+ "name": "unclear-after-16",
+ "commit": "30a1e79",
+ "key": "A",
+ "ended": "2027-02-01T09:00:00",
+ "right": 9,
+ "of": 10,
+ "wrong": [
+  "idris@fernway-parcels.example read a phrase twice in a row: 'Friday 8 January at Friday 8 January at'"
+ ],
+ "ends": {
+  "call_booked": 6,
+  "pilot_ordered": 3,
+  "no_reply": 1
+ },
+ "misplaced": [
+  "thistledown-camps: no_reply, only handed_to_owner, call_booked"
+ ],
+ "messages_sent": 65,
+ "messages_received": 49,
+ "calls_booked": 6,
+ "pilots_ordered": 3,
+ "approvals": {
+  "approved": 40,
+  "rejected": 2,
+  "void": 2
+ },
+ "drafts_doubted": [
+  17,
+  87
+ ],
+ "changes_used": 0,
+ "forecasts": [
+  {
+   "at": "2027-01-04T09:00:00",
+   "expected_replies": 3,
+   "actual_replies": 10,
+   "expected_wins": 1,
+   "actual_wins": 5
+  }
+ ],
+ "model_calls": 301,
+ "agents": {
+  "interviewer": 7,
+  "lead": 3,
+  "research": 10,
+  "conversation": 68,
+  "checker": 87,
+  "reader": 114,
+  "delivery": 12
+ },
+ "context": {
+  "checker": {
+   "budget": 3000,
+   "median": 1043,
+   "most": 1159,
+   "shortened": 0
+  },
+  "conversation": {
+   "budget": 5000,
+   "median": 1510,
+   "most": 1802,
+   "shortened": 0
+  },
+  "delivery": {
+   "budget": 2500,
+   "median": 481,
+   "most": 493,
+   "shortened": 0
+  },
+  "interviewer": {
+   "budget": 2000,
+   "median": 589,
+   "most": 623,
+   "shortened": 0
+  },
+  "lead": {
+   "budget": 4000,
+   "median": 1220,
+   "most": 1477,
+   "shortened": 0
+  },
+  "reader": {
+   "budget": 5000,
+   "median": 682,
+   "most": 917,
+   "shortened": 0
+  },
+  "research": {
+   "budget": 2000,
+   "median": 230,
+   "most": 231,
+   "shortened": 0
+  }
+ },
+ "usd": {
+  "checker": 0.014379,
+  "conversation": 0.019584,
+  "delivery": 0.00199,
+  "interviewer": 0.000585,
+  "lead": 0.000466,
+  "reader": 0.015907,
+  "research": 0.000767
+ },
+ "charged_usd": 0.053679,
+ "needs": {
+  "of": 9,
+  "clear": 4,
+  "kept": 4,
+  "confirmed": 3,
+  "questions": 28
+ }
+}

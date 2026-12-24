@@ -2,6 +2,7 @@ import json
 import shutil
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -12,8 +13,11 @@ from operator_agent.connectors.ours import sandbox
 from operator_agent.core.policy import tier_for
 from operator_agent.core.store import Store
 from operator_agent.effects.dispatch import dispatch, recover
-from operator_agent.effects.request import EffectRefused, request_effect
+from operator_agent.effects.gate import later
+from operator_agent.effects.owner import NotOpen, settle
+from operator_agent.effects.request import EffectRefused, notify, request_effect
 from operator_agent.registry.loader import RegistryError, load
+from operator_agent.reports import waiting_for_owner
 
 ROOT = Path(__file__).resolve().parent.parent
 REPLY = {"person": "dana", "answered": "msg-7", "text": "Thanks, here is how it works."}
@@ -33,6 +37,8 @@ class Service:
         return self.answer
 
     async def read(self, operation, ref):
+        if isinstance(self.finds, Exception):
+            raise self.finds
         return self.finds
 
 
@@ -263,12 +269,108 @@ async def test_without_keys_an_interrupted_send_nobody_can_find_goes_to_the_owne
     assert "can't tell whether send-reply went out" in told["payload"]
 
 
-async def test_with_keys_an_unknown_send_is_retried_a_few_times_with_the_same_key(store, reg):
-    service = Service("send", CallUnknown("timed out"), keys=True)
-    item = await crashed(store, reg, service)
-    for _ in range(5):
-        await recover(store, reg, {"mail": service})
-    assert {k for k, _ in service.calls} == {item["key"]} and len(service.calls) == 2
+DOWN = CallUnknown("connection refused")
+
+
+def waits(store, reg, service, **changes):
+    """A reply whose send got no clear answer, the services around it, and the entries it is judged by."""
+    entry = reg.effects["send-reply"].model_copy(update=changes)
+    reg = replace(reg, effects={**reg.effects, "send-reply": entry})
+    return ask(store, reg)["key"], {"mail": service, "owner": Service("notify", keys=True)}, reg
+
+
+@pytest.mark.req("ONCE-06")
+async def test_a_send_is_repeated_with_its_key_until_the_service_is_back(store, reg):
+    service = Service("send", DOWN, keys=True, read_back="sent", finds=DOWN)
+    key, services, reg = waits(store, reg, service)
+    await dispatch(store, reg, services)
+    for _ in range(2 * 48):
+        store.advance(later(store.now(), minutes=30))
+        await recover(store, reg, services)
+    assert store.item(key)["status"] == "unknown"
+    assert {k for k, _ in service.calls} == {key} and 24 < len(service.calls) < 60, "at most hourly"
+    told = [i for i in store.items("ready") if "no clear answer from the mail service" in i["payload"]]
+    assert len(told) == 3, "once a day"
+    service.answer, service.finds = {"id": "m1"}, None
+    store.advance(later(store.now(), hours=1))
+    await recover(store, reg, services)
+    assert store.item(key)["status"] == "sent"
+
+
+@pytest.mark.req("ONCE-06")
+async def test_a_message_the_service_never_got_is_written_again_when_a_price_changed(store, reg):
+    service = Service("send", DOWN, keys=True, read_back="sent", finds=DOWN)
+    key, services, reg = waits(store, reg, service)
+    await dispatch(store, reg, services)
+    newer = replace(reg, versions={**reg.versions, "products": "changed"})
+    store.advance(later(store.now(), hours=1))
+    await recover(store, newer, services)
+    assert store.item(key)["status"] == "unknown" and len(service.calls) == 1, "it may have gone out"
+    service.finds = None
+    store.advance(later(store.now(), hours=1))
+    await recover(store, newer, services)
+    assert store.item(key)["status"] == "draft" and len(service.calls) == 1
+    assert "void" in [json.loads(e["body"]).get("decision") for e in store.pending_events()]
+
+
+@pytest.mark.req("ONCE-06")
+async def test_a_message_the_service_never_got_is_dropped_when_they_opted_out(store, reg):
+    service = Service("send", DOWN, keys=True, read_back="sent")
+    key, services, reg = waits(store, reg, service)
+    await dispatch(store, reg, services)
+    store.set_contact("dana", "opted_out")
+    store.advance(later(store.now(), hours=1))
+    await recover(store, reg, services)
+    assert store.item(key)["status"] == "cancelled" and len(service.calls) == 1
+
+
+@pytest.mark.req("ONCE-07")
+async def test_without_a_way_to_look_it_up_a_key_is_trusted_for_a_day_and_then_the_owner_decides(store, reg):
+    service = Service("send", DOWN, keys=True)
+    key, services, reg = waits(store, reg, service, confirm=None)
+    await dispatch(store, reg, services)
+    for _ in range(48):
+        store.advance(later(store.now(), hours=1))
+        await recover(store, reg, services)
+    assert 20 < len(service.calls) < 30
+    (told,) = [i for i in store.items("ready") if "can't tell whether send-reply went out" in i["payload"]]
+    assert key[:12] in told["payload"] and "did it go out" in " ".join(waiting_for_owner(store))
+
+
+async def test_a_notice_that_gets_no_answer_does_not_cause_another_one(store, reg):
+    down = {"owner": Service("notify", DOWN, keys=True, read_back="notice", finds=DOWN)}
+    notify(store, reg, "hello", "A notice.")
+    await dispatch(store, reg, down)
+    for _ in range(10):
+        store.advance(later(store.now(), hours=1))
+        await recover(store, reg, down)
+        await dispatch(store, reg, down)
+    assert len(store.items("ready", "unknown", "sent")) == 1
+
+
+@pytest.mark.req("ONCE-09")
+async def test_a_case_goes_on_once_the_owner_says_what_became_of_a_send(store, reg):
+    service = Service("send")
+    key, services, reg = waits(store, reg, service)
+    store.move(key, "sending")
+    await recover(store, reg, services)
+    settle(store, reg, key[:12], True)
+    (result,) = [json.loads(e["body"]) for e in store.pending_events() if e["kind"] == "effect.result"][1:]
+    assert result["event"] == "reply.sent" and result["result"]["id"]
+    assert store.item(key)["status"] == "sent" and service.calls == []
+    with pytest.raises(NotOpen):
+        settle(store, reg, key, False)
+
+
+@pytest.mark.req("ONCE-09")
+async def test_a_send_the_owner_says_never_went_out_goes_out_once(store, reg):
+    service = Service("send")
+    key, services, reg = waits(store, reg, service)
+    store.move(key, "sending")
+    await recover(store, reg, services)
+    settle(store, reg, key, False)
+    await dispatch(store, reg, services)
+    assert store.item(key)["status"] == "sent" and len(service.calls) == 1
 
 
 async def test_an_interrupted_send_is_not_resent_while_the_switch_is_on(store, reg):

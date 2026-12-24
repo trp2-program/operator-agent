@@ -68,6 +68,11 @@ def test_two_live_prices_for_one_product_are_refused(reg):
     refused(reg, "harness-changes has 2 live versions")
 
 
+def test_two_agents_with_one_name_are_refused(reg):
+    shutil.copy(reg / "agents/research.yaml", reg / "agents/research-two.yaml")
+    refused(reg, "agent research appears 2 times")
+
+
 @pytest.mark.req("APPR-05")
 def test_a_rule_that_contradicts_an_active_one_is_refused(reg):
     new = {
@@ -220,3 +225,95 @@ def test_the_engine_code_names_no_stage_product_or_job():
         e.effect for j in r.jobs.values() for e in (j.closing, j.ordering, *j.follow_on) if e and e.effect
     }
     assert not names & _engine_strings()
+
+
+@pytest.mark.req("APPR-08")
+@pytest.mark.parametrize(
+    ("changes", "reason"),
+    [
+        (
+            {"price_cents": "product.offer.price_cents"},
+            "takes product.offer.price_cents from the product entry",
+        ),
+        ({"price_cents": "product.price_cents"}, "must take price_cents from the deal"),
+        ({"quantity": "case.id"}, "must take quantity from the deal"),
+    ],
+)
+def test_an_order_entry_takes_its_terms_from_what_they_agreed_to(reg, changes, reason):
+    change(reg / "effects/order-pilot.yaml", lambda d: d["derived"].update(changes))
+    assert reason in refused(reg)
+
+
+@pytest.mark.req("APPR-08", "SAFE-17")
+def test_what_a_job_orders_with_is_always_treated_as_an_order(reg):
+    change(reg / "effects/order-pilot.yaml", lambda d: d.update(action="buy_goods"))
+    assert "is not a place_order" in refused(reg)
+
+
+@pytest.mark.req("JOB-12")
+@pytest.mark.parametrize(
+    ("file", "text", "reason"),
+    [
+        ("jobs/sales.yaml", "id: sales\n  name: [", "jobs/sales.yaml: can't be read"),
+        ("rules.yaml", "- id: R1\n", "rules.yaml: must hold named fields"),
+        ("rules.yaml", "rules: R1\n", "rules.yaml: rules must be a list"),
+        ("rules.yaml", "rules: [R1]\n", "rules.yaml[0]"),
+        ("claims.yaml", "just a sentence", "claims.yaml: must hold named fields"),
+        ("owner.yaml", None, "owner.yaml: can't be read"),
+        ("products/harness-changes.yaml", b"id: \xff\xfe", "products/harness-changes.yaml: can't be read"),
+        ("skills/vague-need/SKILL.md", "---\nname: [\n---\nText", "skill vague-need: can't be read"),
+    ],
+)
+def test_a_file_that_cannot_be_read_is_refused_with_its_name(reg, file, text, reason):
+    path = reg / file
+    assert path.exists()
+    if text is None:
+        path.unlink()
+    else:
+        path.write_bytes(text if isinstance(text, bytes) else text.encode())
+    refused(reg, reason)
+
+
+@pytest.mark.req("JOB-12")
+@pytest.mark.parametrize(
+    "effect",
+    ["send-reply", "send-message", "notify-owner", "say-it-waits", "update-customer", "adjust-playbook"],
+)
+def test_the_effects_the_engine_asks_for_itself_must_be_there(reg, effect):
+    path = reg / f"effects/{effect}.yaml"
+    entry = path.read_text(encoding="utf-8")
+    path.unlink()
+    refused(reg, f"effect {effect} is missing")
+    path.write_text(entry, encoding="utf-8")
+    change(path, lambda d: d["params"].update(mood={"type": "string"}))
+    refused(reg, f"effect {effect}: the engine fills")
+
+
+@pytest.mark.req("JOB-12")
+@pytest.mark.parametrize("effect", ["book-call", "order-pilot"])
+def test_the_effect_a_job_closes_or_orders_with_takes_what_the_engine_fills(reg, effect):
+    change(reg / f"effects/{effect}.yaml", lambda d: d["params"].update(mood={"type": "string"}))
+    refused(reg, f"effect {effect}: the engine fills")
+
+
+@pytest.mark.req("JOB-13")
+@pytest.mark.parametrize(
+    ("states", "why"),
+    [
+        ({}, "must list the states"),
+        ({"queued": "open", "failed": "failed"}, "no state that means it is done"),
+        ({"queued": "open", "live": "done"}, "no state that means it failed"),
+        (
+            {"queued": "open", "live": "done", "failed": "failed", "late": "open"},
+            "late is a status of our own",
+        ),
+        (
+            {"queued": "open", "live": "done", "failed": "failed", "lost": "failed"},
+            "no words for status lost",
+        ),
+    ],
+)
+def test_the_states_of_an_order_are_checked(reg, states, why):
+    change(reg / "effects/order-pilot.yaml", lambda d: d.update(states=states))
+    with pytest.raises(RegistryError, match=why):
+        load(reg)

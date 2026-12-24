@@ -13,7 +13,6 @@ import httpx
 
 from operator_agent.connectors.base import CATALOG, CallFailed, CallUnknown
 from operator_agent.connectors.ours import SandboxService
-from operator_agent.core import vocab
 
 ORDER = {"order_id", "run_id", "kind", "client_name", "request_text"}
 KINDS = {"new_product", "change"}
@@ -148,8 +147,6 @@ class FactoryV1:
 
     async def read(self, operation: str, ref: str) -> dict | None:
         s = await self.tool(operation, {"order_id": ref})
-        if s["state"] not in vocab.ORDER_STATES:
-            raise CallUnknown(f"unknown state {s['state']}")
         if s["state"] == "failed" and "unknown order_id" in (s.get("note") or ""):
             return None
         return {"id": s["order_id"], "state": s["state"], "note": s.get("note")}

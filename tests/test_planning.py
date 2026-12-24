@@ -9,9 +9,10 @@ from operator_agent.agents.run import CUT, ContextError, context, tokens_in
 from operator_agent.connectors.ours import sandbox
 from operator_agent.core import memory
 from operator_agent.core.engine import Engine
+from operator_agent.core.errors import MAX_ATTEMPTS
 from operator_agent.core.store import Store
 from operator_agent.graph import MessagePath
-from operator_agent.models.pool import AllDown
+from operator_agent.models.pool import AllDown, NoModel, Refused, SomeDown
 from operator_agent.models.transport import Reply, Usage
 from operator_agent.planning import candidates
 from operator_agent.registry.loader import load
@@ -202,3 +203,93 @@ async def test_the_owner_hears_once_of_companies_that_no_job_is_for(tmp_path):
 def test_every_company_of_our_market_has_a_job():
     served = {s for j in REG.jobs.values() if j.planning for s in j.planning.segments}
     assert {p.segment for p in read_prospects()} <= served
+
+
+async def test_the_lead_may_ask_only_a_specialist_we_have_about_a_company_that_waits(tmp_path):
+    pool = Lead(
+        call("ask_specialist", specialist="oracle", company_ids=["co-1"]),
+        call("ask_specialist", specialist="research", company_ids=["co-1", "nobody"]),
+    )
+    store, engine = world(tmp_path, pool)
+    await engine.tick()
+    shown = [m[-1]["content"] for role, m in pool.calls if role == "lead"][1:3]
+    assert "refused: the specialists are research" in shown[0]
+    assert "nobody: not a company waiting to be planned" in shown[1] and "co-1: " in shown[1]
+    assert len(forecasts(store)) == 1
+
+
+# one thing that can't be done doesn't stop the others
+class Broken(Robot):
+    """Research fails for some companies, each known by a word in its facts."""
+
+    def __init__(self, error, *words):
+        super().__init__()
+        self.error, self.words = error, words
+
+    def _research(self, prompt, schema):
+        if any(w in prompt for w in self.words):
+            raise self.error
+        return super()._research(prompt, schema)
+
+    def asked(self, word) -> int:
+        return sum(word in m[1]["content"] for role, m in self.calls if role == "research")
+
+
+def told(store) -> list[str]:
+    rows = store.db.execute("SELECT payload FROM outbox WHERE effect='notify-owner'")
+    return [json.loads(r["payload"])["params"]["text"] for r in rows]
+
+
+def with_a_strange_one(tmp_path, pool):
+    store, engine = world(tmp_path, pool, NAMES[:4])
+    store.add_company("odd", "Odd Ones", "small-software-team", {"team": "4 engineers", "says": "zebra"})
+    return store, engine
+
+
+@pytest.mark.req("AGENT-07")
+@pytest.mark.parametrize("error", [NoModel("no usable answer"), RuntimeError("a bug"), SomeDown("one down")])
+async def test_one_company_nobody_can_research_does_not_hold_up_the_others(tmp_path, error):
+    store, engine = with_a_strange_one(tmp_path, Broken(error, "zebra"))
+    await engine.tick()
+    [f] = forecasts(store)
+    assert f["author"] == "lead" and sorted(json.loads(f["companies"])) == [*NAMES[:4], "odd"]
+    stages = dict(store.db.execute("SELECT subject, stage FROM cases").fetchall())
+    assert stages.pop("odd") == "new" and set(stages.values()) == {"researched"}
+    assert all(memory.entry(store, "work", c, "fit") for c in NAMES[:4])
+    [line] = [t for t in told(store) if "Odd Ones" in t]
+    assert "research" in line and "without it" in line
+    failed = [s for s in store.logged("step") if s["action"] == "failed"]
+    assert {(s["agent"], s["company"]) for s in failed} == {("code:research", "odd")}
+
+
+@pytest.mark.req("AGENT-07")
+async def test_research_that_fails_for_all_is_tried_again_and_then_done_without(tmp_path):
+    store, engine = world(tmp_path, Broken(NoModel("no usable answer"), "engineers"), NAMES[:3])
+    for _ in range(MAX_ATTEMPTS - 1):
+        await engine.tick()
+        assert forecasts(store) == [], "that is the service and not one company, so it may pass"
+    await engine.tick()
+    [f] = forecasts(store)
+    assert sorted(json.loads(f["companies"])) == NAMES[:3]
+    assert store.event(f["event"])["status"] == "done" and sum("without it" in t for t in told(store)) == 1
+
+
+@pytest.mark.req("AGENT-07", "ONCE-06")
+async def test_an_outage_at_one_company_waits_and_the_others_are_not_asked_twice(tmp_path):
+    pool = Broken(AllDown("no model answers"), "zebra")
+    store, engine = with_a_strange_one(tmp_path, pool)
+    for _ in range(MAX_ATTEMPTS + 1):
+        await engine.tick()
+        assert forecasts(store) == [] and len(store.pending_events()) == 1
+    pool.words = ()
+    await engine.tick()
+    assert len(forecasts(store)) == 1 and not any("without it" in t for t in told(store))
+    assert pool.asked("every week") == 2, "two companies have those words, and each was asked about once"
+
+
+@pytest.mark.req("AGENT-07")
+async def test_what_a_provider_refused_is_not_sent_again(tmp_path):
+    pool = Broken(Refused("stopped by a filter"), "zebra")
+    store, engine = with_a_strange_one(tmp_path, pool)
+    await engine.tick()
+    assert len(forecasts(store)) == 1 and pool.asked("zebra") == 1

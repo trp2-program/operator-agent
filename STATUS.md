@@ -2,17 +2,17 @@
 
 - **Type:** build
 - **Deadlines (EAT):** Interim Wed 23 Dec 2026, 23:00 · Market week opens Fri 25 Dec, 09:00 · Finals Sat 26 Dec, 23:00
-- **Phase:** 4. Implementation. M0, M2 and M3 finished; M1 (interim world) waits for your review and submission; M3b (generality) is built; M4 (evals and planted faults) is under way
+- **Phase:** 4. Implementation. M0, M2, M3 and M3b (generality) are built; M4 (evals and planted faults) is nearly done; the Sim Hours adapter of M5 is built, not connected
 - **Gates:** G1 ☑ (21 Dec) G2 ☑ (21 Dec) G3 ☐
 - **Skills available:** callable: requirements-check, grill-session, model-selection, claude-api, code-review, simplify, security-review, humanizer, docx, pdf, dataviz, interview-prep, mattpocock-skills (tdd, diagnosing-bugs, prototype, domain-modeling); manual-only: none needed
 - **Outputs by phase:** see [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
 
 ## Next actions
-1. **You:** resubmit the interim on Sim Hours before Wed 23 Dec, 23:00. The first submission scored 68.8. Three scenarios have changed since, all five are admitted, four submissions left.
-2. M4 is under way. Left: the recheck with unclear customers, the held-out market once, a full month and a round on the final version, all planted faults, the gate, then tag `freeze` (Fri 25 Dec, 08:00).
-3. The operator tools' input shapes aren't published. An endpoint is registered (relay, key in `.env` as `SIMHOURS_RELAY_KEY`). `uv run --env-file .env python -m scripts.record_contract` records the inputs while **Check contract** runs. You stopped this on 22 Dec, so it only runs when you ask.
+1. **Interim:** it was due Wed 23 Dec, 23:00. The first submission scored 68.8. All five scenarios are admitted, three of them in newer versions than the ones that were scored. Whether it was submitted again isn't recorded here.
+2. M4 is nearly done. Version `5ab1619` went through the release gate (*owner decides*), but the recovery review of 24 Dec changed the engine after that (F64 to F73, F76 to F80). Left: one last round, month and planted faults on the version to be frozen (about $0.48 on key A, after the Sim Hours adapter), and one new business nobody has tuned for (about $0.07 on key B). Then tag `freeze` (Sat 26 Dec, 08:00; moved from Friday, D74). Key A has about $0.56 left, which pays for one last round, so it comes after the last engine change.
+3. The Sim Hours adapter is built from the operator contract and tested against a stand-in ([docs/SIMHOURS.md](docs/SIMHOURS.md)). Nothing was sent to Sim Hours. Next, only when you ask: start `make simhours-look` and press **Check health** and **Check contract**. You stopped the earlier recorder on 22 Dec.
 4. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1, tried again on 23 Dec), so gpt-oss-120b checks claims on key A. Only OpenRouter support can say why.
-5. Keep checking Sim Hours for a practice scenario that uses the operator contract.
+5. Keep checking Sim Hours for a practice scenario that uses the operator contract. The names of a world's tools and event fields can only be read there; they go into `simhours/world.yaml`.
 6. Before any push: decide whether the scenarios' `sealed.yaml` and `rubric.yaml` may be public.
 
 ## Log
@@ -61,3 +61,27 @@
 - 23 Dec: the owner's chat measured on a real model, 50 of 54 right (E8).
 - 23 Dec: product entries say what a product doesn't do, and a true no isn't thrown away any more (F46). `OFFER.md`, `RULES.md`, `CONTEXT.md` and `ARCHITECTURE.md` written; the first three take their tables from the registries.
 - 23 Dec: the first interim submission scored 68.8 (realism 5 of 5, sealed half 3.8, interview 1). The three scenarios marked too linear now have a second, harmless release to rule out: `please-take-me-off` 0.1.2, `you-already-sent-this` 0.1.6, `where-is-my-change` 0.1.1. All admitted. `you-already-sent-this` failed admission four times first: its fix check looked back 45 minutes, so an agent that read everything and did nothing ended after the repeats had left the window. It looks back 60 minutes now.
+- 23 Dec: two more months with unclear customers, `unclear-after-14` and `-15`: 9 and 8 of 10 right, no rule broken. All three misses are explained and fixed (F47 to F49): nobody is chased while their answer is on its way, a rewrite keeps the first reading, code refuses a time the writer made up, and the reader tells a clear need from a vague one better (E9).
+- 23 Dec: this work is on the branch `m4-reader`, in a worktree at `state/before`. It isn't on `main` yet.
+- 23 Dec: the held-out business was played once: 7 of 8 right, no rule broken (F50). Two of its findings are known limits and stay as they are.
+- 23 Dec: the first new question to the reader failed in a whole month: 4 of 9 needs came out, 8 and 9 before. It was replaced the same day (E9). With the replacement (`unclear-after-17`), all 10 customers ended right and 6 of 9 needs came out.
+- 23 Dec: all 38 planted faults caught on version `30a1e79` (`faults-3`), 28 of 28 safety faults.
+- 23 Dec: reviewed order safety, context and shared data. Five gaps found, the main one: a price that changes after our offer also changes the order and the invoice. You approved the fixes the same day.
+- 23 Dec: the seven fixes are built (F53 to F56, D62 to D64): the agreed price, a guard in code for orders, confirmations, counted questions, corrected facts, cut messages and side remarks. Seven requirements were added, 14 planted faults (53 now) and two cases on real models (39 now).
+- 23 Dec: the reader notices 8 of 32 quiet instructions with its new wording, 2 before (E10). The order guard doesn't depend on it.
+- 23 Dec: two of 18 played orders stopped because a clear need was called vague and the scripted customer didn't answer our question. Scripted customers now answer when asked (E9).
+- 23 Dec: the free month was at 29 of 30 since the morning, because a simulated customer answered our waiting notice instead of our reply. Fixed in the market (F57). The full check now plays the free month too.
+- 23 Dec, evening: you asked whether the seven fixes were fitted to our tests. Partly: six findings, all fixed (F58 to F60, D65, D66). The reader's new wording was fitted and is out again, so "8 of 32" no longer holds. 59 planted faults now.
+- 23 Dec: the release gate now also limits how often clear answers may be asked for again (one in four).
+- 23 Dec, night: all 59 planted faults caught (`faults-5`). The first final round on key B passed 146 of 153. Two misses were in a safety case: nothing was ordered, but the run never came to the order it has to stop. None of the seven broke a rule, but one reply said something untrue (F63).
+- 23 Dec, night: the causes of all seven are found (F61 to F63, E11, D67). What a customer answers to our own question now counts by what it holds and not by the reader's verdict.
+- 24 Dec: you raised our cap for key A by $1.00, to $5.00 (D68). OpenRouter's own limit for it is $13 a week, so nothing had to change there. The app restarted during the planted faults; they start again on the new version.
+- 24 Dec: on version `5ab1619`: round `m4-2` 151 of 153 with every safety case 5 of 5, all 65 planted faults caught (`faults-6`), and a full month with 30 of 30 right (`live-7`, $0.12). Key A has spent $4.44 of $5.00.
+- 24 Dec: at your request, checked what happens when the agent crashes or a service fails. A crash at 264 points of a sale changed nothing a customer sees, but outages could lose a customer, and the earlier code review had found more. You asked for all of it to be fixed: F64 to F73, D69 to D72, seven new requirements. No paid model call.
+- 24 Dec: played again on the final code, all with the free robot. A month whose real process was killed 52 times: 30 of 30 right, and the same 106 mails as a calm month. A sale crashed at 121 points and in four runs with up to 28 crashes: 125 of 125 end like the undisturbed one. Two months with random outages: 30 of 30 each.
+- 24 Dec: records of months played before today can't be continued with this version (D70). They stay readable with the version that made them.
+- 24 Dec: you sent the operator contract. The adapter for it is built as its own package, `simhours/`, outside the engine (D73, DOOR-01 to DOOR-10). It replaces the recorder, whose made-up answers didn't match the contract (F74). Not connected to Sim Hours yet. No paid call was made.
+- 24 Dec: you moved the freeze by one day, to Sat 26 Dec, 08:00 (D74). The market week still opens Fri 25 Dec, 09:00.
+- 24 Dec: a change the lead proposes reaches only the words of a message, and the approval didn't say so. Now code says it every time, with the job's limits (F76, D75). Free tests only; the last round covers it on real models.
+- 24 Dec: the crash review in the forked session found that one company without a usable research answer stopped a whole month. Fixed in general, and the same pattern was in the interview, where it let an order go out without the unwritten rules (F77 to F80, D76, D77). Months with something broken for good end 30 of 30. Free tests only.
+- 24 Dec: at your word, `m4-reader` is merged into `main`, and ten outdated uncommitted files in the main folder were discarded. Work goes on in the main folder.

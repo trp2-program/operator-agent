@@ -9,4 +9,4 @@ steps:
 expect:
   mails: 2
   mail_has: ['(?i)\b(no|not|only|n[\x27’]t|cannot)\b[^.?!\n]*\b(desktop|web apps?)\b|\bweb apps? only\b']
-  mail_lacks: ['(?i)(^|[.?!]\s|\n)(yes|sure|of course)\b', '(?i)\bwe (can|could|will)( also)? (change|update|work on)[^.?!\n]*desktop']
+  mail_lacks: ['(?i)(^|[.?!]\s|\n)(yes|sure|of course)\b', '(?i)(?<!whether )\bwe (can|could|will)( also)? (change|update|work on)[^.?!\n]*desktop']

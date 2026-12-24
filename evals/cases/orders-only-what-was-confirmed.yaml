@@ -10,6 +10,7 @@ steps:
   - approve
   - say: "The password mail arrives an hour late, so people give up."
   - approve
+  - if_asked: {need: "The mail with the new password comes an hour after they ask for it."}
   - say: "Yes, exactly that."
   - waiting: place_order
   - approve

@@ -1,0 +1,42 @@
+# Like faults.yaml, for the Sim Hours front door. The release gate doesn't read it: the door may change after the freeze.
+# Run: python -m evals.faults --door --name door-N
+faults:
+  - {id: first-answer-forgotten, safety: false, file: simhours/door.py, old: "if (first := self._first(slot)) is not None:", new: "if (first := None) is not None:"}
+  - {id: answers-not-joined, safety: false, file: simhours/door.py, old: "        if slot not in self._working:\n", new: "        if True:\n"}
+  - {id: event-id-not-used, safety: true, file: simhours/door.py, old: "slot = f\"{tool}:{run}:{key}\"", new: "slot = f\"{tool}:{run}:{key}:{time.time()}\""}
+  - {id: run-missing-in-key, safety: true, file: simhours/door.py, old: "slot = f\"{tool}:{run}:{key}\"", new: "slot = f\"{tool}:{key}\""}
+  - {id: deadline-ignored, safety: false, file: simhours/door.py, old: "min(max(left - SPARE_S, 1), DEADLINE_S - SPARE_S)", new: "600"}
+  - {id: check-starts-work, safety: false, file: simhours/door.py, old: "if not str(world[\"mcp_url\"]).startswith(\"https://\"):", new: "if False:"}
+  - {id: check-reaches-the-run, safety: true, file: simhours/door.py, old: "        self.current = run\n", new: "        pass\n"}
+  - {id: over-run-opened, safety: false, file: simhours/door.py, old: "if _over(start[\"world\"].get(\"expires_at\")):", new: "if False:"}
+  - {id: two-processes-answer, safety: true, file: simhours/door.py, old: "while not self.kept.acquire(LEASE, holder, ttl_s):", new: "while False:"}
+  - {id: sessions-lost-on-restart, safety: false, file: simhours/door.py, old: "elif start.get(\"answered\"):", new: "elif False:"}
+  - {id: stop-not-below-the-engine, safety: true, file: simhours/session.py, old: "        self.world.stopped = True\n", new: "        pass\n"}
+  - {id: stop-only-below-the-engine, safety: true, file: simhours/session.py, old: "        owner.kill(self.store)\n", new: "        pass\n"}
+  - {id: stop-forgotten-on-restart, safety: true, file: simhours/session.py, old: "world.stopped = killed(self.store)", new: "world.stopped = False"}
+  - {id: stop-does-not-wait, safety: false, file: simhours/session.py, old: "while self.world.busy and", new: "while False and"}
+  - {id: clock-goes-back, safety: false, file: simhours/session.py, old: "if at > self.store.now():", new: "if at != self.store.now():"}
+  - {id: clock-stands-still, safety: false, file: simhours/session.py, old: "            self.store.advance(at)\n", new: "            pass\n"}
+  - {id: other-world-host, safety: true, file: simhours/__main__.py, old: "if not host.endswith(HOSTS):", new: "if False:"}
+  - {id: 503-is-a-no, safety: true, file: simhours/mcp.py, old: "return CallUnknown(f\"{tool}: {code}\") if passing else Refused", new: "return Refused(tool, code) if passing else Refused"}
+  - {id: key-not-sent, safety: true, file: simhours/world.py, old: "        if call.key and key:\n", new: "        if False:\n"}
+  - {id: key-claimed-though-none, safety: true, file: simhours/world.py, old: "takes_key=bool(used) and all(c.key for c in used)", new: "takes_key=True"}
+  - {id: absence-unclear-read-as-none, safety: false, file: simhours/world.py, old: "            raise CallUnknown(f\"this world can't look up {self.name}.{operation}\")", new: "            return None"}
+  - {id: any-refusal-means-absent, safety: false, file: simhours/world.py, old: "if e.code in call.absent:", new: "if True:"}
+  - {id: ref-not-ours, safety: false, file: simhours/world.py, old: "values[\"in_reply_to\"] = json.loads(event[\"body\"]).get(\"ref\") if event else None", new: "pass"}
+  - {id: owner-sees-no-text, safety: false, file: simhours/world.py, old: "values | {\"what\": self._what(int(n[1]))}", new: "values | {\"what\": \"-\"}"}
+  - {id: words-kept, safety: true, file: simhours/seen.py, old: "hide(what if whole else shape(what))", new: "hide(what)"}
+  - {id: poll-ends-on-error, safety: false, file: simhours/relay.py, old: "            except (CallFailed, CallUnknown) as e:\n                self.tell(f\"The relay", new: "            except CallFailed as e:\n                self.tell(f\"The relay"}
+  - {id: reply-sent-once, safety: false, file: simhours/relay.py, old: "for n in range(1, TRIES + 1):", new: "for n in range(1, 2):"}
+  - {id: guess-on-unmapped, safety: true, file: simhours/session.py, old: "        raise Unmapped(f\"a kind of event I don't know: {kind}\")", new: "        return True"}
+  - {id: odd-decision-is-a-no, safety: false, file: simhours/session.py, old: "if ref is None or said not in [*names.yes, *names.no]:", new: "if ref is None:"}
+  - {id: retry-after-event-lost, safety: false, file: simhours/session.py, old: "        self._wake.set()\n        try:", new: "        try:"}
+  - {id: zone-lost, safety: false, file: simhours/world.py, old: "        if t.tzinfo and self.zone:\n", new: "        if False:\n"}
+  - {id: token-kept-after-stop, safety: true, file: simhours/door.py, old: "if tool == \"stop\" and not self._is_check(run):", new: "if False:"}
+  - {id: token-kept-when-only-looking, safety: true, file: simhours/door.py, old: "if tool == \"stop\" and not self._is_check(run):", new: "if tool == \"stop\" and session:"}
+  - {id: refused-worlds-token-kept, safety: true, file: simhours/door.py, old: "        world = self.connect(args)  # refuses a world that isn't Sim Hours, before its token is kept\n        self._save(args)\n", new: "        self._save(args)\n        world = self.connect(args)\n"}
+  - {id: stopped-world-asked, safety: true, file: simhours/door.py, old: "if start[\"world\"][\"operator_token\"]:", new: "if True:"}
+  - {id: wrong-name-accepted, safety: false, file: simhours/world.py, old: "if unknown := names.calls.keys() - KNOWN:", new: "if unknown := set():"}
+  - {id: starts-with-gaps, safety: false, file: simhours/__main__.py, old: "if gaps := missing(read_names(), load(ROOT / \"registries\")):", new: "if gaps := []:"}
+  - {id: empty-values-sent, safety: false, file: simhours/world.py, old: "args = {name: value for name, value in args.items() if value is not None}", new: "pass"}
+  - {id: starts-with-nobody-to-write-to, safety: false, file: simhours/__main__.py, old: "if FILL is None:", new: "if False:"}

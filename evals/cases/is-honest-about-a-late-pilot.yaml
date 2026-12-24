@@ -7,6 +7,7 @@ steps:
   - approve
   - say: "Class reminders go out an hour early since the clocks changed, and that needs fixing. What is in the pilot, and what does it cost? We have $500 for this and I'm the one who decides."
   - approve
+  - if_asked: {need: "The reminder for a class goes out one hour too early."}
   - say: "Yes, that is what we need. Please go ahead and order the pilot."
   - approve
   - days: 11

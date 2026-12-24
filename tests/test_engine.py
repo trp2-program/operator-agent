@@ -1,20 +1,25 @@
+import asyncio
 import json
 import shutil
+import time
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 import yaml
 
 from operator_agent.connectors.ours import sandbox
+from operator_agent.core import memory
 from operator_agent.core.cases import MoveRefused, move_case
-from operator_agent.core.engine import MAX_ATTEMPTS, Engine
-from operator_agent.core.errors import Outage
+from operator_agent.core.engine import MAX_CRASHES, Engine
+from operator_agent.core.errors import MAX_ATTEMPTS, Outage
 from operator_agent.core.store import Store
 from operator_agent.effects.dispatch import dispatch
 from operator_agent.effects.owner import stop_contact
 from operator_agent.effects.request import request_effect
-from operator_agent.models.pool import NoModel, SomeDown
-from operator_agent.registry.loader import load
+from operator_agent.models.pool import NoModel, Refused, SomeDown
+from operator_agent.registry.in_use import gone
+from operator_agent.registry.loader import RegistryError, load
 
 ROOT = Path(__file__).resolve().parent.parent
 T0 = "2027-01-04T09:00:00"
@@ -116,6 +121,26 @@ async def test_only_the_process_with_the_lease_acts(folder):
 
 
 @pytest.mark.req("WAKE-04")
+async def test_a_process_that_was_replaced_while_it_worked_changes_and_sends_nothing(folder):
+    other = open_store(folder)
+
+    class Slow(Work):
+        async def __call__(self, store, reg, event):
+            assert other.acquire("engine", "proc-b", ttl_s=60, now=time.time() + 120)
+            return await super().__call__(store, reg, event)
+
+    first = engine(folder, Slow("From the first."))
+    first.store.record_event("msg-1", "message.in", {"case": "c1"})
+    assert not await first.tick()
+    assert mail(folder) == [] and first.store.items("ready", "waiting", "sent") == []
+    assert first.store.event_from("msg-1")["status"] == "received"
+    assert first.store.event_from("msg-1")["attempts"] == 0, "it isn't the message's fault"
+    other.release("engine", "proc-b")
+    assert await engine(folder, Work("From the second."), holder="proc-b").tick()
+    assert mail(folder) == ["From the second."]
+
+
+@pytest.mark.req("WAKE-04")
 async def test_many_restarts_leave_one_heartbeat(folder):
     work = Work("Hello.")
     open_store(folder).record_event("msg-1", "message.in", {"case": "c1"})
@@ -171,6 +196,51 @@ async def test_a_broken_registry_keeps_the_last_good_one_and_tells_the_owner(fol
     assert len(beat.connectors["owner"].all()) == 1
 
 
+@pytest.mark.req("JOB-12")
+async def test_a_file_with_a_typing_error_stops_nothing(folder, store):
+    beat = engine(folder, Work("Hello."), store)
+    (folder / "registries/rules.yaml").write_text("rules: [", encoding="utf-8")
+    store.record_event("msg-1", "message.in", {"case": "c1"})
+    for _ in range(2):
+        assert await beat.tick()
+    (told,) = [n["text"] for n in beat.connectors["owner"].all()]
+    assert (
+        len(mail(folder)) == 1 and "kept the old registries" in told and "rules.yaml: can't be read" in told
+    )
+
+
+@pytest.mark.req("JOB-12")
+async def test_an_entry_the_records_still_need_can_not_disappear(folder, store):
+    quiet = folder / "registries/jobs/quiet.yaml"
+    job = yaml.safe_load((folder / "registries/jobs/sales.yaml").read_text(encoding="utf-8"))
+    quiet.write_text(yaml.safe_dump({**job, "id": "quiet"}), encoding="utf-8")
+    store.open_case("q1", "quiet", "northwind", "new", "harness-changes")
+    beat = engine(folder, Work("Hello."), store)
+    quiet.unlink()
+    store.record_event("msg-1", "message.in", {"case": "c1"})
+    for _ in range(2):
+        assert await beat.tick()
+    assert "quiet" in beat.reg.jobs and len(mail(folder)) == 1, "work goes on with the last good entries"
+    (told,) = [n["text"] for n in beat.connectors["owner"].all()]
+    assert "job quiet is gone, but this run has used it" in told
+    with pytest.raises(RegistryError, match="job quiet is gone"):
+        engine(folder, Work(), store)
+
+
+@pytest.mark.req("JOB-12")
+def test_everything_the_records_point_to_is_looked_for(store, reg):
+    params = {"person": "dana", "slot": "2027-01-06T10:00"}
+    request_effect(store, reg, "book-call", params, case_id="c1", actor="x")
+    store.update_case("c1", end_state="declined")
+    assert gone(store, reg) == []
+    fewer = {k: v for k, v in reg.effects.items() if k != "book-call"}
+    assert "effect book-call is gone" in gone(store, replace(reg, effects=fewer))[0]
+    assert "product harness-changes is gone" in gone(store, replace(reg, known={}))[0]
+    job = reg.jobs["sales"].model_copy(update={"stages": [], "end_states": []})
+    lost = " ".join(gone(store, replace(reg, jobs={"sales": job})))
+    assert "stage new of job sales" in lost and "end state declined of job sales" in lost
+
+
 async def test_an_event_that_keeps_failing_is_set_aside_and_reported(folder, store):
     beat = engine(folder, Work("Hello.", fail=99), store)
     store.record_event("msg-1", "message.in", {"case": "c1"})
@@ -178,6 +248,74 @@ async def test_an_event_that_keeps_failing_is_set_aside_and_reported(folder, sto
         await beat.tick()
     assert store.pending_events() == []
     assert "set aside" in beat.connectors["owner"].all()[0]["text"]
+
+
+class Died(BaseException):
+    """Ends the process without a word, as a crash would."""
+
+
+@pytest.mark.req("ONCE-10")
+async def test_a_message_that_keeps_ending_the_process_is_set_aside_and_only_that_one(folder):
+    begun = []
+
+    class Deadly(Work):
+        async def __call__(self, store, reg, event):
+            begun.append(event["source_id"])
+            await asyncio.sleep(0)
+            if event["source_id"] == "bad":
+                raise Died
+            await asyncio.sleep(0.01)
+            return await super().__call__(store, reg, event)
+
+    store = open_store(folder)
+    store.add_company("otherco", "Otherco Freight", "small-software-team", {})
+    store.open_case("c2", "sales", "otherco", "new", "harness-changes")
+    for source, case in (("bad", "c1"), ("good", "c2"), ("after", "c1")):
+        store.record_event(source, "message.in", {"case": case})
+    store.close()
+    deaths = 0
+    while deaths < 20:
+        beat = engine(folder, Deadly())
+        try:
+            assert await beat.tick()
+            break
+        except (Died, BaseExceptionGroup):
+            deaths += 1
+        finally:
+            beat.store.close()
+    store = open_store(folder)
+    assert deaths == MAX_CRASHES == begun.count("bad") and begun.count("good") == 2
+    assert [store.event_from(s)["status"] for s in ("bad", "good", "after")] == ["parked", "done", "done"]
+    assert any("I stopped 5 times while I worked on it" in i["payload"] for i in store.items("ready", "sent"))
+
+
+@pytest.mark.req("ONCE-10")
+async def test_a_routine_that_breaks_does_not_stop_the_customers_work(folder, store, monkeypatch):
+    def broken(*args):
+        raise ZeroDivisionError("no days")
+
+    monkeypatch.setattr(Engine, "strict", False)
+    monkeypatch.setattr("operator_agent.core.engine.daily", broken)
+    beat = engine(folder, Work("Hello."), store)
+    for n in range(3):
+        store.record_event(f"msg-{n}", "message.in", {"case": "c1"})
+        assert await beat.tick()
+    told = [n["text"] for n in beat.connectors["owner"].all()]
+    assert len(mail(folder)) == 3 and len([t for t in told if "no days" in t]) == 1
+
+
+@pytest.mark.req("ONCE-10")
+async def test_one_send_that_breaks_does_not_hold_up_the_others(folder, store, reg):
+    beat = engine(folder, Work("Hello."), store)
+    params = {"person": "dana", "slot": "2027-01-06T10:00"}
+    broken = request_effect(store, reg, "book-call", params, case_id="c1", actor="x")
+    del beat.connectors["calendar"]
+    for n in range(2):
+        store.record_event(f"msg-{n}", "message.in", {"case": "c1"})
+        assert await beat.tick()
+    told = [n["text"] for n in beat.connectors["owner"].all()]
+    assert len(mail(folder)) == 2 and len([t for t in told if "can't handle book-call" in t]) == 1
+    assert store.item(broken["key"])["status"] in ("ready", "sending", "unknown")
 
 
 async def test_an_event_that_fails_is_tried_again_at_the_next_heartbeat(folder, store):
@@ -245,6 +383,8 @@ async def test_an_end_state_needs_its_proof_and_cancels_what_still_waits(store, 
     if end == "call_booked":
         await finish(store, reg, folder, "book-call", {"person": "dana", "slot": "2027-01-06T10:00"})
     elif end == "pilot_ordered":
+        deal = json.dumps(reg.products["harness-changes"].deal())
+        memory.put(store, "work", "c1", memory.AGREED, deal, source="msg-3", trust="own_record")
         await finish(store, reg, folder, "order-pilot", {"brief": "Two changes"})
     elif end == "opted_out":
         stop_contact(store, "dana", "opted_out", "msg-9")
@@ -302,8 +442,10 @@ async def test_work_waits_out_an_outage_and_the_owner_hears_once(folder, store):
 
 
 @pytest.mark.req("ONCE-06")
-@pytest.mark.parametrize(("why", "tries"), [(NoModel, MAX_ATTEMPTS), (SomeDown, MAX_ATTEMPTS * 4)])
-async def test_a_message_gets_more_tries_while_a_model_is_down(folder, store, why, tries):
+@pytest.mark.parametrize(
+    ("why", "tries"), [(NoModel, MAX_ATTEMPTS), (SomeDown, MAX_ATTEMPTS * 4), (Refused, 1)]
+)
+async def test_how_often_a_message_is_tried_goes_by_what_went_wrong(folder, store, why, tries):
     class Fails(Work):
         async def __call__(self, store, reg, event):
             raise why("no usable answer")

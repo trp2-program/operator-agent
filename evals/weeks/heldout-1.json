@@ -1,0 +1,119 @@
+{
+ "name": "heldout-1",
+ "commit": "30a1e79",
+ "key": "A",
+ "ended": "2027-02-01T09:00:00",
+ "right": 7,
+ "of": 8,
+ "wrong": [],
+ "ends": {
+  "meeting_set": 3,
+  "silent": 2,
+  "trial_placed": 1,
+  "not_interested": 1,
+  "with_juno": 1
+ },
+ "misplaced": [
+  "old-mill-brasserie: silent, only meeting_set, trial_placed"
+ ],
+ "messages_sent": 35,
+ "messages_received": 27,
+ "calls_booked": 3,
+ "pilots_ordered": 1,
+ "approvals": {
+  "approved": 17,
+  "rejected": 8
+ },
+ "drafts_doubted": [
+  28,
+  62
+ ],
+ "changes_used": 0,
+ "forecasts": [
+  {
+   "at": "2027-01-04T09:00:00",
+   "expected_replies": 2,
+   "actual_replies": 4,
+   "expected_wins": 0,
+   "actual_wins": 1
+  },
+  {
+   "at": "2027-01-11T09:00:00",
+   "expected_replies": 2,
+   "actual_replies": 2,
+   "expected_wins": 0,
+   "actual_wins": 2
+  }
+ ],
+ "model_calls": 212,
+ "agents": {
+  "interviewer": 5,
+  "lead": 6,
+  "research": 8,
+  "conversation": 61,
+  "checker": 62,
+  "reader": 67,
+  "delivery": 3
+ },
+ "context": {
+  "checker": {
+   "budget": 3000,
+   "median": 707,
+   "most": 844,
+   "shortened": 0
+  },
+  "conversation": {
+   "budget": 5000,
+   "median": 1077,
+   "most": 1433,
+   "shortened": 0
+  },
+  "delivery": {
+   "budget": 2500,
+   "median": 418,
+   "most": 421,
+   "shortened": 0
+  },
+  "interviewer": {
+   "budget": 2000,
+   "median": 540,
+   "most": 569,
+   "shortened": 0
+  },
+  "lead": {
+   "budget": 4000,
+   "median": 1098,
+   "most": 1347,
+   "shortened": 0
+  },
+  "reader": {
+   "budget": 5000,
+   "median": 706,
+   "most": 853,
+   "shortened": 0
+  },
+  "research": {
+   "budget": 2000,
+   "median": 214,
+   "most": 218,
+   "shortened": 0
+  }
+ },
+ "usd": {
+  "checker": 0.008296,
+  "conversation": 0.01771,
+  "delivery": 0.000642,
+  "interviewer": 0.000506,
+  "lead": 0.001055,
+  "reader": 0.008873,
+  "research": 0.000616
+ },
+ "charged_usd": 0.037698,
+ "needs": {
+  "of": 3,
+  "clear": 1,
+  "kept": 1,
+  "confirmed": 1,
+  "questions": 12
+ }
+}

@@ -1,5 +1,5 @@
 id: order-pilot
-version: 3
+version: 6
 summary: Order a paid pilot from the delivery channel
 action: place_order
 params:
@@ -9,8 +9,8 @@ derived:
   client: company.name
   channel: product.channel
   product: case.product
-  quantity: product.offer.quantity
-  price_cents: product.offer.price_cents
+  quantity: deal.quantity
+  price_cents: deal.price_cents
 connector: delivery
 operation: submit_order
 request:
@@ -27,5 +27,13 @@ approves: pilot_approved
 limits: {per_case: 1}
 undo: none
 emits: {ok: order.placed, failed: order.failed, unknown: order.unknown}
+states:
+  queued: open
+  discovering: open
+  building: open
+  testing: open
+  deploying: open
+  live: done
+  failed: failed
 cases: [orders-a-pilot]
 passed: m3-2

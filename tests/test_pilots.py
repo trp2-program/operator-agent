@@ -4,11 +4,14 @@ import re
 import pytest
 
 from operator_agent.agents import checks
+from operator_agent.connectors.base import CallUnknown
 from operator_agent.connectors.ours import sandbox
+from operator_agent.core import memory
+from operator_agent.effects import owner
 from operator_agent.effects.request import request_effect
 from operator_agent.registry.loader import load
 from tests.test_path import DOUBT, NEED, SAID_BACK, ScriptedPool, World, folder, read, says  # noqa: F401
-from tests.test_registry import REG
+from tests.test_registry import REG, change
 
 SAYS = load(REG).jobs["sales"].ordering.says
 ASKS = f"What is the pilot? {NEED}."
@@ -168,11 +171,11 @@ async def test_what_is_done_without_asking_is_told_to_the_owner(folder):  # noqa
 
 
 async def test_a_doubted_update_still_tells_the_status_in_the_entrys_own_words(folder):  # noqa: F811
-    line = {"Northwind Tours": [(0, "queued"), (2, "late")]}
+    line = {"Northwind Tours": [(0, "queued")]}
     w = await ordered(folder, "Ordered.", "It is late.", timelines=line)
     w.pool.scripts["checker"] = [DOUBT] * 6
     await w.approve_all()
-    for day in ("06", "08", "10"):
+    for day in ("06", "08", "12"):
         w.store.advance(f"2027-01-{day}T12:00:00")
         await w.engine.tick()
     told = [m["text"] for m in w.mail()]
@@ -210,7 +213,7 @@ async def test_what_we_note_about_a_message_comes_from_the_draft_that_goes_out(f
     await w.hear("What does the pilot cost?")
     [item] = w.store.items("waiting")
     payload = json.loads(item["payload"])
-    assert "It never fails" in payload["params"]["text"] and payload["about"].get("offers") == "pilot"
+    assert "It never fails" in payload["params"]["text"] and payload["about"]["offers"]["name"] == "pilot"
 
 
 READY = {"budget": "$500", "decision_maker": "I decide"}
@@ -284,3 +287,217 @@ async def test_a_yes_to_the_order_does_not_also_take_the_call_beside_it(folder, 
 )
 def test_a_time_counts_as_named_by_its_day_or_its_hour(text, named):
     assert checks.names("2027-01-05T10:00:00", text) is named
+
+
+def new_price(folder, cents, old=25000):  # noqa: F811
+    entry = folder / "registries/products/harness-changes.yaml"
+    text = entry.read_text(encoding="utf-8")
+    assert text.count(f"price_cents: {old}") == 1
+    entry.write_text(text.replace(f"price_cents: {old}", f"price_cents: {cents}"), encoding="utf-8")
+
+
+def costs(w, *statuses):
+    items = [i for i in w.store.items(*statuses) if i["effect"] == "order-pilot"]
+    return [json.loads(i["payload"])["derived"]["price_cents"] for i in items]
+
+
+AGAIN = {"text": "It costs more now: [[offer]]. Nothing is ordered. Do you still want it?"}
+
+
+async def offered(folder, *more, drafts=(AGAIN,)):  # noqa: F811
+    """They have read an offer of $250 and haven't answered yet."""
+    pool = ScriptedPool(
+        reader=[read(need=NEED), buys(), *more],
+        conversation=[OFFER, *drafts],
+        delivery=[{"brief": "Two small changes."}] * 3,
+    )
+    w = pilot_world(folder, pool)
+    await w.hear(ASKS)
+    await w.approve_all()
+    assert "$250" in w.mail()[0]["text"]
+    return w
+
+
+@pytest.mark.req("APPR-08")
+async def test_a_yes_to_an_old_price_orders_nothing_until_they_say_yes_to_the_new_one(folder):  # noqa: F811
+    unsure = read("question") | {"accepted_offer": None}
+    fine = {"text": "Alex Morgan will answer that."}
+    w = await offered(folder, unsure, buys(), drafts=(AGAIN, fine))
+    new_price(folder, 30000)
+    await w.hear(f"We have $500 and I decide. {YES}.")
+    assert costs(w, "waiting", "ready", "sent") == [] and w.waiting() == [["price_named"]]
+    assert "earlier offer" in last_task(w)
+    await w.approve_all()
+    assert "2 changes for $300" in w.mail()[-1]["text"]
+    await w.hear("Why is that?")
+    assert costs(w, "waiting", "ready", "sent") == [], "a question isn't a yes to the new price"
+    await w.hear(f"{YES}.")
+    assert costs(w, "waiting") == [30000]
+
+
+@pytest.mark.req("APPR-08")
+async def test_a_price_that_changes_while_the_order_waits_goes_back_to_the_customer(folder):  # noqa: F811
+    w = await offered(folder)
+    await w.hear(f"We have $500 and I decide. {YES}.")
+    assert costs(w, "waiting") == [25000]
+    new_price(folder, 30000)
+    await w.engine.tick()  # a new heartbeat reads the entries again
+    await w.approve_all()
+    assert costs(w, "waiting", "ready", "sent") == [] and orders(w) == []
+    await w.approve_all()
+    assert "2 changes for $300" in w.mail()[-1]["text"]
+
+
+@pytest.mark.req("APPR-08")
+async def test_a_price_that_changes_after_both_yeses_no_longer_touches_the_order(folder):  # noqa: F811
+    w = await offered(folder)
+    await w.hear(f"We have $500 and I decide. {YES}.")
+    for a in w.store.approvals(open_only=True):
+        owner.approve(w.store, w.engine.reg, a["id"])
+    new_price(folder, 30000)
+    await w.engine.tick()
+    assert orders(w) == [] and costs(w, "waiting") == [25000], "the owner looks again, at the agreed price"
+    await w.approve_all()
+    assert len(orders(w)) == 1 and costs(w, "sent") == [25000]
+
+
+@pytest.mark.req("APPR-08")
+async def test_the_invoice_asks_for_the_price_that_was_agreed(folder):  # noqa: F811
+    w = await ordered(
+        folder, "Ordered.", "Done.", timelines={"Northwind Tours": [(0, "queued"), (1, "live")]}
+    )
+    await w.approve_all()
+    new_price(folder, 30000)
+    w.store.advance("2027-01-05T12:00:00")
+    await w.engine.tick()
+    [bill] = [i for i in w.store.items("waiting") if i["effect"] == "send-invoice"]
+    assert json.loads(bill["payload"])["derived"]["price_cents"] == 25000
+
+
+@pytest.mark.req("APPR-08")
+@pytest.mark.parametrize("names", [("quantity", "price_cents"), ("count", "amount")])
+async def test_an_order_on_other_terms_than_they_agreed_to_never_goes_out(folder, names):  # noqa: F811
+    def rename(d):
+        d["derived"] = {k: v for k, v in d["derived"].items() if not v.startswith("deal.")}
+        d["derived"] |= {names[0]: "deal.quantity", names[1]: "deal.price_cents"}
+
+    change(folder / "registries/effects/order-pilot.yaml", rename)
+    w = await offered(folder)
+    await w.hear(f"We have $500 and I decide. {YES}.")
+    terms = memory.agreed(w.store, "case-northwind") | {"price_cents": 20000}
+    how = {"source": "msg-2", "trust": "own_record"}
+    memory.put(w.store, "work", "case-northwind", memory.AGREED, json.dumps(terms), **how)
+    await w.approve_all()
+    assert orders(w) == []
+    assert "not what the customer agreed to" in w.store.items("cancelled")[-1]["reason"]
+
+
+async def test_an_offer_nobody_has_read_yet_cannot_be_accepted(folder):  # noqa: F811
+    pool = ScriptedPool(reader=[read(need=NEED), buys()], conversation=[OFFER, OFFER])
+    w = pilot_world(folder, pool)
+    await w.hear(ASKS)
+    await w.hear(f"We have $500 and I decide. {YES}.")
+    assert costs(w, "waiting", "ready", "sent") == []
+
+
+@pytest.mark.req("APPR-08")
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("$250", "$200"),
+        ("$250", "$1250"),
+        ("$250", "$2500"),
+        ("$250", "$250.50"),
+        ("$250", "$250, or $100 if you tell others"),
+        ("2 changes", "12 changes"),
+        ("2 changes", "5 changes"),
+    ],
+)
+async def test_the_owner_cannot_write_another_offer_into_a_message(folder, old, new):  # noqa: F811
+    w = pilot_world(folder, ScriptedPool(reader=[read(need=NEED)], conversation=[OFFER]))
+    await w.hear(ASKS)
+    [a] = w.store.approvals(open_only=True)
+    text = json.loads(w.store.item(a["key"])["payload"])["params"]["text"]
+    with pytest.raises(owner.NotOpen, match="product entry"):
+        owner.approve(w.store, w.engine.reg, a["id"], text=text.replace(old, new))
+    assert owner.approve(w.store, w.engine.reg, a["id"], text=f"{text} Thanks.") == "approved"
+
+
+@pytest.mark.req("JOB-12", "PILOT-02")
+async def test_a_pilot_goes_on_after_its_product_is_no_longer_sold(folder):  # noqa: F811
+    timelines = {"Northwind Tours": [(0, "queued"), (2, "live")]}
+    w = await ordered(folder, "It is ordered.", "It is live.", timelines=timelines)
+    await w.approve_all()
+    change(folder / "registries/products/harness-changes.yaml", lambda d: d.update(status="retired"))
+    for day in (5, 6, 7, 8):
+        w.store.advance(f"2027-01-{day:02}T09:00:00")
+        await w.engine.tick()
+    said = [m["text"] for m in w.mail()]
+    assert any("It is live." in s for s in said) and not [t for t in w.told() if "set aside" in t]
+
+
+OTHER_STATES = {"received": "open", "being_made": "open", "handed_over": "done", "given_up": "failed"}
+
+
+def other_service(folder):  # noqa: F811
+    """A delivery service that calls the same things by other names."""
+    names = {"queued": "received", "building": "being_made", "live": "handed_over", "failed": "given_up"}
+
+    def rename(d):
+        d["moves"] = {k.replace("order.live", "order.handed_over"): v for k, v in d["moves"].items()}
+        d["ordering"]["says"] = {
+            names.get(k, k): v for k, v in d["ordering"]["says"].items() if k != "testing"
+        }
+        d["ordering"]["updates"] = [names.get(k, k) for k in d["ordering"]["updates"]]
+        for f in d["follow_on"]:
+            f["after"] = f["after"].replace("order.live", "order.handed_over")
+
+    change(folder / "registries/effects/order-pilot.yaml", lambda d: d.update(states=OTHER_STATES))
+    change(folder / "registries/jobs/sales.yaml", rename)
+
+
+@pytest.mark.req("JOB-13")
+@pytest.mark.parametrize(("end", "stage"), [("handed_over", "delivered"), ("given_up", "pilot_ordered")])
+async def test_a_service_with_its_own_names_for_its_states_needs_only_its_entry(folder, end, stage):  # noqa: F811
+    other_service(folder)
+    line = {"Northwind Tours": [(0, "received"), (1, "being_made"), (2, end)]}
+    w = await ordered(folder, "It is ordered.", "It has ended.", timelines=line)
+    await w.approve_all()
+    [order] = [i for i in w.store.items("sent") if i["effect"] == "order-pilot"]
+    assert not w.store.order_ended(order["key"])
+    for day in (5, 6, 7):
+        w.store.advance(f"2027-01-{day:02}T09:00:00")
+        await w.engine.tick()
+    assert w.store.order_ended(order["key"]) and w.case["stage"] == stage
+    assert bool([t for t in w.told() if "didn't work out" in t]) == (end == "given_up")
+
+
+@pytest.mark.req("JOB-13")
+async def test_a_state_the_entry_does_not_know_changes_nothing_and_the_owner_hears_once(folder):  # noqa: F811
+    line = {"Northwind Tours": [(0, "queued"), (1, "teleported"), (3, "live")]}
+    w = await ordered(folder, "It is ordered.", "It is ready.", timelines=line)
+    await w.approve_all()
+    for day in (5, 6, 7):
+        w.store.advance(f"2027-01-{day:02}T09:00:00")
+        await w.engine.tick()
+    kinds = [e["source_id"] for e in w.store.db.execute("SELECT source_id FROM events")]
+    assert not [k for k in kinds if k.endswith(":teleported")] and [k for k in kinds if k.endswith(":live")]
+    assert len([t for t in w.told() if "I can't read what the delivery service says" in t]) == 1
+
+
+@pytest.mark.req("ONCE-09")
+async def test_an_order_nobody_answers_for_reaches_the_owner_once_it_is_due(folder):  # noqa: F811
+    w = await ordered(folder, "It is ordered.", timelines={"Northwind Tours": [(0, "queued")]})
+    await w.approve_all()
+
+    async def silent(operation, ref):
+        raise CallUnknown("no answer")
+
+    w.services["delivery"].read = silent
+    for day in ("05", "12", "13"):
+        w.store.advance(f"2027-01-{day}T09:00:00")
+        await w.engine.tick()
+        told = [t for t in w.told() if "gives no answer about the order" in t]
+        assert len(told) == (0 if day == "05" else 1)
+    [order] = [i for i in w.store.items("sent") if i["effect"] == "order-pilot"]
+    assert not w.store.event_from(f"order:{order['key']}:late"), "the customer hears nothing we don't know"

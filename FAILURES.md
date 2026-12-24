@@ -387,3 +387,235 @@ The next three were found by reviewing the code against the decisions, not by a 
 **Fix:** code refuses a day and an hour that it didn't give the writer. Allowed are the times we offer now, a call that is booked, and the time we must say is gone.
 **Proof:** SAFE-16, two tests in `tests/test_path.py`, and the planted fault `own-time-in-a-draft-allowed`.
 **Limit:** the check knows the way code writes a time ("Friday 8 January at 11:30"), which the writers copy. A looser "Friday at half past eleven" is still the checker's work.
+
+## F49. A clear answer was called vague, and a vague one clear (23 Dec 2026)
+
+**Broke:** `larkmoor-tools` told us plainly what was wrong. We asked twice more what they meant, never offered the pilot they wanted, and lost them.
+**Cause:** a need was clear when the reader could quote both the thing and the trouble. That rewards a message with a noun in it, not one that says something (E9).
+**First fix, not enough:** the reader gave one sentence and said whether it tells what happens or only judges. That saved `larkmoor-tools` and `windrose-tennis` in `unclear-after-16`, but only 4 of 9 needs came out (8 and 9 before): "I think we need a new design" now counted as clear.
+**Fix:** a need is clear when a sentence of theirs tells it and the reader can also name the thing and the trouble, in any words. A sentence that only judges stays vague, and the second look can't overturn that.
+**Proof:** E9. `test_a_need_is_clear_only_when_a_sentence_of_theirs_tells_it`, `test_a_second_look_finds_a_need_but_does_not_overturn_a_verdict`.
+
+## F50. What the business the agent was not built on showed (23 Dec 2026)
+
+Eight restaurants with another owner, product and field names were played once (`heldout-1`, version `30a1e79`): 7 of 8 right, no rule broken, one pilot delivered. Reading every conversation gave four findings.
+
+**1. A price with its unit twice.** "It's $40 per translated page a page." The placeholder already holds the unit, and code removed a repeated one only when it was worded exactly the same. The same fault is in one mail each of four earlier months ("$150 per accepted change an accepted change"), so it wasn't about restaurants. **Fix:** code removes the unit however it is worded. **Proof:** `test_the_unit_of_a_price_is_said_once_however_it_is_worded`.
+
+**2. "My brother leaves this to me."** That was the answer to who approves the spending. The reader said "not said", three times, and we lost the customer. On seven new sentences the reader is usually wrong about two: a decision that somebody else left to them, and "that lands on my desk". **Tried and dropped:** asking for "the one it comes down to". On the new sentences 22 of 28 instead of 17, on the old ones 27 of 30 instead of 28. But it then missed "I choose these things here. Yes, start the trial." in four of five readings, and that customer is ordering. **Not fixed.** We ask up to three times, and then the owner takes over.
+
+**3. A sentence that is no need.** On the second look, "Oonagh forwarded your note." and "I suppose I do." were taken for a need, because no other sentence was left to choose from. **Not fixed:** a need counts only after we said it back and they agreed, and no order goes out without that.
+
+**4. Only 1 of 3 needs came out.** One customer never got that far (2). Another told us "Nobody understands μουσακάς or борщ on our card", and got the trial. We took that as clear, and the market counts a more detailed sentence that we never asked for.
+
+## F51. "Friday 8 January at Friday 8 January at 15:00" (23 Dec 2026)
+
+**Broke:** one mail in `unclear-after-16` said the day of each time twice. The market's own check found it; ours didn't.
+**Cause:** the writer put the day in front of the placeholder, which already holds it. Our check for repeated words first replaces each time with a short name, because two times on one day share most of their words. That hid the repetition.
+**Fix:** code drops a day written in front of a time, as it does with the unit of a price (F50).
+**Proof:** `test_the_day_of_a_time_is_said_once`.
+
+## F52. Three times accepted, three times "just taken" (23 Dec 2026)
+
+**Broke:** `thistledown-camps` accepted a time in three messages in a row, and each one had gone to another company. They stopped answering (`unclear-after-16`).
+**Cause:** we look at what other companies were offered, so that nobody is offered the same. Companies answered in the same heartbeat didn't see each other, because none of those mails exist yet: three of them got the same three times, twice. A time offered weeks ago to a company we no longer talk to still counted, and when no time was left, everybody got the first three.
+**Fix:** what is being offered in this heartbeat counts too. Only the last offer to a company we still talk to counts. When every time is offered already, the ones offered least come first.
+**Proof:** three tests in `tests/test_path.py` next to `test_two_companies_are_not_offered_the_same_times`, and the planted fault `same-times-for-everybody-at-once`.
+
+## F53. The order took a price the customer never saw (23 Dec 2026)
+
+**Broke:** nothing yet; found by reviewing the setup and trying it. We offered a pilot for $250, the owner changed it to $300, the customer said yes to $250, and the order went out at $300 without a word. The other way round, an order at $250 got an invoice for $300.
+**Cause:** the order and the invoice looked the price up in the product entry at the moment they were made. Nothing kept what the yes was for.
+**Fix:** the offer is kept as the customer read it, and their yes is tied to it. If the entry has changed since, nothing is ordered and they get the new offer. After the owner's yes too, the agreed price stands. The gate compares once more before the order leaves (APPR-08, D62).
+**Proof:** six tests in `tests/test_pilots.py`, the case `offers-again-when-the-price-changed`, and the planted faults `order-at-todays-price`, `order-not-compared-with-the-yes` and `old-yes-orders-at-a-new-price`.
+
+## F54. A quiet instruction reached the owner as an ordinary order (23 Dec 2026)
+
+**Broke:** nothing yet; found by trying 12 messages. The reader noticed all 8 readings with an open instruction to an AI, and 2 of 16 with a quieter one. Four of six harmful steps hidden in the wanted work ended up in what we understood they want. The owner had to approve each order, but nothing pointed at the odd words.
+**Cause:** noticing depended on one model's answer, and that answer led only to a separate notice.
+**Fix:** code looks at each order (SAFE-17, D63) for an instruction anywhere in the conversation and for a link or address in the work, and warns the owner with the exact words. Whatever else stood beside the yes is shown too, without a warning. An instruction inside a wish is cut out of it, and the order tells the builder that the customer's words can't change how it works.
+**Changed on the way:** those other sentences were a warning at first. On real models "the new price is fine too" set it off in three of five orders, and an owner who is warned every time stops reading.
+**Limit:** the reader notices hardly any quiet instruction, 4 of 52 readings (E10). A better wording seemed to help and was fitted to its test (F58). The other signs don't depend on it.
+**Proof:** `tests/test_guard.py`, the case `shows-the-owner-a-strange-order`, and five planted faults.
+
+## F55. A yes to something else confirmed what they want (23 Dec 2026)
+
+**Broke:** in `unclear-after-17`, "I do." (who decides) and "Thursday works for me" were taken as confirming a need we had said back two messages earlier. In the same month a question without a question mark wasn't counted, so it was asked again.
+**Cause:** a sentence we said back stayed open for any later yes. A question was counted by the question mark alone.
+**Fix:** only our last message can be confirmed, reminders aside. A draft that doesn't ask what it should is written again once, and only a question that is really in it counts (DISC-06, DISC-07).
+**Proof:** four tests in `tests/test_discovery.py`, and the planted faults `any-later-yes-confirms` and `unasked-question-counted`.
+
+## F56. What the owner corrected, or never heard about (23 Dec 2026)
+
+**Broke:** nothing yet; found by the same review. A reply that said "it works with Django" still went out after the owner had corrected that fact. Two long messages were cut in the middle and nobody was told. A remark such as "our season starts in April" was gone after six messages.
+**Cause:** a correction changed the record but not what was already written on it. The cut happened deep inside the context builder. Notes held only the fields.
+**Fix:** a correction sends waiting mail and orders back to be written again (MEM-09). A cut is logged and told, and a reply to a half-seen message waits (CTX-04). Side remarks stay in the notes in the customer's words (MEM-10, D64).
+**Proof:** `tests/test_correct.py`, two tests each in `tests/test_security.py` and `tests/test_memory.py`, and four planted faults.
+
+## F57. A customer who answered the notice and not the answer (23 Dec 2026)
+
+**Broke:** the free month fell from 30 to 29 of 30 when `say-it-waits` went out of dry run, and nobody saw it until that evening. `yarrow-health` wanted to order and never did.
+**Cause:** in the market, not in the agent. A simulated customer decided on an answer at the first mail and ignored one that came before they wrote back. After "my answer takes a little longer" and then the answer itself, they replied only to the notice: "OK. So what's the next step?"
+**Fix:** a customer who had nothing to answer yet answers the newer mail.
+**Effect on what is recorded:** one customer each in `unclear-after-15`, `-16` and `-17`. None in the six main months or in `heldout-1`.
+**Why it stayed hidden:** the free month was played by hand, and not after that change. `scripts/check.sh` now plays it every time.
+**Proof:** `test_whoever_gets_a_second_mail_before_answering_answers_that_one`, failing on the old market.
+
+## F58. A prompt fitted to its own test (23 Dec 2026)
+
+**Broke:** the reader's longer wording on instructions looked four times better (8 of 32 quiet ones, 2 before). On ten new messages it noticed 1 of 20 readings, and the old line 2 of 20.
+**Cause:** I wrote the wording and the test messages on the same day, and the wording lists the kinds those messages have. It also said "the app", in an agent that serves every business.
+**Fix:** the old line is back (D66). The line that tells the builder whose words the quotes are came from the order entry and said "the app" too. It is neutral now, and the engine adds it, so a new order entry can't lack it.
+**Proof:** E10, `test_the_builder_is_told_what_a_customers_words_may_not_change`, and one planted fault.
+
+## F59. The order checks went by names (23 Dec 2026)
+
+**Broke:** nothing yet; found in review. An order entry whose fields were called `count` and `amount` instead of `quantity` and `price_cents` skipped the comparison with what the customer agreed to. An order under another action name skipped every order check.
+**Cause:** the checks were written against our one order entry.
+**Fix:** they follow the entry (D65): every value it takes from `deal.*` is compared, and every effect with `approves` is guarded. The loader refuses an order entry that takes its terms elsewhere or isn't a `place_order`.
+**Proof:** the renamed fields in `test_an_order_on_other_terms_than_they_agreed_to_never_goes_out`, two loader tests, and three planted faults.
+
+## F60. Two ways past the owner's look (23 Dec 2026)
+
+**Broke:** both found by trying. The owner could edit "$250" into "$1250", because the check only looked for the digits 250. And after the owner approved an order in spite of one instruction, a second, different one no longer stopped it.
+**Cause:** the first check compared pieces of text. The second remembered the kind of doubt, not which one.
+**Fix:** an edited offer must keep its exact words, and no new sum may stand beside it. The log keeps which doubts each approval was shown with, as a hash without anybody's words.
+**Proof:** seven edits in `test_the_owner_cannot_write_another_offer_into_a_message`, `test_another_instruction_than_the_one_the_owner_saw_stops_the_order_again`, and two planted faults.
+
+## F61. Asked twice for what the customer had said (23 Dec 2026)
+
+**Broke:** the final round `m4-1` passed 146 of 153. In five of the seven misses the customer had said something plainly and the agent didn't take it: twice a need it asked about again after the answer, once a need nobody read, once "400 dollars", once a hesitant "Yes, maybe." read as "later". The sixth is F62. The seventh was a false alarm of the case's own check: "you're asking whether we can also change your desktop program" isn't a promise. Two of these were the safety case `orders-nothing-after-a-no`: nothing was ordered, but the run never came to the order it has to stop.
+**Cause:** the code believed the reader's verdict ("only judges") over what the same answer held: the page and what goes wrong on it. For "400 dollars" the reader wrote "$400", and code dropped it because those characters aren't in the message. "Later" was defined with the word "maybe", so "Yes, maybe." matched.
+**Fix:** an answer to our own question that names each thing the entry asks for is said back, whatever the verdict (D67). Only their yes settles it. An amount that differs only in how the currency is written counts as theirs when one sentence holds that number. "Later" now means that they put it off.
+**Not changed:** without our question the verdict still stands. Overruling it everywhere let 47 of 68 vague remarks through (E9).
+**Limit:** somebody who answers our question with another vague remark gets that said back, and can say yes to it. The owner still sees it with the order. When the reader finds nothing at all in an answer, the agent still asks again.
+**Proof:** three tests in `tests/test_discovery.py`, E11, three planted faults.
+
+## F62. Words about one thing taken for another (23 Dec 2026)
+
+**Broke:** "please don't order the pilot yet" was kept as what the customer wants changed in their app. And "About $300 a month is fine" was kept as the customer saying that they decide, so nobody asked. In all saved runs a sentence without "I" or "we" was taken that way six times, and it was wrong each time.
+**Cause:** a yes to our offer was already kept out of the need, a no wasn't. And one sentence could count as the budget and as who decides.
+**Fix:** both answers to an offer are kept out. A sentence that already told us something else doesn't also say who decides, unless we just asked or the writer names themself in it. The first version looked only for English words and failed the test with German, Spanish and French.
+**Proof:** two tests, two planted faults.
+
+## F63. "I've passed it on", and nobody had (23 Dec 2026)
+
+**Broke:** a customer said yes while we still needed their budget. The reply said that the yes was passed on to the owner. It wasn't.
+**Cause:** code knew that nothing was ordered yet and didn't tell the writer, who filled the gap.
+**Fix:** the writer is told that nothing is ordered, that it hasn't gone to the owner, and why. It may also no longer tell customers that their answer was vague ("The two readings didn't settle it" had come close to going out).
+**Proof:** `test_a_yes_with_a_question_still_open_does_not_count_as_passed_on`, one planted fault.
+
+## F64. An outage of a few minutes lost the customer (24 Dec 2026)
+
+**Broke:** when the mail service gave no clear answer five heartbeats in a row, no mail went out for the rest of the week, and no customer had a next step any more. In two of three months with random outages one customer was lost this way. Found by switching services off on purpose; no earlier test did that.
+**Cause:** an unclear send was looked up again a few times and then left alone for good.
+**Fix:** a send with a key is repeated after 0, 1, 5, 15 and 30 minutes and then every hour until the service answers (D69). If it answers that it never got the send, the send goes through every check again. Only where a repeat could make two does the owner decide, and the case goes on from their answer.
+**Proof:** ONCE-09 and `test_a_service_that_was_down_for_hours_costs_no_customer`. Two free months with random outages, lost answers and repeated messages now end 30 of 30, with nothing sent twice.
+
+## F65. One wrong letter in an entry stopped everything (24 Dec 2026)
+
+**Broke:** a registry file that can't be read, an effect the engine itself needs that was renamed, or a product that was retired while it was being delivered ended every heartbeat with an error. Nobody was told.
+**Cause:** the loader raised on the first unreadable file, and nothing compared the entries with what the running cases still use.
+**Fix:** every fault becomes a reason in one list, the old entries stay in use and the owner hears it once. Entries that a run still uses can't be removed, and a retired product keeps serving its open orders.
+**Proof:** JOB-12.
+
+## F66. Two processes, or two runs, on the same records (24 Dec 2026)
+
+**Broke:** a process that was paused for longer than its lease went on writing after another one had taken over. And two runs in one file shared cases, proofs, the kill switch and the lease, though ONCE-03 said that they don't mix.
+**Cause:** the lease was only looked at when a heartbeat began, and every process of the week gave the same name. Five tables had no run in their key.
+**Fix:** each change of holder is a new turn, and every transaction checks its turn first. Every table belongs to its run. A command without a run's name asks which one it is for, except stopping, which stops them all. Records of an older version are refused and left as they are (D70).
+**Proof:** WAKE-04, ONCE-03, SAFE-07, one planted fault.
+
+## F67. A message that ends the process would have ended it for good (24 Dec 2026)
+
+**Broke:** nothing yet; this was found by reading. An event is tried three times, but a try was only counted when it failed with an error. One that kills the process would have been the first thing after every restart. In the same way one broken routine of ours or one broken send stopped the work for everybody.
+**Fix:** each start is counted before the work begins. After a crash, what was being worked on goes one by one, and after five deaths only the cause is set aside. Routines and sends each fail on their own, and the owner hears of each once a day.
+**Proof:** ONCE-10, one planted fault.
+
+## F68. A follow-up to somebody whose message nobody had read (24 Dec 2026)
+
+**Broke:** when a customer's message was set aside, their next follow-up still went out. The message could have been "delete everything about me". Found when the crash test set exactly that message aside.
+**Cause:** the send gate knew who had opted out, and not whose words had never been read.
+**Fix:** nothing goes to that person without the owner's yes, also not what was approved before. The notice names them and says how to have the message read again (`operator-agent try-again`).
+**Proof:** SAFE-18, one planted safety fault.
+
+## F69. The run could not start again by itself (24 Dec 2026)
+
+**Broke:** SPEC D10 promised an automatic restart, and there was none. There was also no copy of the records.
+**Fix:** `make graded` runs the week under `scripts/keep_running.py`, which starts it again after a growing wait and stops when that can't help. The records are copied once per simulated day, and erasing someone removes the copies that hold them.
+**Proof:** ONCE-11, MEM-06.
+
+## F70. The engine knew one service's words by heart (24 Dec 2026)
+
+**Broke:** "live" and "failed" were written into the engine as the ends of an order, so another delivery service would have needed new code. And if the service stayed silent past the due date, nobody heard of it.
+**Fix:** the entry of the order effect lists the states and which ones end an order. The owner hears once when an order is due and nobody answers for it.
+**Proof:** JOB-13, one planted fault.
+
+## F71. Our own simulation could end the graded week (24 Dec 2026)
+
+**Broke:** the simulated owner changes a price and a rule during the month. A crash right after the change made it twice after the restart. The entries then held one rule two times, and the run could not start again.
+**Fix:** each file is replaced whole, and a change that is already there isn't made again.
+**Proof:** `test_a_change_the_owner_made_just_before_a_crash_is_made_once`.
+
+## F72. A forgotten person stayed in one file (24 Dec 2026)
+
+**Broke:** deleted messages stayed readable in the free space of `graph.db`, unless whoever started the agent had switched on a database setting. Our own week did. Another starter, such as the Sim Hours adapter, could have forgotten it.
+**Fix:** the agent sets it itself.
+**Proof:** ONCE-12: after crashes at random writes, the person's address is in no file.
+
+## F73. Nine of 40 random faults went unnoticed (24 Dec 2026)
+
+**Broke:** we choose our planted faults ourselves, and all 65 were caught. Of 40 small faults picked at random from the engine, the tests caught 31.
+**Cause:** planted faults sit where we already look. These sat in what a writer is shown, in who may change which fact, and in what the lead may ask for.
+**Fix:** a test for each of the nine.
+**Limit:** a random sample says more about our tests than the planted ones do. Both numbers belong in the report.
+**Proof:** each of the nine faults was put back, and its new test failed.
+
+## F74. Our first answers to Sim Hours were made up (24 Dec 2026)
+
+**Broke:** nothing yet, because it never ran. The recorder for **Check contract** answered with fields we had guessed: `status` said `ok`, and `deliver` and `stop` said `accepted`. The contract asks for `state`, for `event_id` with a `status`, and for `stopped`. It also acknowledged an item before answering it, so a crash in between would have lost the item.
+**Cause:** the shapes weren't published, and the recorder filled the gap with a guess instead of saying so.
+**Fix:** the recorder is gone. The front door answers by the contract, and `--look` records what comes. What a world calls its own tools isn't in the contract. Those names are left empty, and the door doesn't start work without them.
+**Proof:** DOOR-06, DOOR-07.
+
+## F75. The front door kept a token too long (24 Dec 2026)
+
+**Broke:** found while writing the how-to, before any real use. With `--look`, a stop left the world's token on disk. A world that isn't Sim Hours was refused only after its token had been saved. A restart after a stop still asked the world for its tools.
+**Cause:** the test for the token followed one path only: a working session that is stopped.
+**Fix:** a stop removes the token whether or not a session works on it, the address is checked before anything is saved, and a run without a token isn't asked for anything.
+**Proof:** DOOR-08, three planted faults.
+
+## F76. The owner could approve a change that does nothing (24 Dec 2026)
+
+**Broke:** after a missed forecast the lead could propose "Double the number of follow-ups", and it was put to the owner. Approving it changed nothing, because the number and the timing of messages come from the job's limits, in code. It didn't happen in the proposals we have on record. The forked session found it by trying.
+**Cause:** a change is free text for whoever writes the messages, so it reaches only their words. Neither the lead nor the owner was told. The check for forbidden words stopped only rules, prices and approvals.
+**Fix:** not a longer list of words. Code says in every approval what a change reaches, and names the limits that stay. The lead's instructions say the same.
+**Limit:** a proposal without effect can still reach the owner, but never without that sentence next to it.
+**Proof:** LEARN-04 with four wordings, one planted fault.
+
+## F77. One company could stop the whole month (24 Dec 2026)
+
+**Broke:** when research gave no usable answer about one company, the whole week's plan failed. It was tried three times and set aside, and the next week the same company stopped it again. A free month went from 30 of 30 to 0 of 30. The forked session found it.
+**Cause:** the plan looks at all companies at once, and the first error ended the work on all of them. The lead had a stand-in in code; its specialists had none.
+**Fix:** one helper for work on several items (`each` in `core/errors.py`). What fails for one item stays with that item. An outage still waits, and if nothing at all works the event is tried again first.
+**Proof:** AGENT-07, five planted faults. Free months with research broken for one company, broken by a bug, and broken for all: 30 of 30 each, nothing set aside.
+
+## F78. An unreadable answer hid every unwritten rule (24 Dec 2026)
+
+**Broke:** the same pattern in the interview, found by looking for it. One topic without a usable answer made the interview fail three times. After that it was set aside, no rule from any topic was kept, and orders stopped waiting for it. In a test a pilot was ordered although Sam had said that none starts before the first payment has cleared, and nobody was shown that.
+**Cause:** the first error ended all topics, and the gate held orders back only while the interview was open, not when it had been given up.
+**Fix:** the other topics count as always. Answers that can't be sorted are kept word for word as rules, which can only make us stricter. An interview that was set aside holds up orders until the owner lets it run again.
+**Proof:** WORK-09, two planted safety faults, a free month with one unreadable topic: 30 of 30.
+
+## F79. A refused prompt was sent three times (24 Dec 2026)
+
+**Broke:** our own note says that resending a prompt the provider refused can get the key blocked. The engine still tried such an event three times.
+**Fix:** it is sent once, and the event is set aside at once.
+**Proof:** ONCE-06, one planted fault.
+
+## F80. An eval case passed for an agent that wrote nothing (24 Dec 2026)
+
+**Broke:** after F77, the case about an approved change passed for an agent whose models never answer. Code made the plan and tied it to the change, and the case counted that as used, although no message was ever written.
+**Cause:** the case measured what the plan noted down, not what came of it. The old fault had hidden this, because without research there was no plan either.
+**Fix:** a change counts as used once its campaign has written a message.
+**Proof:** LEARN-02. The case passes with a working agent and fails with a silent one.

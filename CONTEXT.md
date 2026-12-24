@@ -6,15 +6,15 @@ An agent sees only the parts its entry in [`registries/agents/`](registries/agen
 | Agent | What it does | What it is shown | Budget, tokens | Most used | What it can hand back |
 |---|---|---|---|---|---|
 | assistant | Turns what the owner writes into one command, which runs only after the owner says yes | `message`, `commands`, `at_hand` | 3,000 | not measured | `propose_command` |
-| checker | Marks each sentence as backed, not a claim, or unbacked | `message`, `claims`, `limits` | 3,000 | not measured | Fixed fields, checked by code |
-| conversation | Writes first messages, replies and follow-ups for one company | `company`, `commitments`, `product`, `rules`, `last_messages`, `skills` | 5,000 | not measured | `propose_draft` |
-| delivery | Prepares an order, follows its status and drafts customer updates | `deal`, `order`, `channel`, `rules` | 2,500 | not measured | `propose_order`, `propose_update` |
-| interviewer | Finds rules nobody wrote down in what the owner's people say | `rules`, `answers` | 2,000 | not measured | `propose_rules` |
-| lead | Weekly plan and forecast | `case_lines`, `goals`, `forecast` | 4,000 | not measured | `ask_specialist`, `propose_plan`, `propose_change` |
-| reader | Turns one message into fixed fields: intent, facts, questions, opt-out, instruction found | `message`, `field_list` | 5,000 | not measured | Fixed fields, checked by code |
-| research | Judges the fit of one company | `public_facts`, `fit_signs` | 2,000 | not measured | `propose_finding` |
+| checker | Marks each sentence as backed, not a claim, or unbacked | `message`, `claims`, `limits` | 3,000 | 1114 | Fixed fields, checked by code |
+| conversation | Writes first messages, replies and follow-ups for one company | `company`, `commitments`, `product`, `rules`, `last_messages`, `skills` | 5,000 | 1910 | `propose_draft` |
+| delivery | Prepares an order, follows its status and drafts customer updates | `deal`, `order`, `channel`, `rules` | 2,500 | 464 | `propose_order`, `propose_update` |
+| interviewer | Finds rules nobody wrote down in what the owner's people say | `rules`, `answers` | 2,000 | 623 | `propose_rules` |
+| lead | Weekly plan and forecast | `case_lines`, `goals`, `forecast` | 4,000 | 2521 | `ask_specialist`, `propose_plan`, `propose_change` |
+| reader | Turns one message into fixed fields: intent, facts, questions, opt-out, instruction found | `message`, `field_list` | 5,000 | 949 | Fixed fields, checked by code |
+| research | Judges the fit of one company | `public_facts`, `fit_signs` | 2,000 | 232 | `propose_finding` |
 
-Most used is the largest call of a full simulated month (no month yet).
+Most used is the largest call of a full simulated month ([live-7](evals/weeks/live-7.json)).
 <!-- end -->
 
 ## Where each part comes from

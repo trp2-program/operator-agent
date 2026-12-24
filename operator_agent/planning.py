@@ -10,7 +10,7 @@ from operator_agent.agents import checks, formats
 from operator_agent.agents.run import run_agent
 from operator_agent.core import memory
 from operator_agent.core.cases import MoveRefused, move_case
-from operator_agent.core.errors import Outage
+from operator_agent.core.errors import ABOUT_ALL, each, most_tries, unless_all_failed
 from operator_agent.core.store import Store
 from operator_agent.effects.gate import later
 from operator_agent.effects.request import notify
@@ -171,7 +171,8 @@ class _Desk:
         short = learning.missed(last)
         self.missed = last if short and not learning.proposed(store, last["id"]) else None
         self.change: tuple[str, str, str] | None = None
-        self.outage: Outage | None = None
+        self.outage: Exception | None = None
+        self.failed: dict[tuple[str, str], Exception] = {}
 
     async def ask_specialist(self, specialist: str, company_ids: list[str]) -> str:
         """Have a specialist look at these companies, by id. Returns one line per company."""
@@ -182,16 +183,24 @@ class _Desk:
 
         async def one(cid: str) -> str:
             if cid not in self.open:
-                return f"{cid}: not a company waiting to be planned"
+                return "not a company waiting to be planned"
+            before = self.failed.pop((specialist, cid), None)
+            if before and most_tries(before) == 1:
+                raise before
             async with gate:
-                found = await look(self.path.pool, self.store, self.reg, self.job, agent, cid, self.trigger)
-            return f"{cid}: {found}"
+                return await look(self.path.pool, self.store, self.reg, self.job, agent, cid, self.trigger)
 
         try:
-            return "\n".join(await asyncio.gather(*(one(c) for c in dict.fromkeys(company_ids))))
-        except Outage as e:
+            found, failed = await each(company_ids, one)
+        except ABOUT_ALL as e:
             self.outage = e
             raise
+        for cid, e in failed.items():
+            self.failed[specialist, cid] = e
+            step = {**self.trigger, "agent": f"code:{specialist}", "company": cid, "action": "failed"}
+            self.store.log("step", {**step, "reason": f"{type(e).__name__}: {e}"})
+        said = found | dict.fromkeys(failed, "nothing found, the specialist gave no usable answer")
+        return "\n".join(f"{c}: {said[c]}" for c in dict.fromkeys(company_ids))
 
     async def propose_plan(
         self, company_ids: list[str], expected_replies: int, expected_wins: int, why: str
@@ -214,7 +223,8 @@ class _Desk:
 
     async def propose_change(self, target: str, change: str, why: str) -> str:
         """Propose one change after a forecast that was missed. target: first_message, follow_up or reply.
-        change: one short instruction for whoever writes those messages. The owner decides on it."""
+        change: one short instruction for whoever writes those messages. It reaches only the words of one
+        message, not how many go out, when or to whom. The owner decides on it."""
         if refused := learning.refuse(target, change, self.reg.owner.price_words):
             return f"refused: {refused}"
         self.change = (target, change, why)
@@ -296,7 +306,7 @@ async def plan(path, store: Store, reg: Registry, event: dict) -> Callable[[], N
     parts = _parts(store, reg, job, desk)
     try:
         await run_deep(path.pool, store, reg, lead.id, parts, desk.tools(), trigger=trigger)
-    except Outage:
+    except ABOUT_ALL:
         raise
     except Exception as e:
         if desk.outage:
@@ -308,11 +318,18 @@ async def plan(path, store: Store, reg: Registry, event: dict) -> Callable[[], N
     chosen = desk.plan or desk.by_code()
     for specialist in reg.specialists(job):
         await desk.ask_specialist(specialist, chosen["companies"])
+        failed = {c: e for (s, c), e in desk.failed.items() if s == specialist and c in chosen["companies"]}
+        unless_all_failed(event, set(chosen["companies"]) - failed.keys(), failed)
+    without = {(s, c) for s, c in desk.failed if c in chosen["companies"]}
 
     def write():
+        for specialist in sorted({s for s, _ in without}):
+            names = ", ".join(store.company(c)["name"] for s, c in sorted(without) if s == specialist)
+            text = f"The {specialist} agent gave no usable answer about {names}, so I go on without it."
+            notify(store, reg, f"no {specialist} for plan {event['id']}", f"{text} The trace says why.")
         if desk.missed:
             _propose(store, reg, job, desk)
-        _write(store, reg, job, event, chosen, "lead" if desk.plan else "code")
+        _write(store, reg, job, event, chosen, "lead" if desk.plan else "code", {c for _, c in without})
 
     return write
 
@@ -332,7 +349,7 @@ def _propose(store: Store, reg: Registry, job: Job, desk: _Desk):
     learning.propose(store, reg, job.id, f, target, change, result, by)
 
 
-def _write(store: Store, reg: Registry, job: Job, event: dict, chosen: dict, author: str):
+def _write(store: Store, reg: Registry, job: Job, event: dict, chosen: dict, author: str, without: set):
     store.db.execute(
         "INSERT INTO forecasts (run, job, event, author, companies, expected_replies, expected_wins, why, at)"
         " VALUES (?,?,?,?,?,?,?,?,?)",
@@ -346,7 +363,8 @@ def _write(store: Store, reg: Registry, job: Job, event: dict, chosen: dict, aut
         case_id = f"{job.id}:{company}"
         store.open_case(case_id, job.id, company, job.stages[0].id, job.planning.product)
         try:
-            move_case(store, reg, case_id, job.planning.researched, actor="engine")
+            if company not in without:
+                move_case(store, reg, case_id, job.planning.researched, actor="engine")
         except MoveRefused:
             pass
         store.record_event(f"new:{case_id}", "case.new", {"case": case_id, "plan": event["id"]})

@@ -1,11 +1,11 @@
 id: sales
-version: 8
+version: 9
 status: live
 goal: Book qualified calls with small software teams, then pilots
 subject: company and product
 facts:
   - id: need
-    means: what they want changed in their app
+    means: what goes wrong in their app or what they want changed in it
     clear:
       part: the one thing in the app it is about, such as a page, a step, a message or a rule, and not the whole app
       change: what goes wrong there, or what should be different there

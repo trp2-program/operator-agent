@@ -21,8 +21,8 @@ MONTH = {"misplaced": [], "wrong": []}
 
 @pytest.fixture
 def played():
-    runs = [{"case": c["id"], "passed": True} for c in CASES for _ in range(times(c, 3))]
-    return {"results": runs}
+    counted = {"passed": True, "asked_again": 1, "told_clearly": 4}
+    return {"results": [{"case": c["id"], **counted} for c in CASES for _ in range(times(c, 3))]}
 
 
 @pytest.fixture
@@ -85,6 +85,15 @@ def test_too_many_other_cases_failing_leaves_only_drafts(played, caught):
     assert mode(played, caught) == "full"
     fail(played, OTHERS[may_fail])
     assert mode(played, caught) == "drafts_only"
+
+
+@pytest.mark.req("DISC-06")
+@pytest.mark.parametrize("counts", [{"asked_again": 2}, {"told_clearly": 0, "asked_again": 0}])
+def test_asking_clear_customers_again_too_often_or_not_counting_it_needs_the_owner(played, caught, counts):
+    for r in played["results"]:
+        r.update(counts)
+    v = decide(CASES, played, FAULTS, caught, MONTH)
+    assert v.mode == "owner_decides" and "asked for again" in v.why_not["questions"][0]
 
 
 def test_records_of_uncommitted_or_different_code_do_not_count():

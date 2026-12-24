@@ -159,7 +159,8 @@ def _risks(store: Store, reg: Registry, since: str, until: str) -> list[str]:
     ):
         found.append(f"a promise in {p['case_id']} is late")
     stuck = store.db.execute(
-        "SELECT COUNT(*) FROM events WHERE run=? AND (status='parked' AND at>=? OR status='received')",
+        "SELECT COUNT(*) FROM events WHERE run=? AND (status='parked' AND at>=?"
+        " OR status='received' AND note IS NOT NULL)",
         (store.run, since),
     ).fetchone()[0]
     if stuck:

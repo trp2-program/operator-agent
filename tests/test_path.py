@@ -1055,7 +1055,7 @@ def test_nothing_is_said_twice(text, twice):
 
 
 async def test_a_repeated_placeholder_is_written_again(folder):
-    drafts = [{"text": "A pilot is 2 changes for [[offer]]."}, {"text": "A pilot is [[offer]]."}]
+    drafts = [{"text": "A pilot is [[offer]] [[offer]]."}, {"text": "A pilot is [[offer]]."}]
     w = World(folder, ScriptedPool(reader=[read()], conversation=drafts))
     await w.hear("Can we start small?")
     await w.approve_all()

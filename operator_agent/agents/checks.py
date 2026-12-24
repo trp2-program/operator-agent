@@ -154,10 +154,27 @@ def _sums(text: str) -> set[str]:
     return {re.sub(r"[\s,]", "", m.group(0)).lower() for m in MONEY.finditer(text)}
 
 
+NUMBERS = "one two three four five six seven eight nine ten".split()
+
+
+def _size(quantity: str, item: str) -> str:
+    """What an offer holds, as a writer may put it: "1 room", "one room" or "a room"."""
+    n = int(quantity) if quantity.isdigit() else 0
+    ways = [re.escape(quantity), *(NUMBERS[n - 1 : n] if n else []), *(["an?"] if n == 1 else [])]
+    return rf"(?<![\w.,])(?:{'|'.join(ways)}) {re.escape(item)}(?!\w)"
+
+
 def same_offer(deal: dict, before: str, after: str) -> bool:
     """Whether an edit leaves our offer as it was: the same words, and no sum that wasn't there."""
-    whole = rf"(?<![\w.,]){re.escape(offered(deal))}(?!\d|[.,]\d)"
-    return bool(re.search(whole, " ".join(after.split()))) and _sums(after) <= _sums(before)
+    before, after = " ".join(before.split()), " ".join(after.split())
+    whole = re.compile(rf"(?<![\w.,]){re.escape(offered(deal))}(?!\d|[.,]\d)")
+    if whole.search(before):
+        kept = bool(whole.search(after))
+    else:  # the sentence named its size already, so only the price was filled in
+        size = re.compile(_size(str(deal["quantity"]), deal["item"]), re.I)
+        price = re.compile(rf"(?<![\w.,]){re.escape(money(deal['price_cents']))}(?!\d|[.,]\d)")
+        kept = any(size.search(s) and price.search(s) for s in sentences(after))
+    return kept and _sums(after) <= _sums(before)
 
 
 def _ascii(s: str) -> str:
@@ -451,6 +468,15 @@ def fill(text: str, known: dict[str, str]) -> str:
             text,
             flags=re.I,
         )
+    if "offer" in known:
+        what, _, amount = known["offer"].rpartition(" for ")
+        size = re.compile(_size(*what.split(" ", 1)), re.I)
+
+        def once(m: re.Match) -> str:
+            before, after = SENTENCE.split(text[: m.start()])[-1], SENTENCE.split(text[m.end() :])[0]
+            return amount if size.search(f"{before} | {after}") else m.group(0)
+
+        text = re.sub(r"\[\[offer\]\]", once, text)
     # a day written in front of a time says the day that the time already says
     text = re.sub(rf"\b(?:{DAY})(?:,? \d{{1,2}} (?:{MONTH}))?,?(?: at)? (?=\[\[time:)", "", text)
     return TOKEN.sub(put, text)

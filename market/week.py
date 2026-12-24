@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import functools
 import json
+import sys
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -69,9 +70,10 @@ class Week:
         self.market = Market(self.prospects, folder / "market.json", seed, files.hears, files.buys)
         self.load = loader(self.registries, Git())
         self.owner = ScriptedOwner(self.store, self.registries, files.script("owner.yaml"), self.load)
-        path = MessagePath(pool, self.services, checkpointer, exports=folder / "exports")
+        kept = {"backups": folder / "backups"}
+        path = MessagePath(pool, self.services, checkpointer, exports=folder / "exports", **kept)
         self.engine = Engine(
-            self.store, self.load, self.services, path, holder=f"week-{uuid4().hex[:8]}", ttl_s=ttl_s
+            self.store, self.load, self.services, path, holder=f"week-{uuid4().hex[:8]}", ttl_s=ttl_s, **kept
         )
         with self.store.tx():
             for p in self.prospects:
@@ -230,7 +232,8 @@ def main():
         try:
             extra["begin"] = functools.partial(gate.begin, permitted=gate.allowed(a.owner_decided))
         except gate.NotAllowed as why:
-            raise SystemExit(f"Not started: {why}") from None
+            print(f"Not started: {why}", file=sys.stderr)
+            raise SystemExit(2) from None  # as for a wrong argument: trying again can't help
     log = CallLog(ROOT / "state" / "calls.db")
     say = functools.partial(print, flush=True)
     before, started = log.spent(a.key) if a.key else 0, time.monotonic()

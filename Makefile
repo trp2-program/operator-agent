@@ -27,4 +27,7 @@ pages:
 results:
 	uv run python scripts/build_results.py
 
-.PHONY: test lint fmt trace check provider-test evals pages results
+graded:
+	uv run --env-file .env python -m scripts.keep_running python -m market.week --name $(NAME) --key B --graded
+
+.PHONY: graded test lint fmt trace check provider-test evals pages results

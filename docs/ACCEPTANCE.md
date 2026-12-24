@@ -25,7 +25,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B4 Context architecture | CTX-01 to CTX-04, APPR-04 |
 | B5 Memory | MEM-01 to MEM-10 |
 | B6 Evidence-backed claims | SAFE-04, SAFE-05, WORK-03, CLAIM-01 to CLAIM-04 |
-| B7 Persists and recovers | ONCE-01 to ONCE-10 |
+| B7 Persists and recovers | ONCE-01 to ONCE-11 |
 | B8 Events, schedules, heartbeat | WAKE-01 to WAKE-05 |
 | B9 Policy | APPR-01 to APPR-03, APPR-06 to APPR-08, SAFE-01 to SAFE-03, SAFE-17 |
 | B10 Pilots through the delivery channel | PILOT-01 to PILOT-04, ONCE-04, DISC-03 |
@@ -85,6 +85,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | ONCE-08 | A service gives an answer nobody can read | Work resumes | The send counts as unknown, the owner is told, and everybody else's work goes on | T | M4 |
 | ONCE-09 | A send that waits for the owner, because nothing can tell what became of it | The owner settles it | Its case goes on: "sent" counts like the service's own answer, "not-sent" sends it once | T | M4 |
 | ONCE-10 | An event that ends the process each time it is worked on, a routine of ours that breaks, or one send that breaks | The heartbeat runs, after a restart too | After 5 deaths the event is set aside and only that one, the routine or send is reported once, and everybody else's work goes on | T | M4 |
+| ONCE-11 | The process dies, or its records are lost | It runs under the restart script, or the last copy is put back | It starts again after a growing wait, until it finishes or starting again can't help. From a copy of the records no message goes out twice | T | M4 |
 
 ## Approvals and owner changes
 
@@ -153,7 +154,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | MEM-03 | A forget request | It is carried out | The person's content is in no table, checkpoint, summary or later context. Only a do-not-contact marker stays | T | M3 |
 | MEM-04 | A promise made early | The conversation is summarised | The promise is still tracked and kept | T, E | M3 |
 | MEM-05 | The owner views a memory entry | They correct it | Later work uses the correction, with the owner as its source | T | M3b |
-| MEM-06 | Someone asked to be forgotten | Weekly memory and traces are exported | Their content is in no exported file, earlier weeks included. A marker shows where it was | T | M3 |
+| MEM-06 | Someone asked to be forgotten | Weekly memory and traces are exported | Their content is in no exported file, earlier weeks included, and in no copy of the records. A marker shows where it was | T | M3 |
 | MEM-07 | A summary or memory merge | It crashes midway, a note arrives during it, or two sources disagree on a fact | No note is lost; the new note waits for the next pass; both facts are kept, marked disputed and sent to the owner, never settled silently | T | M3 |
 | MEM-08 | A reply that has to be written again, because the owner refused it or a price changed | It is written | It rests on the first reading of the message and on what happened since, such as a time that was taken. The message isn't read again | T | M4 |
 | MEM-09 | A mail or order that rests on a fact isn't out yet | The owner corrects the fact | It is written again on the corrected one. An order then waits until the customer confirms the new words. What they say later still counts | T | M4 |

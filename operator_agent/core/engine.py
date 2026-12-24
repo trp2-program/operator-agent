@@ -5,9 +5,11 @@ import inspect
 import json
 import sqlite3
 from collections.abc import Awaitable, Callable
+from pathlib import Path
 
 from operator_agent import claims
 from operator_agent.connectors.base import CallUnknown, Connector
+from operator_agent.core.backup import back_up
 from operator_agent.core.errors import Outage
 from operator_agent.core.memory import close_commitment, commitments
 from operator_agent.core.store import LeaseLost, Store, digest
@@ -45,9 +47,10 @@ class Engine:
         holder: str,
         ttl_s: float = 60,
         rehearsal: bool = False,
+        backups: Path | None = None,
     ):
         self.store, self.load, self.connectors, self.handler = store, load, connectors, handler
-        self.holder, self.ttl_s, self.rehearsal = holder, ttl_s, rehearsal
+        self.holder, self.ttl_s, self.rehearsal, self.backups = holder, ttl_s, rehearsal, backups
         self.reg = keep_used(store, load())
 
     def _reload(self):
@@ -213,6 +216,8 @@ class Engine:
         await self._routine("daily brief", daily, *entries)
         if clean := getattr(self.handler, "clean", None):
             await self._routine("erasing", clean, self.store)
+        if self.backups:
+            await self._routine("backup", back_up, self.store, self.backups)
         tried = await self._suspects()
         for _ in range(MAX_ROUNDS):
             events = [e for e in self.store.pending_events() if e["id"] not in tried]

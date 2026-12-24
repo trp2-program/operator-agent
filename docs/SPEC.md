@@ -368,7 +368,7 @@ An unknown action gets **wait**. No registry entry can loosen a **never**. What 
 
 ## 10. Non-functional requirements
 
-- **Recovery:** killed at any step, a restart finishes the work with no repeat and no loss.
+- **Recovery:** killed at any step, a restart finishes the work with no repeat and no loss. `make graded` runs the week under `scripts/keep_running.py`, which starts it again after 1 to 60 seconds; the new process first waits until the old one's lease has run out. Once per simulated day the records are copied to `backups/` (the last two are kept). To go back, stop the run and put a copy in place of `records.db`: sends made since then have the same keys, so none goes out twice, but messages received since then are gone.
 - **Speed:** up to eight companies are handled at once, but one company's messages always one after the other. A checked message takes 15 to 40 seconds, most of it the claim checker.
 - **Kill switch:** the last effect starts no later than 2 seconds after the command.
 - **Cost:** at most $5.00 on key A and $2.50 on key B (D61, D68), counted from the provider's real charge, failed calls included, and kept across restarts.

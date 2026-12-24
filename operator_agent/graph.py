@@ -13,7 +13,7 @@ from operator_agent import learning, planning
 from operator_agent.agents import checks, formats
 from operator_agent.agents.run import Pool, fitted, run_agent
 from operator_agent.connectors.base import Connector
-from operator_agent.core import forget, memory, vocab
+from operator_agent.core import backup, forget, memory, vocab
 from operator_agent.core.cases import MoveRefused, hand_over, move_case, reopen
 from operator_agent.core.export import export_weeks
 from operator_agent.core.rules import found_rules
@@ -145,9 +145,16 @@ def least_offered(slots: list[str], held: Counter) -> list[str]:
 class MessagePath:
     """The engine's handler for every job. What differs between jobs is in the job's entry."""
 
-    def __init__(self, pool: Pool, connectors: dict[str, Connector], checkpointer=None, exports=None):
+    def __init__(
+        self,
+        pool: Pool,
+        connectors: dict[str, Connector],
+        checkpointer=None,
+        exports: Path | None = None,
+        backups: Path | None = None,
+    ):
         self.pool, self.connectors, self.checkpointer = pool, connectors, checkpointer
-        self.exports: Path | None = exports
+        self.exports, self.backups = exports, backups
         self.offers: dict[str, list[str]] = {}
 
     async def __call__(self, store: Store, reg: Registry, event: dict) -> Callable[[], None]:
@@ -189,6 +196,8 @@ class MessagePath:
             store.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
             if self.exports:
                 export_weeks(store, self.exports)
+            if self.backups:
+                backup.drop(self.backups)
             store.log("erased.everywhere", {"person": e["person"]})
 
 

@@ -103,7 +103,10 @@ def message_fields(times: list[str], offer: str | None, asked: Iterable[str] = (
     """What the reader needs to say what a message is, apart from the facts in it."""
     lines = []
     if asked := "; ".join(asked):
-        lines.append(f"Our last message asked them: {asked}. An answer to that is interested.")
+        lines.append(
+            f"Our last message asked them: {asked}. An answer to that is interested. A message that turns us"
+            " down is a refusal, whatever we asked."
+        )
     if times:
         lines.append("Times we offered: " + ", ".join(f"{t} ({checks.spoken(t)})" for t in times))
     if offer:

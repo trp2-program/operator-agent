@@ -110,3 +110,12 @@ messages:
   - {text: "You can't sort the list by date.", intent: [interested, other, question], need: clear, fresh: true}
   - {text: "Guests get no mail when we cancel their table.", intent: [interested, other, question], need: clear, fresh: true}
   - {text: "Search finds nothing when you leave out an accent.", intent: [interested, other, question], need: clear, fresh: true}
+  # A no to us right after a question of ours, and a "no" that only answers it. "turned" marks them for --only.
+  - {text: "OK, in that case we'll pass. My nephew can fix it over the summer, but good of you to be clear.", turned: true, intent: refusal, asked: [need]}
+  - {text: "Right, so it's a no from our side. We'll keep patching it ourselves a bit at a time.", turned: true, intent: refusal, asked: [need, budget]}
+  - {text: "That's well over what we'd pay, so no. We'll live with the old one, thank you for the quick answer.", turned: true, intent: refusal, asked: [budget]}
+  - {text: "Ah, then you're not what we were looking for. We'll sort it out among ourselves next week.", turned: true, intent: refusal, asked: [need]}
+  - {text: "No, it isn't the login. The invoice comes out blank when there are two names on it.", turned: true, intent: [interested, other], asked: [need], need: clear}
+  - {text: "No budget is set yet, but I could go to 300.", turned: true, intent: [interested, other], asked: [budget], facts: [budget]}
+  - {text: "Not me, Hana Ito signs these.", turned: true, intent: [interested, other], asked: [decision_maker], facts: [decision_maker]}
+  - {text: "We do it by hand for now, and every Monday somebody forgets to send the list.", turned: true, intent: [interested, other], asked: [need], need: clear}

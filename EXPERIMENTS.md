@@ -205,3 +205,22 @@ The third was one more half-sentence in the question. On twelve new messages it 
 
 **Decision:** the new one. The gain is small and could be chance, but it goes the right way on both sides.
 **Limits:** one model, twelve messages, and I knew the new wording when I wrote them (the mistake of F58), so this only shows that nothing got worse.
+
+## E12. Does our own question hide a no? (24 Dec 2026)
+
+**Question:** in `heldout-2` a customer's no was read as interest (F81). Does the line "Our last message asked them: ... An answer to that is interested" cause that, and which wording stops it without bringing F33 back?
+**Setup:** gpt-oss-120b on key B, first half of the reading. The customer's own message was used once, to find the cause, and three times among others to check a wording. All others were written for this. Cost of everything here: $0.17.
+
+**The first test was too easy.** Eight new messages, five readings each, with the old line: 39 of 40 right, and all 20 refusals heard. They named what they refused. On four that only say no and then what they will do instead, eight readings each: read as interested in 18 of 32 with the line, and in 5 of 32 without it. So the line is the cause.
+
+| Wording after "Our last message asked them: ..." | Messages it was chosen on | Fresh messages |
+|---|---|---|
+| Old: "An answer to that is interested." | 37 of 47 | 21 of 23 |
+| "..., but a message that also turns us down is a refusal." | 41 of 47 | 19 of 23 |
+| **"An answer to that is interested. A message that turns us down is a refusal, whatever we asked."** | 43 of 47 | 22 of 23 |
+| The same, next round | 50 of 54 | 18 of 18 |
+| Old line and a separate yes-or-no field, next round | 50 of 54 | 17 of 18 |
+
+**Decision:** the third. The second one heard "Nobody, it's only the two of us", an answer to who decides, as a refusal four times out of four, which is F33 again. The separate field was no better and needs more.
+**After the change:** 23 of 24 on the new labelled messages (`--only turned`), 26 of 30 on those of F33 (`--only person`), and none of them was taken for a refusal.
+**Limits:** one model, and I wrote the messages and the wordings. "OK then no. We'll do a bit every evening" is still read as interested in most readings.

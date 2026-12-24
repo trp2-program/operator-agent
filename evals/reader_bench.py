@@ -15,6 +15,7 @@ from operator_agent.models.pool import AllDown, build_pool
 from operator_agent.registry.loader import load
 
 ROOT = Path(__file__).resolve().parent.parent
+LABELS = "need agrees orders person instruction mixed verdict told fresh turned".split()
 
 
 def wrong(want: dict, got: dict) -> list[str]:
@@ -52,7 +53,7 @@ async def main():
     p.add_argument("--models", nargs="+", required=True)
     p.add_argument(
         "--only",
-        choices=["need", "agrees", "orders", "person", "instruction", "mixed", "verdict", "told", "fresh"],
+        choices=LABELS,
         help="only messages with this label",
     )
     p.add_argument("--second", action="store_true", help="add the second look at whatever is still unread")

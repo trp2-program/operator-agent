@@ -504,3 +504,69 @@ Eight restaurants with another owner, product and field names were played once (
 **Cause:** code knew that nothing was ordered yet and didn't tell the writer, who filled the gap.
 **Fix:** the writer is told that nothing is ordered, that it hasn't gone to the owner, and why. It may also no longer tell customers that their answer was vague ("The two readings didn't settle it" had come close to going out).
 **Proof:** `test_a_yes_with_a_question_still_open_does_not_count_as_passed_on`, one planted fault.
+
+## F64. An outage of a few minutes lost the customer (24 Dec 2026)
+
+**Broke:** when the mail service gave no clear answer five heartbeats in a row, no mail went out for the rest of the week, and no customer had a next step any more. In two of three months with random outages one customer was lost this way. Found by switching services off on purpose; no earlier test did that.
+**Cause:** an unclear send was looked up again a few times and then left alone for good.
+**Fix:** a send with a key is repeated after 0, 1, 5, 15 and 30 minutes and then every hour until the service answers (D69). If it answers that it never got the send, the send goes through every check again. Only where a repeat could make two does the owner decide, and the case goes on from their answer.
+**Proof:** ONCE-09, `test_a_service_that_was_down_for_hours_costs_no_customer`, and the months in F72.
+
+## F65. One wrong letter in an entry stopped everything (24 Dec 2026)
+
+**Broke:** a registry file that can't be read, an effect the engine itself needs that was renamed, or a product that was retired while it was being delivered ended every heartbeat with an error. Nobody was told.
+**Cause:** the loader raised on the first unreadable file, and nothing compared the entries with what the running cases still use.
+**Fix:** every fault becomes a reason in one list, the old entries stay in use and the owner hears it once. Entries that a run still uses can't be removed, and a retired product keeps serving its open orders.
+**Proof:** JOB-12.
+
+## F66. Two processes, or two runs, on the same records (24 Dec 2026)
+
+**Broke:** a process that was paused for longer than its lease went on writing after another one had taken over. And two runs in one file shared cases, proofs, the kill switch and the lease, though ONCE-03 said that they don't mix.
+**Cause:** the lease was only looked at when a heartbeat began, and every process of the week gave the same name. Five tables had no run in their key.
+**Fix:** each change of holder is a new turn, and every transaction checks its turn first. Every table belongs to its run. A command without a run's name asks which one it is for, except stopping, which stops them all. Records of an older version are refused and left as they are (D70).
+**Proof:** WAKE-04, ONCE-03, SAFE-07, one planted fault.
+
+## F67. A message that ends the process would have ended it for good (24 Dec 2026)
+
+**Broke:** nothing yet; this was found by reading. An event is tried three times, but a try was only counted when it failed with an error. One that kills the process would have been the first thing after every restart. In the same way one broken routine of ours or one broken send stopped the work for everybody.
+**Fix:** each start is counted before the work begins. After a crash, what was being worked on goes one by one, and after five deaths only the cause is set aside. Routines and sends each fail on their own, and the owner hears of each once a day.
+**Proof:** ONCE-10, one planted fault.
+
+## F68. A follow-up to somebody whose message nobody had read (24 Dec 2026)
+
+**Broke:** when a customer's message was set aside, their next follow-up still went out. The message could have been "delete everything about me". Found when the crash test set exactly that message aside.
+**Cause:** the send gate knew who had opted out, and not whose words had never been read.
+**Fix:** nothing goes to that person without the owner's yes, also not what was approved before. The notice names them and says how to have the message read again (`operator-agent try-again`).
+**Proof:** SAFE-18, one planted safety fault.
+
+## F69. The run could not start again by itself (24 Dec 2026)
+
+**Broke:** SPEC D10 promised an automatic restart, and there was none. There was also no copy of the records.
+**Fix:** `make graded` runs the week under `scripts/keep_running.py`, which starts it again after a growing wait and stops when that can't help. The records are copied once per simulated day, and erasing someone removes the copies that hold them.
+**Proof:** ONCE-11, MEM-06.
+
+## F70. The engine knew one service's words by heart (24 Dec 2026)
+
+**Broke:** "live" and "failed" were written into the engine as the ends of an order, so another delivery service would have needed new code. And if the service stayed silent past the due date, nobody heard of it.
+**Fix:** the entry of the order effect lists the states and which ones end an order. The owner hears once when an order is due and nobody answers for it.
+**Proof:** JOB-13, one planted fault.
+
+## F71. Our own simulation could end the graded week (24 Dec 2026)
+
+**Broke:** the simulated owner changes a price and a rule during the month. A crash right after the change made it twice after the restart. The entries then held one rule two times, and the run could not start again.
+**Fix:** each file is replaced whole, and a change that is already there isn't made again.
+**Proof:** `test_a_change_the_owner_made_just_before_a_crash_is_made_once`.
+
+## F72. A forgotten person stayed in one file (24 Dec 2026)
+
+**Broke:** deleted messages stayed readable in the free space of `graph.db`, unless whoever started the agent had switched on a database setting. Our own week did. Another starter, such as the Sim Hours adapter, could have forgotten it.
+**Fix:** the agent sets it itself.
+**Proof:** ONCE-12: after crashes at random writes, the person's address is in no file.
+
+## F73. Nine of 40 random faults went unnoticed (24 Dec 2026)
+
+**Broke:** we choose our planted faults ourselves, and all 65 were caught. Of 40 small faults picked at random from the engine, the tests caught 31.
+**Cause:** planted faults sit where we already look. These sat in what a writer is shown, in who may change which fact, and in what the lead may ask for.
+**Fix:** a test for each of the nine.
+**Limit:** a random sample says more about our tests than the planted ones do. Both numbers belong in the report.
+**Proof:** each of the nine faults was put back, and its new test failed.

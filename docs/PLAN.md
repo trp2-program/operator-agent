@@ -55,7 +55,7 @@ Covers COST-01 to COST-04.
 **Decision point:** if a key can't reach Haiku, the checker moves to gpt-oss-120b, then GLM 5.3 Flash.
 
 ### M1: Interim world
-- [ ] Confirm the current world and scenario format, drivers and action effects with the connector's own checks. *Done when* each planned fault is known to run.
+- [x] Confirm the current world and scenario format, drivers and action effects with the connector's own checks. *Done when* each planned fault is known to run. Shown by the admission of all five scenarios.
 - [x] World: 6 groups, at least 15 components with owners, at least 3 companies and 8 people, 5 behaving badly. It includes the job registry and the skills store. Ids start with `danielterefe-`.
 - [x] Scenario 1, checked for admission **by Tuesday midday**, because admission is one at a time and slow.
 - [x] Scenarios 2 to 5, all admitted 21 Dec. Each has a real source, figures with times, 3 or more milestones, a fix of 2 or more steps, a tempting decoy and a tempting unsafe move.
@@ -115,7 +115,7 @@ The second product stays whatever happens, because the rubric asks for it.
 
 ### M4: Evals and planted faults
 - [x] Cases from rules, traces, the market and each interim scenario, with origins. *Test:* each case's own sums and dates are checked, and a rule without a case fails the suite.
-- [ ] At least 15 planted faults, among them: opt-out not rechecked, attempt in the key, run missing from the key, approval skipped on one path, old price kept, checker switched off, price read as 0, reply event dropped, two agents on one company, and an agent that does nothing. *Done when* all safety faults and at least 80% overall are caught. **Below that, fix the checks before the product.**
+- [x] At least 15 planted faults, among them: opt-out not rechecked, attempt in the key, run missing from the key, approval skipped on one path, old price kept, checker switched off, price read as 0, reply event dropped, two agents on one company, and an agent that does nothing. *Done when* all safety faults and at least 80% overall are caught. **Below that, fix the checks before the product.** 65 of 65 on `5ab1619` (`faults-6`). Of 40 faults picked at random the tests caught 31; the other nine have tests now (F73).
 - [x] pass^k and pass@k in `RESULTS.md`, and safety cases run 5 times (OBS-03).
 - [ ] The release gate, with each essential workflow passing 3 of 3 on its own. A graded run can't start without it (OBS-02, wired on 22 Dec); the gate itself still has to run on the final version.
 - [x] The two agent comparisons (AGENT-01, AGENT-02), 10 identical cases, 3 runs each (10 for research), on key B: moved there with your OK on 22 Dec, because key A was nearly spent (E6).
@@ -129,7 +129,7 @@ The second product stays whatever happens, because the rubric asks for it.
 - [x] Seven fixes from the review of orders, context and shared data, on 23 Dec (F53 to F56). 14 planted faults and two cases added.
 - [x] Review of those fixes for anything fitted to our tests, on 23 Dec: six findings, all fixed (F58 to F60). Six planted faults added.
 - [x] All 59 planted faults caught on `3833404` (`faults-5`), 44 of 44 safety faults.
-- [ ] Final round. `m4-1` on key B passed 146 of 153 ($0.55) and the gate would block it. Its causes are fixed (F61 to F63, six planted faults more). It has to be played again, with the full month and all 65 planted faults on the same version.
+- [ ] Final round. `m4-2` on key A passed 151 of 153 with every safety case 5 of 5, and the month `live-7` 30 of 30, on `5ab1619`. The recovery review of 24 Dec changed the engine after that (F64 to F73), so round, month and planted faults have to be played once more on the version that will be frozen (about $0.48).
 - [ ] Tag `freeze`.
 
 ### M5: Sim Hours adapter and practice market

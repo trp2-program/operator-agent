@@ -139,6 +139,8 @@ A job entry says what to work toward and how far it may go. The engine supplies 
 
 An unclear send is repeated with its key after 0, 1, 5, 15 and 30 minutes and then every hour, until the service answers. If it says it never got the send, the send goes through every check again, so a changed price means a new draft. Without a way to look a send up, a key is trusted for a day; after that the owner settles it, and the case goes on from their answer.
 
+**What a crash may cost.** Work on one event is lost and done again, which can cost a model call. Five deaths on one event set it aside. A failing routine of ours (a brief, a reminder, a report) or a failing send stops only itself.
+
 **Forgetting and exported files.** Weekly snapshots and traces are written from the records after a forget request has been applied to all of them, earlier weeks included. A marker with the entry's id and date stays, so the gap is visible. Everyone in the records is fictional.
 
 ## 7. Interfaces
@@ -511,6 +513,10 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D66 | The reader's words on instructions (changes E10's decision) | Back to the old, general line. The longer one named kinds from our own test messages and helped with nothing else | You approved the six fixes, 23 Dec |
 | D67 | Answers to our own question (narrows E9's rule) | When the reader finds each thing the entry asks for, the answer is said back and only their yes settles it, whatever the reader's verdict. Unasked, the verdict stands | Found in the final round `m4-1`, 23 Dec (F61). To be confirmed by you |
 | D68 | Key A's cap (changes D61) | Raised by $1.00 to $5.00. The final round is played again on key A, and so is the full month. Key B's cap stays | You decided, 24 Dec |
+| D69 | A send without a clear answer | It is repeated with its key until the service answers. `settle … not-sent` lets it go out once more; before, it was cancelled and the case stood still | You asked for the recovery review's fixes, 24 Dec (F64) |
+| D70 | One file, several runs | Every record, switch and lease belongs to its run. Records of an older version are refused and stay readable for that version only, so a month can't be continued with a newer one | Same, 24 Dec (F66) |
+| D71 | What keeps ending the process | Set aside after five deaths, and nothing goes to its writer without the owner's yes | Same, 24 Dec (F67, F68) |
+| D72 | Copies of the records | One per simulated day, the last two are kept, and an erasure removes them | Same, 24 Dec (F69) |
 | D53 | Effects as entries (revises the honest limit in section 5) | Connectors in code, effects as registry entries run through events and a dispatcher. The five existing effects become entries in M2. A new effect from entries only is proven in M3b and can be cut first | Your question, 21 Dec |
 
 D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026. D53 was approved on 21 Dec and D54 on 22 Dec, and D55 to D59 were added at your request on 22 Dec, all after G2.

@@ -15,6 +15,12 @@ SUMMARY_LINES = 30
 SIGNATURE = "'s AI assistant"
 PROMISE = re.compile(r"\b(?:I'll|I will|we'll|we will|(?P<owner>[A-Z]\w+)(?: \w+)?(?:'ll| will))\b")
 AGAIN = re.compile(r"\b(?:write|be in touch|check in|get back|follow up|reach out)\b", re.I)
+# we do it only once they have answered
+THEIR_MOVE = re.compile(
+    r"\bif\b|(?:^|[,:;–—-] ?)(?:please |just )?"
+    r"(?:(?:tell|let|give|send|show) (?:me|us)|pick|choose|say|name|reply|confirm)\b.*\band\b",
+    re.I,
+)
 FIRST_PERSON = re.compile(r"\b(?:I|I'm|I'll|me|my|mine)\b")
 
 
@@ -157,7 +163,7 @@ def promises(text: str) -> list[tuple[str, bool]]:
     found = []
     for s in re.split(r"(?<=[.!?])\s+|\n+", body):
         m = PROMISE.search(s)
-        if m and not s.rstrip().endswith("?") and not re.search(r"\b(?:if|tell me and)\b", s, re.I):
+        if m and not s.rstrip().endswith("?") and not THEIR_MOVE.search(s):
             found.append((s.strip(), bool(m.group("owner"))))
     return found
 

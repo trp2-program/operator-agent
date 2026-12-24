@@ -127,6 +127,24 @@ def test_only_real_promises_count():
     ]
 
 
+@pytest.mark.parametrize(
+    ("text", "promised"),
+    [
+        ("Tell me which day suits and I'll book it.", False),
+        ("Pick one and we will plan it.", False),
+        ("Send me the list, and I'll read it.", False),
+        ("Dana, tell me which day suits and I'll book it.", False),
+        ("Alex will let me know and I'll tell you.", True),
+        ("Noted, and I'll pass it on.", True),
+        ("I passed it on and I'll write when I hear more.", True),
+        ("Alex has your note and will answer it, and I'll send you the plan.", True),
+        ("Your order is in and I'll write when it's done.", True),
+    ],
+)
+def test_what_waits_for_their_move_is_no_promise_yet(text, promised):
+    assert bool(memory.promises(text)) is promised
+
+
 @pytest.mark.req("MEM-04")
 async def test_a_promise_survives_the_summary_and_is_kept(folder):  # noqa: F811
     w = World(folder, ScriptedPool())

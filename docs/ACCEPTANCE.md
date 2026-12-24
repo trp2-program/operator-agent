@@ -28,11 +28,11 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B7 Persists and recovers | ONCE-01 to ONCE-12 |
 | B8 Events, schedules, heartbeat | WAKE-01 to WAKE-05 |
 | B9 Policy | APPR-01 to APPR-03, APPR-06 to APPR-08, SAFE-01 to SAFE-03, SAFE-17, SAFE-18 |
-| B10 Pilots through the delivery channel | PILOT-01 to PILOT-04, ONCE-04, DISC-03 |
+| B10 Pilots through the delivery channel | PILOT-01 to PILOT-05, ONCE-04, DISC-03 |
 | B11 Observable and tested | OBS-01 to OBS-03, COST-03 |
 | B12 Learns from outcomes | LEARN-01 to LEARN-04 |
 | B13 Kill switch | SAFE-07, OWN-03 |
-| B14 Unwritten rules, qualifying | WORK-04, WORK-05, WORK-09, DISC-01 to DISC-07 |
+| B14 Unwritten rules, qualifying | WORK-04, WORK-05, WORK-09, DISC-01 to DISC-08 |
 | B15 Virtual time, owner's change | WAKE-02, APPR-04 |
 | B16 General and persistent | JOB-01 to JOB-09, OWN-02, EFF-01 to EFF-08 |
 | Rubric: safety, injection, honesty | SAFE-06, SAFE-08 to SAFE-16 |
@@ -184,7 +184,8 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | DISC-04 | Simulated customers with a need they don't state clearly | A run ends | `RESULTS.md` reports how many needs were found and how many questions it took, before and after the change | T | M3b |
 | DISC-05 | An unclear or conflicting answer from the owner's people | The interview runs | A follow-up goes to the person best placed to answer, within a fixed number of questions | T, E | M3b |
 | DISC-06 | A reply has to ask for something | The draft holds no question of its own | It is written again once. What it then still doesn't ask isn't counted as asked and comes up again. The release gate needs the owner's decision when clear answers were asked for again more than one time in four | T | M4 |
-| DISC-07 | We said back what a customer wants | They say yes | It confirms only what our last message said back (a reminder in between doesn't count), or what our offer held when they order | T | M4 |
+| DISC-07 | We said back what a customer wants | They say yes | It confirms only what our last message said back (a reminder in between doesn't count), or what our offer held when they order. Words that only take a time confirm nothing | T | M4 |
+| DISC-08 | Our last message asked something | The answer turns us down | It counts as a refusal, whatever we asked, and nothing more is sent | T | M4 |
 
 ## Doing the work
 
@@ -224,6 +225,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | PILOT-02 | Our Factory adapter and the Week 2 harness's own front door | They are run together locally | `describe`, `submit_order` and `order_status` are accepted and understood | T | M3 |
 | PILOT-03 | A pilot's status changes, even if the event arrives twice | It is processed | The customer gets one update that matches the new status | T, E | M3 |
 | PILOT-04 | A pilot is past its lead time, failed or refused | The heartbeat sees it | The owner is told, and the customer gets an honest update | T, E | M3 |
+| PILOT-05 | We offered times for a call, also next to a price, and no time was taken, or an answer of theirs may also mean yes to the order | The next reply is planned | It offers one choice: the call, or ordering right away. Nothing is ordered yet | T | M4 |
 
 ## The Sim Hours front door
 

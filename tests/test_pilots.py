@@ -250,6 +250,38 @@ async def test_whoever_passes_over_a_call_may_also_order_right_away(folder, topi
     assert ("or the pilot right away, 2 changes for $250?" in w.mail()[-1]["text"]) is choice
 
 
+@pytest.mark.req("PILOT-05")
+async def test_the_choice_stays_when_the_call_was_offered_next_to_a_price(folder):  # noqa: F811
+    priced = says("A pilot is [[offer]]. Would [[time:1]] suit you for a call?")
+    both = {"text": "Would you like a call, [[time:1]], or the pilot right away, [[offer]]?"}
+    right = {"confirmed": {"need": {"answer": "agrees", "words": "That's right"}}}
+    readings = [read("interested", need=NEED, **READY), read("interested") | right, read("question")]
+    pool = ScriptedPool(reader=readings, conversation=[priced, {"text": priced["text"]}, both])
+    w = pilot_world(folder, pool)
+    await w.hear(f"{NEED}. We have $500 and I decide.")
+    await w.approve_all()
+    await w.hear("That's right.")
+    await w.approve_all()
+    await w.hear("Good. How does it go on?")
+    assert "right away: [[offer]]" in last_task(w)
+
+
+@pytest.mark.req("PILOT-05")
+async def test_an_answer_that_may_also_be_a_yes_to_the_order_gets_the_choice(folder):  # noqa: F811
+    """The same words can't be both the answer and the yes, so the customer says which it is."""
+    mine = "$500 is what I'd put into a first try"
+    asks = OFFER | {"text": OFFER["text"] + " What can you spend on this?"}
+    said = read("interested", budget=mine) | {"accepted_offer": mine}
+    both = {"text": "Would you like a call, [[time:1]], or the pilot right away, [[offer]]?"}
+    pool = ScriptedPool(reader=[read(need=NEED, decision_maker="I decide"), said], conversation=[asks, both])
+    w = pilot_world(folder, pool)
+    await w.hear(f"What is the pilot? {NEED}. I decide.")
+    await w.approve_all()
+    await w.hear(f"{mine}.")
+    assert orders(w) == [] and w.store.evidence("case-northwind", "accepted:dana") is None
+    assert "may mean yes to the pilot" in last_task(w) and "right away: [[offer]]" in last_task(w)
+
+
 @pytest.mark.parametrize(("adds", "plan"), [("", "order"), (" The call on Tuesday is fine.", "close")])
 async def test_a_yes_to_the_order_does_not_also_take_the_call_beside_it(folder, adds, plan):  # noqa: F811
     call = {"text": "Would [[time:1]] suit you?"}

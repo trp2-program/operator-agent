@@ -322,11 +322,13 @@ async def test_an_answer_to_our_question_is_not_also_an_order_or_a_yes(folder): 
     mine = "I can approve that"
     said = read("interested", decision_maker=mine) | {"accepted_offer": mine} | agrees(mine)
     asks = OFFER | {"text": OFFER["text"] + " Who signs off on this?"}
-    w = world(folder, [read(need=NEED, budget="$500"), said], [asks, says("Is that right?")])
+    choice = {"text": "Would you like a call, [[time:1]], or the pilot right away, [[offer]]?"}
+    w = world(folder, [read(need=NEED, budget="$500"), said], [asks, choice])
     await w.hear(f"What is the pilot? {NEED}. We have $500.")
     await w.approve_all()
     await w.hear(f"{mine}.")
-    assert w.waiting() == [] and w.store.evidence("case-northwind", "accepted:dana") is None
+    assert w.waiting() == [["price_named"]]
+    assert w.store.evidence("case-northwind", "accepted:dana") is None
     assert memory.entry(w.store, "work", "case-northwind", "confirmed need") is None
     assert json.loads(w.case["facts"])["decision_maker"] == mine
 

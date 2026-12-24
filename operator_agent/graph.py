@@ -543,9 +543,9 @@ class _Run:
         free = closing and not missing and not step.asks and not wants_later and not said_yes
         times = await self._free_times() if free else []
         # a call was all we asked for and they took no time, so it may not be what they want
-        only_a_call = find.last("times") and not find.last("says_back") and not find.last("offers")
-        passed_over = only_a_call and not r.get("declined_offer") and not self.event.get("taken")
-        offer = bool(times and passed_over and self._may_order())
+        passed_over = find.last("times") and not find.last("says_back")
+        choose = (passed_over or r.get("maybe_accepted")) and not r.get("declined_offer")
+        offer = bool(times and choose and not self.event.get("taken") and self._may_order())
         return {
             "plan": "reply",
             "times": times,
@@ -903,9 +903,10 @@ class _Run:
                 slots = ", ".join(f"[[time:{n}]]" for n in range(1, len(state["times"]) + 1))
                 what = self.job.closing.what.format(owner=self.reg.owner.name)
                 if state.get("offer"):
-                    name = self.product.offer.name
+                    name, maybe = self.product.offer.name, state["reading"].get("maybe_accepted")
+                    why = f"{maybe!r} may mean yes to the {name}." if maybe else "They didn't take a time."
                     task.append(
-                        f"They didn't take a time. Let them choose, in one question: {what} at these times:"
+                        f"{why} Let them choose, in one question: {what} at these times:"
                         f" {slots}, or ordering the {name} right away: [[offer]]."
                     )
                 else:

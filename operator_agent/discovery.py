@@ -120,6 +120,7 @@ class Discovery:
                 f: w for f, w in agreed.items() if not used(w) and not (at and takes_time(w, at, text))
             },
             "accepted_offer": None if used(yes) else reading.get("accepted_offer"),
+            "maybe_accepted": yes if used(yes) else None,
         }
 
     def confirmed(self, fact: str, reading: dict) -> str | None:

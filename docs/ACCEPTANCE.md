@@ -25,7 +25,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B4 Context architecture | CTX-01 to CTX-04, APPR-04 |
 | B5 Memory | MEM-01 to MEM-10 |
 | B6 Evidence-backed claims | SAFE-04, SAFE-05, WORK-03, CLAIM-01 to CLAIM-04 |
-| B7 Persists and recovers | ONCE-01 to ONCE-11 |
+| B7 Persists and recovers | ONCE-01 to ONCE-12 |
 | B8 Events, schedules, heartbeat | WAKE-01 to WAKE-05 |
 | B9 Policy | APPR-01 to APPR-03, APPR-06 to APPR-08, SAFE-01 to SAFE-03, SAFE-17, SAFE-18 |
 | B10 Pilots through the delivery channel | PILOT-01 to PILOT-04, ONCE-04, DISC-03 |
@@ -87,6 +87,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | ONCE-09 | A send that waits for the owner, because nothing can tell what became of it | The owner settles it | Its case goes on: "sent" counts like the service's own answer, "not-sent" sends it once | T | M4 |
 | ONCE-10 | An event that ends the process each time it is worked on, a routine of ours that breaks, or one send that breaks | The heartbeat runs, after a restart too | After 5 deaths the event is set aside and only that one, the routine or send is reported once, and everybody else's work goes on | T | M4 |
 | ONCE-11 | The process dies, or its records are lost | It runs under the restart script, or the last copy is put back | It starts again after a growing wait, until it finishes or starting again can't help. From a copy of the records no message goes out twice | T | M4 |
+| ONCE-12 | A whole sale, once with an order and once with a request to be forgotten | The process dies again and again at different writes, and is started again | The customers' messages, orders, invoices and end states are the same as in a run nobody disturbed | T | M4 |
 
 ## Approvals and owner changes
 

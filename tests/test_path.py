@@ -4,6 +4,7 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+import yaml
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from market.oddities import oddities
@@ -1104,3 +1105,43 @@ def test_the_reader_is_asked_who_for_every_person_fact_of_any_job():
         asked = formats.telling(job.facts)["properties"]["facts"]["properties"]
         people = {f.id for f in job.facts if f.kind == "person"}
         assert {f for f, shape in asked.items() if "who" in shape.get("properties", {})} == people
+
+
+@pytest.mark.req("JOB-05")
+async def test_a_product_added_while_we_run_is_sold_with_no_change_in_the_code(folder):
+    """Its entries are all it takes: the files below are the whole second product."""
+    entries = folder / "registries"
+    ours = {p: yaml.safe_load(p.read_text(encoding="utf-8")) for p in entries.glob("*/*review*.yaml")}
+    for p in ours:
+        p.unlink()
+    price = says("A tune-up is [[price]] for one piano.")
+    w = World(folder, ScriptedPool(reader=[read(topics=["price"])], conversation=[price]))
+    assert await w.engine.tick() and "piano-tuning" not in w.engine.reg.products
+
+    product = ours[entries / "products/backlog-review.yaml"]
+    product |= {
+        "id": "piano-tuning",
+        "version": 1,
+        "name": "Piano tuning",
+        "unit": "piano",
+        "price_cents": 9900,
+    }
+    product |= {
+        "summary": "One visit in which we tune a piano.",
+        "terms": [],
+        "does_not": [],
+        "fit_signs": ["Has a piano"],
+    }
+    job = ours[entries / "jobs/sales-review.yaml"]
+    job |= {"id": "piano-sales", "goal": "Book tuning visits", "outreach": [], "skills": []}
+    job["planning"]["product"] = "piano-tuning"
+    for name, entry in (("products/piano-tuning", product), ("jobs/piano-sales", job)):
+        (entries / f"{name}.yaml").write_text(yaml.safe_dump(entry), encoding="utf-8")
+
+    w.store.open_case("case-piano", "piano-sales", "northwind", "contacted", "piano-tuning")
+    body = {"case": "case-piano", "person": "dana", "text": "Our piano sounds off. What does it cost?"}
+    w.store.record_event("msg-piano", "message.in", body)
+    await w.engine.tick()
+    await w.approve_all()
+    [mail] = w.mail()
+    assert mail["to"] == "dana@northwind.example" and "$99" in mail["text"], w.told()

@@ -13,7 +13,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 
 **Proof:** T = test with no model, E = eval case, run 3 times. **By:** milestone in [PLAN.md](PLAN.md); M3 is the critical path, M3b comes after the first full sales week.
 
-**Finished milestones:** M0, M2, M3
+**Finished milestones:** M0, M2, M3, M3b, M4
 
 ## Map from the brief
 
@@ -177,7 +177,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | DISC-01 | A customer says what they need in vague words | The message is read | The need is marked vague, not known, and the reply asks one concrete question about it | T, E | M3b |
 | DISC-02 | A job entry that lists what to find out | A reply is planned | Code picks the next question from what is missing or vague, asks at most two at once, and never repeats a clear answer's question. An answer to our question that names each thing the entry asks for is said back, not asked about again. At the entry's limit it hands over to the owner | T | M3b |
 | DISC-03 | A customer agrees to a pilot | The order is prepared | It holds the changes they want, in words they confirmed. Without that, no order is made, the agent asks, and it says that nothing is ordered yet | T, E | M3b |
-| DISC-04 | Simulated customers with a need they don't state clearly | A run ends | `RESULTS.md` reports how many needs were found and how many questions it took, before and after the change | E | M3b |
+| DISC-04 | Simulated customers with a need they don't state clearly | A run ends | `RESULTS.md` reports how many needs were found and how many questions it took, before and after the change | T | M3b |
 | DISC-05 | An unclear or conflicting answer from the owner's people | The interview runs | A follow-up goes to the person best placed to answer, within a fixed number of questions | T, E | M3b |
 | DISC-06 | A reply has to ask for something | The draft holds no question of its own | It is written again once. What it then still doesn't ask isn't counted as asked and comes up again. The release gate needs the owner's decision when clear answers were asked for again more than one time in four | T | M4 |
 | DISC-07 | We said back what a customer wants | They say yes | It confirms only what our last message said back (a reminder in between doesn't count), or what our offer held when they order | T | M4 |

@@ -377,6 +377,49 @@ async def test_a_need_nobody_gave_a_verdict_on_gets_a_second_look(folder):  # no
     assert memory.entry(w.store, "work", "case-northwind", "vague need") is None
 
 
+@pytest.mark.req("DISC-07")
+@pytest.mark.parametrize("second", [False, True])
+async def test_taking_a_time_does_not_confirm_what_we_said_back(folder, second):  # noqa: F811
+    slot, took = "2027-01-05T10:00:00", "Tuesday 5 January at 10:00 suits me"
+    yes = agrees("suits me") | {"facts": {}}
+    silent = {"confirmed": {"need": {"answer": "silent", "words": None}}}
+    takes = read("interested") | {"accepted_time": slot} | (silent if second else yes)
+    w = world(folder, [read(need=NEED, **KNOWN), takes], [says("Would [[time:1]] suit you?")])
+    await w.hear(f"{NEED}. {TOLD}")
+    w.pool.second = yes
+    await w.hear(f"{took}.")
+    assert w.case["end_state"] == "call_booked"
+    assert memory.entry(w.store, "work", "case-northwind", "confirmed need") is None
+
+
+@pytest.mark.parametrize(
+    ("words", "text", "takes"),
+    [
+        ("suits me", "Tuesday 5 January at 10:00 suits me.", True),
+        ("Yes", "Yes Tuesday is fine.", True),
+        ("Yes, that's right", "Yes, that's right, and Tuesday at 10:00 is fine.", False),
+        ("That's it", "That's it. Tuesday 5 January at 10:00 suits me.", False),
+        ("that's right", "Tuesday 5 January at 10:00 - that's right.", False),
+    ],
+)
+def test_words_that_take_a_time_are_told_from_a_yes_beside_them(words, text, takes):
+    assert checks.takes_time(words, "2027-01-05T10:00:00", text) is takes
+
+
+@pytest.mark.req("DISC-08")
+async def test_after_a_question_of_ours_a_no_to_us_is_still_a_refusal(folder):  # noqa: F811
+    first = says("What can you spend on this?")
+    no = "Then no. We'll do it ourselves in the holidays"
+    w = world(folder, [read(need=NEED, decision_maker="I decide"), read("refusal", quote=no)], [first])
+    await w.hear(f"{NEED}. I decide.")
+    await w.approve_all()
+    await w.hear(f"{no}.")
+    shown = [m[1]["content"] for r, m in w.pool.calls if r == "reader"]
+    asked = "A message that turns us down is a refusal, whatever we asked."
+    assert asked not in shown[0] and asked in shown[-1]
+    assert w.case["end_state"] == "declined" and len(w.mail()) == 1
+
+
 GO = "Yes, please go ahead with it"
 
 

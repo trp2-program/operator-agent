@@ -111,6 +111,12 @@ def names(at: str, text: str) -> bool:
     return bool(re.search(rf"\b(?:{day}|{hours})\b", text, re.I))
 
 
+def takes_time(words: str, at: str, text: str) -> bool:
+    """Whether these words stand in the part of the message that takes this time."""
+    parts = [p for s in sentences(text) for p in PART.split(s)]
+    return any(names(at, p) and quoted(words, p) for p in parts)
+
+
 @functools.cache
 def _talk(words: tuple[str, ...]) -> tuple[re.Pattern, re.Pattern]:
     said = rf"\b(?:{'|'.join(re.escape(w).replace(r'\ ', '[- ]') for w in words)})(?:s|d|ed|ing)?\b"
@@ -471,7 +477,7 @@ def sentences(text: str) -> list[str]:
 NAME = re.compile(r"(?<=[\w,;:)] )[A-Z][\w+#.-]*\w")
 
 
-PART = re.compile(r"[,;:]|\s[–—-]\s|\b(?:and|but)\b")
+PART = re.compile(r"[,;]|:(?!\d)|\s[–—-]\s|\b(?:and|but)\b")
 SAYS_NO = re.compile(r"\b(?:not(?! only| just)|cannot|never|outside)\b|n['’]t\b", re.I)
 
 

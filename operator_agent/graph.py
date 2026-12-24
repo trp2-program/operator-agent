@@ -418,7 +418,7 @@ class _Run:
             self._step("read", "dropped what the message doesn't say", dropped)
         reading = await self._look_again(answer, reading, text)
         unread = self._unread(reading, text)
-        reading = {**find.sort_out(reading), "unread": unread}
+        reading = {**find.sort_out(reading, text), "unread": unread}
         if reading["vague"] or reading["confirmed"]:
             self._step("read", "sorted out", {k: reading[k] for k in ("vague", "confirmed")})
         reading = self._with_name(reading)

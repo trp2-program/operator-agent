@@ -4,7 +4,7 @@ import json
 from collections import Counter
 from typing import NamedTuple
 
-from operator_agent.agents.checks import MYSELF, quoted
+from operator_agent.agents.checks import MYSELF, quoted, takes_time
 from operator_agent.core import memory
 from operator_agent.core.store import Store
 from operator_agent.registry.schemas import Job
@@ -70,9 +70,9 @@ class Discovery:
         """What our last message to them asked for. An answer such as "I do" means nothing without it."""
         return self.before.get("asks", [])
 
-    def sort_out(self, reading: dict) -> dict:
+    def sort_out(self, reading: dict, text: str) -> dict:
         """Splits what the reader found into clear, vague and confirmed."""
-        reading = self._one_use(reading)
+        reading = self._one_use(reading, text)
         facts, open_now = dict(reading["facts"]), self.open()
         vague = {f: facts.pop(f) for f in reading.get("vague", []) if f in facts}
         vague = {f: w for f, w in vague.items() if not self.words(f)}
@@ -93,14 +93,15 @@ class Discovery:
         said = (reading.get("clarity") or {}).get(fact) or {}
         return all(said.get(part) for part in self.job.fact(fact).clear)
 
-    def _one_use(self, reading: dict) -> dict:
-        """Words that answer the question we just asked aren't also an order, a yes or a need."""
+    def _one_use(self, reading: dict, text: str) -> dict:
+        """Words that answer our question or take a time aren't also an order, a yes or a need."""
         plain = [f.id for f in self.job.facts if not f.clear and f.id in self.just_asked()]
         answers = [reading["facts"][f] for f in plain if reading["facts"].get(f)]
 
         def used(words: str | None) -> bool:
             return bool(words) and any(quoted(words, a) and quoted(a, words) for a in answers)
 
+        at, agreed = reading.get("accepted_time"), reading.get("confirmed") or {}
         judged = {f.id for f in self.job.facts if f.clear}
         # a yes to our offer doesn't say who may give it
         people = {f.id for f in self.job.facts if f.kind == "person" and f.id not in self.just_asked()}
@@ -115,7 +116,9 @@ class Discovery:
         return {
             **reading,
             "facts": {f: w for f, w in facts.items() if f not in judged or not used(w)},
-            "confirmed": {f: w for f, w in (reading.get("confirmed") or {}).items() if not used(w)},
+            "confirmed": {
+                f: w for f, w in agreed.items() if not used(w) and not (at and takes_time(w, at, text))
+            },
             "accepted_offer": None if used(yes) else reading.get("accepted_offer"),
         }
 

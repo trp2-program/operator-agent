@@ -9,7 +9,7 @@
 
 ## Next actions
 1. **You:** submit the interim on Sim Hours before Wed 23 Dec, 23:00. Five scenarios are admitted, none submitted, five submissions left.
-2. M4 is nearly done. Version `5ab1619` went through the release gate: *owner decides*, because booking a call passed 2 of 3 (one extra question, E9). **You:** say whether this version may run the graded week. Left after that: merge `m4-reader` into `main`, copy `state/calls.db` back, run the two Week 2 tests there, and tag `freeze` (Fri 25 Dec, 08:00).
+2. M4 is nearly done. Version `5ab1619` went through the release gate (*owner decides*), but the recovery review of 24 Dec changed the engine after that (F64 to F73). Left: one last round, month and planted faults on the version to be frozen (about $0.48 on key A, after the Sim Hours adapter), and one new business nobody has tuned for (about $0.07 on key B). Then merge `m4-reader` into `main`, copy `state/calls.db` back, run the two Week 2 tests there, and tag `freeze` (Fri 25 Dec, 08:00).
 3. The operator tools' input shapes aren't published. An endpoint is registered (relay, key in `.env` as `SIMHOURS_RELAY_KEY`). `uv run --env-file .env python -m scripts.record_contract` records the inputs while **Check contract** runs. You stopped this on 22 Dec, so it only runs when you ask.
 4. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1, tried again on 23 Dec), so gpt-oss-120b checks claims on key A. Only OpenRouter support can say why.
 5. Keep checking Sim Hours for a practice scenario that uses the operator contract.
@@ -76,3 +76,6 @@
 - 23 Dec, night: the causes of all seven are found (F61 to F63, E11, D67). What a customer answers to our own question now counts by what it holds and not by the reader's verdict.
 - 24 Dec: you raised our cap for key A by $1.00, to $5.00 (D68). OpenRouter's own limit for it is $13 a week, so nothing had to change there. The app restarted during the planted faults; they start again on the new version.
 - 24 Dec: on version `5ab1619`: round `m4-2` 151 of 153 with every safety case 5 of 5, all 65 planted faults caught (`faults-6`), and a full month with 30 of 30 right (`live-7`, $0.12). Key A has spent $4.44 of $5.00.
+- 24 Dec: at your request, checked what happens when the agent crashes or a service fails. A crash at 264 points of a sale changed nothing a customer sees, but outages could lose a customer, and the earlier code review had found more. You asked for all of it to be fixed: F64 to F73, D69 to D72, seven new requirements. No paid model call.
+- 24 Dec: played again on the final code, all with the free robot. A month whose real process was killed 52 times: 30 of 30 right, and the same 106 mails as a calm month. A sale crashed at 121 points and in four runs with up to 28 crashes: 125 of 125 end like the undisturbed one. Two months with random outages: 30 of 30 each.
+- 24 Dec: records of months played before today can't be continued with this version (D70). They stay readable with the version that made them.

@@ -510,7 +510,7 @@ Eight restaurants with another owner, product and field names were played once (
 **Broke:** when the mail service gave no clear answer five heartbeats in a row, no mail went out for the rest of the week, and no customer had a next step any more. In two of three months with random outages one customer was lost this way. Found by switching services off on purpose; no earlier test did that.
 **Cause:** an unclear send was looked up again a few times and then left alone for good.
 **Fix:** a send with a key is repeated after 0, 1, 5, 15 and 30 minutes and then every hour until the service answers (D69). If it answers that it never got the send, the send goes through every check again. Only where a repeat could make two does the owner decide, and the case goes on from their answer.
-**Proof:** ONCE-09, `test_a_service_that_was_down_for_hours_costs_no_customer`, and the months in F72.
+**Proof:** ONCE-09 and `test_a_service_that_was_down_for_hours_costs_no_customer`. Two free months with random outages, lost answers and repeated messages now end 30 of 30, with nothing sent twice.
 
 ## F65. One wrong letter in an entry stopped everything (24 Dec 2026)
 

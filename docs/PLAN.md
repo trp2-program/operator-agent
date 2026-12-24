@@ -12,11 +12,12 @@ Builds what [SPEC.md](SPEC.md) describes, in the order: requirement in [ACCEPTAN
 | **Wed 23, 23:00** | **Interim due** | At least 3 admitted scenarios, 5 intended |
 | Wed 23 to Thu 24 | M3 First full sales week | Four simulated weeks run, and no prospect is dropped |
 | Wed 23 to Thu 24 | M3b Generality | The second product runs from entries alone, and no pilot is ordered without a confirmed need |
-| Thu 24 | M4 Evals and planted faults | The gate passes on a version |
-| **Fri 25, 08:00** | **Freeze, tagged** | |
+| Thu 24 | M4 Evals and planted faults | A version went through the gate |
 | Fri 25, from 09:00 | M5 Sim Hours adapter, practice market | Check health and Check contract pass |
+| Fri 25, midday | M4 closes: last round, month and planted faults on one version | The gate passes. An engine change after this needs a new round |
 | Fri 25, afternoon | M6 Submitted sales week | Records committed |
 | Fri 25 evening to Sat 26 midday | M7 Graded market week | Run finished, record saved |
+| **Sat 26, 08:00** | **Freeze, tagged** (moved from Friday, D74) | |
 | Sat 26, by 20:00 | M8 Documents, submission check, retro | G3 |
 | **Sat 26, 23:00** | **Everything due** | 3 hours of slack before this |
 
@@ -131,7 +132,7 @@ The second product stays whatever happens, because the rubric asks for it.
 - [x] Review of those fixes for anything fitted to our tests, on 23 Dec: six findings, all fixed (F58 to F60). Six planted faults added.
 - [x] All 59 planted faults caught on `3833404` (`faults-5`), 44 of 44 safety faults.
 - [ ] Final round. `m4-2` on key A passed 151 of 153 with every safety case 5 of 5, and the month `live-7` 30 of 30, on `5ab1619`. The recovery review of 24 Dec changed the engine after that (F64 to F73), so round, month and planted faults have to be played once more on the version that will be frozen (about $0.48).
-- [ ] Tag `freeze`.
+- [ ] Tag `freeze`, at the latest Sat 26 Dec, 08:00 (D74).
 
 ### M5: Sim Hours adapter and practice market
 - [x] Adapter built on 24 Dec from the contract you sent, against a stand-in for Sim Hours (DOOR-01 to DOOR-10). All 39 planted faults in it are caught (`door-1`). Nothing was sent to Sim Hours yet.
@@ -141,7 +142,7 @@ The second product stays whatever happens, because the rubric asks for it.
 - [ ] Tag the version that will be graded.
 
 ### M6: Submitted sales week
-- [ ] Run on the frozen tag, with one forced restart, one repeated event and one service outage inside it.
+- [ ] Run on the version that passed the gate, tagged before the run, with one forced restart, one repeated event and one service outage inside it.
 - [ ] Commit `memory/` for each week and `traces/`. One real order to the Week 2 harness, stopped at $0.30. What can't be shown live goes in `CLAIMS.md`.
 - [ ] Rebuild every figure in `RESULTS.md` by script.
 

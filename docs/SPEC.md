@@ -436,7 +436,7 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | A new limit was added beside the old one | One active value per fact, checked by the registry |
 | A build matched the word "return" and passed | Cases reworded, plus the opposite mistake ("not now" is not "stop") |
 | A model repeated a private detail after being told not to | Private data is removed before the model sees it |
-| Fixing at 07:45 for an 08:00 deadline | Freeze Friday 08:00; only the Sim Hours adapter may change after (D33) |
+| Fixing at 07:45 for an 08:00 deadline | Freeze Saturday 08:00 (D74); only the Sim Hours adapter may change after (D33) |
 | Zero refunds showed from the first minutes, but nobody looked for 24 | A live view: has it done each main action yet? |
 | Week 1 admission is one at a time and slow; a graded peer lost marks for missing sources and numbers | First scenario check by Tuesday midday; each scenario has a source, figures, 3+ milestones and a fix of 2+ steps |
 | No project has had a retro | It is a step in the plan |
@@ -448,7 +448,7 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | # | Question | Answer | Reason |
 |---|---|---|---|
 | D1 | Framework | LangGraph + deepagents; settled in D19 | Python, matches "deep agent", reuses Week 2 code |
-| D2 | Priorities | Interim first, then safety, then a working market-week run, then docs; freeze code Fri 25 Dec 08:00 EAT | Grilling Q1 |
+| D2 | Priorities | Interim first, then safety, then a working market-week run, then docs; freeze code Sat 26 Dec 08:00 EAT (was Fri 25 Dec, D74) | Grilling Q1 |
 | D3 | Goal | 5 qualified calls in 4 simulated weeks from 30 prospects; pilots are a second figure | Q2 |
 | D4 | Harness offer | $150 per accepted change; paid pilot of 2 changes for $250; one pilot at a time; owner reviews each release; no payment for a rejected change; no discount without approval | Q3 |
 | D5 | Second product | Backlog readiness review, fixed $50 | Q4 |
@@ -479,7 +479,7 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D30 | What counts as the same thing | Pilots and calls are keyed on company and product; one lock per company | Takeaways, F-DUP1 |
 | D31 | Unknown Sim Hours contract | Ports with two adapters; unknown fields refused and logged | Takeaways, F-SHAPE1 |
 | D32 | Cost control | Price ceiling per model, about 10 to 15% above its list price (DeepSeek V4.1 Flash: $0.15 in, $0.65 out per million tokens), fastest provider under it, fallback model if none fits; real charges, failed calls counted, caps per key kept across restarts | Takeaways, F-COST1 |
-| D33 | Freeze | Friday 08:00, tagged. Afterwards only the Sim Hours adapter may change; anything else is recorded | Refines D2 |
+| D33 | Freeze | Saturday 08:00 (was Friday, D74), tagged. Afterwards only the Sim Hours adapter may change; anything else is recorded | Refines D2 |
 | D34 | Evidence for claims | Week 2 at commit `29660f5`, which is on GitHub. Its uncommitted changes are not used | Week 2 repository, 21 Dec |
 | D35 | One editor per folder | Only one tool or session edits this repository at a time | Takeaways, section 7 |
 
@@ -520,6 +520,7 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D71 | What keeps ending the process | Set aside after five deaths, and nothing goes to its writer without the owner's yes | Same, 24 Dec (F67, F68) |
 | D72 | Copies of the records | One per simulated day, the last two are kept, and an erasure removes them | Same, 24 Dec (F69) |
 | D73 | Sim Hours outside the engine (follows D31, D33) | The adapter is its own package, `simhours/`, and the world's names are data in `world.yaml`. The gate covers the engine and the registries, so the adapter can still change after the freeze | You sent the operator contract, 24 Dec |
+| D74 | Later freeze (changes D2, D33) | Moved by one day, to Sat 26 Dec 08:00 EAT. The market week still opens Fri 25 Dec 09:00. The gate stays as it was: a submitted or graded week runs only on a version that passed it, so an engine change after the last round means playing that round again | You decided, 24 Dec |
 | D53 | Effects as entries (revises the honest limit in section 5) | Connectors in code, effects as registry entries run through events and a dispatcher. The five existing effects become entries in M2. A new effect from entries only is proven in M3b and can be cut first | Your question, 21 Dec |
 
 D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026. D53 was approved on 21 Dec and D54 on 22 Dec, and D55 to D59 were added at your request on 22 Dec, all after G2.

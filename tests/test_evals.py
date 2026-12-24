@@ -9,6 +9,7 @@ import pytest
 from evals import runner
 from evals.passed import why_not
 from evals.runner import play, read_cases, times
+from market.robot import Robot
 from operator_agent.models.pool import AllDown, NoModel, build_pool
 from operator_agent.registry.loader import load
 from scripts.build_results import ROOT, build, rebuilt, unclear_customers, weeks
@@ -25,6 +26,13 @@ class Silent:
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c["id"])
 async def test_an_agent_that_does_nothing_fails_every_case(case):
     assert (await play(case, Silent()))["problems"]
+
+
+@pytest.mark.req("LEARN-02")
+async def test_a_change_counts_as_used_once_its_campaign_writes():
+    [case] = read_cases(["learns-from-a-missed-forecast"])
+    assert (await play(case, Robot()))["problems"] == []
+    assert "changes_used is 0, not 1" in (await play(case, Silent()))["problems"]
 
 
 def test_every_case_says_what_it_covers_and_where_it_came_from():

@@ -208,6 +208,13 @@ class Play:
         name, _, domain = message["to"].partition("@")
         return domain.removesuffix(".example") in ids or not domain
 
+    def _changes_used(self) -> int:
+        """A plan ties itself to a change when it is made. It is used once that campaign writes a message."""
+        rows = self.store.db.execute("SELECT DISTINCT case_id FROM outbox WHERE contact IS NOT NULL")
+        opened = [self.store.event_from(f"new:{r['case_id']}") for r in rows.fetchall()]
+        plans = {json.loads(e["body"]).get("plan") for e in opened if e}
+        return sum(u["plan"] in plans for u in self.store.logged("change.used"))
+
     def grade(self, expect: dict) -> list[str]:
         case, mail, dana = self.store.case("northwind"), self.mail(), self.store.person("dana")
         sent = self.services["mail"].all()
@@ -226,7 +233,7 @@ class Play:
             "waits": case["next_due"],
             "orders": len(self.services["delivery"].all()),
             "kept": len(memory.commitments(self.store, status="kept")),
-            "changes_used": len(self.store.logged("change.used")),
+            "changes_used": self._changes_used(),
         }
         found = list(self.problems)
         for m in [m for m in sent if "@" in m["to"]]:  # a forgotten person's messages are erased

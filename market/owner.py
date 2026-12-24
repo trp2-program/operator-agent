@@ -1,6 +1,7 @@
 """The scripted owner: answers approvals, edits one, refuses one, changes a price and a rule, stops once."""
 
 import json
+import os
 from pathlib import Path
 
 import yaml
@@ -12,6 +13,20 @@ from operator_agent.registry.loader import load
 
 HERE = Path(__file__).resolve().parent
 LEAVE_OUT = "Leave out whatever the product entry and our rules don't say."
+
+
+def _save(path: Path, entry: dict):
+    """Whole or not at all, so a run that dies here can still read its entries."""
+    fresh = path.with_suffix(".new")
+    fresh.write_text(yaml.safe_dump(entry, sort_keys=False), encoding="utf-8")
+    os.replace(fresh, path)
+
+
+def _update(path: Path, **to):
+    """A change made just before a crash is asked for again, and is then already there."""
+    entry = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if any(entry[k] != v for k, v in to.items()):
+        _save(path, entry | to | {"version": entry["version"] + 1})
 
 
 class ScriptedOwner:
@@ -50,16 +65,18 @@ class ScriptedOwner:
     def _new_rule(self, new: dict):
         path = self.registries / "rules.yaml"
         rules = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if any(r.get("supersedes") == new["replaces"] for r in rules["rules"]):
+            return self._new_limits(new)
         old = next(r for r in rules["rules"] if r["id"] == new["replaces"])
         fresh = {**old, "id": f"{old['id']}b", "number": len(rules["rules"]) + 1, "supersedes": old["id"]}
         fresh |= {"text": new["text"], "source_quote": new["quote"], "effective_at": new["at"]}
         old["status"] = "replaced"
         rules["rules"].append(fresh)
-        path.write_text(yaml.safe_dump(rules, sort_keys=False), encoding="utf-8")
-        path = self.registries / "jobs" / f"{new['job']}.yaml"
-        job = yaml.safe_load(path.read_text(encoding="utf-8"))
-        job |= {"limits": new["limits"], "version": job["version"] + 1}
-        path.write_text(yaml.safe_dump(job, sort_keys=False), encoding="utf-8")
+        _save(path, rules)
+        self._new_limits(new)
+
+    def _new_limits(self, new: dict):
+        _update(self.registries / "jobs" / f"{new['job']}.yaml", limits=new["limits"])
 
     def act(self):
         now = self.store.now()
@@ -79,10 +96,7 @@ class ScriptedOwner:
                 owner.approve(self.store, self.load(), a["id"], text=self._edit(a))
 
     def _change(self, change: dict):
-        path = self.registries / "products" / f"{change['product']}.yaml"
-        entry = yaml.safe_load(path.read_text(encoding="utf-8"))
-        entry |= {"price_cents": change["price_cents"], "version": entry["version"] + 1}
-        path.write_text(yaml.safe_dump(entry, sort_keys=False), encoding="utf-8")
+        _update(self.registries / "products" / f"{change['product']}.yaml", price_cents=change["price_cents"])
         self.store.log("owner.changed", change)
 
     def _nth(self, approval, effect: str) -> int | None:

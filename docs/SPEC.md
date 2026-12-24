@@ -375,7 +375,7 @@ An unknown action gets **wait**. No registry entry can loosen a **never**. What 
 - **Recovery:** killed at any step, a restart finishes the work with no repeat and no loss. `make graded` runs the week under `scripts/keep_running.py`, which starts it again after 1 to 60 seconds; the new process first waits until the old one's lease has run out. Once per simulated day the records are copied to `backups/` (the last two are kept). To go back, stop the run and put a copy in place of `records.db`: sends made since then have the same keys, so none goes out twice, but messages received since then are gone.
 - **Speed:** up to eight companies are handled at once, but one company's messages always one after the other. A checked message takes 15 to 40 seconds, most of it the claim checker.
 - **Kill switch:** the last effect starts no later than 2 seconds after the command.
-- **Cost:** at most $5.00 on key A and $2.50 on key B (D61, D68), counted from the provider's real charge, failed calls included, and kept across restarts.
+- **Cost:** at most $5.50 on key A and $2.50 on key B (D61, D68, D80), counted from the provider's real charge, failed calls included, and kept across restarts.
 - **Every model call is logged:** role, model, tokens, cached tokens, charge, time, outcome, key name (never the key).
 - **Timeouts** on every outside call. A refused prompt is never resent.
 - **Runs from a clean clone** on Windows, with one command for the sales week.
@@ -526,6 +526,7 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D77 | Refused prompts | A prompt the provider refused is sent once. Its event is set aside at once instead of after three tries | Found with F77, 24 Dec (F79) |
 | D78 | A yes we aren't sure of (extends F35's choice) | When the same words answer our question and may also be a yes to the order, nothing is ordered, and the next reply lets them choose: the call, or ordering right away | Second unseen business, 24 Dec (F81) |
 | D79 | A price that three drafts leave out (narrows "three refusals go to the owner") | When the missing price is the only thing wrong with the last draft, code adds one sentence with it. The claim check and the owner's approval of a named price still follow | Round `m4-3`, 24 Dec (F82) |
+| D80 | Key A's cap (changes D68) | Raised by $0.50 to $5.50, for one more round and one more month on the version to be frozen. Key B's cap and reserve stay | You decided, 24 Dec |
 | D53 | Effects as entries (revises the honest limit in section 5) | Connectors in code, effects as registry entries run through events and a dispatcher. The five existing effects become entries in M2. A new effect from entries only is proven in M3b and can be cut first | Your question, 21 Dec |
 
 D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026. D53 was approved on 21 Dec and D54 on 22 Dec, and D55 to D59 were added at your request on 22 Dec, all after G2.

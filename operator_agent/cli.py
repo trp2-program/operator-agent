@@ -75,7 +75,7 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("id")
     c.add_argument("--accept", action="store_true", help="take over the new sentence if it changed")
     c = sub.add_parser("settle", help="say what became of a send nobody could confirm")
-    c.add_argument("key")
+    c.add_argument("key", help="as the notice shows it")
     c.add_argument("outcome", choices=["sent", "not-sent"])
     c = sub.add_parser("chat", help="say it in plain words, and confirm the command it becomes")
     c.add_argument("--key", default="A", help="which model key to use")
@@ -175,8 +175,11 @@ def main(argv: list[str] | None = None):
             if not usable:
                 raise SystemExit(1)
         case "settle":
-            owner.settle(store, a.key, a.outcome == "sent")
-            print("Noted.")
+            try:
+                owner.settle(store, load(Path(a.registries)), a.key, a.outcome == "sent")
+            except owner.NotOpen as e:
+                raise SystemExit(f"Not done: {e}.") from e
+            print("Noted." if a.outcome == "sent" else "Noted. It goes out at the next heartbeat.")
 
 
 if __name__ == "__main__":

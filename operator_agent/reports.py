@@ -102,6 +102,10 @@ def unfinished(store: Store, job: Job) -> list[tuple[str, str]]:
     for c in rows.fetchall():
         if any(store.item(a["key"])["case_id"] == c["id"] for a in store.approvals(open_only=True)):
             why = "waits for your approval"
+        elif open_sends := [i for i in store.items("sending", "unknown", case_id=c["id"]) if i["contact"]]:
+            why = (
+                "a message is being sent" if open_sends[0]["due_at"] else "waits for you to settle a message"
+            )
         elif c["next_due"]:
             why = f"next step on {c['next_due'][:10]}"
         else:
@@ -125,7 +129,7 @@ def _done(store: Store, reg: Registry, since: str, until: str) -> list[str]:
     return lines + [f"{m['case']} is now {m['to'].replace('_', ' ')}" for m in moved]
 
 
-def _waiting(store: Store) -> list[str]:
+def waiting_for_owner(store: Store) -> list[str]:
     now, found = datetime.fromisoformat(store.now()), []
     for a in store.approvals(open_only=True):
         item, hours = (
@@ -133,7 +137,11 @@ def _waiting(store: Store) -> list[str]:
             (now - datetime.fromisoformat(a["asked_at"])).total_seconds() / 3600,
         )
         found.append(f"[{a['id']}] {item['effect']} for {item['case_id'] or 'the job'}, {hours:.0f} h")
-    return found
+    return found + [
+        f"{i['effect']} for {i['case_id'] or 'the job'}: did it go out? (settle {i['key'][:12]})"
+        for i in store.items("unknown")
+        if not i["due_at"]
+    ]
 
 
 def _risks(store: Store, reg: Registry, since: str, until: str) -> list[str]:
@@ -156,6 +164,8 @@ def _risks(store: Store, reg: Registry, since: str, until: str) -> list[str]:
     ).fetchone()[0]
     if stuck:
         found.append(f"{stuck} events set aside or waiting for a service")
+    if n := sum(bool(i["due_at"]) for i in store.items("unknown")):
+        found.append(f"{n} sends without a clear answer are tried again")
     for job in reg.jobs.values():
         found += [f"{case} {why}" for case, why in unfinished(store, job) if why == "has no next step"]
     return found
@@ -188,7 +198,7 @@ def brief(store: Store, reg: Registry, since: str, until: str) -> str:
     parts = {
         "Done": _done(store, reg, since, until),
         "Cases": _stages(store, reg) if "cases_by_stage" in asked else [],
-        "Waiting for you": _waiting(store) if "waiting_for_owner" in asked else [],
+        "Waiting for you": waiting_for_owner(store) if "waiting_for_owner" in asked else [],
         "At risk": _risks(store, reg, since, until) if "at_risk" in asked else [],
         "Next": _next(store, reg),
     }

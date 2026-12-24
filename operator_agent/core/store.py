@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS outbox (
   id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, run TEXT NOT NULL, effect TEXT NOT NULL,
   case_id TEXT, payload TEXT NOT NULL, payload_hash TEXT NOT NULL, versions TEXT NOT NULL,
   tier TEXT NOT NULL, status TEXT NOT NULL, reason TEXT, due_at TEXT, result TEXT,
-  person TEXT, contact TEXT, attempts INTEGER NOT NULL DEFAULT 0,
+  person TEXT, contact TEXT, attempts INTEGER NOT NULL DEFAULT 0, tried_at TEXT,
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS leases (name TEXT PRIMARY KEY, holder TEXT NOT NULL, expires REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS switches (name TEXT PRIMARY KEY, value TEXT NOT NULL, at REAL NOT NULL);
@@ -263,7 +263,7 @@ class Store:
             ):
                 self.db.execute(
                     "UPDATE outbox SET payload=?, payload_hash=?, versions=?, tier=?, status=?, reason=NULL,"
-                    " due_at=NULL, updated_at=? WHERE key=?",
+                    " due_at=NULL, tried_at=NULL, updated_at=? WHERE key=?",
                     (json.dumps(payload), hashed, json.dumps(versions), tier, status, now, key),
                 )
                 self.db.execute(
@@ -275,11 +275,20 @@ class Store:
     def item(self, key: str) -> sqlite3.Row:
         return self.db.execute("SELECT * FROM outbox WHERE key=?", (key,)).fetchone()
 
+    def find(self, key: str) -> sqlite3.Row | None:
+        """By its key, or by the start of it that notices show."""
+        rows = self.db.execute(
+            "SELECT * FROM outbox WHERE run=? AND substr(key, 1, ?)=?", (self.run, len(key), key)
+        ).fetchall()
+        return rows[0] if len(rows) == 1 else None
+
     def move(self, key: str, to: str, *, reason: str | None = None, result: dict | None = None, **fields):
         with self.tx():
             row = self.item(key)
             if to not in TRANSITIONS[row["status"]]:
                 raise BadTransition(f"{row['effect']} {row['status']} -> {to}")
+            if to == "sending" and not row["tried_at"]:
+                fields["tried_at"] = self.now()
             extra = "".join(f", {k}=?" for k in fields)
             self.db.execute(
                 f"UPDATE outbox SET status=?, reason=COALESCE(?, reason), result=COALESCE(?, result),"

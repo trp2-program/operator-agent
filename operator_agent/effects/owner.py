@@ -6,7 +6,7 @@ from operator_agent.agents.checks import offered, same_offer
 from operator_agent.core import memory, vocab
 from operator_agent.core.store import OPEN, Store, digest
 from operator_agent.effects.gate import later, stale
-from operator_agent.effects.request import EffectRefused, ask_owner, notify, request_effect
+from operator_agent.effects.request import EffectRefused, ask_owner, notify, record_result, request_effect
 from operator_agent.registry.loader import Registry
 
 KILL = "kill"
@@ -153,9 +153,16 @@ def _say_it_waits(store: Store, reg: Registry, approval):
         store.log("wait.not_told", {"approval": approval["id"], "why": str(why)})
 
 
-def settle(store: Store, key: str, was_sent: bool):
-    """The owner says what became of a send nobody could confirm."""
-    store.move(key, "sent" if was_sent else "cancelled", reason="settled by the owner")
+def settle(store: Store, reg: Registry, key: str, was_sent: bool):
+    """The owner says what became of a send nobody could confirm, and its case goes on from there."""
+    item = store.find(key)
+    if item is None or item["status"] != "unknown":
+        raise NotOpen(f"nothing with the key {key} waits for your answer")
+    if was_sent:
+        said = {"id": f"owner:{item['key'][:12]}"}
+        record_result(store, reg.effects[item["effect"]], item, "ok", said, "the owner says it went out")
+    else:
+        store.move(item["key"], "ready", reason="the owner says it never went out", due_at=None)
 
 
 def stop_contact(store: Store, person: str, status: str, source: str, also: tuple[str, ...] = ()):

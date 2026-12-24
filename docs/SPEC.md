@@ -137,6 +137,8 @@ A job entry says what to work toward and how far it may go. The engine supplies 
 | Only a reliable way to read back | No repeat once the earlier request has settled |
 | Neither | No blind resend, but an unknown send may be lost or wait for the owner |
 
+An unclear send is repeated with its key after 0, 1, 5, 15 and 30 minutes and then every hour, until the service answers. If it says it never got the send, the send goes through every check again, so a changed price means a new draft. Without a way to look a send up, a key is trusted for a day; after that the owner settles it, and the case goes on from their answer.
+
 **Forgetting and exported files.** Weekly snapshots and traces are written from the records after a forget request has been applied to all of them, earlier weeks included. A marker with the entry's id and date stays, so the gap is visible. Everyone in the records is fictional.
 
 ## 7. Interfaces

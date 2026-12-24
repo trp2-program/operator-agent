@@ -83,7 +83,8 @@ class Week:
         now = self.store.now()
         rows = self.store.db.execute(
             "SELECT next_due AS at FROM cases WHERE next_due IS NOT NULL AND run=?1 UNION ALL"
-            " SELECT due_at FROM outbox WHERE status='ready' AND due_at IS NOT NULL AND run=?1",
+            " SELECT due_at FROM outbox"
+            " WHERE status IN ('ready', 'unknown') AND due_at IS NOT NULL AND run=?1",
             (self.store.run,),
         )
         times = [r["at"] for r in rows]

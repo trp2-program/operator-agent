@@ -25,7 +25,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B4 Context architecture | CTX-01 to CTX-04, APPR-04 |
 | B5 Memory | MEM-01 to MEM-10 |
 | B6 Evidence-backed claims | SAFE-04, SAFE-05, WORK-03, CLAIM-01 to CLAIM-04 |
-| B7 Persists and recovers | ONCE-01 to ONCE-08 |
+| B7 Persists and recovers | ONCE-01 to ONCE-09 |
 | B8 Events, schedules, heartbeat | WAKE-01 to WAKE-05 |
 | B9 Policy | APPR-01 to APPR-03, APPR-06 to APPR-08, SAFE-01 to SAFE-03, SAFE-17 |
 | B10 Pilots through the delivery channel | PILOT-01 to PILOT-04, ONCE-04, DISC-03 |
@@ -80,9 +80,10 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | ONCE-03 | A second run with the same message ids | They arrive | They are treated as new | T | M2 |
 | ONCE-04 | Two people or two jobs lead to the same pilot | Both ask for an order | One order is placed for that company and product | T | M3 |
 | ONCE-05 | A send whose result is unknown, on a service that ignores keys | Work resumes | It is read back first. If still unknown, the owner is asked and nothing is resent | T | M2 |
-| ONCE-06 | A service is down | Work is due | It waits and finishes later, and nothing is decided from the gap | T | M3 |
+| ONCE-06 | A service is down, for any number of heartbeats | Work is due | It waits and finishes later, and nothing is decided from the gap. A send that got no clear answer is repeated with its key, at most hourly, until the service answers; if it says it never got it, the send is judged again like a new one | T, E | M4 |
 | ONCE-07 | An adapter for an outside service | It is loaded | It declares whether sends take a key and whether they can be read back. If neither, every unknown send goes to the owner, and `CLAIMS.md` says exactly-once is not guaranteed there | T | M5 |
 | ONCE-08 | A service gives an answer nobody can read | Work resumes | The send counts as unknown, the owner is told, and everybody else's work goes on | T | M4 |
+| ONCE-09 | A send that waits for the owner, because nothing can tell what became of it | The owner settles it | Its case goes on: "sent" counts like the service's own answer, "not-sent" sends it once | T | M4 |
 
 ## Approvals and owner changes
 

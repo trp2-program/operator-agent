@@ -155,6 +155,22 @@ def notify(store: Store, reg: Registry, subject: str, text: str, person: str | N
     request_effect(store, reg, "notify-owner", params, case_id=None, actor="engine", about=about)
 
 
+def record_result(
+    store: Store, entry: Effect, item, outcome: str, result: dict | None, reason: str | None, **fields
+) -> str:
+    """Moves an item to what became of it and publishes that, in one transaction."""
+    status = {"ok": "sent", "failed": "failed", "unknown": "unknown"}[outcome]
+    body = {"effect": entry.id, "key": item["key"], "case": item["case_id"], "outcome": outcome}
+    with store.tx():
+        store.move(item["key"], status, reason=reason, result=result, **fields)
+        attempt = store.item(item["key"])["attempts"]
+        source = f"effect:{item['key']}:{outcome}" + ("" if outcome == "unknown" else f":{attempt}")
+        event = {**body, "event": getattr(entry.emits, outcome), "result": result}
+        store.record_event(source, "effect.result", event)
+        store.log("effect.done", {**body, "reason": reason})
+    return status
+
+
 def ask_owner(store: Store, reg: Registry, item, flags: list[str]) -> int:
     n = store.ask_approval(item, flags)
     why = ", ".join(f.replace("_", " ") for f in flags)

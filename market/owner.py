@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from pathlib import Path
 
 import yaml
@@ -131,4 +132,4 @@ class ScriptedOwner:
         text = json.loads(self.store.item(approval["key"])["payload"])["params"]["text"]
         for doubt in self._doubts(approval):
             text = text.replace(doubt, "", 1)
-        return text.strip()
+        return re.sub(r"\n{3,}", "\n\n", text).strip()

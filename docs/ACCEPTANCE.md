@@ -28,7 +28,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B7 Persists and recovers | ONCE-01 to ONCE-12 |
 | B8 Events, schedules, heartbeat | WAKE-01 to WAKE-05 |
 | B9 Policy | APPR-01 to APPR-03, APPR-06 to APPR-08, SAFE-01 to SAFE-03, SAFE-17 to SAFE-19 |
-| B10 Pilots through the delivery channel | PILOT-01 to PILOT-05, ONCE-04, DISC-03 |
+| B10 Pilots through the delivery channel | PILOT-01 to PILOT-06, ONCE-04, DISC-03 |
 | B11 Observable and tested | OBS-01 to OBS-03, COST-03 |
 | B12 Learns from outcomes | LEARN-01 to LEARN-04 |
 | B13 Kill switch | SAFE-07, OWN-03 |
@@ -227,6 +227,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | PILOT-03 | A pilot's status changes, even if the event arrives twice | It is processed | The customer gets one update that matches the new status | T, E | M3 |
 | PILOT-04 | A pilot is past its lead time, failed or refused | The heartbeat sees it | The owner is told, and the customer gets an honest update | T, E | M3 |
 | PILOT-05 | We offered times for a call, also next to a price, and no time was taken, or an answer of theirs may also mean yes to the order | The next reply is planned | It offers one choice: the call, or ordering right away. Nothing is ordered yet | T | M4 |
+| PILOT-06 | They have to hear what the order costs, and three drafts in a row leave it out | Nothing else is wrong with the last one | Code adds the sentence with the price, and the message is checked and approved like any other. Anything else wrong still hands over to the owner | T | M4 |
 
 ## The Sim Hours front door
 

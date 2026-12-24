@@ -469,6 +469,12 @@ def echoes(sentence: str, words: str) -> bool:
     return bool(_telling(sentence) & _telling(words))
 
 
+def with_line(text: str, line: str) -> str:
+    """Puts a sentence of ours in front of the last paragraph, where a draft usually asks something."""
+    *first, last = text.rstrip().split("\n\n")
+    return "\n\n".join([*first, line, last] if first else [last, line])
+
+
 def unsigned(text: str, owner: str) -> str:
     """Code adds the signature, so a name the writer put at the end would sign for the owner."""
     names = "|".join(re.escape(n) for n in {owner, owner.split()[0]})

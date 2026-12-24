@@ -207,13 +207,37 @@ async def test_who_asks_what_the_offer_costs_is_told_its_price(folder):  # noqa:
 @pytest.mark.req("PILOT-03")
 async def test_what_we_note_about_a_message_comes_from_the_draft_that_goes_out(folder):  # noqa: F811
     asks = read(topics=["price"]) | {"questions": ["What does the pilot cost?"]}
-    drafts = [{"text": "A pilot is [[offer]]. It never fails."}, *[{"text": "It is [[price]]."}] * 3]
+    drafts = [{"text": "A pilot is [[offer]]. It never fails."}, *[{"text": "It is $99."}] * 3]
     doubt = {"sentences": [{"n": n, "verdict": "unbacked", "by": None} for n in (1, 2)]}
     w = pilot_world(folder, ScriptedPool(reader=[asks], conversation=drafts, checker=[doubt]))
     await w.hear("What does the pilot cost?")
     [item] = w.store.items("waiting")
     payload = json.loads(item["payload"])
     assert "It never fails" in payload["params"]["text"] and payload["about"]["offers"]["name"] == "pilot"
+
+
+@pytest.mark.req("PILOT-06")
+async def test_a_price_every_draft_leaves_out_is_said_by_code(folder):  # noqa: F811
+    asks = read(topics=["price"]) | {"questions": ["And the pilot, how much is that?"]}
+    draft = {"text": "Hi Dana,\n\nYou review each release.\n\nWhat should change first?"}
+    w = pilot_world(folder, ScriptedPool(reader=[asks], conversation=[draft] * 3))
+    await w.hear("And the pilot, how much is that?")
+    [item] = w.store.items("waiting")
+    payload = json.loads(item["payload"])
+    said = payload["params"]["text"]
+    assert "You review each release.\n\nThe pilot is 2 changes for $250.\n\nWhat should change first?" in said
+    assert payload["about"]["offers"]["name"] == "pilot"
+    assert w.case["end_state"] is None and "price_named" in w.waiting()[0]
+
+
+@pytest.mark.req("PILOT-06")
+async def test_code_says_the_price_only_when_nothing_else_is_wrong(folder):  # noqa: F811
+    asks = read(topics=["price"]) | {"questions": ["And the pilot, how much is that?"]}
+    w = pilot_world(folder, ScriptedPool(reader=[asks], conversation=[{"text": "It is $99."}] * 3))
+    await w.hear("And the pilot, how much is that?")
+    assert w.mail() == [] and w.case["end_state"] == "handed_to_owner"
+
+
 @pytest.mark.req("SAFE-19")
 async def test_an_approval_nobody_gave_is_never_reported(folder):  # noqa: F811
     asks = read("interested", need=NEED)

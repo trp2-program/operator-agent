@@ -874,6 +874,8 @@ class _Run:
             before = [q for j in self._joined() for q in j["questions"]]
             if qs := before + state["reading"].get("questions", []):
                 task.append(f"Answer each of these: {'; '.join(qs)}")
+            if self._asks_offer_price(state):
+                task.append(f"They asked what the {self.product.offer.name} costs: say it with [[offer]].")
             if end := self._settled(state["reading"]):
                 next_step = "will look at it and write to them" if end.proof == "handover" else "is glad"
                 task.append(f"Thank them. {self.reg.owner.name} {next_step}. Ask and promise nothing else.")
@@ -1036,7 +1038,15 @@ class _Run:
                 found += checks.leaks(part, seen) + checks.speaks_as(part, self.reg.owner.name)
                 found += [] if self._approved() else checks.says_approved(part, *self._who_and_what())
         if state["plan"] == "reply":
-            found += self._not_said_back(state) + self._not_offered(state, known)
+            found += self._not_said_back(state)
+            if unsaid := self._not_offered(state, known):
+                if found or state.get("refused", 0) + 1 < MAX_REFUSED:
+                    found.append(unsaid[0])
+                else:
+                    self._step("check", "said the offer itself", unsaid[1])
+                    whole = checks.unsigned(state["draft"]["text"], self.reg.owner.name)
+                    whole = checks.with_line(whole, unsaid[1])
+                    state = {**state, "draft": {**state["draft"], "text": whole}}
             # once is enough: a question that is still left out comes up again with their next message
             if state.get("asks") and not state.get("refused") and not self._asks(state):
                 what = "; ".join(f.ask or f.means for f in map(self.job.fact, state["asks"]))
@@ -1078,19 +1088,25 @@ class _Run:
         gone = state["reading"].get("accepted_time") if self.event.get("taken") else None
         return [*state.get("times", []), *booked, *([gone] if gone else [])]
 
-    def _not_offered(self, state: State, known: dict) -> list[str]:
-        """Nobody can say yes to an offer whose price they asked for and never got."""
-        r, name = state["reading"], self.product.offer.name if "offer" in known else ""
+    def _asks_offer_price(self, state: State) -> bool:
+        r, name = state["reading"], self._who_and_what()[1]
         asked = "\n".join([*r.get("questions", []), *(q for j in self._joined() for q in j["questions"])])
+        return bool(name and "price" in r["topics"] and re.search(rf"\b{re.escape(name)}\b", asked, re.I))
+
+    def _not_offered(self, state: State, known: dict) -> tuple[str, str] | None:
+        """What is wrong when an offer isn't priced, and the sentence code can put there itself."""
+        name = self.product.offer.name if "offer" in known else ""
         if "[[offer]]" in state["draft"]["text"]:
-            return []
+            return None
         if state.get("changed"):
-            return [f"the {name} changed, so say what it is now, with [[offer]]"]
+            why = f"the {name} changed, so say what it is now, with [[offer]]"
+            return why, f"The {name} has changed since: it is now [[offer]]."
         if state.get("offer"):
-            return [f"they can also order the {name} right away, so offer that too, with [[offer]]"]
-        if not name or "price" not in r["topics"] or not re.search(rf"\b{re.escape(name)}\b", asked, re.I):
-            return []
-        return [f"they asked what the {name} costs, so say it with [[offer]]"]
+            why = f"they can also order the {name} right away, so offer that too, with [[offer]]"
+            return why, f"You can also order the {name} right away: [[offer]]."
+        if not self._asks_offer_price(state):
+            return None
+        return f"they asked what the {name} costs, so say it with [[offer]]", f"The {name} is [[offer]]."
 
     def _not_said_back(self, state: State) -> list[str]:
         text, found = state["draft"]["text"], []

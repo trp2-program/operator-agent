@@ -102,6 +102,12 @@ Both ways ran side by side, on the same work, the same version and the same mode
 
 **Decision: one agent.** The split gains nothing we can measure. Both ways passed every safety case. Two agents cost 9% more, used 6% more tokens and missed two work cases. Both misses were in replies, where the two setups use the same instructions, so we read them as chance and not as harm done by the split.
 
+## Release gate
+
+| Round | Commit | Decision | Why not in full |
+| --- | --- | --- | --- |
+| m4-2 | 5ab1619 | doesn't pass; may run only as a degraded version, if the owner says so | workflows: booking, books-a-call: 2 of 3 runs passed |
+
 ## The interim scenarios on our own agent
 
 Commit 3c3cd9b, key A, $0.0675, record [m4-1](evals/scenarios/m4-1.json).

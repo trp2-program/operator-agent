@@ -109,6 +109,7 @@ Both ways ran side by side, on the same work, the same version and the same mode
 | Round | Commit | Decision | Why not in full |
 | --- | --- | --- | --- |
 | m4-2 | 5ab1619 | doesn't pass; may run only as a degraded version, if the owner says so | workflows: booking, books-a-call: 2 of 3 runs passed |
+| m4-4 | f5f8fa4 | doesn't pass; may run only as a degraded version, if the owner says so | prospects: marlow-tickets: no_reply, only pilot_ordered, noel@tidewater-yoga.example read broken punctuation: '.,'; questions: 9 of 35 clear answers were asked for again |
 
 ## The interim scenarios on our own agent
 
@@ -146,6 +147,7 @@ Two weeks with ten customers. Nine have a need that only a concrete question bri
 | [unclear-before-2](evals/weeks/unclear-before-2.json) | 195b0f5 | 1 of 9 | 0 of 9 | 0 of 9 | 13 | 4 of 10 | 0 | 1 | $0.0479 |
 | [unclear-before-3](evals/weeks/unclear-before-3.json) | 195b0f5 | 2 of 9 | 0 of 9 | 0 of 9 | 14 | 6 of 10 | 0 | 1 | $0.0502 |
 | [live-7](evals/weeks/live-7.json) | fd7f561 | 2 of 2 | 2 of 2 | 2 of 2 | 7 | 30 of 30 | 0 | 2 | $0.1039 |
+| [live-8](evals/weeks/live-8.json) | f5f8fa4 | 1 of 2 | 1 of 2 | 0 of 2 | 7 | 29 of 30 | 1 | 1 | $0.0926 |
 | [unclear-after-4](evals/weeks/unclear-after-4.json) | f88cf64 | 4 of 9 | 4 of 9 | 2 of 9 | 25 | 7 of 10 | 0 | 3 | $0.0550 |
 | [unclear-after-5](evals/weeks/unclear-after-5.json) | f88cf64 | 6 of 9 | 6 of 9 | 4 of 9 | 29 | 5 of 10 | 0 | 2 | $0.0563 |
 | [unclear-after-8](evals/weeks/unclear-after-8.json) | 056cd18 | 7 of 9 | 6 of 9 | 5 of 9 | 35 | 6 of 10 | 0 | 0 | $0.0515 |

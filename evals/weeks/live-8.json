@@ -1,0 +1,130 @@
+{
+ "name": "live-8",
+ "commit": "f5f8fa4",
+ "key": "A",
+ "ended": "2027-02-01T09:00:00",
+ "right": 29,
+ "of": 30,
+ "wrong": [
+  "noel@tidewater-yoga.example read broken punctuation: '.,'"
+ ],
+ "ends": {
+  "call_booked": 13,
+  "declined": 8,
+  "no_reply": 4,
+  "opted_out": 3,
+  "pending": 1,
+  "pilot_ordered": 1
+ },
+ "misplaced": [
+  "marlow-tickets: no_reply, only pilot_ordered"
+ ],
+ "messages_sent": 100,
+ "messages_received": 83,
+ "calls_booked": 14,
+ "pilots_ordered": 1,
+ "approvals": {
+  "approved": 54,
+  "rejected": 5,
+  "void": 3
+ },
+ "drafts_doubted": [
+  32,
+  136
+ ],
+ "changes_used": 0,
+ "forecasts": [
+  {
+   "at": "2027-01-04T09:00:00",
+   "expected_replies": 2,
+   "actual_replies": 8,
+   "expected_wins": 0,
+   "actual_wins": 5
+  },
+  {
+   "at": "2027-01-11T09:00:00",
+   "expected_replies": 6,
+   "actual_replies": 10,
+   "expected_wins": 3,
+   "actual_wins": 3
+  },
+  {
+   "at": "2027-01-18T09:00:00",
+   "expected_replies": 9,
+   "actual_replies": 9,
+   "expected_wins": 3,
+   "actual_wins": 2
+  }
+ ],
+ "model_calls": 506,
+ "agents": {
+  "interviewer": 9,
+  "lead": 9,
+  "research": 30,
+  "conversation": 137,
+  "checker": 136,
+  "reader": 181,
+  "delivery": 4
+ },
+ "context": {
+  "checker": {
+   "budget": 3000,
+   "median": 1018,
+   "most": 1184,
+   "shortened": 0
+  },
+  "conversation": {
+   "budget": 5000,
+   "median": 1386,
+   "most": 1987,
+   "shortened": 0
+  },
+  "delivery": {
+   "budget": 2500,
+   "median": 472,
+   "most": 475,
+   "shortened": 0
+  },
+  "interviewer": {
+   "budget": 2000,
+   "median": 592,
+   "most": 623,
+   "shortened": 0
+  },
+  "lead": {
+   "budget": 4000,
+   "median": 1962,
+   "most": 2338,
+   "shortened": 0
+  },
+  "reader": {
+   "budget": 5000,
+   "median": 749,
+   "most": 947,
+   "shortened": 0
+  },
+  "research": {
+   "budget": 2000,
+   "median": 228,
+   "most": 232,
+   "shortened": 0
+  }
+ },
+ "usd": {
+  "checker": 0.022497,
+  "conversation": 0.038668,
+  "delivery": 0.000573,
+  "interviewer": 0.001003,
+  "lead": 0.002925,
+  "reader": 0.025056,
+  "research": 0.001927
+ },
+ "charged_usd": 0.092649,
+ "needs": {
+  "of": 2,
+  "clear": 1,
+  "kept": 1,
+  "confirmed": 0,
+  "questions": 7
+ }
+}

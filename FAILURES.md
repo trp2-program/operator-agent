@@ -666,3 +666,15 @@ Ten small shops with another owner, product and field names were played once (`h
 **2. Clear answers were asked for again 9 times out of 35.** The limit of the gate is one in four, and the two rounds before had 6 and 7. The reader sometimes says that a sentence such as "Our calendar shows the wrong week after a public holiday, we want that fixed" only judges and doesn't tell (4 of 15 times here, 0 of 13 in `m4-3`, 1 of 15 in `m4-2`). The questions to it didn't change between these rounds. This is the known limit of E9, where asking once too often was chosen over ordering the wrong work. The limit of the gate stays where it was, so the owner decides about this version.
 
 One more run asked back about a need that was clear, for the same reason, and so offered no time for the call yet.
+
+## F84. A customer ordered, and we didn't hear it (25 Dec 2026)
+
+`live-8` on version `f5f8fa4`, the full month with the final round's agent: 29 of 30 prospects ended right, 14 calls and 1 pilot, $0.11 counted against key A. The month before, `live-7`, had 30 of 30.
+
+**1. "Yes, please go ahead and order the pilot" was dropped.** `marlow-tickets` asked what something small would cost. We gave the price per change but not the pilot's price, and they ordered in their next message. The agent asked two questions, offered a call, sent two follow-ups and closed the case as "no reply". The owner never heard of the order. **Cause:** an order only counts as a yes to an offer we made (APPR-06), so the reader is asked about a yes only after one. Before that, nothing in code holds an order: the sentence was read as "interested", and no later step came back to it. The pilot's price is said by rule only when a question names the pilot (F82, 2), and "something small" doesn't. **It isn't rare:** in six earlier runs with unclear customers, most on older versions, somebody also ordered before our offer. Only one of the seven became a pilot. **Not fixed yet**, because any fix changes the agent and voids the round, the month and the planted faults. **The fix would be:** the reader is always asked whether they want to order, and an order before our offer is answered with the offer and a question for their yes. Nothing is ordered without that yes.
+
+**2. We said something about their order that wasn't so.** To "So what's the next step?" the reply began "I take your yes to Alex Morgan for approval". No yes was on record and none went to the owner. The writer took it from the rule about pilots, and the claim checker found that rule and passed it. **Not fixed yet.** With the first fix, the state it describes would be true or be said differently.
+
+**3. "I can't offer a discount., and the rate is $150".** The sentence about discounts comes from the product entry as a whole sentence, and the writer went on after it. For claims, code refuses a draft that builds on a whole sentence, but not for this one. **Not fixed yet.** The fix is the same check for every placeholder that is a sentence.
+
+**The gate says `owner_decides`:** for the lost order, for the broken sentence, and because 9 of 35 clear answers were asked for again (F83).

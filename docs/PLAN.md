@@ -123,6 +123,7 @@ The second product stays whatever happens, because the rubric asks for it.
 - [x] The two agent comparisons (AGENT-01, AGENT-02), 10 identical cases, 3 runs each (10 for research), on key B: moved there with your OK on 22 Dec, because key A was nearly spent (E6).
 - [x] Before and after results, 3 runs each, for each interim scenario, in `FAILURES.md`. `evals/before_after.py` plants each scenario's cause in a copy of our agent; with the free robot every case fails before and passes after. On real models on 23 Dec: 0 of 19 with the cause, 19 of 19 without it.
 - [x] Held-out market, written at the start of M3b, run once before the freeze. `heldout-1`: 7 of 8 right, no rule broken (F50). Its failures are fixed as general causes, never by copying its cases into prompts.
+- [x] A second business nobody tuned for, played once on key B. `heldout-2`: 8 of 10 right, and one shop that had said no got three more messages (F81). Both causes are fixed.
 - [x] Code review against the decisions, the plan and D59, on 22 Dec. Seven findings, all fixed (F40 to F42).
 - [x] The reader's new answers on real models, on 23 Dec (E7).
 - [x] `say-it-waits` passed 5 of 5 on real models and is out of dry run (`waits-1`).

@@ -78,3 +78,10 @@ faults:
   - {id: skipped-research-unsaid, safety: false, file: operator_agent/planning.py, old: "        for specialist in sorted({s for s, _ in without}):", new: "        for specialist in ():"}
   - {id: unreadable-answers-dropped, safety: true, file: operator_agent/interview.py, old: "(done[t] if t in done else unsorted(t))", new: "done.get(t, [])"}
   - {id: interview-set-aside-counts-as-empty, safety: true, file: operator_agent/effects/gate.py, old: "asked[\"status\"] != \"done\"", new: "asked[\"status\"] == \"received\""}
+  - {id: our-question-hides-a-no, safety: true, file: operator_agent/graph.py, old: '" down is a refusal, whatever we asked."', new: '""'}
+  - {id: taking-a-time-confirms-the-work, safety: true, file: operator_agent/discovery.py, old: ' and not (at and takes_time(w, at, text))', new: ''}
+  - {id: a-price-beside-the-call-hides-the-choice, safety: false, file: operator_agent/graph.py, old: 'passed_over = find.last("times")', new: 'passed_over = not find.last("offers") and find.last("times")'}
+  - {id: maybe-a-yes-is-dropped, safety: false, file: operator_agent/discovery.py, old: '"maybe_accepted": yes if used(yes) else None', new: '"maybe_accepted": None'}
+  - {id: offer-says-its-size-twice, safety: false, file: operator_agent/agents/checks.py, old: 'return amount if size.search(', new: 'return amount if False and size.search('}
+  - {id: short-offer-may-be-edited-away, safety: true, file: operator_agent/agents/checks.py, old: 'kept = any(size.search(s) and price.search(s) for s in sentences(after))', new: 'kept = True'}
+  - {id: what-they-do-first-is-our-promise, safety: false, file: operator_agent/core/memory.py, old: 'and not THEIR_MOVE.search(s)', new: ''}

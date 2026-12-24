@@ -85,14 +85,17 @@ def held_out(rec: dict) -> bool:
 
 
 def held_out_business(recs: list[dict]) -> list[str]:
-    """Another owner, product and set of customers, written before the engine was finished."""
+    """Other owners, products and customers. Each is played once, and nothing is tuned to its people."""
     if not (recs := [r for r in recs if held_out(r)]):
         return []
-    out = ["", "## A business the agent was not built on", ""]
+    out = ["", "## Businesses the agent was not built on", ""]
     out += [
-        "Eight restaurants, another owner and another product, all from entries. It was written before the"
-        " engine was finished and played once. Three customers don't say clearly what they need. A search"
-        " showed us four of its customers' sentences by accident before the run; no change came from them.",
+        "Other owners and other products, all from entries. Each was played once.",
+        "",
+        "- `heldout-1`: eight restaurants, written before the engine was finished. A search showed us four of"
+        " its customers' sentences by accident before the run; no change came from them.",
+        "- `heldout-2`: ten small shops, written on 24 December. A model that our agent never uses wrote"
+        " every sentence they say, and it saw none of our prompts.",
         "",
     ]
     return out + needs_table(recs)

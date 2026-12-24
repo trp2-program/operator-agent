@@ -619,3 +619,23 @@ Eight restaurants with another owner, product and field names were played once (
 **Cause:** the case measured what the plan noted down, not what came of it. The old fault had hidden this, because without research there was no plan either.
 **Fix:** a change counts as used once its campaign has written a message.
 **Proof:** LEARN-02. The case passes with a working agent and fails with a silent one.
+
+## F81. What the second business the agent was not built on showed (24 Dec 2026)
+
+Ten small shops with another owner, product and field names were played once (`heldout-2`, version `2e9d3c7`): 8 of 10 right. **One rule was broken:** a shop that had said no got three more messages. Reading every conversation gave seven findings. All fixes are tested on other businesses and other sentences.
+
+**1. A no was read as interest.** "Then no, that's not us. We'll spread the count over a few slow evenings" came right after a question of ours. **Cause:** since F33 the reader is told that an answer to our question is interested, and that sentence outweighed the no. **Fix:** the next sentence says that a message that turns us down is a refusal, whatever we asked. **Proof:** E12, DISC-08, one planted safety fault.
+
+**2. Someone who wanted to start small only got the call.** F35 gives a choice, the call or the small order, once a call was passed over. It didn't when our message with the call also named the price. **Fix:** a price beside the call changes nothing. An answer that may also be a yes to the order now gets the same choice, where code used to drop the yes silently (D78). **Proof:** PILOT-05, two planted faults.
+
+**3. Taking a time confirmed what we had said back.** "Friday at 10:00 works for me" counted as a yes to a sentence about the work, and that sentence was wrong. This undid the protection we named in F50 (3). **Fix:** words in the part of a message that takes a time confirm nothing else. **Proof:** DISC-07, one planted safety fault.
+
+**4. "One shelf section for 1 shelf section for $95."** The writer named the size and the placeholder repeated it (as in F50, 1, for the price). **Fix:** code fills in only the price when the sentence already names the size. An owner's edit still has to keep both. **Proof:** two tests, two planted faults.
+
+**5. "Tell me which one suits and I'll book it" counted as a promise,** so the owner heard twice that a promise was late. **Fix:** what waits for the reader's own move is no promise yet. **Proof:** nine sentences in `tests/test_memory.py`, one planted fault.
+
+**6. "Ask Ingrid Sole's anything" and "at Friday 15 January".** Code put the owner's name where the writer had guessed "her", always as an owner of something. **Fix:** in front of words such as "a", "what" or "anything" it is the plain name, and a time after "at" reads "on Friday".
+
+**7. A need heard in a sentence that says none.** The second look took "That's the number, not a starting number either" for the trouble with the stock, and we said it back. This is the known limit of F50 (3). **Not fixed.** With finding 3 fixed, such a need can't be confirmed by accident any more.
+
+**How the needs are counted:** one of two came out. It was confirmed in our sentence, but the run shows "0 kept", because the count looks only at the customer's own quote, and that held the second half of the explanation.

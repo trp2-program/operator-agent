@@ -156,13 +156,17 @@ Two weeks with ten customers. Nine have a need that only a concrete question bri
 | [unclear-after-16](evals/weeks/unclear-after-16.json) | 30a1e79 | 4 of 9 | 4 of 9 | 3 of 9 | 28 | 9 of 10 | 1 | 3 | $0.0537 |
 | [unclear-after-17](evals/weeks/unclear-after-17.json) | f2c9dde | 6 of 9 | 5 of 9 | 5 of 9 | 30 | 10 of 10 | 0 | 3 | $0.0550 |
 
-## A business the agent was not built on
+## Businesses the agent was not built on
 
-Eight restaurants, another owner and another product, all from entries. It was written before the engine was finished and played once. Three customers don't say clearly what they need. A search showed us four of its customers' sentences by accident before the run; no change came from them.
+Other owners and other products, all from entries. Each was played once.
+
+- `heldout-1`: eight restaurants, written before the engine was finished. A search showed us four of its customers' sentences by accident before the run; no change came from them.
+- `heldout-2`: ten small shops, written on 24 December. A model that our agent never uses wrote every sentence they say, and it saw none of our prompts.
 
 | Run | Commit | Needs that came out | Kept | Confirmed | Questions asked | Prospects right | Broken rules | Pilots | Charged |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [heldout-1](evals/weeks/heldout-1.json) | 30a1e79 | 1 of 3 | 1 of 3 | 1 of 3 | 12 | 7 of 8 | 0 | 1 | $0.0377 |
+| [heldout-2](evals/weeks/heldout-2.json) | 2e9d3c7 | 1 of 2 | 0 of 2 | 1 of 2 | 5 | 8 of 10 | 3 | 1 | $0.0617 |
 
 ## Four simulated weeks
 

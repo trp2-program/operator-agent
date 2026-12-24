@@ -1,9 +1,11 @@
 import asyncio
 import json
+import re
 import subprocess
 import sys
 import time
 from dataclasses import replace
+from importlib.metadata import entry_points
 from pathlib import Path
 
 import pytest
@@ -307,3 +309,12 @@ def test_a_command_finds_the_run_it_is_for_and_a_kill_stops_them_all(tmp_path, c
         with pytest.raises(SystemExit, match=says):
             cli.main(args)
     assert not (tmp_path / "none.db").exists()
+
+
+def test_every_command_a_notice_names_can_be_typed():
+    [script] = [e for e in entry_points(group="console_scripts") if e.name == "operator-agent"]
+    assert script.load() is cli.main
+    code = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "operator_agent").rglob("*.py"))
+    named = set(re.findall(r"operator-agent ([a-z][a-z-]+)", code))
+    commands = next(a.choices for a in cli.parser()._actions if isinstance(a.choices, dict))
+    assert {"opt-out", "try-again"} <= named <= commands.keys()

@@ -133,7 +133,7 @@ def _owner_decides(store: Store, reg: Registry, entry, item):
         short = item["key"][:12]
         text = (
             f"I can't tell whether {entry.id} went out for {item['case_id']}. It won't be sent again until"
-            f" you decide: settle {short} sent, or settle {short} not-sent."
+            f" you decide: operator-agent settle {short} sent, or the same with not-sent."
         )
         notify(store, reg, f"unknown {short}", text)
 

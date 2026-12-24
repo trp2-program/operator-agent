@@ -138,7 +138,8 @@ def waiting_for_owner(store: Store) -> list[str]:
         )
         found.append(f"[{a['id']}] {item['effect']} for {item['case_id'] or 'the job'}, {hours:.0f} h")
     return found + [
-        f"{i['effect']} for {i['case_id'] or 'the job'}: did it go out? (settle {i['key'][:12]})"
+        f"{i['effect']} for {i['case_id'] or 'the job'}: did it go out?"
+        f" (operator-agent settle {i['key'][:12]})"
         for i in store.items("unknown")
         if not i["due_at"]
     ]

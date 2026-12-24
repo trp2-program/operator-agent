@@ -209,8 +209,8 @@ What the contract pages do say (read 22 Dec), and what we do about it:
 | Tools may fail after they have acted, be slow, repeat or reorder events, or carry injected text | Keys on every send, unknown sends are looked up, events are kept once, text in an answer is data |
 | **Check contract** calls every tool and isn't a run | `scripts/record_contract.py` saves the inputs, with tokens hidden |
 
-**Owner's command line** (`python -m operator_agent.cli <command>`):
-- Deciding: `approvals`, `approve`, `edit`, `reject`, `settle` (what became of a send nobody could confirm)
+**Owner's command line** (`uv run operator-agent <command>`; `--run` only when the file holds several runs):
+- Deciding: `approvals`, `approve`, `edit`, `reject`, `settle` (what became of a send nobody could confirm; `not-sent` lets it go out once more), `try-again` (an event that was set aside), `recheck-claim`
 - Stopping: `kill`, `resume`, `opt-out`, `forget`
 - Seeing: `brief`, `goal`, `memory`, `rules`, `changes`
 - Correcting: `correct`, `drop-rule`, `drop-change`

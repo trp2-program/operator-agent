@@ -1,0 +1,39 @@
+id: order-pilot
+version: 2
+summary: Order a paid test count from the delivery channel
+action: place_order
+params:
+  brief: {type: text}
+derived:
+  company: case.subject
+  client: company.name
+  channel: product.channel
+  product: case.product
+  quantity: deal.quantity
+  price_cents: deal.price_cents
+connector: delivery
+operation: submit_order
+request:
+  channel: "{channel}"
+  order_id: "{key}"
+  run_id: "{run}"
+  kind: new_product
+  client_name: "{client}"
+  request_text: "{brief}"
+key: [company, product]
+confirm: order_status
+tier: wait
+approves: test_agreed
+limits: {per_case: 1}
+undo: none
+emits: {ok: order.placed, failed: order.failed, unknown: order.unknown}
+states:
+  queued: open
+  discovering: open
+  building: open
+  testing: open
+  deploying: open
+  live: done
+  failed: failed
+cases: [orders-a-pilot]
+passed: m3-2

@@ -1,0 +1,6 @@
+# What people here listen for, where it differs from the first market.
+hears:
+  funds: '\bspend|\bbudget|\bset aside|\bput toward'
+  signer: '\bdecision|\bdecid|\bsigns? off|\bsign-off|\bapproves?\b|\bsays? yes\b|\bmakes? (?:the|that) (?:\w+ )?call\b'
+  pilot: '\btest count\b'
+buys: "Yes, let's do the test count."

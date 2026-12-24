@@ -1,0 +1,30 @@
+id: night-count
+version: 1
+status: live
+name: Night count
+summary: Two people count a shop's stock overnight and leave a list of every difference with the books by opening time.
+price_cents: 32000
+unit: night
+currency: USD
+offer:
+  name: test count
+  quantity: 1
+  item: shelf section
+  price_cents: 9500
+  lead_days: 8
+  starts: The shop sends its article list first.
+says:
+  no_discount: I can't offer a discount.
+terms:
+  - Someone from the shop lets us in and locks up behind us.
+  - We count and report. The shop corrects its own books.
+does_not:
+  - We don't value stock or do tax returns.
+  - We don't count medicines or anything that needs a licence.
+repo: .
+claims: [counted-again, one-night]
+channel: factory-v1
+capacity: 1
+fit_signs:
+  - Many small articles that are hard to count while customers are in the shop
+  - A count that is due every year or every season

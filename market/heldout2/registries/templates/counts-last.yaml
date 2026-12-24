@@ -1,0 +1,10 @@
+id: counts-last
+version: 1
+job: counts
+step: last follow-up
+segment: small-shops
+status: draft
+text: |-
+  Hello {first_name},
+
+  This is my last note about this. If counting ever gets in the way of selling, {owner} is happy to come by.

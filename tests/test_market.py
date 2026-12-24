@@ -182,23 +182,29 @@ def test_a_file_held_for_a_moment_does_not_end_the_run(tmp_path, monkeypatch):
     assert not held and (tmp_path / "market.json").exists()
 
 
-def test_the_held_out_market_is_complete_and_shares_nothing_with_the_first(tmp_path):
-    files = market_files("heldout")
+UNSEEN = [("heldout", "trials", 8, 3), ("heldout2", "counts", 10, 2)]
+
+
+@pytest.mark.parametrize(("name", "job", "size", "needs"), UNSEEN)
+def test_an_unseen_business_is_complete_and_shares_nothing_with_another(tmp_path, name, job, size, needs):
+    files = market_files(name)
     others = files.prospects()
-    assert len(others) == 8 and sum(bool(p.need) for pr in others for p in pr.people) >= 3
-    assert not {p.id for p in others} & {p.id for p in PROSPECTS}
+    assert len(others) == size and sum(bool(p.need) for pr in others for p in pr.people) >= needs
+    known = [p for n, *_ in UNSEEN if n != name for p in market_files(n).prospects()] + PROSPECTS
+    assert not {p.id for p in others} & {p.id for p in known}
     assert all(pr.address(p).endswith(".example") for pr in others for p in pr.people)
     files.copy_registries(tmp_path / "registries")
     jobs = [p.name for p in (tmp_path / "registries/jobs").iterdir()]
-    assert jobs == ["trials.yaml"]
+    assert jobs == [f"{job}.yaml"]
 
 
 @pytest.mark.req("JOB-09")
-def test_the_engine_takes_the_held_out_business(tmp_path):
-    files = market_files("heldout")
+@pytest.mark.parametrize(("name", "job", "size", "needs"), UNSEEN)
+def test_the_engine_takes_an_unseen_business(tmp_path, name, job, size, needs):
+    files = market_files(name)
     files.copy_registries(tmp_path / "registries")
     reg = load(tmp_path / "registries")
-    ends = {e.id for e in reg.jobs["trials"].end_states}
+    ends = {e.id for e in reg.jobs[job].end_states}
     assert all(set(p.allowed) <= ends for p in files.prospects())
 
 

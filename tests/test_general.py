@@ -27,8 +27,10 @@ def _business_words(root) -> set[str]:
 
 @pytest.mark.req("JOB-09")
 def test_no_engine_file_says_what_only_the_business_knows(tmp_path):
-    market_files("heldout").copy_registries(tmp_path / "registries")
-    words = _business_words(REG) | _business_words(tmp_path / "registries") | {"pilot", "sales"}
+    words = _business_words(REG) | {"pilot", "sales"}
+    for name in ("heldout", "heldout2"):
+        market_files(name).copy_registries(tmp_path / name)
+        words |= _business_words(tmp_path / name)
     found = []
     for path in (ROOT / "operator_agent").rglob("*.py"):
         if "connectors" in path.parts:

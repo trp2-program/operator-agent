@@ -1,0 +1,18 @@
+answers_after_h: 4
+late: {approvals: [5], after_h: 28}
+edits:
+  - effect: send-reply
+    nth: 2
+    replace: ["Hello ", "Good morning "]
+changes:
+  - {at: "2027-01-18T10:00:00", product: night-count, price_cents: 34000}
+rejects:
+  - {effect: send-reply, nth: 6, note: "Too many words. Say it the way you would across a counter."}
+rule:
+  at: "2027-01-14T10:00:00"
+  replaces: R3
+  text: At most 2 follow-ups, at least 5 days apart.
+  quote: "Four days is a bit quick. Five."
+  job: counts
+  limits: {follow_ups: 2, follow_up_gap_days: 5}
+stop: {at: "2027-01-13T10:00:00", until: "2027-01-13T15:00:00"}

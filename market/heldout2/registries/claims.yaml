@@ -1,0 +1,16 @@
+claims:
+  - id: counted-again
+    text: Of our last 30 counts, 3 had to be counted again after the recheck.
+    evidence:
+      - {file: market/heldout2/evidence/counts.csv, commit: "c3c19c5"}
+    tested: "c3c19c5"
+    depends: [market/heldout2/evidence/counts.csv]
+    measured: "2026-12-14"
+    limits: None of the 30 shops had more than 2,400 articles.
+  - id: one-night
+    text: Each of the last 21 counts of up to 1,200 articles was done in one night.
+    evidence:
+      - {file: market/heldout2/evidence/counts.csv, commit: "c3c19c5"}
+    tested: "c3c19c5"
+    depends: [market/heldout2/evidence/counts.csv]
+    measured: "2026-12-14"

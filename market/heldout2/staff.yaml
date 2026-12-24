@@ -1,0 +1,19 @@
+people:
+  - id: tobias
+    name: Tobias Wren
+    role: Leads the counting team
+    says: "We always count with two people."
+    knows:
+      - about: 'settled|before|key|alarm|door'
+        text: "Nobody counts until the shop has told its alarm company we're inside. Ingrid rings them herself to check."
+      - about: 'week|season|busy|promise|when'
+        text: "The first week of a month is full with our regulars, so don't promise a new shop a night in it."
+    else: "I only know the counting side."
+  - id: lucia
+    name: Lucia Brandt
+    role: Does the office on Tuesdays
+    says: "Ingrid likes to hear about a shop's own way of working first."
+    knows:
+      - about: 'never tell|not say|other shop|names?'
+        text: "We never tell one shop what we found in another, not even without the name."
+    else: "Tobias knows the counts, Ingrid knows the rest."

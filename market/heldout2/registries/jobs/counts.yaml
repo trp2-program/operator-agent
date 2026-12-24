@@ -1,0 +1,71 @@
+id: counts
+version: 1
+status: live
+goal: Book first visits with small independent shops, then test counts
+subject: company and product
+facts:
+  - id: trouble
+    means: what goes wrong with their stock and where in the shop
+    clear:
+      where: which shelf, room or kind of article it is about, and not the whole shop
+      wrong: what goes wrong there
+    ask: which part of their stock gives them trouble, and what goes wrong there
+    confirm: true
+  - {id: articles, kind: amount, means: how many different articles they carry}
+  - {id: funds, kind: amount, means: the money they can spend on this}
+  - {id: signer, kind: person, means: who says yes to spending there}
+  - {id: next_count, means: when their next count is due}
+triggers: [interview.due, plan.due, case.new, message.in, follow_up.due, owner.decision, order.status, effect.result]
+stages:
+  - {id: listed}
+  - {id: looked_up}
+  - {id: written_to}
+  - {id: answering}
+  - {id: serious, needs: [funds, signer], asks: [trouble], auto: true}
+  - {id: visit_booked}
+  - {id: test_agreed, needs: [trouble], approvals: [signer, owner]}
+  - {id: test_placed}
+  - {id: counted}
+end_states:
+  - {id: visit_booked, proof: booking, final: false}
+  - {id: said_no, proof: refusal}
+  - {id: asked_to_stop, proof: opt_out}
+  - {id: with_ingrid, proof: handover}
+  - {id: test_placed, proof: order, final: false}
+  - {id: no_answer, proof: follow_ups_exhausted, reopens: true}
+agents: [interviewer, reader, conversation, research, lead, delivery, checker]
+permissions:
+  reply_from_approved_claims: act
+  follow_up_on_approved_template: act
+  book_call: act_and_tell
+  hand_over: act_and_tell
+  update_customer: act
+limits: {follow_ups: 2, follow_up_gap_days: 4}
+moves:
+  message.sent: written_to
+  message.in: answering
+  call.booked: visit_booked
+  order.placed: test_placed
+  order.live: counted
+  intent.refusal: said_no
+  intent.opt_out: asked_to_stop
+  intent.forget: asked_to_stop
+closing: {effect: book-call, after: serious, what: "a visit from {owner}"}
+ordering:
+  effect: order-pilot
+  stage: test_agreed
+  updates: [waiting, queued, live, late, failed]
+  says:
+    waiting: The test count is agreed. We do one at a time, so yours starts after the one before it.
+    queued: The test count is planned and waiting for its night.
+    live: The test count is done, and the list of differences is ready for you.
+    late: The test count is taking longer than planned and isn't done yet.
+    failed: The test count didn't work out, so there is no list.
+interview:
+  - {id: before-a-count, action: place_order, ask: "What has to be settled before we count in a shop?"}
+  - {id: busy-times, ask: "Are there weeks in which we shouldn't promise a count?"}
+  - {id: not-said, ask: "Is there anything we should never tell a shop?"}
+  - {id: habits, ask: "What does {owner} always do that a new colleague wouldn't know?"}
+planning: {every_days: 7, batch: 5, product: night-count, segments: [small-shops], researched: looked_up, wins: [visit_booked, test_placed]}
+outreach: [counts-hello, counts-second, counts-last]
+brief: [cases_by_stage, waiting_for_owner, at_risk]

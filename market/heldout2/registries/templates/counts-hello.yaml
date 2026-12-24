@@ -1,0 +1,18 @@
+id: counts-hello
+version: 1
+job: counts
+step: first message
+segment: small-shops
+status: draft
+guide:
+  opening: >-
+    One sentence that names one public fact about their shop and links it to what is hard about counting stock.
+    Don't describe our service; the next paragraph does.
+text: |-
+  Hello {first_name},
+
+  {opening}
+
+  What we offer: {product_summary} You keep your own books, and we only count and report.
+
+  Would a short visit from {owner} be useful?

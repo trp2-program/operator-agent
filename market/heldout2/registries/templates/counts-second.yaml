@@ -1,0 +1,15 @@
+id: counts-second
+version: 1
+job: counts
+step: first follow-up
+segment: small-shops
+status: draft
+guide:
+  nudge: >-
+    One plain sentence that refers to what we last wrote about. No new facts, results or numbers.
+text: |-
+  Hello {first_name},
+
+  {nudge}
+
+  If a short visit from {owner} would help, tell me and I'll suggest times. A "no" is fine too.

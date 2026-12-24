@@ -570,3 +570,17 @@ Eight restaurants with another owner, product and field names were played once (
 **Fix:** a test for each of the nine.
 **Limit:** a random sample says more about our tests than the planted ones do. Both numbers belong in the report.
 **Proof:** each of the nine faults was put back, and its new test failed.
+
+## F74. Our first answers to Sim Hours were made up (24 Dec 2026)
+
+**Broke:** nothing yet, because it never ran. The recorder for **Check contract** answered with fields we had guessed: `status` said `ok`, and `deliver` and `stop` said `accepted`. The contract asks for `state`, for `event_id` with a `status`, and for `stopped`. It also acknowledged an item before answering it, so a crash in between would have lost the item.
+**Cause:** the shapes weren't published, and the recorder filled the gap with a guess instead of saying so.
+**Fix:** the recorder is gone. The front door answers by the contract, and `--look` records what comes. What a world calls its own tools isn't in the contract. Those names are left empty, and the door doesn't start work without them.
+**Proof:** DOOR-06, DOOR-07.
+
+## F75. The front door kept a token too long (24 Dec 2026)
+
+**Broke:** found while writing the how-to, before any real use. With `--look`, a stop left the world's token on disk. A world that isn't Sim Hours was refused only after its token had been saved. A restart after a stop still asked the world for its tools.
+**Cause:** the test for the token followed one path only: a working session that is stopped.
+**Fix:** a stop removes the token whether or not a session works on it, the address is checked before anything is saved, and a run without a token isn't asked for anything.
+**Proof:** DOOR-08, three planted faults.

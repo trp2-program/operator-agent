@@ -1,6 +1,7 @@
 """Short simulated weeks with the robot in place of the models."""
 
 import json
+import time
 
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
@@ -10,6 +11,7 @@ from market.record import context_sizes, record
 from market.robot import Robot
 from market.week import START, Week
 from operator_agent.agents.run import CUT
+from operator_agent.core.store import LeaseLost
 from operator_agent.effects.gate import later
 from scripts.build_results import ROOT, sales_weeks
 
@@ -86,3 +88,15 @@ async def test_a_case_the_owner_refused_twice_is_the_owners(tmp_path):
     w.store.db.execute("DELETE FROM approvals WHERE id > 1")
     assert w.report()["prospects"][0]["ok"] is False
     w.close()
+
+
+@pytest.mark.req("WAKE-04")
+async def test_a_second_process_on_the_same_week_waits_and_the_first_one_stops_when_replaced(tmp_path):
+    first, second = (week(tmp_path / "week", InMemorySaver()) for _ in range(2))
+    await first.step()
+    assert not await second.engine.tick()
+    assert second.store.acquire("engine", second.engine.holder, 60, now=time.time() + 120)
+    with pytest.raises(LeaseLost):
+        await first.step()
+    first.close()
+    second.close()

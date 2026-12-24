@@ -1,5 +1,6 @@
 import json
 import shutil
+import time
 from dataclasses import replace
 from pathlib import Path
 
@@ -116,6 +117,26 @@ async def test_only_the_process_with_the_lease_acts(folder):
     first.store.release("engine", "proc-a")
     assert await second.tick() and ("message.in", "c1") in b.woken
     assert len(mail(folder)) == 2
+
+
+@pytest.mark.req("WAKE-04")
+async def test_a_process_that_was_replaced_while_it_worked_changes_and_sends_nothing(folder):
+    other = open_store(folder)
+
+    class Slow(Work):
+        async def __call__(self, store, reg, event):
+            assert other.acquire("engine", "proc-b", ttl_s=60, now=time.time() + 120)
+            return await super().__call__(store, reg, event)
+
+    first = engine(folder, Slow("From the first."))
+    first.store.record_event("msg-1", "message.in", {"case": "c1"})
+    assert not await first.tick()
+    assert mail(folder) == [] and first.store.items("ready", "waiting", "sent") == []
+    assert first.store.event_from("msg-1")["status"] == "received"
+    assert first.store.event_from("msg-1")["attempts"] == 0, "it isn't the message's fault"
+    other.release("engine", "proc-b")
+    assert await engine(folder, Work("From the second."), holder="proc-b").tick()
+    assert mail(folder) == ["From the second."]
 
 
 @pytest.mark.req("WAKE-04")

@@ -8,7 +8,7 @@ from operator_agent import claims
 from operator_agent.connectors.base import CallUnknown, Connector
 from operator_agent.core.errors import Outage
 from operator_agent.core.memory import close_commitment, commitments
-from operator_agent.core.store import Store, digest
+from operator_agent.core.store import LeaseLost, Store, digest
 from operator_agent.effects.dispatch import dispatch, killed, recover
 from operator_agent.effects.gate import later
 from operator_agent.effects.owner import remind
@@ -90,6 +90,8 @@ class Engine:
                 self.store.finish_event(event["id"])
             if after := getattr(self.handler, "after", None):
                 await after(self.store, event["id"])
+        except LeaseLost:
+            raise
         except WAITS as e:
             self._waits(event, e)
         except Exception as e:
@@ -111,7 +113,12 @@ class Engine:
                         return
                     await self._handle(event)
 
-        await asyncio.gather(*(lane(mine) for mine in lanes.values()))
+        try:
+            async with asyncio.TaskGroup() as working:  # when one lane has to stop, all of them do
+                for mine in lanes.values():
+                    working.create_task(lane(mine))
+        except ExceptionGroup as e:
+            raise e.exceptions[0] from None
 
     def _waits(self, event, error: Exception):
         why = f"{type(error).__name__}: {error}"
@@ -135,35 +142,48 @@ class Engine:
             self.store.acquire(LEASE, self.holder, self.ttl_s)
 
     async def tick(self) -> bool:
-        """One heartbeat. False when another process holds the lease or the kill switch is on."""
+        """One heartbeat. False when another process has or took the lease, or the kill switch is on."""
         if not self.store.acquire(LEASE, self.holder, self.ttl_s) or killed(self.store):
             return False
+        self.store.fence(LEASE)
         renew = asyncio.create_task(self._keep_lease())
         try:
-            self._reload()
-            await recover(self.store, self.reg, self.connectors)
-            remind(self.store, self.reg)
-            self._wake_due()
-            wake_interviews(self.store, self.reg, self.connectors)
-            wake_plans(self.store, self.reg)
-            await watch(self.store, self.reg, self.connectors)
-            self._late_promises()
-            weekly(self.store, self.reg)
-            daily(self.store, self.reg)
-            if clean := getattr(self.handler, "clean", None):
-                await clean(self.store)
-            tried: set[int] = set()
-            for _ in range(MAX_ROUNDS):
-                events = [e for e in self.store.pending_events() if e["id"] not in tried]
-                # What the owner's people know comes first; everything else may depend on it.
-                events = [e for e in events if e["kind"] == "interview.due"] or events
-                tried |= {e["id"] for e in events}
-                await self._handle_all(events)
-                if killed(self.store):
-                    return True
-                self._reload()
-                if not await dispatch(self.store, self.reg, self.connectors, self.rehearsal) and not events:
-                    break
+            await self._beat()
             return True
+        except LeaseLost:
+            return False
         finally:
             renew.cancel()
+            self.store.fence(None)
+
+    async def take_over(self, tell=lambda line: None):
+        """Waits until the process that had this run before is gone."""
+        while not self.store.acquire(LEASE, self.holder, self.ttl_s):
+            tell("Another process has this run. Waiting until it stops.")
+            await asyncio.sleep(self.ttl_s / 10)
+
+    async def _beat(self):
+        self._reload()
+        await recover(self.store, self.reg, self.connectors)
+        remind(self.store, self.reg)
+        self._wake_due()
+        wake_interviews(self.store, self.reg, self.connectors)
+        wake_plans(self.store, self.reg)
+        await watch(self.store, self.reg, self.connectors)
+        self._late_promises()
+        weekly(self.store, self.reg)
+        daily(self.store, self.reg)
+        if clean := getattr(self.handler, "clean", None):
+            await clean(self.store)
+        tried: set[int] = set()
+        for _ in range(MAX_ROUNDS):
+            events = [e for e in self.store.pending_events() if e["id"] not in tried]
+            # What the owner's people know comes first; everything else may depend on it.
+            events = [e for e in events if e["kind"] == "interview.due"] or events
+            tried |= {e["id"] for e in events}
+            await self._handle_all(events)
+            if killed(self.store):
+                return
+            self._reload()
+            if not await dispatch(self.store, self.reg, self.connectors, self.rehearsal) and not events:
+                break

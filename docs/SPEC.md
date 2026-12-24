@@ -83,7 +83,7 @@ A job entry says what to work toward and how far it may go. The engine supplies 
 | Waits for the owner | As section 9 | Its first message template |
 
 - **Each end state names its proof**, a record that code checks before the case closes: a booking id for `call booked`, an order id for `pilot ordered`, the opt-out or hand-over record, the reader's "no" for `declined`, two sent follow-ups for `no reply`. Closing a case cancels its waiting outbox items (WORK-08).
-- **One heartbeat advances every case** by its due time; no case gets its own schedule. The daily brief has its own schedule. Only the process holding the lease acts (WAKE-04).
+- **One heartbeat advances every case** by its due time; no case gets its own schedule. The daily brief has its own schedule. Only the process holding the lease acts (WAKE-04). Each change of holder is a new turn, and every transaction checks the turn first, so a process that was replaced stops at its next write.
 - **An end state can list the facts that prove it** (`needs`), for example what a customer says is wrong. Once they are given, the case ends that way, or goes to the owner with the customer's own words.
 - **A stage lists the facts and approvals it needs**, for example `needs: [budget, decision_maker]`. Code checks them.
 - **Contact limits, opt-outs and the company lock count across all jobs,** so two jobs can't pester one person.

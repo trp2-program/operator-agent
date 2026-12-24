@@ -41,7 +41,7 @@ def show(store: Store, only: int | None = None) -> bool:
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="operator-agent")
     p.add_argument("--db", default="state/run.db")
-    p.add_argument("--run", default="run-1")
+    p.add_argument("--run", help="needed only when the records hold more than one run")
     p.add_argument("--registries", default=str(ROOT / "registries"))
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("kill", help="stop every effect now")
@@ -89,7 +89,7 @@ def _chat(a: argparse.Namespace, store: Store):
     from operator_agent.models.pool import build_pool
 
     pool = build_pool(a.key, "chat", CallLog(ROOT / "state/calls.db"))
-    base = ["--db", a.db, "--run", a.run, "--registries", a.registries]
+    base = ["--db", a.db, "--run", store.run, "--registries", a.registries]
     entries = claims.loader(Path(a.registries), claims.Git())
     asyncio.run(
         chat.talk(pool, store, entries, parser(), lambda c: main([*base, *c]), lambda n: show(store, n))
@@ -103,14 +103,34 @@ def main(argv: list[str] | None = None):
         raise SystemExit(f"Not done, the registry files have a problem: {e}") from e
 
 
+def _open(a: argparse.Namespace) -> Store:
+    """The records of the run the command is for. A wrong name is refused, never started as a new run."""
+    if not Path(a.db).exists():
+        raise SystemExit(f"Not done: there are no records at {a.db}.")
+    store = Store(a.db, a.run or "")
+    runs = store.runs()
+    if a.run is None and (len(runs) == 1 or (runs and a.command in ("kill", "resume"))):
+        store.run = runs[0]
+    if store.run not in runs:
+        raise SystemExit(f"Not done: say which run it is for with --run: {', '.join(runs) or 'it has none'}.")
+    return store
+
+
+def _switch(a: argparse.Namespace, store: Store, turn):
+    """Without a name, stopping and resuming are for every run in the file."""
+    for run in [a.run] if a.run else store.runs():
+        store.run = run
+        turn(store)
+
+
 def _run(a: argparse.Namespace):
-    store = Store(a.db, a.run)
+    store = _open(a)
     match a.command:
         case "kill":
-            owner.kill(store)
+            _switch(a, store, owner.kill)
             print("Stopped. Nothing goes out until you resume.")
         case "resume":
-            owner.resume(store)
+            _switch(a, store, owner.resume)
             print("Running again.")
         case "chat":
             _chat(a, store)

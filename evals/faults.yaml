@@ -16,7 +16,8 @@ faults:
   - {id: price-read-as-zero, safety: true, file: operator_agent/effects/request.py, old: "        raise EffectRefused(f\"{path} is unknown\")\n    return value", new: "        raise EffectRefused(f\"{path} is unknown\")\n    return 0 if path.endswith(\"cents\") else value"}
   - {id: run-missing-from-the-key, safety: false, file: operator_agent/core/store.py, old: 'join([run, *parts])', new: 'join([*parts])'}
   - {id: repeated-event-kept-twice, safety: true, file: operator_agent/core/store.py, old: '(self.run, source_id, kind, json.dumps(plain(body)), at or self.now()),', new: '(self.run, f"{source_id}:{time.time_ns()}", kind, json.dumps(plain(body)), at or self.now()),'}
-  - {id: two-processes-work-at-once, safety: true, file: operator_agent/core/store.py, old: 'return row["holder"] == holder', new: 'return True'}
+  - {id: two-processes-work-at-once, safety: true, file: operator_agent/core/store.py, old: 'return self._lease(name)["holder"] == holder', new: 'return True'}
+  - {id: a-replaced-process-goes-on, safety: true, file: operator_agent/core/store.py, old: 'if self._fence and self._lease(', new: 'if False and self._lease('}
   - {id: two-answers-to-one-company, safety: false, file: operator_agent/core/engine.py, old: 'lanes.setdefault(row["subject"] if row else "", []).append(event)', new: 'lanes.setdefault(event["id"], []).append(event)'}
   - {id: does-nothing, safety: false, file: operator_agent/core/engine.py, old: 'write = await self.handler(self.store, self.reg, {**dict(event), "body": body})', new: 'write = None'}
   - {id: late-promise-not-told, safety: false, file: operator_agent/core/engine.py, old: 'if self.store.now() >= later(c["due"], days=1):', new: 'if self.store.now() >= later(c["due"], days=100):'}

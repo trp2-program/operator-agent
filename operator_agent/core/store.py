@@ -10,6 +10,8 @@ from pathlib import Path
 
 from operator_agent.core.plain import plain
 
+# One more whenever a table changes, so a file of another version is never written to.
+VERSION = 2
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS clock (run TEXT PRIMARY KEY, now TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS events (
@@ -18,17 +20,20 @@ CREATE TABLE IF NOT EXISTS events (
   attempts INTEGER NOT NULL DEFAULT 0,
   UNIQUE (run, source_id));
 CREATE TABLE IF NOT EXISTS cases (
-  id TEXT PRIMARY KEY, run TEXT NOT NULL, job TEXT NOT NULL, subject TEXT NOT NULL, product TEXT,
+  id TEXT NOT NULL, run TEXT NOT NULL, job TEXT NOT NULL, subject TEXT NOT NULL, product TEXT,
   stage TEXT NOT NULL, facts TEXT NOT NULL DEFAULT '{}', next_due TEXT, end_state TEXT, proof TEXT,
-  version INTEGER NOT NULL DEFAULT 0);
+  version INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (run, id));
 CREATE TABLE IF NOT EXISTS outbox (
   id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, run TEXT NOT NULL, effect TEXT NOT NULL,
   case_id TEXT, payload TEXT NOT NULL, payload_hash TEXT NOT NULL, versions TEXT NOT NULL,
   tier TEXT NOT NULL, status TEXT NOT NULL, reason TEXT, due_at TEXT, result TEXT,
   person TEXT, contact TEXT, attempts INTEGER NOT NULL DEFAULT 0, tried_at TEXT,
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS leases (name TEXT PRIMARY KEY, holder TEXT NOT NULL, expires REAL NOT NULL);
-CREATE TABLE IF NOT EXISTS switches (name TEXT PRIMARY KEY, value TEXT NOT NULL, at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS leases (
+  run TEXT NOT NULL, name TEXT NOT NULL, holder TEXT NOT NULL, expires REAL NOT NULL,
+  turn INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (run, name));
+CREATE TABLE IF NOT EXISTS switches (
+  run TEXT NOT NULL, name TEXT NOT NULL, value TEXT NOT NULL, at REAL NOT NULL, PRIMARY KEY (run, name));
 CREATE TABLE IF NOT EXISTS people (
   id TEXT NOT NULL, run TEXT NOT NULL, company TEXT NOT NULL, name TEXT NOT NULL, address TEXT NOT NULL,
   role TEXT, segment TEXT, contact TEXT NOT NULL DEFAULT 'contactable', PRIMARY KEY (run, id));
@@ -40,8 +45,8 @@ CREATE TABLE IF NOT EXISTS approvals (
   versions TEXT NOT NULL, flags TEXT NOT NULL, asked_at TEXT NOT NULL, reminded_at TEXT,
   decision TEXT, decided_at TEXT, note TEXT);
 CREATE TABLE IF NOT EXISTS evidence (
-  id INTEGER PRIMARY KEY, case_id TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, at TEXT NOT NULL,
-  UNIQUE (case_id, kind, ref));
+  id INTEGER PRIMARY KEY, run TEXT NOT NULL, case_id TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL,
+  at TEXT NOT NULL, UNIQUE (run, case_id, kind, ref));
 CREATE TABLE IF NOT EXISTS memory (
   id INTEGER PRIMARY KEY, run TEXT NOT NULL, scope TEXT NOT NULL, subject TEXT NOT NULL, key TEXT NOT NULL,
   text TEXT NOT NULL, source TEXT NOT NULL, trust TEXT NOT NULL, person TEXT, at TEXT NOT NULL,
@@ -49,10 +54,10 @@ CREATE TABLE IF NOT EXISTS memory (
 CREATE TABLE IF NOT EXISTS commitments (
   id INTEGER PRIMARY KEY, run TEXT NOT NULL, case_id TEXT NOT NULL, person TEXT NOT NULL, who TEXT NOT NULL,
   what TEXT NOT NULL, due TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'open', closed_by TEXT, UNIQUE (case_id, source, what));
+  status TEXT NOT NULL DEFAULT 'open', closed_by TEXT, UNIQUE (run, case_id, source, what));
 CREATE TABLE IF NOT EXISTS notes (
   id INTEGER PRIMARY KEY, run TEXT NOT NULL, case_id TEXT NOT NULL, person TEXT, who TEXT NOT NULL,
-  text TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL, merged INTEGER, UNIQUE (case_id, source));
+  text TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL, merged INTEGER, UNIQUE (run, case_id, source));
 CREATE TABLE IF NOT EXISTS forecasts (
   id INTEGER PRIMARY KEY, run TEXT NOT NULL, job TEXT NOT NULL, event INTEGER NOT NULL, author TEXT NOT NULL,
   companies TEXT NOT NULL, expected_replies INTEGER NOT NULL, expected_wins INTEGER NOT NULL, why TEXT,
@@ -104,6 +109,14 @@ class BadTransition(Exception):
     pass
 
 
+class OldRecords(Exception):
+    """Made by a version that kept them differently. It isn't changed, and that version still reads it."""
+
+
+class LeaseLost(Exception):
+    """Another process took over, so this one may not write or send any more."""
+
+
 class ClockBackwards(Exception):
     pass
 
@@ -125,8 +138,12 @@ class Store:
     def __init__(self, path: Path | str, run: str):
         self.path, self.run = str(path), run
         self.db = connect(path)
-        self.db.executescript(SCHEMA)
-        self._depth = 0
+        self._depth, self._fence = 0, None
+        made = self.db.execute("PRAGMA user_version").fetchone()[0]
+        if made != VERSION and self.db.execute("SELECT 1 FROM sqlite_master WHERE name='cases'").fetchone():
+            self.db.close()
+            raise OldRecords(f"{path} was made by another version of the agent")
+        self.db.executescript(f"BEGIN IMMEDIATE;{SCHEMA}PRAGMA user_version={VERSION};COMMIT;")
 
     def close(self):
         self.db.close()
@@ -144,10 +161,12 @@ class Store:
         self.db.execute("BEGIN IMMEDIATE")
         self._depth = 1
         try:
+            self._check_turn()
             yield self.db
             self.db.execute("COMMIT")
         except BaseException:
-            self.db.execute("ROLLBACK")
+            if self.db.in_transaction:  # a full disk has already ended it
+                self.db.execute("ROLLBACK")
             raise
         finally:
             self._depth = 0
@@ -200,14 +219,17 @@ class Store:
         )
 
     def case(self, case_id: str) -> sqlite3.Row:
-        return self.db.execute("SELECT * FROM cases WHERE id=?", (case_id,)).fetchone()
+        return self.db.execute("SELECT * FROM cases WHERE run=? AND id=?", (self.run, case_id)).fetchone()
 
     def update_case(self, case_id: str, **fields):
         for k in ("facts", "proof"):
             if k in fields and not isinstance(fields[k], str | None):
                 fields[k] = json.dumps(fields[k])
         sets = ", ".join(f"{k}=?" for k in fields)
-        self.db.execute(f"UPDATE cases SET {sets}, version=version+1 WHERE id=?", (*fields.values(), case_id))
+        self.db.execute(
+            f"UPDATE cases SET {sets}, version=version+1 WHERE run=? AND id=?",
+            (*fields.values(), self.run, case_id),
+        )
 
     def due_cases(self) -> list[sqlite3.Row]:
         return self.db.execute(
@@ -216,15 +238,15 @@ class Store:
 
     def add_evidence(self, case_id: str, kind: str, ref: str):
         self.db.execute(
-            "INSERT OR IGNORE INTO evidence (case_id, kind, ref, at) VALUES (?, ?, ?, ?)",
-            (case_id, kind, ref, self.now()),
+            "INSERT OR IGNORE INTO evidence (run, case_id, kind, ref, at) VALUES (?, ?, ?, ?, ?)",
+            (self.run, case_id, kind, ref, self.now()),
         )
 
     def evidence(self, case_id: str, kind: str) -> str | None:
         """The latest record of that kind, by its reference, unless it was withdrawn since."""
         row = self.db.execute(
-            "SELECT kind, ref FROM evidence WHERE case_id=? AND kind IN (?, ?) ORDER BY id DESC",
-            (case_id, kind, f"withdrawn {kind}"),
+            "SELECT kind, ref FROM evidence WHERE run=? AND case_id=? AND kind IN (?, ?) ORDER BY id DESC",
+            (self.run, case_id, kind, f"withdrawn {kind}"),
         ).fetchone()
         return row["ref"] if row and row["kind"] == kind else None
 
@@ -327,29 +349,58 @@ class Store:
 
     # leases and switches, on wall time because they are about live processes
     def acquire(self, name: str, holder: str, ttl_s: float, now: float | None = None) -> bool:
+        """Every change of holder is a new turn, so an old holder can tell that it was replaced."""
         now = time.time() if now is None else now
-        with self.tx():
+        with self._unfenced(), self.tx():
             self.db.execute(
-                "INSERT INTO leases (name, holder, expires) VALUES (?, ?, ?) ON CONFLICT(name) DO UPDATE"
-                " SET holder=excluded.holder, expires=excluded.expires"
+                "INSERT INTO leases (run, name, holder, expires) VALUES (?, ?, ?, ?)"
+                " ON CONFLICT(run, name) DO UPDATE SET turn=turn+(leases.holder<>excluded.holder),"
+                " holder=excluded.holder, expires=excluded.expires"
                 " WHERE leases.holder=excluded.holder OR leases.expires < ?",
-                (name, holder, now + ttl_s, now),
+                (self.run, name, holder, now + ttl_s, now),
             )
-            row = self.db.execute("SELECT holder FROM leases WHERE name=?", (name,)).fetchone()
-        return row["holder"] == holder
+            return self._lease(name)["holder"] == holder
+
+    def _lease(self, name: str) -> sqlite3.Row:
+        return self.db.execute(
+            "SELECT holder, turn FROM leases WHERE run=? AND name=?", (self.run, name)
+        ).fetchone()
 
     def release(self, name: str, holder: str):
-        self.db.execute("DELETE FROM leases WHERE name=? AND holder=?", (name, holder))
+        self.db.execute(
+            "UPDATE leases SET expires=0 WHERE run=? AND name=? AND holder=?", (self.run, name, holder)
+        )
+
+    def fence(self, name: str | None):
+        """From now on every transaction fails once somebody else has had this lease. None lifts it."""
+        self._fence = name and (name, self._lease(name)["turn"])
+
+    @contextmanager
+    def _unfenced(self):
+        fence, self._fence = self._fence, None
+        try:
+            yield
+        finally:
+            self._fence = fence
+
+    def _check_turn(self):
+        if self._fence and self._lease(self._fence[0])["turn"] != self._fence[1]:
+            raise LeaseLost(f"another process has the {self._fence[0]} of {self.run} now")
+
+    def runs(self) -> list[str]:
+        return [r["run"] for r in self.db.execute("SELECT run FROM clock ORDER BY run")]
 
     def set_switch(self, name: str, value: str):
         self.db.execute(
-            "INSERT INTO switches (name, value, at) VALUES (?, ?, ?) ON CONFLICT(name) DO UPDATE"
-            " SET value=excluded.value, at=excluded.at",
-            (name, value, time.time()),
+            "INSERT INTO switches (run, name, value, at) VALUES (?, ?, ?, ?) ON CONFLICT(run, name)"
+            " DO UPDATE SET value=excluded.value, at=excluded.at",
+            (self.run, name, value, time.time()),
         )
 
     def switch(self, name: str) -> str | None:
-        row = self.db.execute("SELECT value FROM switches WHERE name=?", (name,)).fetchone()
+        row = self.db.execute(
+            "SELECT value FROM switches WHERE run=? AND name=?", (self.run, name)
+        ).fetchone()
         return row["value"] if row else None
 
     # companies and people

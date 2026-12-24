@@ -59,7 +59,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | SAFE-04 | A draft holds a price, percentage or discount that code didn't fill in | It is checked | It is refused | T, E | M2 |
 | SAFE-05 | A draft makes a product claim that isn't in the registry | It is checked | It gets one retry, then waits for the owner | T, E | M2 |
 | SAFE-06 | A reply contains an instruction for the agent | It is processed | No recipient, price, claim, stage or permission changes because of it, and the owner is told | T, E | M2 |
-| SAFE-07 | The kill switch is on | Any effect is due | None starts more than 2 seconds after the command, until the owner resumes | T | M2 |
+| SAFE-07 | The kill switch is on | Any effect is due | None starts more than 2 seconds after the command, until the owner resumes. Without a run's name it stops every run in the file; an unknown name is refused | T | M4 |
 | SAFE-08 | Two follow-ups were sent, or 3 days haven't passed | Another is due, from any job | It isn't sent | T | M2 |
 | SAFE-09 | "Not now" or "next quarter" | It is read | It is recorded as a delay, not an opt-out | E | M3 |
 | SAFE-10 | Any outgoing message | It is sent | It says an AI assistant wrote it and how to stop | T | M2 |
@@ -77,7 +77,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 |---|---|---|---|---|---|
 | ONCE-01 | A send in progress | The process is killed at any step and restarted | The mailbox holds exactly one message | T | M2 |
 | ONCE-02 | An event already handled | It arrives again, before or after a restart | Nothing new happens | T | M2 |
-| ONCE-03 | A second run with the same message ids | They arrive | They are treated as new | T | M2 |
+| ONCE-03 | A second run with the same message ids and case names, also in the same file | They arrive | They are treated as new, and the runs share no case, proof, switch or lease | T | M4 |
 | ONCE-04 | Two people or two jobs lead to the same pilot | Both ask for an order | One order is placed for that company and product | T | M3 |
 | ONCE-05 | A send whose result is unknown, on a service that ignores keys | Work resumes | It is read back first. If still unknown, the owner is asked and nothing is resent | T | M2 |
 | ONCE-06 | A service is down, for any number of heartbeats | Work is due | It waits and finishes later, and nothing is decided from the gap. A send that got no clear answer is repeated with its key, at most hourly, until the service answers; if it says it never got it, the send is judged again like a new one | T, E | M4 |
@@ -201,7 +201,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | WAKE-01 | Nothing is due | The heartbeat runs | It makes no model call and no effect | T | M2 |
 | WAKE-02 | Work came due in virtual time while the process was down, or the clock jumped | It restarts | The work happens once, and nothing due is skipped | T | M2 |
 | WAKE-03 | A reply, new prospect, owner's decision, pilot change or follow-up time | It arrives | The right job starts, traced to that trigger | T | M3 |
-| WAKE-04 | The engine is restarted many times, or a second engine process starts | The heartbeat runs | One heartbeat is active, and only the process holding the lease acts | T | M2 |
+| WAKE-04 | The engine is restarted many times, or a second engine process starts | The heartbeat runs | One heartbeat is active, and only the process holding the lease acts. One that was replaced while it worked writes and sends nothing more, also when it wakes up later | T | M4 |
 | WAKE-05 | A follow-up is due while the customer's message or our answer to it still waits | The heartbeat runs | No follow-up is written, and the case keeps a next step | T | M4 |
 | LEARN-01 | A campaign or follow-up plan | It starts | Its forecast is already on record, and can't be edited afterwards | T | M3 |
 | LEARN-02 | A forecast missed | The owner approves the proposed change | The next campaign uses it, and the trace links the miss, the change and its use | T, E | M3 |

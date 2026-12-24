@@ -7,6 +7,7 @@ import json
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
+from uuid import uuid4
 
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
@@ -16,10 +17,11 @@ from market.owner import ScriptedOwner
 from market.staff import ScriptedStaff
 from operator_agent.claims import Git, loader
 from operator_agent.connectors.ours import sandbox
-from operator_agent.core.engine import Engine
+from operator_agent.core.engine import LEASE, Engine
 from operator_agent.core.export import export_weeks
 from operator_agent.core.inbox import receive
-from operator_agent.core.store import Store
+from operator_agent.core.store import LeaseLost, Store
+from operator_agent.effects.dispatch import killed
 from operator_agent.effects.gate import later
 from operator_agent.graph import MessagePath
 from operator_agent.planning import next_plan
@@ -48,6 +50,7 @@ class Week:
         prospects=None,
         checkpointer=None,
         wait_s=0.0,
+        ttl_s=60,
         files: MarketFiles | None = None,
     ):
         files = files or market_files()
@@ -67,7 +70,9 @@ class Week:
         self.load = loader(self.registries, Git())
         self.owner = ScriptedOwner(self.store, self.registries, files.script("owner.yaml"), self.load)
         path = MessagePath(pool, self.services, checkpointer, exports=folder / "exports")
-        self.engine = Engine(self.store, self.load, self.services, path, holder="week")
+        self.engine = Engine(
+            self.store, self.load, self.services, path, holder=f"week-{uuid4().hex[:8]}", ttl_s=ttl_s
+        )
         with self.store.tx():
             for p in self.prospects:
                 self.store.add_company(p.id, p.name, p.segment, p.public)
@@ -75,6 +80,7 @@ class Week:
                     self.store.add_person(who.id, p.id, who.name, p.address(who), who.role)
 
     def close(self):
+        self.store.release(LEASE, self.engine.holder)
         self.store.close()
         for s in self.services.values():
             s.close()
@@ -105,19 +111,25 @@ class Week:
             receive(self.store, q["who"], f"mail:{q['id']}", q["text"], at=q["at"])
             self.market.delivered(q["id"])
         self.owner.act()
-        await self.engine.tick()
+        await self._beat()
         self.market.read_mail(self.services["mail"].all(), self.store.now())
+
+    async def _beat(self):
+        """The clock may not move on without the work of the hour, so a process that was replaced stops."""
+        if not await self.engine.tick() and not killed(self.store):
+            raise LeaseLost("another process runs this week now")
 
     async def run(self, until: str | None = None, tell=lambda line: None):
         """Moves the clock from one thing that is due to the next, an hour at a time at most."""
         end = until or self.end
+        await self.engine.take_over(tell)
         while True:
             await self.step()
             for _ in range(5):
                 if not self.store.pending_events():
                     break
                 await asyncio.sleep(self.wait_s)
-                await self.engine.tick()
+                await self._beat()
             to = self._next()
             mails, waiting = len(self.services["mail"].all()), len(self.store.pending_events())
             tell(f"{self.store.now()}  {mails} mails, {waiting} waiting")
@@ -188,11 +200,12 @@ async def play(folder: Path, pool, begin=lambda store: None, **kw) -> dict:
     async with AsyncSqliteSaver.from_conn_string(str(folder / "graph.db")) as saver:
         await saver.conn.execute("PRAGMA secure_delete=ON")
         week = Week(folder, pool, checkpointer=saver, **kw)
-        begin(week.store)
-        await week.run(tell=tell)
-        report = week.report()
-        week.close()
-    return report
+        try:
+            begin(week.store)
+            await week.run(tell=tell)
+            return week.report()
+        finally:
+            week.close()
 
 
 def main():

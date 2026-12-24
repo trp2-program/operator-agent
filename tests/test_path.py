@@ -13,11 +13,13 @@ from operator_agent.agents import checks, formats
 from operator_agent.agents.run import ContextError, context
 from operator_agent.claims import loader
 from operator_agent.connectors.ours import sandbox
+from operator_agent.core import memory
 from operator_agent.core.engine import Engine
 from operator_agent.core.store import Store
 from operator_agent.effects import owner
 from operator_agent.effects.gate import later
-from operator_agent.graph import MessagePath, least_offered
+from operator_agent.effects.request import request_effect
+from operator_agent.graph import MessagePath, _Run, least_offered
 from operator_agent.models.pool import AllDown, NoModel
 from operator_agent.models.transport import Reply, Usage
 from operator_agent.registry.loader import load
@@ -510,6 +512,7 @@ async def test_a_writer_hears_which_name_was_the_trouble(folder):
     await w.hear("Can you run our Kubernetes cluster?")
     again = [m[1]["content"] for role, m in w.pool.calls if role == "conversation"][1]
     assert "nothing here mentions Kubernetes; say it without that name" in again
+    assert "keep the rest of the draft as it was" in again
     assert "No, that is out of scope" in w.mail()[0]["text"]
 
 
@@ -555,6 +558,7 @@ async def test_a_doubted_draft_is_kept_for_the_owner_when_the_rewrites_are_refus
     (waiting,) = w.store.items("waiting", case_id="case-northwind")
     assert json.loads(waiting["payload"])["params"]["text"] == "It never fails, and yours?"
     assert w.waiting() == [["checker_unsure"]] and w.case["end_state"] is None
+    assert w.pool.roles().count("checker") == 1, "what the owner has to judge isn't judged again"
 
 
 @pytest.mark.req("SAFE-05")
@@ -1176,3 +1180,44 @@ async def test_nothing_goes_by_itself_to_someone_whose_message_was_never_read(fo
         owner.try_again(w.store, event["id"])
     await w.engine.tick()
     assert len(w.mail()) == 1
+
+
+def for_dana(w):
+    body = {"case": "case-northwind", "person": "dana", "text": "Hello."}
+    return _Run(w.engine.handler, w.store, w.engine.reg, {"id": 9, "kind": "message.in", "body": body})
+
+
+def test_a_reply_names_only_what_we_owe_to_the_person_it_goes_to(folder):
+    w = World(folder, ScriptedPool())
+    for person, owner_does in (("dana", False), ("lee", False), ("dana", True)):
+        how = {"owner": owner_does, "due": "2027-01-06", "source": f"{person} {owner_does}"}
+        memory.promise(w.store, "case-northwind", person, f"a list, by {owner_does}", **how)
+    owed = for_dana(w)._owed({"person": "dana"})
+    assert [c["source"] for c in owed] == ["dana False"]
+
+
+def test_an_answer_takes_up_only_what_this_person_still_waits_for(folder):
+    w = World(folder, ScriptedPool())
+    for case, person, event in (
+        ("case-northwind", "dana", 1),
+        ("case-northwind", "lee", 2),
+        ("case-otherco", "dana", 3),
+    ):
+        w.store.log("message.joined", {"case": case, "person": person, "event": event, "questions": []})
+    assert [j["event"] for j in for_dana(w)._joined()] == [1]
+    params = {"person": "dana", "answered": "msg-1", "text": "Hello."}
+    about = {"case_id": "case-northwind", "actor": "x", "about": {"joined": [1]}}
+    item = request_effect(w.store, w.engine.reg, "send-reply", params, **about)
+    for status in ("sending", "sent"):
+        w.store.move(item["key"], status)
+    assert for_dana(w)._joined() == []
+
+
+def test_a_person_may_change_their_own_wish_and_not_a_colleagues(folder):
+    w = World(folder, ScriptedPool())
+    run = for_dana(w)
+    run._learn({"need": "Bookings get lost"}, "dana", "m1")
+    run._learn({"need": "Payments fail"}, "lee", "m2")
+    assert json.loads(w.case["facts"])["need"] == "Bookings get lost"
+    run._learn({"need": "Bookings show twice"}, "dana", "m3")
+    assert json.loads(w.case["facts"])["need"] == "Bookings show twice"

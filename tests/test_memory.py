@@ -4,7 +4,7 @@ import pytest
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from operator_agent import cli
-from operator_agent.core import memory
+from operator_agent.core import forget, memory
 from operator_agent.core.export import export_weeks
 from operator_agent.core.inbox import receive
 from operator_agent.core.store import Store
@@ -101,6 +101,19 @@ def test_a_crash_in_a_summary_loses_no_note_and_a_late_note_waits(store, monkeyp
     assert [line.split()[-1] for line in shown] == [str(n) for n in range(6)]
     left = store.db.execute("SELECT text FROM notes WHERE merged IS NULL ORDER BY id").fetchall()
     assert [r["text"] for r in left] == [f"point {n}" for n in range(6, 12)]
+
+
+def test_a_summary_without_an_erased_person_keeps_what_their_colleague_said(store):
+    notes(store, 0, 6)
+    for n in range(6, 9):
+        memory.note(store, "case-1", "lee", "Lee Park", f"point {n}", f"msg-{n}")
+    notes(store, 9, 16)
+    memory.merge(store, "case-1")
+    before = memory.summary(store, "case-1")
+    assert "point 0" in before and "Lee Park" in before
+    forget.erase(store, "dana")
+    after = memory.summary(store, "case-1")
+    assert "Lee Park" in after and "Dana" not in after and "point 0" not in after
 
 
 def test_only_real_promises_count():

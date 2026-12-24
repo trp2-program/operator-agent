@@ -68,6 +68,11 @@ def test_two_live_prices_for_one_product_are_refused(reg):
     refused(reg, "harness-changes has 2 live versions")
 
 
+def test_two_agents_with_one_name_are_refused(reg):
+    shutil.copy(reg / "agents/research.yaml", reg / "agents/research-two.yaml")
+    refused(reg, "agent research appears 2 times")
+
+
 @pytest.mark.req("APPR-05")
 def test_a_rule_that_contradicts_an_active_one_is_refused(reg):
     new = {

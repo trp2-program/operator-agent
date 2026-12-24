@@ -202,3 +202,16 @@ async def test_the_owner_hears_once_of_companies_that_no_job_is_for(tmp_path):
 def test_every_company_of_our_market_has_a_job():
     served = {s for j in REG.jobs.values() if j.planning for s in j.planning.segments}
     assert {p.segment for p in read_prospects()} <= served
+
+
+async def test_the_lead_may_ask_only_a_specialist_we_have_about_a_company_that_waits(tmp_path):
+    pool = Lead(
+        call("ask_specialist", specialist="oracle", company_ids=["co-1"]),
+        call("ask_specialist", specialist="research", company_ids=["co-1", "nobody"]),
+    )
+    store, engine = world(tmp_path, pool)
+    await engine.tick()
+    shown = [m[-1]["content"] for role, m in pool.calls if role == "lead"][1:3]
+    assert "refused: the specialists are research" in shown[0]
+    assert "nobody: not a company waiting to be planned" in shown[1] and "co-1: " in shown[1]
+    assert len(forecasts(store)) == 1

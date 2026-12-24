@@ -11,13 +11,13 @@ import yaml
 from operator_agent.connectors.ours import sandbox
 from operator_agent.core import memory
 from operator_agent.core.cases import MoveRefused, move_case
-from operator_agent.core.engine import MAX_ATTEMPTS, MAX_CRASHES, Engine
-from operator_agent.core.errors import Outage
+from operator_agent.core.engine import MAX_CRASHES, Engine
+from operator_agent.core.errors import MAX_ATTEMPTS, Outage
 from operator_agent.core.store import Store
 from operator_agent.effects.dispatch import dispatch
 from operator_agent.effects.owner import stop_contact
 from operator_agent.effects.request import request_effect
-from operator_agent.models.pool import NoModel, SomeDown
+from operator_agent.models.pool import NoModel, Refused, SomeDown
 from operator_agent.registry.in_use import gone
 from operator_agent.registry.loader import RegistryError, load
 
@@ -442,8 +442,10 @@ async def test_work_waits_out_an_outage_and_the_owner_hears_once(folder, store):
 
 
 @pytest.mark.req("ONCE-06")
-@pytest.mark.parametrize(("why", "tries"), [(NoModel, MAX_ATTEMPTS), (SomeDown, MAX_ATTEMPTS * 4)])
-async def test_a_message_gets_more_tries_while_a_model_is_down(folder, store, why, tries):
+@pytest.mark.parametrize(
+    ("why", "tries"), [(NoModel, MAX_ATTEMPTS), (SomeDown, MAX_ATTEMPTS * 4), (Refused, 1)]
+)
+async def test_how_often_a_message_is_tried_goes_by_what_went_wrong(folder, store, why, tries):
     class Fails(Work):
         async def __call__(self, store, reg, event):
             raise why("no usable answer")

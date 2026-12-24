@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from operator_agent.core.errors import LeaseLost
 from operator_agent.core.plain import plain
 
 # One more whenever a table changes, so a file of another version is never written to.
@@ -113,10 +114,6 @@ class BadTransition(Exception):
 
 class OldRecords(Exception):
     """Made by a version that kept them differently. It isn't changed, and that version still reads it."""
-
-
-class LeaseLost(Exception):
-    """Another process took over, so this one may not write or send any more."""
 
 
 class ClockBackwards(Exception):

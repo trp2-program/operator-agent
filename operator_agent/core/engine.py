@@ -8,9 +8,9 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from operator_agent import claims
-from operator_agent.connectors.base import CallUnknown, Connector
+from operator_agent.connectors.base import Connector
 from operator_agent.core.backup import back_up
-from operator_agent.core.errors import Outage
+from operator_agent.core.errors import WAITS, most_tries
 from operator_agent.core.memory import close_commitment, commitments
 from operator_agent.core.store import LeaseLost, Store, digest
 from operator_agent.effects.dispatch import dispatch, killed, recover
@@ -25,10 +25,8 @@ from operator_agent.registry.loader import Registry
 from operator_agent.reports import daily, weekly
 
 LEASE = "engine"
-MAX_ATTEMPTS = 3
 MAX_CRASHES = 5
 MAX_ROUNDS = 50
-WAITS = (Outage, CallUnknown, TimeoutError, OSError)
 
 # Does the slow work first and returns what to write; the engine writes it with the event's own record.
 Handler = Callable[[Store, Registry, dict], Awaitable[Callable[[], None] | None]]
@@ -143,7 +141,7 @@ class Engine:
         why = f"{type(error).__name__}: {error}"
         with self.store.tx():
             tries = self.store.fail_event(event["id"], why)
-            if tries >= MAX_ATTEMPTS * getattr(error, "patience", 1):
+            if tries >= most_tries(error):
                 self._set_aside(event, tries, why)
 
     def _set_aside(self, event, tries: int, why: str):

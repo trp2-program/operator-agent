@@ -765,6 +765,50 @@ def test_the_day_of_a_time_is_said_once(text, filled):
     assert checks.fill(text, known) == filled
 
 
+@pytest.mark.parametrize(
+    ("text", "filled"),
+    [
+        ("One garden bed for [[offer]]: we dig it.", "One garden bed for $80: we dig it."),
+        ("For a garden bed it's [[offer]].", "For a garden bed it's $80."),
+        ("A small start is [[offer]].", "A small start is 1 garden bed for $80."),
+        (
+            "All garden beds take a week. A start is [[offer]].",
+            "All garden beds take a week. A start is 1 garden bed for $80.",
+        ),
+        (
+            "We dig one garden bed. The start is [[offer]].",
+            "We dig one garden bed. The start is 1 garden bed for $80.",
+        ),
+    ],
+)
+def test_the_size_of_an_offer_is_said_once_in_a_sentence(text, filled):
+    assert checks.fill(text, {"offer": "1 garden bed for $80"}) == filled
+
+
+@pytest.mark.parametrize(
+    ("after", "same"),
+    [
+        ("Hello. One garden bed for $80, we dig it.", True),
+        ("One garden bed for $90, we dig it.", False),
+        ("Two garden beds for $80, we dig it.", False),
+        ("One garden bed, we dig it. It is $80.", False),
+        ("We dig it.", False),
+    ],
+)
+def test_an_edit_keeps_an_offer_whose_size_the_sentence_names(after, same):
+    deal = {"name": "trial", "quantity": 1, "item": "garden bed", "price_cents": 8000}
+    assert checks.same_offer(deal, "One garden bed for $80: we dig it.", after) is same
+
+
+def test_a_time_after_at_reads_as_a_day():
+    known = {"time:1": "Friday 8 January at 15:00", "time:2": "Monday 11 January at 10:00"}
+    text = "Kim can come at [[time:1]] or at [[time:2]]."
+    assert (
+        checks.fill(text, known)
+        == "Kim can come on Friday 8 January at 15:00 or on Monday 11 January at 10:00."
+    )
+
+
 def test_a_claim_placeholder_must_be_a_sentence_of_its_own():
     known = {"claim:c": "It took 155 seconds."}
     assert checks.problems("Hello. [[claim:c]] Bye.", known) == []
@@ -1070,6 +1114,12 @@ async def test_a_repeated_placeholder_is_written_again(folder):
         ("It needs my approval.", "It needs Alex Morgan's approval."),
         ("Alex Morgan sends his answer today.", "Alex Morgan sends Alex Morgan's answer today."),
         ("Lee knows it, and Alex Morgan asked him.", "Lee knows it, and Alex Morgan asked him."),
+        ("Alex Morgan is free, ask her anything.", "Alex Morgan is free, ask Alex Morgan anything."),
+        (
+            "Alex Morgan reads it. Tell her what you need.",
+            "Alex Morgan reads it. Tell Alex Morgan what you need.",
+        ),
+        ("Alex Morgan brings her notes.", "Alex Morgan brings Alex Morgan's notes."),
         ("Your colleague said he agrees.", "Your colleague said he agrees."),
     ],
 )

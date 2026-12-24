@@ -381,6 +381,13 @@ def oversteps(gap: str, template: str) -> list[str]:
     return []
 
 
+# "her" owns nothing in front of these words
+OBJECT = (
+    r"\bher\b(?= (?:an?|the|any\w*|some\w*|every\w*|what|when|where|which|who|how|why|if|whether|that|this"
+    r"|to|about|for|on|at|in|with|by|from|and|or|your|my|our|before|after|as)\b)"
+)
+
+
 def in_name_of(text: str, owner: str, others: Iterable[str] = ()) -> str:
     """Puts the owner's name where a draft guessed a pronoun or spoke as the owner."""
     text = re.sub(r"\b[Mm]y approval\b", f"{owner}'s approval", text)
@@ -389,6 +396,7 @@ def in_name_of(text: str, owner: str, others: Iterable[str] = ()) -> str:
     for n, s in enumerate(said):
         near = before + s
         if re.search(rf"\b{re.escape(first)}\b", near) and not any(o in near for o in others):
+            s = re.sub(OBJECT, owner, s, flags=re.I)
             s = re.sub(r"\b(?:his|her)\b(?= [a-z])", f"{owner}'s", s, flags=re.I)
             said[n] = re.sub(r"\b(?:he|she|him|himself|herself)\b", owner, s, flags=re.I)
         before = s if s.strip() else before
@@ -479,6 +487,7 @@ def fill(text: str, known: dict[str, str]) -> str:
         text = re.sub(r"\[\[offer\]\]", once, text)
     # a day written in front of a time says the day that the time already says
     text = re.sub(rf"\b(?:{DAY})(?:,? \d{{1,2}} (?:{MONTH}))?,?(?: at)? (?=\[\[time:)", "", text)
+    text = re.sub(r"\b([Aa])t (?=\[\[time:)", lambda m: "On " if m.group(1) == "A" else "on ", text)
     return TOKEN.sub(put, text)
 
 

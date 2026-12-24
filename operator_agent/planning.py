@@ -214,7 +214,8 @@ class _Desk:
 
     async def propose_change(self, target: str, change: str, why: str) -> str:
         """Propose one change after a forecast that was missed. target: first_message, follow_up or reply.
-        change: one short instruction for whoever writes those messages. The owner decides on it."""
+        change: one short instruction for whoever writes those messages. It reaches only the words of one
+        message, not how many go out, when or to whom. The owner decides on it."""
         if refused := learning.refuse(target, change, self.reg.owner.price_words):
             return f"refused: {refused}"
         self.change = (target, change, why)

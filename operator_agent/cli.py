@@ -27,6 +27,8 @@ def show(store: Store, only: int | None = None) -> bool:
         for name, value in (payload["derived"] | payload["request"]).items():
             print(f"    {name}: {value}")
         about = payload.get("about", {})
+        if reach := about.get("reach"):
+            print(f"    {reach}")
         for doubt in about.get("doubts", []):
             print(f"    Not backed: {doubt}")
         for doubt in doubts(store, item["case_id"], about) if "work" in about else []:

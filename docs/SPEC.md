@@ -347,10 +347,10 @@ The Factory adapter is mandatory. It is checked against the Week 2 harness's own
 
 ### Learning
 
-Forecast before a campaign → count what happened → score the miss → propose one change → owner approves → the next campaign uses it. It can't touch rules, prices or tiers.
+Forecast before a campaign → count what happened → score the miss → propose one change → owner approves → the next campaign uses it. It can't touch rules, prices or tiers, and it reaches only the words of one message.
 
 - **A miss** is fewer replies or wins than forecast. The lead proposes the change; if it doesn't, code proposes a standard one.
-- **A change** is one short instruction for first messages, follow-ups or replies. It is an effect that always waits for the owner. Changes to timing aren't built.
+- **A change** is one short instruction for first messages, follow-ups or replies. It is an effect that always waits for the owner. How many messages go out, when and to whom comes from the job's limits, and no change touches them. Code says so in every approval, with the limits, because the wording itself is free (D75).
 - **Its use** is recorded per plan. A campaign planned before the approval keeps working without it, so the two can be compared.
 - **The owner's edits** become wishes for later messages of that kind. Only the changed words are kept, and a change that names a person, a company, a price or a link is left out, so nothing crosses from one company to another.
 
@@ -521,6 +521,7 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D72 | Copies of the records | One per simulated day, the last two are kept, and an erasure removes them | Same, 24 Dec (F69) |
 | D73 | Sim Hours outside the engine (follows D31, D33) | The adapter is its own package, `simhours/`, and the world's names are data in `world.yaml`. The gate covers the engine and the registries, so the adapter can still change after the freeze | You sent the operator contract, 24 Dec |
 | D74 | Later freeze (changes D2, D33) | Moved by one day, to Sat 26 Dec 08:00 EAT. The market week still opens Fri 25 Dec 09:00. The gate stays as it was: a submitted or graded week runs only on a version that passed it, so an engine change after the last round means playing that round again | You decided, 24 Dec |
+| D75 | What a learned change can do | Code says in every approval that it reaches only the words, and names the limits that stay. Nothing judges the wording by a list of phrases (D59) | Gap found in the forked session, 24 Dec (F76) |
 | D53 | Effects as entries (revises the honest limit in section 5) | Connectors in code, effects as registry entries run through events and a dispatcher. The five existing effects become entries in M2. A new effect from entries only is proven in M3b and can be cut first | Your question, 21 Dec |
 
 D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026. D53 was approved on 21 Dec and D54 on 22 Dec, and D55 to D59 were added at your request on 22 Dec, all after G2.

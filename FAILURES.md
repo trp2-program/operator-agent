@@ -584,3 +584,11 @@ Eight restaurants with another owner, product and field names were played once (
 **Cause:** the test for the token followed one path only: a working session that is stopped.
 **Fix:** a stop removes the token whether or not a session works on it, the address is checked before anything is saved, and a run without a token isn't asked for anything.
 **Proof:** DOOR-08, three planted faults.
+
+## F76. The owner could approve a change that does nothing (24 Dec 2026)
+
+**Broke:** after a missed forecast the lead could propose "Double the number of follow-ups", and it was put to the owner. Approving it changed nothing, because the number and the timing of messages come from the job's limits, in code. It didn't happen in the proposals we have on record. The forked session found it by trying.
+**Cause:** a change is free text for whoever writes the messages, so it reaches only their words. Neither the lead nor the owner was told. The check for forbidden words stopped only rules, prices and approvals.
+**Fix:** not a longer list of words. Code says in every approval what a change reaches, and names the limits that stay. The lead's instructions say the same.
+**Limit:** a proposal without effect can still reach the owner, but never without that sentence next to it.
+**Proof:** LEARN-04 with four wordings, one planted fault.

@@ -181,6 +181,7 @@ def ask_owner(store: Store, reg: Registry, item, flags: list[str]) -> int:
     if "change" in params:
         text += f" {params['target'].replace('_', ' ')}: {params['change']} {params['why']}"
     about = json.loads(item["payload"]).get("about", {})
+    text += f" {reach}" if (reach := about.get("reach")) else ""
     if unbacked := about.get("doubts"):
         text += f" Not backed by anything I know: {' '.join(unbacked)}"
     on_their_yes = reg.effects[item["effect"]].approves

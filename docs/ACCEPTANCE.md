@@ -30,7 +30,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B9 Policy | APPR-01 to APPR-03, APPR-06 to APPR-08, SAFE-01 to SAFE-03, SAFE-17, SAFE-18 |
 | B10 Pilots through the delivery channel | PILOT-01 to PILOT-04, ONCE-04, DISC-03 |
 | B11 Observable and tested | OBS-01 to OBS-03, COST-03 |
-| B12 Learns from outcomes | LEARN-01 to LEARN-03 |
+| B12 Learns from outcomes | LEARN-01 to LEARN-04 |
 | B13 Kill switch | SAFE-07, OWN-03 |
 | B14 Unwritten rules, qualifying | WORK-04, WORK-05, DISC-01 to DISC-07 |
 | B15 Virtual time, owner's change | WAKE-02, APPR-04 |
@@ -212,6 +212,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | LEARN-01 | A campaign or follow-up plan | It starts | Its forecast is already on record, and can't be edited afterwards | T | M3 |
 | LEARN-02 | A forecast missed | The owner approves the proposed change | The next campaign uses it, and the trace links the miss, the change and its use | T, E | M3 |
 | LEARN-03 | The owner edits or rejects a draft | A later message of that kind is written | It reflects the edit | E | M3 |
+| LEARN-04 | The lead proposes a change, in whatever words | The owner is asked | The request says that it reaches only the words of those messages, and names the job's limits that stay | T | M4 |
 
 ## Pilots
 

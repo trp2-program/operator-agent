@@ -81,3 +81,4 @@
 - 24 Dec: records of months played before today can't be continued with this version (D70). They stay readable with the version that made them.
 - 24 Dec: you sent the operator contract. The adapter for it is built as its own package, `simhours/`, outside the engine (D73, DOOR-01 to DOOR-10). It replaces the recorder, whose made-up answers didn't match the contract (F74). Not connected to Sim Hours yet. No paid call was made.
 - 24 Dec: you moved the freeze by one day, to Sat 26 Dec, 08:00 (D74). The market week still opens Fri 25 Dec, 09:00.
+- 24 Dec: a change the lead proposes reaches only the words of a message, and the approval didn't say so. Now code says it every time, with the job's limits (F76, D75). Free tests only; the last round covers it on real models.

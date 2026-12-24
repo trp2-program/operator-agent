@@ -8,7 +8,7 @@
 - **Outputs by phase:** see [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
 
 ## Next actions
-1. **Interim:** it was due Wed 23 Dec, 23:00. The first submission scored 68.8. All five scenarios are admitted, three of them in newer versions than the ones that were scored. Whether it was submitted again isn't recorded here.
+1. **Interim:** done. You submitted it again and it scored 80.8, after 68.8 the first time.
 2. M4 is nearly done. Version `5ab1619` went through the release gate (*owner decides*), but the recovery review of 24 Dec changed the engine after that (F64 to F73, F76 to F80). Left: one last round, month and planted faults on the version to be frozen (about $0.48 on key A, after the Sim Hours adapter), and one new business nobody has tuned for (about $0.07 on key B). Then tag `freeze` (Sat 26 Dec, 08:00; moved from Friday, D74). Key A has about $0.56 left, which pays for one last round, so it comes after the last engine change.
 3. The Sim Hours adapter is built from the operator contract and tested against a stand-in ([docs/SIMHOURS.md](docs/SIMHOURS.md)). Nothing was sent to Sim Hours. Next, only when you ask: start `make simhours-look` and press **Check health** and **Check contract**. You stopped the earlier recorder on 22 Dec.
 4. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1, tried again on 23 Dec), so gpt-oss-120b checks claims on key A. Only OpenRouter support can say why.
@@ -85,3 +85,4 @@
 - 24 Dec: a change the lead proposes reaches only the words of a message, and the approval didn't say so. Now code says it every time, with the job's limits (F76, D75). Free tests only; the last round covers it on real models.
 - 24 Dec: the crash review in the forked session found that one company without a usable research answer stopped a whole month. Fixed in general, and the same pattern was in the interview, where it let an order go out without the unwritten rules (F77 to F80, D76, D77). Months with something broken for good end 30 of 30. Free tests only.
 - 24 Dec: at your word, `m4-reader` is merged into `main`, and ten outdated uncommitted files in the main folder were discarded. Work goes on in the main folder.
+- 24 Dec: you told me the second interim submission scored 80.8 (68.8 before).

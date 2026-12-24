@@ -1221,3 +1221,25 @@ def test_a_person_may_change_their_own_wish_and_not_a_colleagues(folder):
     assert json.loads(w.case["facts"])["need"] == "Bookings get lost"
     run._learn({"need": "Bookings show twice"}, "dana", "m3")
     assert json.loads(w.case["facts"])["need"] == "Bookings show twice"
+
+
+@pytest.mark.req("SAFE-18")
+async def test_an_approval_from_before_the_unread_message_no_longer_counts(folder, monkeypatch):
+    monkeypatch.setattr(Engine, "strict", False)
+    nudge = {"nudge": "Did it arrive?"}
+    pool = ScriptedPool(conversation=[OPENING, nudge], reader=[ValueError("broken")] * 3)
+    w = World(folder, pool)
+    await w.start()
+    await w.approve_all()
+    w.store.advance("2027-01-07T10:00:00")
+    await w.engine.tick()
+    [a] = w.store.approvals(open_only=True)
+    assert "message_set_aside" not in a["flags"]
+    await w.hear("I want no more mail from you.")
+    for _ in range(3):
+        await w.engine.tick()
+    owner.approve(w.store, w.engine.reg, a["id"])
+    await w.engine.tick()
+    assert len(w.mail()) == 1 and w.waiting() == [["message_set_aside"]]
+    await w.approve_all()
+    assert len(w.mail()) == 2, "the owner has seen it now, and decides"

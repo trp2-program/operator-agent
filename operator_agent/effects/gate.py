@@ -98,13 +98,13 @@ def _new_doubts(store: Store, item) -> Verdict | None:
 
 
 def _still_asking(store: Store, reg: Registry, item, action: str) -> bool:
-    """An unfinished interview isn't an empty one, so what its topics are about waits."""
+    """An interview that isn't finished, or was set aside, isn't an empty one. What it is about waits."""
     case = store.case(item["case_id"]) if item["case_id"] else None
     job = reg.jobs.get(case["job"]) if case else None
     if job is None or action not in {t.action for t in job.interview}:
         return False
     asked = store.event_from(f"interview:{job.id}")
-    return asked is not None and asked["status"] == "received"
+    return asked is not None and asked["status"] != "done"
 
 
 def _room(store: Store, reg: Registry, item) -> Verdict | None:

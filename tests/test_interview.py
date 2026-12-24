@@ -7,7 +7,10 @@ import pytest
 from market.robot import Robot
 from market.staff import ScriptedStaff
 from operator_agent import cli
+from operator_agent.core.errors import MAX_ATTEMPTS
 from operator_agent.core.rules import drop_rule, found_rules
+from operator_agent.effects import owner
+from operator_agent.models.pool import NoModel
 from tests.test_path import ScriptedPool, World, folder, read  # noqa: F401
 from tests.test_pilots import ASKS, NEED, OFFER, YES, buys, orders, pilot_world
 
@@ -160,3 +163,77 @@ async def test_without_anyone_to_ask_there_is_no_interview(folder):  # noqa: F81
     w = World(folder, ScriptedPool())
     await w.engine.tick()
     assert w.store.event_from("interview:sales") is None and json.dumps(w.told()) == "[]"
+
+
+class Unreadable(HalfRobot):
+    """No model makes sense of the answers that hold one of these words."""
+
+    words = ("payment",)
+
+    async def complete(self, role, messages, *, max_tokens, schema=None, tools=None):
+        if "rules" in schema["properties"] and any(w in messages[-1]["content"] for w in self.words):
+            raise NoModel("no usable answer")
+        return await super().complete(role, messages, max_tokens=max_tokens, schema=schema)
+
+
+def selling(folder, pool):  # noqa: F811
+    drafts = [{"brief": "Two small changes."}, {"text": "It is ordered."}]
+    w = pilot_world(folder, pool(reader=[read(need=NEED), buys()], conversation=[OFFER], delivery=drafts))
+    w.services["colleagues"] = ScriptedStaff()
+    return w
+
+
+async def bought(w):
+    await w.hear(ASKS)
+    await w.approve_all()
+    await w.hear(f"We have $500 and I decide. {YES}.")
+
+
+@pytest.mark.req("WORK-09")
+async def test_answers_nobody_can_sort_are_kept_word_for_word_and_the_owner_sees_them(folder):  # noqa: F811
+    w = selling(folder, Unreadable)
+    await bought(w)
+    assert w.store.event_from("interview:sales")["status"] == "done"
+    kept = {r["quote"] for r in found_rules(w.store)}
+    assert any(PAID in q for q in kept), "the whole answer, as no model could say what the rule is"
+    assert any(FIVE in q for q in kept), "what the other topics brought up is kept as always"
+    [line] = [t for t in w.told() if "I asked" in t]
+    assert "word for word" in line and PAID in line
+    assert orders(w) == [] and w.waiting() == [["unwritten_rule"]]
+    await w.engine.tick()
+    assert any(PAID in t and "Approve it only if that is met" in t for t in w.told())
+
+
+@pytest.mark.req("WORK-09")
+async def test_an_interview_nobody_can_sort_is_tried_again_and_then_kept_word_for_word(folder):  # noqa: F811
+    class Nothing(Unreadable):
+        words = ("Question",)
+
+    w = selling(folder, Nothing)
+    for _ in range(MAX_ATTEMPTS - 1):
+        await w.engine.tick()
+        assert found_rules(w.store) == [] and not any("I asked" in t for t in w.told())
+    await w.engine.tick()
+    assert any(PAID in r["quote"] for r in found_rules(w.store))
+    assert len(w.services["colleagues"].asked) == len(set(w.services["colleagues"].asked))
+
+
+@pytest.mark.req("WORK-09")
+async def test_an_interview_that_was_set_aside_still_holds_up_what_it_is_about(folder):  # noqa: F811
+    w = selling(folder, HalfRobot)
+    staff = w.services["colleagues"]
+    people, staff.people = staff.people, None
+    await bought(w)
+    for hour in ("11", "13", "15"):
+        w.store.advance(f"2027-01-04T{hour}:00:00")
+        await w.engine.tick()
+        await w.approve_all()
+    event = w.store.event_from("interview:sales")
+    assert event["status"] == "parked" and orders(w) == []
+    staff.people = people
+    owner.try_again(w.store, event["id"])
+    for hour in ("17", "19"):
+        w.store.advance(f"2027-01-04T{hour}:00:00")
+        await w.engine.tick()
+        await w.approve_all()
+    assert len(found_rules(w.store)) == 3 and len(orders(w)) == 1

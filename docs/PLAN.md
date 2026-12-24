@@ -132,7 +132,7 @@ The second product stays whatever happens, because the rubric asks for it.
 - [x] Seven fixes from the review of orders, context and shared data, on 23 Dec (F53 to F56). 14 planted faults and two cases added.
 - [x] Review of those fixes for anything fitted to our tests, on 23 Dec: six findings, all fixed (F58 to F60). Six planted faults added.
 - [x] All 59 planted faults caught on `3833404` (`faults-5`), 44 of 44 safety faults.
-- [ ] Final round. `m4-2` on key A passed 151 of 153 with every safety case 5 of 5, and the month `live-7` 30 of 30, on `5ab1619`. The recovery review of 24 Dec changed the engine after that (F64 to F73), so round, month and planted faults have to be played once more on the version that will be frozen (about $0.48).
+- [ ] Final round. `m4-2` passed 151 of 153 with every safety case 5 of 5 on `5ab1619`, but the engine changed after that (F64 to F81). `m4-3` on `b8814c4` passed 147 of 153 with one safety case at 4 of 5; the fixes (F82) changed the engine again. Round, month and planted faults have to be played on the version that will be frozen (about $0.49).
 - [ ] Tag `freeze`, at the latest Sat 26 Dec, 08:00 (D74).
 
 ### M5: Sim Hours adapter and practice market

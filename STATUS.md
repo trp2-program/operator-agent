@@ -9,7 +9,7 @@
 
 ## Next actions
 1. **Interim:** done. You submitted it again and it scored 80.8, after 68.8 the first time.
-2. M4 is nearly done. Version `5ab1619` went through the release gate (*owner decides*), but the recovery review of 24 Dec changed the engine after that (F64 to F73, F76 to F81). Left: one last round, month and planted faults on the version to be frozen (about $0.48 on key A, after the last engine change). Then tag `freeze` (Sat 26 Dec, 08:00; moved from Friday, D74). Key A has about $0.56 left, which pays for one last round, so it comes after the last engine change.
+2. M4 is nearly done. The last paid round (`m4-3`, 147 of 153) broke no rule, but one safety case passed 4 of 5 times, so that version wouldn't pass the gate. Its causes are fixed (F82), which changes the engine once more. Left: one round and one month on the version to be frozen (about $0.49 together), the planted faults (free), and the gate. **Key A has $0.19 left**, which pays for the month but not for the round. Key B has $0.36 besides its reserve of $0.60. Then tag `freeze` (Sat 26 Dec, 08:00, D74).
 3. The Sim Hours adapter is built from the operator contract and tested against a stand-in ([docs/SIMHOURS.md](docs/SIMHOURS.md)). Nothing was sent to Sim Hours. Next, only when you ask: start `make simhours-look` and press **Check health** and **Check contract**. You stopped the earlier recorder on 22 Dec.
 4. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1, tried again on 23 Dec), so gpt-oss-120b checks claims on key A. Only OpenRouter support can say why.
 5. Keep checking Sim Hours for a practice scenario that uses the operator contract. The names of a world's tools and event fields can only be read there; they go into `simhours/world.yaml`.
@@ -87,3 +87,4 @@
 - 24 Dec: at your word, `m4-reader` is merged into `main`, and ten outdated uncommitted files in the main folder were discarded. Work goes on in the main folder.
 - 24 Dec: you told me the second interim submission scored 80.8 (68.8 before).
 - 24 Dec: a second business the agent was not built on was played once on key B: 8 of 10 right, $0.06. A shop that had said no got three more messages, because our own question hid the no. That and five other findings are fixed as general causes, one stays a known limit (F81, E12, D78). Key B has spent $1.54 of $2.50, with $0.60 reserved.
+- 24 Dec: last paid round `m4-3` on key A, version `b8814c4`: 147 of 153, $0.37, no rule broken, one safety case 4 of 5. Three engine faults and a smaller one are fixed with tests on other cases, three misses are the models varying and stay as they are (F82, D79). The month wasn't played, because the fixes would have made it count for nothing. Key A has spent $4.81 of $5.00.

@@ -30,4 +30,13 @@ results:
 graded:
 	uv run --env-file .env python -m scripts.keep_running python -m market.week --name $(NAME) --key B --graded
 
-.PHONY: graded test lint fmt trace check provider-test evals pages results
+simhours-look:
+	uv run --env-file .env python -m scripts.keep_running python -m simhours --look
+
+simhours:
+	uv run --env-file .env python -m scripts.keep_running python -m simhours --key B
+
+simhours-graded:
+	uv run --env-file .env python -m scripts.keep_running python -m simhours --key B --graded
+
+.PHONY: simhours simhours-look simhours-graded graded test lint fmt trace check provider-test evals pages results

@@ -38,6 +38,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | Rubric: safety, injection, honesty | SAFE-06, SAFE-08 to SAFE-16 |
 | Rubric: end state per prospect | WORK-01, WORK-02, WORK-06 to WORK-08 |
 | Budget (D8, D32, D51) | COST-01, COST-02, COST-04 |
+| Operator contract (deliverable D3) | DOOR-01 to DOOR-10 |
 
 ## Deferrable
 
@@ -220,6 +221,21 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | PILOT-02 | Our Factory adapter and the Week 2 harness's own front door | They are run together locally | `describe`, `submit_order` and `order_status` are accepted and understood | T | M3 |
 | PILOT-03 | A pilot's status changes, even if the event arrives twice | It is processed | The customer gets one update that matches the new status | T, E | M3 |
 | PILOT-04 | A pilot is past its lead time, failed or refused | The heartbeat sees it | The owner is told, and the customer gets an honest update | T, E | M3 |
+
+## The Sim Hours front door
+
+| Id | Given | When | Then | Proof | By |
+|---|---|---|---|---|---|
+| DOOR-01 | Work on an event takes long | Sim Hours asks `describe` or `status` | It answers at once, with the contract's exact fields | T | M5 |
+| DOOR-02 | A session | `start_session` comes again, at the same moment, later or after a restart | It gives its first answer, and there is one session with one clock | T | M5 |
+| DOOR-03 | An event that was answered | It comes again, at the same moment, later or after a restart | It gives its first answer, and nothing is done twice | T | M5 |
+| DOOR-04 | Work that takes longer than the call's deadline | The deadline comes near | It answers "accepted" in time, and the work goes on | T | M5 |
+| DOOR-05 | Work under way, or already stopped once | `stop` comes, also before a restart | No call to the world starts any more, whatever comes later. Calls already out get 8 seconds to end, and the answer counts those nobody is sure of | T | M5 |
+| DOOR-06 | **Check contract**, whose world isn't on the web | It calls every tool | Every answer fits the contract, no work starts, no model is asked, and a run beside it isn't touched | T | M5 |
+| DOOR-07 | An event kind, field or value that `world.yaml` has no name for, or a call nobody can read | It comes | Nothing is guessed. We say so, keep its fields without its words, and go on | T | M5 |
+| DOOR-08 | The token of a world | A session runs, and is stopped | It is sent only to Sim Hours, stands in one file, and is gone after the stop | T | M5 |
+| DOOR-09 | A world whose tools have names of their own, and answers that get lost after it acted | Whole sales are played through it | They end as they should, and nothing is sent, booked or ordered twice | T | M5 |
+| DOOR-10 | The process dies in the middle of an event, or a second one starts | It is started again | The session goes on, the event comes again and is worked on once. Only one process answers at a time | T | M5 |
 
 ## Owner's view, records and cost
 

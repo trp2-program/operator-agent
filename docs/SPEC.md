@@ -198,18 +198,20 @@ The five effects below (reply, message, call, pilot order, pilot update) are the
 
 The core talks only to connectors, so our market and Sim Hours are two sets of connectors for the same system.
 
-The Sim Hours operator contract was published on 22 Dec: `operator` 1.0.0 with `describe`, `start_session`, `deliver`, `status` and `stop`. Its **input shapes aren't**. The adapter logs the shape of each answer, and refuses a field it doesn't know rather than guessing.
-
-What the contract pages do say (read 22 Dec), and what we do about it:
+**Sim Hours** calls us by its operator contract v1: `describe`, `start_session`, `deliver`, `status` and `stop`. You gave us its full text on 24 Dec. Our side is the package `simhours/`, outside the engine (D73). How to use it is in [SIMHOURS.md](SIMHOURS.md), and what it promises is DOOR-01 to DOOR-10.
 
 | Sim Hours | Us |
 |---|---|
-| An app may connect out through a relay, with a key per endpoint shown once | `connectors/relay.py`; the key is only in `.env` |
-| A run ends at once unless the start tool answers `accepted: true` | `start_session` records the session, answers, and works in the background |
-| An item not acknowledged comes back after 30 seconds with the same `message_id`; the first answer wins | Items are recorded by id before anything else (ONCE rules) |
-| Each call has a deadline that starts when it is offered; an answer is at most 64 KiB | Answer first, then work |
+| An app may connect out through a relay, with a key per endpoint shown once | `simhours/relay.py`; the key is only in `.env` |
+| A repeated call must get the first answer | Every first answer is kept in `door.db`, under tool, run and id |
+| A run ends at once unless the start tool answers `accepted: true` | `start_session` opens the session, answers, and works in the background |
+| An item without an answer comes back after 30 seconds with the same `message_id`; the first answer wins | We don't acknowledge an item before it is answered, so it comes back when we die with it |
+| Each call has a deadline; an answer is at most 64 KiB | We answer 12 seconds before the deadline at the latest, with `accepted` if the work isn't done, and go on |
 | Tools may fail after they have acted, be slow, repeat or reorder events, or carry injected text | Keys on every send, unknown sends are looked up, events are kept once, text in an answer is data |
-| **Check contract** calls every tool and isn't a run | `scripts/record_contract.py` saves the inputs, with tokens hidden |
+| **Check contract** calls every tool and isn't a run | Its world isn't on the web. It gets proper answers and starts nothing |
+| After `stop` nothing may be written | The kill switch, and a second stop below the engine at the only place that calls the world |
+
+The contract doesn't say what a world's own tools and event fields are called. `simhours/world.yaml` holds those names. An empty or wrong one stops the start, and an event without a name is reported, not guessed.
 
 **Owner's command line** (`uv run operator-agent <command>`; `--run` only when the file holds several runs):
 - Deciding: `approvals`, `approve`, `edit`, `reject`, `settle` (what became of a send nobody could confirm; `not-sent` lets it go out once more), `try-again` (an event that was set aside), `recheck-claim`
@@ -517,6 +519,7 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D70 | One file, several runs | Every record, switch and lease belongs to its run. Records of an older version are refused and stay readable for that version only, so a month can't be continued with a newer one | Same, 24 Dec (F66) |
 | D71 | What keeps ending the process | Set aside after five deaths, and nothing goes to its writer without the owner's yes | Same, 24 Dec (F67, F68) |
 | D72 | Copies of the records | One per simulated day, the last two are kept, and an erasure removes them | Same, 24 Dec (F69) |
+| D73 | Sim Hours outside the engine (follows D31, D33) | The adapter is its own package, `simhours/`, and the world's names are data in `world.yaml`. The gate covers the engine and the registries, so the adapter can still change after the freeze | You sent the operator contract, 24 Dec |
 | D53 | Effects as entries (revises the honest limit in section 5) | Connectors in code, effects as registry entries run through events and a dispatcher. The five existing effects become entries in M2. A new effect from entries only is proven in M3b and can be cut first | Your question, 21 Dec |
 
 D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026. D53 was approved on 21 Dec and D54 on 22 Dec, and D55 to D59 were added at your request on 22 Dec, all after G2.

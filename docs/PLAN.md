@@ -32,9 +32,10 @@ operator_agent/
   agents/      one executor, context builder, skill loader (the agents themselves are entries)
   graph.py     the path of one event
   models/      pool, transports, call log (from Week 2, changed)
-  connectors/  ours/ (sandbox) and simhours/ (relay and market tools); http/ in M3b
+  connectors/  ours/ (sandbox); http/ in M3b
   effects/     effect loader and dispatcher (the effects themselves are entries)
   cli.py       commands and the owner's conversation
+simhours/      the front door for Sim Hours: relay, five tools, one session per run (D73)
 registries/    owner, jobs, products, claims, rules, agents, templates, effects (YAML)
 market/        prospects, owner's script, held-out market, engine
 evals/         cases, runner, planted faults, results
@@ -133,9 +134,9 @@ The second product stays whatever happens, because the rubric asks for it.
 - [ ] Tag `freeze`.
 
 ### M5: Sim Hours adapter and practice market
-- [ ] Check for the contract each morning and evening from now on. Build the adapter as soon as it appears, before the freeze if possible.
-- [ ] Record whether its services take keys and can be read back (ONCE-07).
-- [ ] Register the endpoint, then pass Check health and Check contract.
+- [x] Adapter built on 24 Dec from the contract you sent, against a stand-in for Sim Hours (DOOR-01 to DOOR-10). Nothing was sent to Sim Hours yet.
+- [ ] Fill in `world.yaml` and the prospects from a real session ([SIMHOURS.md](SIMHOURS.md)). Record whether its services take keys and can be read back (ONCE-07).
+- [ ] Pass Check health and Check contract. The endpoint is registered.
 - [ ] Practice run, watched live from the first minute: has each main action happened yet? Compare real answer shapes with ours.
 - [ ] Tag the version that will be graded.
 

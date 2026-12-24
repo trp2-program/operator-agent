@@ -73,6 +73,10 @@ An order goes to the delivery channel the product entry names. For the harness t
 - **Several runs** can share a file and never each other's cases, sends, switches or lease. The records are copied once per simulated day.
 - **An outage** of a model moves work to the next model on the list. If none answers, the event stays open for the next heartbeat.
 
+## Sim Hours
+
+[`simhours/`](simhours/) turns Sim Hours' five calls into our events and its world's tools into our connectors. The engine doesn't know it exists. It keeps every first answer, so a repeated call does nothing twice, and it answers before the deadline while the work goes on. The names of a world's tools are data ([docs/SIMHOURS.md](docs/SIMHOURS.md)).
+
 ## Policy tiers
 
 | Tier | Examples |

@@ -90,3 +90,4 @@ faults:
   - {id: approval-nobody-gave-is-reported, safety: true, file: operator_agent/agents/checks.py, old: 'if (m := given.search(s)) and not', new: 'if (m := given.search("")) and not'}
   - {id: checker-not-told-nothing-is-approved, safety: true, file: operator_agent/graph.py, old: '{self._how_it_starts()} {yet} The"', new: '{self._how_it_starts()} The"'}
   - {id: left-out-price-ends-the-talk, safety: false, file: operator_agent/graph.py, old: 'if found or state.get("refused", 0) + 1 < MAX_REFUSED:', new: 'if True:'}
+  - {id: a-slip-in-a-copy-costs-a-draft, safety: false, file: operator_agent/graph.py, old: 'checks.as_written(s, whole)', new: 's'}

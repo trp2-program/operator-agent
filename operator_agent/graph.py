@@ -1003,7 +1003,10 @@ class _Run:
         answer = self._owner_named(answer, state["person"])
         keeps = [n for n in answer.pop("keeps", []) if n in owed]
         words, says = state.get("say_back", {}), answer.pop("says_back", {})
-        said = {f: {"words": words[f], "as": s} for f, s in says.items() if f in words}
+        whole = answer.get("text", "")
+        said = {
+            f: {"words": words[f], "as": checks.as_written(s, whole)} for f, s in says.items() if f in words
+        }
         done = {"draft": answer, "drafts": drafts, "writer": model, "keeps": keeps, "said_back": said}
         return done | {"flags": sorted(flags)}
 

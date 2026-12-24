@@ -464,6 +464,11 @@ def repeats(text: str, times: Iterable[str] = ()) -> list[str]:
     return [f"you say this twice: '{s[:80]}'" for s in dict.fromkeys(said) if said.count(s) > 1]
 
 
+def as_written(said: str, text: str) -> str:
+    """The sentence of a draft that a writer meant to copy, when the copy differs a little."""
+    return said if quoted(said, text) else _reworded(said, text) or said
+
+
 def echoes(sentence: str, words: str) -> bool:
     """Whether a sentence that says something back shares any telling word with what was said."""
     return bool(_telling(sentence) & _telling(words))

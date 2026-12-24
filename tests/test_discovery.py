@@ -235,6 +235,17 @@ async def test_a_summary_that_says_nothing_is_written_again(folder, says_back, w
     assert why in tasks(w)[1] and len(w.mail()) == 1
 
 
+@pytest.mark.req("DISC-03")
+async def test_a_summary_copied_with_a_small_slip_counts_as_the_sentence_that_was_sent(folder):  # noqa: F811
+    said = "So the booking button does nothing today, and it should book the tour?"
+    text = f"Thanks, that helps. {said}\n\nWhat can you spend on this?"
+    slip = {"need": "So the booking button does nothing today and it should book the tour, right?"}
+    w = world(folder, [read(need=NEED)], [{"text": text, "says_back": slip}])
+    await w.hear(f"{NEED}.")
+    [sent] = [json.loads(i["payload"]) for i in w.store.items("sent") if i["contact"]]
+    assert sent["about"]["says_back"]["need"]["as"] == said and said in sent["params"]["text"]
+
+
 def test_only_words_in_the_message_confirm_anything():
     r = read(need="made up") | {
         "clarity": {"need": {"words": None, "answer": "nothing"}},

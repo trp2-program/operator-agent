@@ -23,16 +23,16 @@ Sim Hours publishes the five tools. It doesn't publish the names inside a world.
 | The world's tools for mail, calendar, orders and the owner, and the names of their fields | `calls` in [`world.yaml`](../simhours/world.yaml) |
 | Which fields of `mail.received` hold the sender, the text and the message id | `mail` |
 | Which fields of `approval.decided` hold the request and the answer, and which words mean yes and no | `decisions` |
-| Where a world keeps its prospects | `fill`, a function given to `Session` in `__main__.py` |
+| Where a world keeps its prospects | `FILL` in [`__main__.py`](../simhours/__main__.py), a function that loads them |
 | What `owner.changed` holds | Until we know, it is reported and not applied |
 
-`python -m simhours --key …` refuses to start as long as something that the live jobs need has no name. It doesn't check for `fill`.
+`python -m simhours --key …` refuses to start as long as something that the live jobs need has no name, or `FILL` isn't written.
 
 ## Steps
 
 1. **Look.** `make simhours-look`, then press **Check health** and **Check contract** on the endpoint page. This does no work and calls no model. What comes is saved in `state/simhours/<run>/seen/`, with tokens hidden and never committed.
 2. **Look at a real run.** Start a practice run with the operator contract while `--look` runs. It saves the world's tool list and every event. We answer `ignored`, so this run earns no score.
-3. **Fill in `world.yaml`** and `fill` from those files.
+3. **Fill in `world.yaml`** and write `FILL` from those files.
 4. **Practise.** `make simhours` works on key B.
 5. **Graded.** `make simhours-graded` starts only if this version of the engine passed the release gate.
 

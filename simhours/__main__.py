@@ -22,11 +22,12 @@ from operator_agent.registry.loader import load
 from simhours.door import BadCall, Door
 from simhours.mcp import Mcp
 from simhours.relay import URL, Relay, Serve
-from simhours.session import Session
+from simhours.session import Fill, Session
 from simhours.world import BadNames, Clock, World, missing, read_names
 
 ROOT = Path(__file__).resolve().parent.parent
 HOSTS = (".10academy.org",)
+FILL: Fill | None = None  # loads a world's companies and people; written once its tools are known
 
 
 def connect(start: dict, transport=None) -> World:
@@ -53,7 +54,7 @@ async def serve(a: argparse.Namespace, key: str, pool, permitted: dict | None, t
 
         def begin(place: Path, start: dict, world: World) -> Session:
             began = start["virtual_now"]
-            names, more = read_names(), {"checkpointer": saver, "tell": tell}
+            names, more = read_names(), {"checkpointer": saver, "tell": tell, "fill": FILL}
             session = Session(place, start["run_id"], began, world, names, pool, **more)
             if permitted:
                 gate.begin(session.store, permitted)
@@ -85,6 +86,8 @@ def main():
         try:
             if gaps := missing(read_names(), load(ROOT / "registries")):
                 refuse(f"simhours/world.yaml has no name for: {', '.join(gaps)}")
+            if FILL is None:
+                refuse("nothing loads this world's companies yet (FILL in simhours/__main__.py)")
             permitted = gate.allowed(a.owner_decided) if a.graded else None
         except (BadNames, gate.NotAllowed) as why:
             refuse(str(why))

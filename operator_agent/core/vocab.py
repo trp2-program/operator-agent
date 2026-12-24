@@ -17,6 +17,7 @@ FLOORS = {
     "legal_or_security_question": "wait",
     "checker_unsure": "wait",
     "colleague_opted_out": "wait",
+    "message_set_aside": "wait",
     "unwritten_rule": "wait",
     "learned_change": "wait",
     "drafts_only": "wait",
@@ -46,7 +47,14 @@ CONTENT_VERSIONS = ("products", "rules", "claims")
 
 REMIND_AFTER_HOURS = 24
 # While one of these holds a message back, nothing else goes to that person either.
-SILENT = {"drafts_only", "colleague_opted_out", "may_ask_to_stop", "not_read_in_full", "many_messages_today"}
+SILENT = {
+    "drafts_only",
+    "colleague_opted_out",
+    "message_set_aside",
+    "may_ask_to_stop",
+    "not_read_in_full",
+    "many_messages_today",
+}
 FOLLOW_UPS_MAX = 2
 # After this many to one person in a day, the owner looks first: two machines may be answering each other.
 MESSAGES_A_DAY = 8

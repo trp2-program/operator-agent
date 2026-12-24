@@ -92,6 +92,8 @@ def _flags(store: Store, entry: Effect, params: dict, flags: frozenset[str]) -> 
         flags |= {DRAFTS}
     if store.opted_out_colleague(store.person(params["person"])):
         flags |= {"colleague_opted_out"}
+    if store.set_aside(params["person"]):
+        flags |= {"message_set_aside"}
     since = later(store.now(), days=-1)
     if sum(i["updated_at"] > since for i in store.sent_to(params["person"])) >= vocab.MESSAGES_A_DAY:
         flags |= {"many_messages_today"}

@@ -77,6 +77,8 @@ def parser() -> argparse.ArgumentParser:
     c = sub.add_parser("settle", help="say what became of a send nobody could confirm")
     c.add_argument("key", help="as the notice shows it")
     c.add_argument("outcome", choices=["sent", "not-sent"])
+    c = sub.add_parser("try-again", help="work again on an event that was set aside")
+    c.add_argument("event", type=int, help="its number, as the notice shows it")
     c = sub.add_parser("chat", help="say it in plain words, and confirm the command it becomes")
     c.add_argument("--key", default="A", help="which model key to use")
     return p
@@ -206,6 +208,12 @@ def _run(a: argparse.Namespace):
             except owner.NotOpen as e:
                 raise SystemExit(f"Not done: {e}.") from e
             print("Noted." if a.outcome == "sent" else "Noted. It goes out at the next heartbeat.")
+        case "try-again":
+            try:
+                owner.try_again(store, a.event)
+            except owner.NotOpen as e:
+                raise SystemExit(f"Not done: {e}.") from e
+            print("I work on it again at the next heartbeat.")
 
 
 if __name__ == "__main__":

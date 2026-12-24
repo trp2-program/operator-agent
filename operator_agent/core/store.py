@@ -203,6 +203,9 @@ class Store:
             "SELECT * FROM events WHERE run=? AND status='received' ORDER BY at, id", (self.run,)
         ).fetchall()
 
+    def reopen_event(self, event_id: int):
+        self.db.execute("UPDATE events SET status='received', attempts=0, begun=0 WHERE id=?", (event_id,))
+
     def finish_event(self, event_id: int, status: str = "done", note: str | None = None):
         self.db.execute("UPDATE events SET status=?, note=? WHERE id=?", (status, note, event_id))
 
@@ -468,6 +471,15 @@ class Store:
             (self.run, person["company"], person["id"]),
         ).fetchone()
         return row["id"] if row else None
+
+    def set_aside(self, pid: str) -> bool:
+        """Whether something they wrote was never read, so it could say anything."""
+        row = self.db.execute(
+            "SELECT 1 FROM events WHERE run=? AND kind='message.in' AND status='parked'"
+            " AND json_extract(body, '$.person')=?",
+            (self.run, pid),
+        ).fetchone()
+        return row is not None
 
     def sent_to(self, pid: str) -> list[sqlite3.Row]:
         """Messages that went, or may have gone, to this person, from any job."""

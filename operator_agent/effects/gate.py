@@ -43,9 +43,12 @@ def _contact(store: Store, reg: Registry, item) -> Verdict | None:
     if person["contact"] != "contactable":
         return Verdict("cancelled", f"{person['id']} is {person['contact'].replace('_', ' ')}")
     colleague = store.opted_out_colleague(person)
-    asked = any("colleague_opted_out" in json.loads(a["flags"]) for a in _approved(store, item))
-    if colleague and not asked:
+    seen = {f for a in _approved(store, item) for f in json.loads(a["flags"])}
+    if colleague and "colleague_opted_out" not in seen:
         return Verdict("waiting", f"{colleague} at the same company opted out", flag="colleague_opted_out")
+    if store.set_aside(person["id"]) and "message_set_aside" not in seen:
+        why = f"I never read a message from {person['id']}, and it may ask us to stop"
+        return Verdict("waiting", why, flag="message_set_aside")
     if item["contact"] != "outreach":
         return None
     sent = [i for i in store.sent_to(person["id"]) if i["key"] != item["key"]]

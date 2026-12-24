@@ -165,6 +165,14 @@ def settle(store: Store, reg: Registry, key: str, was_sent: bool):
         store.move(item["key"], "ready", reason="the owner says it never went out", due_at=None)
 
 
+def try_again(store: Store, event_id: int):
+    """Once its cause is gone, what was set aside gets its tries again."""
+    event = store.event(event_id)
+    if event is None or event["run"] != store.run or event["status"] != "parked":
+        raise NotOpen(f"no event {event_id} was set aside")
+    store.reopen_event(event_id)
+
+
 def stop_contact(store: Store, person: str, status: str, source: str, also: tuple[str, ...] = ()):
     """An opt-out, and anyone they asked us to leave out. Whatever was waiting for them is cancelled."""
     with store.tx():

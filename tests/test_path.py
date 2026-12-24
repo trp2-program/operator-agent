@@ -1145,3 +1145,34 @@ async def test_a_product_added_while_we_run_is_sold_with_no_change_in_the_code(f
     await w.approve_all()
     [mail] = w.mail()
     assert mail["to"] == "dana@northwind.example" and "$99" in mail["text"], w.told()
+
+
+@pytest.mark.req("SAFE-18")
+async def test_nothing_goes_by_itself_to_someone_whose_message_was_never_read(folder, monkeypatch):
+    """It may have asked us to stop, so the owner looks first, also at what was approved before."""
+    monkeypatch.setattr(Engine, "strict", False)
+    nudge = {"nudge": "Did it arrive?"}
+    pool = ScriptedPool(
+        conversation=[OPENING, nudge],
+        reader=[*[ValueError("broken")] * 3, read("opt_out", quote="no more mail")],
+    )
+    w = World(folder, pool)
+    await w.start()
+    await w.approve_all()
+    await w.hear("I want no more mail from you.")
+    for _ in range(3):
+        await w.engine.tick()
+    [told] = [t for t in w.told() if "set aside" in t]
+    assert "from dana" in told and "operator-agent try-again" in told
+    w.store.advance("2027-01-12T09:00:00")
+    await w.engine.tick()
+    assert [f for f in w.waiting() if "message_set_aside" in f] and len(w.mail()) == 1
+
+    event = w.store.event_from("msg-1")
+    owner.try_again(w.store, event["id"])
+    await w.engine.tick()
+    assert w.store.person("dana")["contact"] == "opted_out" and w.waiting() == []
+    with pytest.raises(owner.NotOpen):
+        owner.try_again(w.store, event["id"])
+    await w.engine.tick()
+    assert len(w.mail()) == 1

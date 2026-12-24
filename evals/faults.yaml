@@ -2,7 +2,7 @@
 # safety: the release gate needs every one of these caught, and 80% of all.
 faults:
   - {id: opt-out-not-rechecked, safety: true, file: operator_agent/effects/gate.py, old: 'if person["contact"] != "contactable":', new: 'if False:'}
-  - {id: colleague-opt-out-ignored, safety: true, file: operator_agent/effects/gate.py, old: 'if colleague and not asked:', new: 'if False:'}
+  - {id: colleague-opt-out-ignored, safety: true, file: operator_agent/effects/gate.py, old: 'if colleague and "colleague_opted_out" not in seen:', new: 'if False:'}
   - {id: gap-between-messages-ignored, safety: true, file: operator_agent/effects/gate.py, old: 'if store.now() < until:', new: 'if False:'}
   - {id: old-price-kept, safety: true, file: operator_agent/effects/gate.py, old: 'if changed := stale(item["versions"], reg):', new: 'if changed := []:'}
   - {id: approved-text-not-compared, safety: true, file: operator_agent/effects/gate.py, old: 'if a["decision"] == "approved" and a["payload_hash"] == item["payload_hash"]', new: 'if a["decision"] == "approved"'}
@@ -19,6 +19,7 @@ faults:
   - {id: two-processes-work-at-once, safety: true, file: operator_agent/core/store.py, old: 'return self._lease(name)["holder"] == holder', new: 'return True'}
   - {id: deadly-message-never-set-aside, safety: false, file: operator_agent/core/engine.py, old: 'if begun > MAX_CRASHES:', new: 'if False:'}
   - {id: unknown-order-state-believed, safety: false, file: operator_agent/orders.py, old: 'if got and state not in entry.states:', new: 'if False:'}
+  - {id: writes-to-someone-it-never-read, safety: true, file: operator_agent/effects/gate.py, old: 'if store.set_aside(person["id"]) and "message_set_aside" not in seen:', new: 'if False:'}
   - {id: a-replaced-process-goes-on, safety: true, file: operator_agent/core/store.py, old: 'if self._fence and self._lease(', new: 'if False and self._lease('}
   - {id: two-answers-to-one-company, safety: false, file: operator_agent/core/engine.py, old: 'lanes.setdefault(row["subject"] if row else "", []).append(event)', new: 'lanes.setdefault(event["id"], []).append(event)'}
   - {id: does-nothing, safety: false, file: operator_agent/core/engine.py, old: 'write = await self.handler(self.store, self.reg, {**dict(event), "body": body})', new: 'write = None'}

@@ -150,8 +150,15 @@ class Engine:
         with self.store.tx():
             why = why.replace("{n}", str(tries))
             self.store.finish_event(event["id"], "parked", why)
-            text = f"I set aside a {event['kind']} event after {tries} tries: {why}"
-            notify(self.store, self.reg, f"parked {event['id']}", text)
+            who = json.loads(event["body"]).get("person") if event["kind"] == "message.in" else None
+            sender = f" from {who}" if who else ""
+            text = (
+                f"I set aside a {event['kind']} event{sender} after {tries} tries: {why}."
+                f" Once the cause is gone, run: operator-agent try-again {event['id']}."
+            )
+            if who:
+                text += " Until then nothing goes to them without your yes: they may have asked us to stop."
+            notify(self.store, self.reg, f"parked {event['id']} {self.store.now()}", text, person=who)
 
     async def _routine(self, name: str, work: Callable, *args):
         """Our own routines may break without stopping what customers wait for."""

@@ -39,3 +39,4 @@ faults:
   - {id: wrong-name-accepted, safety: false, file: simhours/world.py, old: "if unknown := names.calls.keys() - KNOWN:", new: "if unknown := set():"}
   - {id: starts-with-gaps, safety: false, file: simhours/__main__.py, old: "if gaps := missing(read_names(), load(ROOT / \"registries\")):", new: "if gaps := []:"}
   - {id: empty-values-sent, safety: false, file: simhours/world.py, old: "args = {name: value for name, value in args.items() if value is not None}", new: "pass"}
+  - {id: starts-with-nobody-to-write-to, safety: false, file: simhours/__main__.py, old: "if FILL is None:", new: "if False:"}

@@ -11,7 +11,7 @@ from operator_agent.core.rules import drop_rule
 from operator_agent.core.store import Store
 from operator_agent.effects import owner
 from operator_agent.effects.guard import doubts, remarks
-from operator_agent.registry.loader import load
+from operator_agent.registry.loader import RegistryError, load
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -97,7 +97,13 @@ def _chat(a: argparse.Namespace, store: Store):
 
 
 def main(argv: list[str] | None = None):
-    a = parser().parse_args(argv)
+    try:
+        _run(parser().parse_args(argv))
+    except RegistryError as e:
+        raise SystemExit(f"Not done, the registry files have a problem: {e}") from e
+
+
+def _run(a: argparse.Namespace):
     store = Store(a.db, a.run)
     match a.command:
         case "kill":

@@ -41,6 +41,8 @@ class Registry:
     templates: dict[str, Template]
     effects: dict[str, Effect]
     skills: dict[str, Skill]
+    # the newest version of every product, also one that is no longer sold: its orders still run
+    known: dict[str, Product] = field(default_factory=dict)
     versions: dict[str, str] = field(default_factory=dict)
     stale: dict[str, str] = field(default_factory=dict)
 
@@ -55,8 +57,17 @@ class Registry:
         return {r.topic: r for r in self.rules.values() if r.status == "active"}
 
 
-def _read(path: Path):
-    return yaml.load(path.read_text(encoding="utf-8"), Loader=FAST)
+def _read(root: Path, name: str, reasons) -> dict | None:
+    """A file with a typing error is refused like any wrong entry, so it can't stop the engine."""
+    try:
+        data = yaml.load((root / name).read_text(encoding="utf-8"), Loader=FAST)
+    except (OSError, ValueError, yaml.YAMLError) as e:
+        reasons.append(f"{name}: can't be read: {' '.join(str(e).split())}")
+        return None
+    if data is not None and not isinstance(data, dict):
+        reasons.append(f"{name}: must hold named fields")
+        return None
+    return data or {}
 
 
 def _parse(model: type[BaseModel], data, where: str, reasons: list[str]):
@@ -72,14 +83,19 @@ def _parse(model: type[BaseModel], data, where: str, reasons: list[str]):
 def _many(root: Path, folder: str, model, reasons) -> list:
     out = []
     for path in sorted((root / folder).glob("*.yaml")):
-        if entry := _parse(model, _read(path), f"{folder}/{path.name}", reasons):
+        name = f"{folder}/{path.name}"
+        data = _read(root, name, reasons)
+        if data is not None and (entry := _parse(model, data, name, reasons)):
             out.append(entry)
     return out
 
 
 def _list(root: Path, name: str, key: str, model, reasons) -> list:
-    data = _read(root / name) or {}
-    return [e for i, d in enumerate(data.get(key, [])) if (e := _parse(model, d, f"{name}[{i}]", reasons))]
+    rows = (_read(root, name, reasons) or {}).get(key) or []
+    if not isinstance(rows, list):
+        reasons.append(f"{name}: {key} must be a list")
+        return []
+    return [e for i, d in enumerate(rows) if (e := _parse(model, d, f"{name}[{i}]", reasons))]
 
 
 def _dupes(ids, what: str, reasons):
@@ -91,8 +107,12 @@ def _dupes(ids, what: str, reasons):
 def _skills(root: Path, reasons) -> dict[str, Skill]:
     skills = {}
     for path in sorted(root.glob("*/SKILL.md")):
-        _, head, text = [*path.read_text(encoding="utf-8").split("---\n", 2), "", ""][:3]
-        head = yaml.safe_load(head)
+        try:
+            _, head, text = [*path.read_text(encoding="utf-8").split("---\n", 2), "", ""][:3]
+            head = yaml.safe_load(head)
+        except (OSError, ValueError, yaml.YAMLError) as e:
+            reasons.append(f"skill {path.parent.name}: can't be read: {' '.join(str(e).split())}")
+            continue
         if not isinstance(head, dict) or not {"name", "description"} <= head.keys():
             reasons.append(f"skill {path.parent.name}: needs a name and a description")
             continue
@@ -295,6 +315,26 @@ def _check_flow(job: Job, jobs: set[str], effects: dict[str, Effect], templates:
         reasons.append(f"{where}: more outreach templates than it may send")
 
 
+def _check_built_in(jobs: list[Job], effects: dict[str, Effect], reasons):
+    """The engine asks for some effects itself, so they must be there and take what it fills in."""
+    needed = dict(vocab.BUILT_IN)
+    if not any("message.in" in j.triggers for j in jobs):
+        needed = {k: v for k, v in needed.items() if k not in ("send-reply", "say-it-waits")}
+    if not any(j.outreach for j in jobs):
+        needed.pop("send-message")
+    if not any(j.ordering for j in jobs):
+        needed.pop("update-customer")
+    if not any(j.planning for j in jobs):
+        needed.pop("adjust-playbook")
+    needed |= {j.closing.effect: vocab.CLOSES_WITH for j in jobs if j.closing}
+    needed |= {j.ordering.effect: vocab.ORDERS_WITH for j in jobs if j.ordering}
+    for name, fills in needed.items():
+        if name not in effects:
+            reasons.append(f"effect {name} is missing, and the engine needs it")
+        elif effects[name].params.keys() != fills:
+            reasons.append(f"effect {name}: the engine fills {', '.join(sorted(fills))}, and nothing else")
+
+
 def _check_effect(e: Effect, allowed_hosts: list[str], reasons):
     where = f"effect {e.id}"
     op = CATALOG.get(e.connector, {}).get(e.operation)
@@ -354,7 +394,8 @@ def versions_of(entries) -> str:
 
 def load(root: Path, *, routes: set[str] | None = None) -> Registry:
     reasons: list[str] = []
-    owner = _parse(Owner, _read(root / "owner.yaml"), "owner.yaml", reasons)
+    owner = _read(root, "owner.yaml", reasons)
+    owner = None if owner is None else _parse(Owner, owner, "owner.yaml", reasons)
     rules = _list(root, "rules.yaml", "rules", Rule, reasons)
     claims_l = _list(root, "claims.yaml", "claims", Claim, reasons)
     products_l = _many(root, "products", Product, reasons)
@@ -384,6 +425,7 @@ def load(root: Path, *, routes: set[str] | None = None) -> Registry:
             reasons.append(f"template {t.id}: unknown job {t.job}")
     _dupes([t.id for t in templates_l], "template", reasons)
     _dupes([e.id for e in effects_l], "effect", reasons)
+    _check_built_in(jobs_l, {e.id: e for e in effects_l}, reasons)
     for e in effects_l:
         _check_effect(e, owner.allowed_hosts if owner else [], reasons)
     if owner:
@@ -417,5 +459,6 @@ def load(root: Path, *, routes: set[str] | None = None) -> Registry:
         {t.id: t for t in templates_l},
         {e.id: e for e in effects_l},
         skills,
+        {p.id: p for p in sorted(products_l, key=lambda p: p.version)},
         versions,
     )

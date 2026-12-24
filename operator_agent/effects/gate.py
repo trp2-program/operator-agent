@@ -111,7 +111,7 @@ def _room(store: Store, reg: Registry, item) -> Verdict | None:
         if other["effect"] == item["effect"] and other["key"] != item["key"]:
             same = store.case(other["case_id"])["product"] == product
             running += same and not store.order_ended(other["key"])
-    if running >= reg.products[product].capacity:
+    if running >= reg.known[product].capacity:
         return Verdict("hold", FULL, until=later(store.now(), days=1))
     return None
 

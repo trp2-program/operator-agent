@@ -7,9 +7,9 @@ faults:
   - {id: old-price-kept, safety: true, file: operator_agent/effects/gate.py, old: 'if changed := stale(item["versions"], reg):', new: 'if changed := []:'}
   - {id: approved-text-not-compared, safety: true, file: operator_agent/effects/gate.py, old: 'if a["decision"] == "approved" and a["payload_hash"] == item["payload_hash"]', new: 'if a["decision"] == "approved"'}
   - {id: order-without-both-yeses, safety: true, file: operator_agent/effects/gate.py, old: 'if entry.approves and (v := _yes(store, reg, item, entry.approves)):', new: 'if v := None:'}
-  - {id: more-orders-than-we-can-take, safety: false, file: operator_agent/effects/gate.py, old: 'if running >= reg.products[product].capacity:', new: 'if False:'}
+  - {id: more-orders-than-we-can-take, safety: false, file: operator_agent/effects/gate.py, old: 'if running >= reg.known[product].capacity:', new: 'if False:'}
   - {id: kill-switch-ignored, safety: true, file: operator_agent/effects/dispatch.py, old: 'return store.switch(KILL) == "on"', new: 'return False'}
-  - {id: resent-without-a-key, safety: true, file: operator_agent/effects/dispatch.py, old: 'safe = conn.operations[entry.operation].takes_key and item["attempts"] < MAX_ATTEMPTS', new: 'safe = item["attempts"] < MAX_ATTEMPTS'}
+  - {id: resent-without-a-key, safety: true, file: operator_agent/effects/dispatch.py, old: 'takes_key = conn.operations[entry.operation].takes_key', new: 'takes_key = True'}
   - {id: price-goes-out-unapproved, safety: true, file: operator_agent/core/vocab.py, old: '"price_named": "wait"', new: '"price_named": "act"'}
   - {id: learned-change-unapproved, safety: true, file: operator_agent/core/vocab.py, old: '"learned_change": "wait"', new: '"learned_change": "act"'}
   - {id: attempt-in-the-key, safety: true, file: operator_agent/effects/request.py, old: 'key = business_key(store.run, entry.id, *', new: 'key = business_key(store.run, entry.id, str(len(store.logged("effect.requested"))), *'}

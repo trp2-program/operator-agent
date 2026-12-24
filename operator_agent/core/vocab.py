@@ -30,6 +30,17 @@ FLOORS = {
 # Actions the engine takes for itself, whatever the job.
 GRANTS = {"notify_owner": "act"}
 
+# The effects the engine asks for by name, and exactly what it fills in.
+BUILT_IN = {
+    "notify-owner": {"subject", "text"},
+    "say-it-waits": {"person", "answered", "text"},
+    "send-reply": {"person", "answered", "text"},
+    "send-message": {"person", "campaign", "step", "text"},
+    "update-customer": {"person", "order", "status", "text"},
+    "adjust-playbook": {"job", "target", "change", "why", "missed"},
+}
+CLOSES_WITH, ORDERS_WITH = {"person", "slot"}, {"brief"}
+
 # A change in one of these voids a draft made before it.
 CONTENT_VERSIONS = ("products", "rules", "claims")
 

@@ -825,9 +825,9 @@ class _Run:
 
     def _deal(self, state: State) -> dict[str, str]:
         """What the delivery agent sees: this deal, its order, and nothing about how it was won."""
-        company, offer = self.store.company(self.case["subject"]), self.product.offer
+        company, product = self.store.company(self.case["subject"]), self.reg.known[self.case["product"]]
         public = json.loads(company["facts"])
-        deal = self._terms(state.get("reading", {})) or self.product.deal()
+        deal = self._terms(state.get("reading", {})) or product.deal()
         what = f"They ordered a {deal['name']} of {deal['quantity']} {deal['item']}."
         about = "; ".join(f"{k}: {v}" for k, v in public.items())
         task, order = "Write the brief for this order. Use at most 100 words.", "Not ordered yet."
@@ -837,9 +837,9 @@ class _Run:
             name = self.store.person(state["person"])["name"].split()[0]
             task = f"Write the update for {name}. No signature: one is added. Use at most 60 words."
         return {
-            "deal": f"Client: {company['name']} ({about})\n{what} {offer.starts}",
+            "deal": f"Client: {company['name']} ({about})\n{what} {product.offer.starts}",
             "order": order,
-            "channel": f"{self.product.channel}. {' '.join(self.product.conditions)}",
+            "channel": f"{product.channel}. {' '.join(product.conditions)}",
             "rules": "\n".join([*self._found(), "", task]),
         }
 

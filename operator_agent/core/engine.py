@@ -16,7 +16,8 @@ from operator_agent.effects.request import notify
 from operator_agent.interview import wake_interviews
 from operator_agent.orders import watch
 from operator_agent.planning import wake_plans
-from operator_agent.registry.loader import Registry, RegistryError
+from operator_agent.registry.in_use import keep_used
+from operator_agent.registry.loader import Registry
 from operator_agent.reports import daily, weekly
 
 LEASE = "engine"
@@ -42,17 +43,18 @@ class Engine:
     ):
         self.store, self.load, self.connectors, self.handler = store, load, connectors, handler
         self.holder, self.ttl_s, self.rehearsal = holder, ttl_s, rehearsal
-        self.reg = load()
+        self.reg = keep_used(store, load())
 
     def _reload(self):
         try:
-            self.reg = self.load()
-            claims.tell(self.store, self.reg)
-        except RegistryError as e:
+            self.reg = keep_used(self.store, self.load())
+        except Exception as e:  # whatever is wrong with the new files, the old ones still work
             subject = f"registry {digest({'why': str(e)})[:12]}"
             notify(
                 self.store, self.reg, subject, f"I kept the old registries, because the new ones fail: {e}"
             )
+            return
+        claims.tell(self.store, self.reg)
 
     def _wake_due(self):
         for case in self.store.due_cases():

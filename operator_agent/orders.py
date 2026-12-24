@@ -54,7 +54,7 @@ async def watch(store: Store, reg: Registry, connectors: dict[str, Connector]):
             continue
         if state and state not in known:
             _tell(store, reg, item, state, got.get("note"))
-        product = reg.products[store.case(item["case_id"])["product"]]
+        product = reg.known[store.case(item["case_id"])["product"]]
         due = later(item["updated_at"], days=product.offer.lead_days)
         if state not in ENDED and "late" not in known and store.now() > due:
             _tell(store, reg, item, "late", None)

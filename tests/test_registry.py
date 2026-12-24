@@ -243,3 +243,49 @@ def test_an_order_entry_takes_its_terms_from_what_they_agreed_to(reg, changes, r
 def test_what_a_job_orders_with_is_always_treated_as_an_order(reg):
     change(reg / "effects/order-pilot.yaml", lambda d: d.update(action="buy_goods"))
     assert "is not a place_order" in refused(reg)
+
+
+@pytest.mark.req("JOB-12")
+@pytest.mark.parametrize(
+    ("file", "text", "reason"),
+    [
+        ("jobs/sales.yaml", "id: sales\n  name: [", "jobs/sales.yaml: can't be read"),
+        ("rules.yaml", "- id: R1\n", "rules.yaml: must hold named fields"),
+        ("rules.yaml", "rules: R1\n", "rules.yaml: rules must be a list"),
+        ("rules.yaml", "rules: [R1]\n", "rules.yaml[0]"),
+        ("claims.yaml", "just a sentence", "claims.yaml: must hold named fields"),
+        ("owner.yaml", None, "owner.yaml: can't be read"),
+        ("products/harness-changes.yaml", b"id: \xff\xfe", "products/harness-changes.yaml: can't be read"),
+        ("skills/vague-need/SKILL.md", "---\nname: [\n---\nText", "skill vague-need: can't be read"),
+    ],
+)
+def test_a_file_that_cannot_be_read_is_refused_with_its_name(reg, file, text, reason):
+    path = reg / file
+    assert path.exists()
+    if text is None:
+        path.unlink()
+    else:
+        path.write_bytes(text if isinstance(text, bytes) else text.encode())
+    refused(reg, reason)
+
+
+@pytest.mark.req("JOB-12")
+@pytest.mark.parametrize(
+    "effect",
+    ["send-reply", "send-message", "notify-owner", "say-it-waits", "update-customer", "adjust-playbook"],
+)
+def test_the_effects_the_engine_asks_for_itself_must_be_there(reg, effect):
+    path = reg / f"effects/{effect}.yaml"
+    entry = path.read_text(encoding="utf-8")
+    path.unlink()
+    refused(reg, f"effect {effect} is missing")
+    path.write_text(entry, encoding="utf-8")
+    change(path, lambda d: d["params"].update(mood={"type": "string"}))
+    refused(reg, f"effect {effect}: the engine fills")
+
+
+@pytest.mark.req("JOB-12")
+@pytest.mark.parametrize("effect", ["book-call", "order-pilot"])
+def test_the_effect_a_job_closes_or_orders_with_takes_what_the_engine_fills(reg, effect):
+    change(reg / f"effects/{effect}.yaml", lambda d: d["params"].update(mood={"type": "string"}))
+    refused(reg, f"effect {effect}: the engine fills")

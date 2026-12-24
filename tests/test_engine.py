@@ -1,5 +1,6 @@
 import json
 import shutil
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -15,7 +16,8 @@ from operator_agent.effects.dispatch import dispatch
 from operator_agent.effects.owner import stop_contact
 from operator_agent.effects.request import request_effect
 from operator_agent.models.pool import NoModel, SomeDown
-from operator_agent.registry.loader import load
+from operator_agent.registry.in_use import gone
+from operator_agent.registry.loader import RegistryError, load
 
 ROOT = Path(__file__).resolve().parent.parent
 T0 = "2027-01-04T09:00:00"
@@ -170,6 +172,51 @@ async def test_a_broken_registry_keeps_the_last_good_one_and_tells_the_owner(fol
     await beat.tick()
     assert len(mail(folder)) == 1
     assert len(beat.connectors["owner"].all()) == 1
+
+
+@pytest.mark.req("JOB-12")
+async def test_a_file_with_a_typing_error_stops_nothing(folder, store):
+    beat = engine(folder, Work("Hello."), store)
+    (folder / "registries/rules.yaml").write_text("rules: [", encoding="utf-8")
+    store.record_event("msg-1", "message.in", {"case": "c1"})
+    for _ in range(2):
+        assert await beat.tick()
+    (told,) = [n["text"] for n in beat.connectors["owner"].all()]
+    assert (
+        len(mail(folder)) == 1 and "kept the old registries" in told and "rules.yaml: can't be read" in told
+    )
+
+
+@pytest.mark.req("JOB-12")
+async def test_an_entry_the_records_still_need_can_not_disappear(folder, store):
+    quiet = folder / "registries/jobs/quiet.yaml"
+    job = yaml.safe_load((folder / "registries/jobs/sales.yaml").read_text(encoding="utf-8"))
+    quiet.write_text(yaml.safe_dump({**job, "id": "quiet"}), encoding="utf-8")
+    store.open_case("q1", "quiet", "northwind", "new", "harness-changes")
+    beat = engine(folder, Work("Hello."), store)
+    quiet.unlink()
+    store.record_event("msg-1", "message.in", {"case": "c1"})
+    for _ in range(2):
+        assert await beat.tick()
+    assert "quiet" in beat.reg.jobs and len(mail(folder)) == 1, "work goes on with the last good entries"
+    (told,) = [n["text"] for n in beat.connectors["owner"].all()]
+    assert "job quiet is gone, but this run has used it" in told
+    with pytest.raises(RegistryError, match="job quiet is gone"):
+        engine(folder, Work(), store)
+
+
+@pytest.mark.req("JOB-12")
+def test_everything_the_records_point_to_is_looked_for(store, reg):
+    params = {"person": "dana", "slot": "2027-01-06T10:00"}
+    request_effect(store, reg, "book-call", params, case_id="c1", actor="x")
+    store.update_case("c1", end_state="declined")
+    assert gone(store, reg) == []
+    fewer = {k: v for k, v in reg.effects.items() if k != "book-call"}
+    assert "effect book-call is gone" in gone(store, replace(reg, effects=fewer))[0]
+    assert "product harness-changes is gone" in gone(store, replace(reg, known={}))[0]
+    job = reg.jobs["sales"].model_copy(update={"stages": [], "end_states": []})
+    lost = " ".join(gone(store, replace(reg, jobs={"sales": job})))
+    assert "stage new of job sales" in lost and "end state declined of job sales" in lost
 
 
 async def test_an_event_that_keeps_failing_is_set_aside_and_reported(folder, store):

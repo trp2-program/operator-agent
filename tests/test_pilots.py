@@ -420,3 +420,16 @@ async def test_the_owner_cannot_write_another_offer_into_a_message(folder, old, 
     with pytest.raises(owner.NotOpen, match="product entry"):
         owner.approve(w.store, w.engine.reg, a["id"], text=text.replace(old, new))
     assert owner.approve(w.store, w.engine.reg, a["id"], text=f"{text} Thanks.") == "approved"
+
+
+@pytest.mark.req("JOB-12", "PILOT-02")
+async def test_a_pilot_goes_on_after_its_product_is_no_longer_sold(folder):  # noqa: F811
+    timelines = {"Northwind Tours": [(0, "queued"), (2, "live")]}
+    w = await ordered(folder, "It is ordered.", "It is live.", timelines=timelines)
+    await w.approve_all()
+    change(folder / "registries/products/harness-changes.yaml", lambda d: d.update(status="retired"))
+    for day in (5, 6, 7, 8):
+        w.store.advance(f"2027-01-{day:02}T09:00:00")
+        await w.engine.tick()
+    said = [m["text"] for m in w.mail()]
+    assert any("It is live." in s for s in said) and not [t for t in w.told() if "set aside" in t]

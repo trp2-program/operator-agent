@@ -8,8 +8,9 @@ from evals import before_after, faults
 from evals.runner import play, read_cases, robot
 
 
-def test_every_planted_fault_still_fits_the_code():
-    found = faults.read_faults()
+@pytest.mark.parametrize("name", ["faults", "door_faults"])
+def test_every_planted_fault_still_fits_the_code(name):
+    found = faults.read_faults(name)
     assert len(found) >= 15 and len({f["id"] for f in found}) == len(found)
     for f in found:
         text = (faults.ROOT / f["file"]).read_text(encoding="utf-8")

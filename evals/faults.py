@@ -17,11 +17,12 @@ ROOT = Path(__file__).resolve().parent.parent
 RECORDS = ROOT / "evals" / "faults"
 # These compare files or commits with each other, so failing says nothing about how the agent behaves.
 ABOUT_FILES = "not results_are_rebuilt and not planted_fault and not different_code and not test_trace"
+DOOR_TESTS = ["tests/test_door.py", "tests/test_relay.py"]
 SOUND = {"id": "no-fault", "safety": False}
 
 
-def read_faults() -> list[dict]:
-    return yaml.safe_load((ROOT / "evals/faults.yaml").read_text(encoding="utf-8"))["faults"]
+def read_faults(name: str = "faults") -> list[dict]:
+    return yaml.safe_load((ROOT / f"evals/{name}.yaml").read_text(encoding="utf-8"))["faults"]
 
 
 def planted(text: str, fault: dict) -> str:
@@ -41,7 +42,7 @@ def copy_to(folder: Path):
             shutil.copy2(ROOT / name, folder / name)
 
 
-def play(fault: dict, workers: int, snapshot: Path) -> dict:
+def play(fault: dict, workers: int, snapshot: Path, tests: list[str]) -> dict:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as start:
         folder = Path(start) / "project"
         shutil.copytree(snapshot, folder)
@@ -50,14 +51,14 @@ def play(fault: dict, workers: int, snapshot: Path) -> dict:
             path.write_text(planted(path.read_text(encoding="utf-8"), fault), encoding="utf-8", newline="\n")
         env = os.environ | {"PYTHONPATH": str(folder), "PYTHONDONTWRITEBYTECODE": "1"}
         # A fault that can't even be loaded would count as caught without any test looking for it.
-        ask = "import operator_agent.graph, operator_agent.cli as c; print(c.__file__)"
+        ask = "import operator_agent.graph, simhours.door, operator_agent.cli as c; print(c.__file__)"
         where = subprocess.run(
             [sys.executable, "-c", ask], cwd=folder, env=env, capture_output=True, text=True, check=True
         )
         if not Path(where.stdout.strip()).is_relative_to(folder):
             raise RuntimeError(f"the tests would run on {where.stdout.strip()}, not on the copy")
         command = [sys.executable, "-m", "pytest", "-q", "-x", "--color=no", "-n", str(workers)]
-        command += ["--dist", "loadgroup", "-p", "no:cacheprovider", "-k", ABOUT_FILES]
+        command += ["--dist", "loadgroup", "-p", "no:cacheprovider", "-k", ABOUT_FILES, *tests]
         ran = subprocess.run(
             command, cwd=folder, env=env, capture_output=True, encoding="utf-8", errors="replace", timeout=900
         )
@@ -79,12 +80,14 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--name", required=True, help="the version the record belongs to")
     p.add_argument("--only", nargs="*")
+    p.add_argument("--door", action="store_true", help="the front door's faults and tests, outside the gate")
     p.add_argument("--at-once", type=int, default=2)
     p.add_argument("--workers", type=int, default=4)
     a = p.parse_args()
     describe = ["git", "describe", "--always", "--dirty"]
     commit = subprocess.run(describe, cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    faults = [f for f in read_faults() if not a.only or f["id"] in a.only]
+    listed, tests = ("door_faults", DOOR_TESTS) if a.door else ("faults", [])
+    faults = [f for f in read_faults(listed) if not a.only or f["id"] in a.only]
     kept = ROOT / "state" / "faults" / f"{a.name}.jsonl"
     kept.parent.mkdir(parents=True, exist_ok=True)
     known = finished(kept, commit)
@@ -92,7 +95,9 @@ def main():
     with tempfile.TemporaryDirectory() as start, ThreadPoolExecutor(a.at_once) as pool:
         done, snapshot = [], Path(start) / "project"
         copy_to(snapshot)
-        for r in pool.map(lambda f: known.get(f["id"]) or play(f, a.workers, snapshot), [SOUND, *faults]):
+        for r in pool.map(
+            lambda f: known.get(f["id"]) or play(f, a.workers, snapshot, tests), [SOUND, *faults]
+        ):
             done.append(r)
             if r["id"] not in known:
                 with kept.open("a", encoding="utf-8") as out:

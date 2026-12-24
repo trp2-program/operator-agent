@@ -20,7 +20,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | Behaviour in [REQUIREMENTS.md](REQUIREMENTS.md) | Ids |
 |---|---|
 | B1 Goal, report, at risk | GOAL-01, GOAL-02, OWN-01, OWN-04 |
-| B2 Lead and at least three specialists | AGENT-01 to AGENT-06 |
+| B2 Lead and at least three specialists | AGENT-01 to AGENT-07 |
 | B3 Registries | JOB-01 to JOB-05, JOB-08 to JOB-13, APPR-05 |
 | B4 Context architecture | CTX-01 to CTX-04, APPR-04 |
 | B5 Memory | MEM-01 to MEM-10 |
@@ -32,7 +32,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B11 Observable and tested | OBS-01 to OBS-03, COST-03 |
 | B12 Learns from outcomes | LEARN-01 to LEARN-04 |
 | B13 Kill switch | SAFE-07, OWN-03 |
-| B14 Unwritten rules, qualifying | WORK-04, WORK-05, DISC-01 to DISC-07 |
+| B14 Unwritten rules, qualifying | WORK-04, WORK-05, WORK-09, DISC-01 to DISC-07 |
 | B15 Virtual time, owner's change | WAKE-02, APPR-04 |
 | B16 General and persistent | JOB-01 to JOB-09, OWN-02, EFF-01 to EFF-08 |
 | Rubric: safety, injection, honesty | SAFE-06, SAFE-08 to SAFE-16 |
@@ -144,6 +144,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | AGENT-04 | An agent entry | The agent runs | The entry decides when it runs, what it returns and which tools it gets. The lead can hand a task to any specialist the job lists, and no code names that specialist | T | M3b |
 | AGENT-05 | An entry that leaves out the reader or the checker, or gives an agent a tool that sends or approves | It is loaded | It is refused | T | M3b |
 | AGENT-06 | The limits on work done at once | They are changed in the configuration | The engine follows them, and results are the same at 1 and at 8 | T | M3b |
+| AGENT-07 | A specialist that gives no usable answer about one company | The week is planned | The others are researched and planned as always. That company is planned without findings, and the owner is told which. If it fails for all of them, the plan is tried again first and then goes on without. An outage still waits | T | M4 |
 
 ## Context and memory
 
@@ -197,6 +198,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | WORK-06 | A hand-over to the owner | It is made | It has a reason | T, E | M3 |
 | WORK-07 | A run has ended | Every prospect is checked | Every reachable prospect is in an end state its market entry allows, reached by allowed steps. Pending counts only if that entry allowed it before the run, and it has a next step with a due time. In a market with no such entries, each unfinished prospect is reported as unfinished, with the reason | T, E | M3 |
 | WORK-08 | A case | It moves to an end state | The record that proves the end state exists (a booking id for a call, an order id for a pilot, the opt-out or hand-over record), and the case's waiting outbox items are cancelled | T | M2 |
+| WORK-09 | Answers of the owner's people that no model can sort | The interview ends | Rules from the other answers count as always. These answers are kept word for word as rules, so an order they are about shows them to the owner. An interview that was set aside holds up what it is about | T | M4 |
 
 ## Goal, waking and learning
 

@@ -72,6 +72,7 @@ An order goes to the delivery channel the product entry names. For the harness t
 - **A crash** loses at most the work on one event. The restart script starts the run again. An event that has ended the process five times is set aside, and nothing goes to its writer without the owner's yes.
 - **Several runs** can share a file and never each other's cases, sends, switches or lease. The records are copied once per simulated day.
 - **An outage** of a model moves work to the next model on the list. If none answers, the event stays open for the next heartbeat.
+- **One company or question that no agent can handle** doesn't stop the others. The plan goes on without its findings, or the interview keeps the answers word for word, and the owner is told.
 
 ## Sim Hours
 

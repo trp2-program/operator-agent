@@ -592,3 +592,30 @@ Eight restaurants with another owner, product and field names were played once (
 **Fix:** not a longer list of words. Code says in every approval what a change reaches, and names the limits that stay. The lead's instructions say the same.
 **Limit:** a proposal without effect can still reach the owner, but never without that sentence next to it.
 **Proof:** LEARN-04 with four wordings, one planted fault.
+
+## F77. One company could stop the whole month (24 Dec 2026)
+
+**Broke:** when research gave no usable answer about one company, the whole week's plan failed. It was tried three times and set aside, and the next week the same company stopped it again. A free month went from 30 of 30 to 0 of 30. The forked session found it.
+**Cause:** the plan looks at all companies at once, and the first error ended the work on all of them. The lead had a stand-in in code; its specialists had none.
+**Fix:** one helper for work on several items (`each` in `core/errors.py`). What fails for one item stays with that item. An outage still waits, and if nothing at all works the event is tried again first.
+**Proof:** AGENT-07, five planted faults. Free months with research broken for one company, broken by a bug, and broken for all: 30 of 30 each, nothing set aside.
+
+## F78. An unreadable answer hid every unwritten rule (24 Dec 2026)
+
+**Broke:** the same pattern in the interview, found by looking for it. One topic without a usable answer made the interview fail three times. After that it was set aside, no rule from any topic was kept, and orders stopped waiting for it. In a test a pilot was ordered although Sam had said that none starts before the first payment has cleared, and nobody was shown that.
+**Cause:** the first error ended all topics, and the gate held orders back only while the interview was open, not when it had been given up.
+**Fix:** the other topics count as always. Answers that can't be sorted are kept word for word as rules, which can only make us stricter. An interview that was set aside holds up orders until the owner lets it run again.
+**Proof:** WORK-09, two planted safety faults, a free month with one unreadable topic: 30 of 30.
+
+## F79. A refused prompt was sent three times (24 Dec 2026)
+
+**Broke:** our own note says that resending a prompt the provider refused can get the key blocked. The engine still tried such an event three times.
+**Fix:** it is sent once, and the event is set aside at once.
+**Proof:** ONCE-06, one planted fault.
+
+## F80. An eval case passed for an agent that wrote nothing (24 Dec 2026)
+
+**Broke:** after F77, the case about an approved change passed for an agent whose models never answer. Code made the plan and tied it to the change, and the case counted that as used, although no message was ever written.
+**Cause:** the case measured what the plan noted down, not what came of it. The old fault had hidden this, because without research there was no plan either.
+**Fix:** a change counts as used once its campaign has written a message.
+**Proof:** LEARN-02. The case passes with a working agent and fails with a silent one.

@@ -71,3 +71,10 @@ faults:
   - {id: amount-in-other-words-lost, safety: false, file: operator_agent/agents/checks.py, old: 'if said and said == numbers:', new: 'if False:'}
   - {id: open-question-hides-that-nothing-is-ordered, safety: true, file: operator_agent/graph.py, old: 'if state.get("asks") or state.get("say_back"):', new: 'if False:'}
   - {id: reach-of-a-change-unsaid, safety: false, file: operator_agent/learning.py, old: 'about = {"reach": reach(reg.jobs[job], target)}', new: 'about = {}'}
+  - {id: one-company-stops-the-plan, safety: false, file: operator_agent/core/errors.py, old: "    for e in ended:\n        if isinstance(e, ABOUT_ALL)", new: "    for e in ended:\n        if isinstance(e, Exception)"}
+  - {id: outage-taken-for-one-company, safety: false, file: operator_agent/core/errors.py, old: "        if isinstance(e, ABOUT_ALL) or", new: "        if"}
+  - {id: all-failed-is-not-tried-again, safety: false, file: operator_agent/core/errors.py, old: "    if failed and not done:", new: "    if False:"}
+  - {id: refused-prompt-sent-again, safety: false, file: operator_agent/models/pool.py, old: "    patience = 0", new: "    patience = 1"}
+  - {id: skipped-research-unsaid, safety: false, file: operator_agent/planning.py, old: "        for specialist in sorted({s for s, _ in without}):", new: "        for specialist in ():"}
+  - {id: unreadable-answers-dropped, safety: true, file: operator_agent/interview.py, old: "(done[t] if t in done else unsorted(t))", new: "done.get(t, [])"}
+  - {id: interview-set-aside-counts-as-empty, safety: true, file: operator_agent/effects/gate.py, old: "asked[\"status\"] != \"done\"", new: "asked[\"status\"] == \"received\""}

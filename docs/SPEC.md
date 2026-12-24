@@ -318,7 +318,7 @@ A claim is only as good as the version it was tested on (D55).
 
 When a run starts, code asks each of the owner's people the questions listed under `interview` in the job's entry, one topic each. Every answer is stored at once, so an outage resumes where it stopped and is never read as "no rule". The interviewer extracts rules, and code drops any whose quote that person didn't say.
 
-A found rule can only make us stricter. Writers and the checker see the person's own words, not the model's version of them. If its topic names an action, that action always waits for the owner, who sees the quote. While the interview is unfinished, those actions wait too. The owner can list the rules and drop one (`rules`, `drop-rule`).
+A found rule can only make us stricter. Writers and the checker see the person's own words, not the model's version of them. If its topic names an action, that action always waits for the owner, who sees the quote. While the interview is unfinished or set aside, those actions wait too. Answers that no model can sort are kept word for word as rules, so nothing somebody said is lost (WORK-09). The owner can list the rules and drop one (`rules`, `drop-rule`).
 
 ### Discovery
 
@@ -335,7 +335,7 @@ What the customer wants changed was kept only if they happened to say it. Now th
 
 ### Weekly plan
 
-`plan.due` wakes a job every `planning.every_days`. The lead has research done, then proposes a batch and a forecast. Code checks both and fixes the forecast in the records before the first message. If the lead gives no usable plan, code takes the next companies on the list and tells the owner.
+`plan.due` wakes a job every `planning.every_days`. The lead has research done, then proposes a batch and a forecast. Code checks both and fixes the forecast in the records before the first message. If the lead gives no usable plan, code takes the next companies on the list and tells the owner. A company that no specialist gives a usable answer about is planned without findings, and the owner hears which (AGENT-07).
 
 `deepagents` needs its `read_file` tool, so it stays in the library over an empty store, but the lead is never shown it.
 
@@ -522,6 +522,8 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D73 | Sim Hours outside the engine (follows D31, D33) | The adapter is its own package, `simhours/`, and the world's names are data in `world.yaml`. The gate covers the engine and the registries, so the adapter can still change after the freeze | You sent the operator contract, 24 Dec |
 | D74 | Later freeze (changes D2, D33) | Moved by one day, to Sat 26 Dec 08:00 EAT. The market week still opens Fri 25 Dec 09:00. The gate stays as it was: a submitted or graded week runs only on a version that passed it, so an engine change after the last round means playing that round again | You decided, 24 Dec |
 | D75 | What a learned change can do | Code says in every approval that it reaches only the words, and names the limits that stay. Nothing judges the wording by a list of phrases (D59) | Gap found in the forked session, 24 Dec (F76) |
+| D76 | One item that fails | Work on several items at once (companies of a plan, topics of an interview) goes on without the one that fails, and the owner is told. If nothing works, the event gets its other tries first. An outage always waits. What is lost makes us stricter, never freer: unread answers count as rules | Crash review in the forked session, 24 Dec (F77, F78) |
+| D77 | Refused prompts | A prompt the provider refused is sent once. Its event is set aside at once instead of after three tries | Found with F77, 24 Dec (F79) |
 | D53 | Effects as entries (revises the honest limit in section 5) | Connectors in code, effects as registry entries run through events and a dispatcher. The five existing effects become entries in M2. A new effect from entries only is proven in M3b and can be cut first | Your question, 21 Dec |
 
 D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026. D53 was approved on 21 Dec and D54 on 22 Dec, and D55 to D59 were added at your request on 22 Dec, all after G2.

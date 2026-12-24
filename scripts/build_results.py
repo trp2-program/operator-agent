@@ -116,6 +116,7 @@ def planted_faults(recs: list[dict]) -> list[str]:
     out = ["", "## Planted faults", ""]
     out += [
         "We break the agent on purpose, one small change at a time, and see whether the tests notice.",
+        "Records called `door` are about the Sim Hours front door, which the release gate leaves out.",
         "",
     ]
     out += [row("Record", "Commit", "Caught", "Safety faults caught", "Missed"), row(*["---"] * 5)]

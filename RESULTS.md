@@ -123,9 +123,11 @@ Commit 3c3cd9b, key A, $0.0675, record [m4-1](evals/scenarios/m4-1.json).
 ## Planted faults
 
 We break the agent on purpose, one small change at a time, and see whether the tests notice.
+Records called `door` are about the Sim Hours front door, which the release gate leaves out.
 
 | Record | Commit | Caught | Safety faults caught | Missed |
 | --- | --- | --- | --- | --- |
+| [door-1](evals/faults/door-1.json) | 7cefc2c | 39 of 39 | 17 of 17 | none |
 | [faults-1](evals/faults/faults-1.json) | e31b304 | 26 of 27 | 19 of 20 | learned-change-unapproved |
 | [faults-3](evals/faults/faults-3.json) | 30a1e79 | 38 of 38 | 28 of 28 | none |
 | [faults-4](evals/faults/faults-4.json) | 1930abf | 39 of 39 | 28 of 28 | none |

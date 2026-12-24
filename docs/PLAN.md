@@ -134,7 +134,7 @@ The second product stays whatever happens, because the rubric asks for it.
 - [ ] Tag `freeze`.
 
 ### M5: Sim Hours adapter and practice market
-- [x] Adapter built on 24 Dec from the contract you sent, against a stand-in for Sim Hours (DOOR-01 to DOOR-10). Nothing was sent to Sim Hours yet.
+- [x] Adapter built on 24 Dec from the contract you sent, against a stand-in for Sim Hours (DOOR-01 to DOOR-10). All 39 planted faults in it are caught (`door-1`). Nothing was sent to Sim Hours yet.
 - [ ] Fill in `world.yaml` and the prospects from a real session ([SIMHOURS.md](SIMHOURS.md)). Record whether its services take keys and can be read back (ONCE-07).
 - [ ] Pass Check health and Check contract. The endpoint is registered.
 - [ ] Practice run, watched live from the first minute: has each main action happened yet? Compare real answer shapes with ours.

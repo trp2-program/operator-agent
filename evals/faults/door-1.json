@@ -1,0 +1,324 @@
+{
+ "name": "door-1",
+ "commit": "7cefc2c",
+ "faults": [
+  {
+   "id": "first-answer-forgotten",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_work_that_takes_longer_than_the_deadline_is_answered_in_time_and_goes_on"
+   ]
+  },
+  {
+   "id": "answers-not-joined",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_work_that_takes_longer_than_the_deadline_is_answered_in_time_and_goes_on"
+   ]
+  },
+  {
+   "id": "event-id-not-used",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_work_that_takes_longer_than_the_deadline_is_answered_in_time_and_goes_on"
+   ]
+  },
+  {
+   "id": "run-missing-in-key",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_another_run_with_the_same_event_ids_starts_from_nothing"
+   ]
+  },
+  {
+   "id": "deadline-ignored",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_work_that_takes_longer_than_the_deadline_is_answered_in_time_and_goes_on"
+   ]
+  },
+  {
+   "id": "check-starts-work",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_contract_check_beside_a_run_never_reaches_the_run",
+    "tests/test_door.py::test_a_contract_check_gets_proper_answers_and_starts_nothing"
+   ]
+  },
+  {
+   "id": "check-reaches-the-run",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_an_event_that_comes_late_or_names_no_run_is_still_worked_on"
+   ]
+  },
+  {
+   "id": "over-run-opened",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_run_that_is_over_is_not_opened_again",
+    "tests/test_door.py::test_a_second_process_waits_until_the_first_is_gone"
+   ]
+  },
+  {
+   "id": "two-processes-answer",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_session_goes_on_after_a_crash_and_loses_no_event"
+   ]
+  },
+  {
+   "id": "sessions-lost-on-restart",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_repeated_event_gets_its_first_answer_and_no_second_deed",
+    "tests/test_door.py::test_a_session_begins_once_however_often_it_is_asked_for"
+   ]
+  },
+  {
+   "id": "stop-not-below-the-engine",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_after_a_stop_nothing_is_written_to_the_world_any_more"
+   ]
+  },
+  {
+   "id": "stop-only-below-the-engine",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_after_a_stop_nothing_is_written_to_the_world_any_more"
+   ]
+  },
+  {
+   "id": "stop-forgotten-on-restart",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_after_a_stop_nothing_is_written_to_the_world_any_more"
+   ]
+  },
+  {
+   "id": "stop-does-not-wait",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_stop_waits_for_a_call_that_is_already_out_and_counts_what_is_unclear"
+   ]
+  },
+  {
+   "id": "clock-goes-back",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_an_event_that_comes_late_or_names_no_run_is_still_worked_on"
+   ]
+  },
+  {
+   "id": "clock-stands-still",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_session_begins_once_however_often_it_is_asked_for",
+    "tests/test_door.py::test_approve_and_reply"
+   ]
+  },
+  {
+   "id": "other-world-host",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_the_worlds_token_goes_only_to_sim_hours"
+   ]
+  },
+  {
+   "id": "503-is-a-no",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_an_answer_the_world_loses_after_acting_makes_no_second_mail"
+   ]
+  },
+  {
+   "id": "key-not-sent",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_yes_from_the_world_for_something_that_changed_since_sends_nothing",
+    "tests/test_door.py::test_approve_and_reply"
+   ]
+  },
+  {
+   "id": "key-claimed-though-none",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_world_without_keys_or_a_way_to_look_leaves_the_unclear_send_to_the_owner"
+   ]
+  },
+  {
+   "id": "absence-unclear-read-as-none",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_world_without_keys_or_a_way_to_look_leaves_the_unclear_send_to_the_owner"
+   ]
+  },
+  {
+   "id": "any-refusal-means-absent",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_an_order_moves_through_the_worlds_states"
+   ]
+  },
+  {
+   "id": "ref-not-ours",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_approve_and_reply"
+   ]
+  },
+  {
+   "id": "owner-sees-no-text",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_approve_and_reply"
+   ]
+  },
+  {
+   "id": "words-kept",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_what_has_no_name_is_said_out_loud_and_never_guessed"
+   ]
+  },
+  {
+   "id": "poll-ends-on-error",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_relay.py::test_what_the_relay_gets_wrong_is_waited_out"
+   ]
+  },
+  {
+   "id": "reply-sent-once",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_relay.py::test_what_the_relay_gets_wrong_is_waited_out"
+   ]
+  },
+  {
+   "id": "guess-on-unmapped",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_what_has_no_name_is_said_out_loud_and_never_guessed"
+   ]
+  },
+  {
+   "id": "odd-decision-is-a-no",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_what_has_no_name_is_said_out_loud_and_never_guessed"
+   ]
+  },
+  {
+   "id": "retry-after-event-lost",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_yes_from_the_world_for_something_that_changed_since_sends_nothing",
+    "tests/test_door.py::test_approve_and_reply"
+   ]
+  },
+  {
+   "id": "zone-lost",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_our_records_keep_the_time_of_the_place_where_the_session_began"
+   ]
+  },
+  {
+   "id": "token-kept-after-stop",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_the_worlds_token_is_in_one_file_and_gone_after_a_stop"
+   ]
+  },
+  {
+   "id": "token-kept-when-only-looking",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_the_worlds_token_is_in_one_file_and_gone_after_a_stop"
+   ]
+  },
+  {
+   "id": "refused-worlds-token-kept",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_the_worlds_token_goes_only_to_sim_hours"
+   ]
+  },
+  {
+   "id": "stopped-world-asked",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_the_worlds_token_is_in_one_file_and_gone_after_a_stop"
+   ]
+  },
+  {
+   "id": "wrong-name-accepted",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_name_that_is_wrong_or_not_there_is_told_before_anything_starts"
+   ]
+  },
+  {
+   "id": "starts-with-gaps",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_name_that_is_wrong_or_not_there_is_told_before_anything_starts"
+   ]
+  },
+  {
+   "id": "empty-values-sent",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_approve_and_reply"
+   ]
+  },
+  {
+   "id": "starts-with-nobody-to-write-to",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_name_that_is_wrong_or_not_there_is_told_before_anything_starts"
+   ]
+  }
+ ]
+}

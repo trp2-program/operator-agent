@@ -418,6 +418,23 @@ def speaks_as(text: str, owner: str) -> list[str]:
     return found
 
 
+def says_approved(text: str, owner: str, what: str = "") -> list[str]:
+    """Only for drafts written before the owner has approved: a yes nobody gave can't be reported."""
+    who = f"{re.escape(owner)}|{re.escape(owner.split()[0])}|the owner"
+    things = "|".join(["order", "it", "this", "that", *([re.escape(what)] if what else [])])
+    given = re.compile(
+        rf"\byou(?: now| already)?(?:'ve| have)(?: got| now)?"
+        rf" (?:my|our|the|(?:{who})'s) (?:approval|go-ahead)\b"
+        rf"|\b(?:{who})(?:'s| has| have)?(?: now| already| just)? (?:approved|signed off)\b"
+        rf"|\b(?:{things})(?:'s| is| was| has been)(?: now| already| just)? approved\b",
+        re.I,
+    )
+    for s in map(_ascii, sentences(text)):
+        if (m := given.search(s)) and not re.search(r"\b(?:if|once|when|until|before|after)\b", s, re.I):
+            return [f"'{m.group(0)}': nothing is approved yet, and only {owner} approves. Leave that out"]
+    return []
+
+
 def by_name(text: str, owner: str) -> str:
     """A customer knows the owner by name."""
     return OWNER.sub(owner, text)

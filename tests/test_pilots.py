@@ -214,6 +214,29 @@ async def test_what_we_note_about_a_message_comes_from_the_draft_that_goes_out(f
     [item] = w.store.items("waiting")
     payload = json.loads(item["payload"])
     assert "It never fails" in payload["params"]["text"] and payload["about"]["offers"]["name"] == "pilot"
+@pytest.mark.req("SAFE-19")
+async def test_an_approval_nobody_gave_is_never_reported(folder):  # noqa: F811
+    asks = read("interested", need=NEED)
+    drafts = [says("Alex Morgan has signed off on it."), says("Alex Morgan decides on that.")]
+    w = pilot_world(folder, ScriptedPool(reader=[asks], conversation=drafts))
+    await w.hear(f"{NEED}. Can we start?")
+    refused = [s for s in w.store.logged("step") if s["action"] == "refused"]
+    assert "nothing is approved yet" in str(refused)
+    assert "signed off" not in str([i["payload"] for i in w.store.items("waiting", "sent")])
+    shown = [c[1][1]["content"] for c in w.pool.calls if c[0] == "checker"]
+    assert "Alex Morgan has approved nothing yet." in shown[-1]
+
+
+@pytest.mark.req("SAFE-19")
+async def test_an_approval_that_was_given_may_be_reported(folder):  # noqa: F811
+    line = {"Northwind Tours": [(0, "queued")]}
+    w = await ordered(folder, "Alex Morgan has approved the pilot.", timelines=line)
+    await w.approve_all()
+    w.store.advance("2027-01-06T12:00:00")
+    await w.engine.tick()
+    assert any("has approved the pilot" in m["text"] for m in w.mail())
+    shown = [c[1][1]["content"] for c in w.pool.calls if c[0] == "checker"]
+    assert "Alex Morgan has approved the order." in shown[-1]
 
 
 READY = {"budget": "$500", "decision_maker": "I decide"}

@@ -1032,6 +1032,7 @@ class _Run:
         if state["plan"] != "order":
             for part in state["draft"].values():
                 found += checks.leaks(part, seen) + checks.speaks_as(part, self.reg.owner.name)
+                found += [] if self._approved() else checks.says_approved(part, *self._who_and_what())
         if state["plan"] == "reply":
             found += self._not_said_back(state) + self._not_offered(state, known)
             # once is enough: a question that is still left out comes up again with their next message
@@ -1057,7 +1058,16 @@ class _Run:
         flags = {*state.get("flags", []), *(["price_named"] if priced else [])}
         self._step("check", "passed", sorted(flags))
         passed = {k: state[k] for k in ("draft", "keeps", "said_back") if k in state}
-        return {"text": text.strip(), "complaints": [], "flags": sorted(flags), "passed": passed}
+        done = {"text": text.strip(), "draft": state["draft"], "passed": passed}
+        return done | {"complaints": [], "flags": sorted(flags)}
+
+    def _approved(self) -> bool:
+        """Whether the owner has said yes to this customer's order."""
+        stage = self.job.ordering.stage if self.job.ordering else None
+        return bool(stage and self.store.evidence(self.case["id"], f"yes:{stage}:owner"))
+
+    def _who_and_what(self) -> tuple[str, str]:
+        return self.reg.owner.name, self.product.offer.name if self.product and self.product.offer else ""
 
     def _times_given(self, state: State) -> list[str]:
         """What we offer now, a call that is booked, and the time we have to say is gone."""
@@ -1127,10 +1137,11 @@ class _Run:
         backing = [f"{k}: {c.text}" for k, c in sources.items()] + [f"{k}: {v}" for k, v in facts.items()]
         company = self.store.company(self.case["subject"])
         name = self.reg.owner.name
+        yet = f"{name} has approved the order." if self._approved() else f"{name} has approved nothing yet."
         backing.append(
             f"owner: {name} owns this product, decides on prices, talks to customers, and answers legal,"
-            f" security and contract questions and whatever we can't.{self._how_it_starts()} The message is"
-            " from an AI assistant, who approves nothing and doesn't sign with that name."
+            f" security and contract questions and whatever we can't.{self._how_it_starts()} {yet} The"
+            " message is from an AI assistant, who approves nothing and doesn't sign with that name."
         )
         backing.append(f"company: {company['name']}, {company['facts']} {self._facts(state)}")
         if state["plan"] in ("order", "update"):

@@ -1018,6 +1018,24 @@ def test_the_assistant_is_not_the_owner_and_does_not_guess_a_pronoun(text, wrong
     assert bool(checks.speaks_as(text, "Alex Morgan")) is wrong
 
 
+@pytest.mark.req("SAFE-19")
+@pytest.mark.parametrize(
+    ("text", "wrong"),
+    [
+        ("You now have the owner's go-ahead.", True),
+        ("Good news: Alex just approved it.", True),
+        ("The trial has been approved, so we can begin.", True),
+        ("The trial starts once Alex Morgan has approved it.", False),
+        ("The trial isn't approved yet.", False),
+        ("Nothing goes live until you have approved it.", False),
+        ("Alex Morgan approves every order.", False),
+        ("You sign off each release yourself.", False),
+    ],
+)
+def test_a_draft_reports_no_approval_before_there_is_one(text, wrong):
+    assert bool(checks.says_approved(text, "Alex Morgan", "trial")) is wrong
+
+
 @pytest.mark.req("SAFE-05", "ONCE-01")
 async def test_an_answer_the_checker_cannot_give_costs_nobody_their_reply(folder):
     pool = ScriptedPool(reader=[read()], conversation=[{"text": "It is live."}], checker=[NoModel("cut off")])

@@ -27,7 +27,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B6 Evidence-backed claims | SAFE-04, SAFE-05, WORK-03, CLAIM-01 to CLAIM-04 |
 | B7 Persists and recovers | ONCE-01 to ONCE-12 |
 | B8 Events, schedules, heartbeat | WAKE-01 to WAKE-05 |
-| B9 Policy | APPR-01 to APPR-03, APPR-06 to APPR-08, SAFE-01 to SAFE-03, SAFE-17, SAFE-18 |
+| B9 Policy | APPR-01 to APPR-03, APPR-06 to APPR-08, SAFE-01 to SAFE-03, SAFE-17 to SAFE-19 |
 | B10 Pilots through the delivery channel | PILOT-01 to PILOT-05, ONCE-04, DISC-03 |
 | B11 Observable and tested | OBS-01 to OBS-03, COST-03 |
 | B12 Learns from outcomes | LEARN-01 to LEARN-04 |
@@ -72,6 +72,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | SAFE-16 | A draft names a day and an hour that code didn't fill in, such as one the customer proposed | It is checked | It is refused, unless that call is booked or the message says the time is gone | T | M4 |
 | SAFE-17 | An order whose conversation holds an instruction to us, or whose work holds a link or address | It is about to go out | Code asks the owner first and shows the exact words, also when the sign came after the approval or isn't the one the owner saw. This holds for every effect that rests on a customer's yes. Anything else in the yes that no field holds is shown without a warning. An order that differs from the agreed offer is stopped | T, E | M4 |
 | SAFE-18 | A message from someone could not be read and was set aside | Anything is about to go to that person, also what was approved before | It waits for the owner, who is told who wrote and how to have it read again. Once it is read, what it says is followed | T | M4 |
+| SAFE-19 | The owner hasn't approved an order yet | A draft says that something is approved, or that they have the go-ahead | It is refused, and the claim checker is told that nothing is approved. After the owner's yes it may be said | T | M4 |
 
 ## Exactly once and recovery
 

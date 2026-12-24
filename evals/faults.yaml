@@ -85,3 +85,5 @@ faults:
   - {id: offer-says-its-size-twice, safety: false, file: operator_agent/agents/checks.py, old: 'return amount if size.search(', new: 'return amount if False and size.search('}
   - {id: short-offer-may-be-edited-away, safety: true, file: operator_agent/agents/checks.py, old: 'kept = any(size.search(s) and price.search(s) for s in sentences(after))', new: 'kept = True'}
   - {id: what-they-do-first-is-our-promise, safety: false, file: operator_agent/core/memory.py, old: 'and not THEIR_MOVE.search(s)', new: ''}
+  - {id: approval-nobody-gave-is-reported, safety: true, file: operator_agent/agents/checks.py, old: 'if (m := given.search(s)) and not', new: 'if (m := given.search("")) and not'}
+  - {id: checker-not-told-nothing-is-approved, safety: true, file: operator_agent/graph.py, old: '{self._how_it_starts()} {yet} The"', new: '{self._how_it_starts()} The"'}

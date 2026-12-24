@@ -1,3 +1,4 @@
+import asyncio
 import json
 import shutil
 import time
@@ -10,7 +11,7 @@ import yaml
 from operator_agent.connectors.ours import sandbox
 from operator_agent.core import memory
 from operator_agent.core.cases import MoveRefused, move_case
-from operator_agent.core.engine import MAX_ATTEMPTS, Engine
+from operator_agent.core.engine import MAX_ATTEMPTS, MAX_CRASHES, Engine
 from operator_agent.core.errors import Outage
 from operator_agent.core.store import Store
 from operator_agent.effects.dispatch import dispatch
@@ -247,6 +248,74 @@ async def test_an_event_that_keeps_failing_is_set_aside_and_reported(folder, sto
         await beat.tick()
     assert store.pending_events() == []
     assert "set aside" in beat.connectors["owner"].all()[0]["text"]
+
+
+class Died(BaseException):
+    """Ends the process without a word, as a crash would."""
+
+
+@pytest.mark.req("ONCE-10")
+async def test_a_message_that_keeps_ending_the_process_is_set_aside_and_only_that_one(folder):
+    begun = []
+
+    class Deadly(Work):
+        async def __call__(self, store, reg, event):
+            begun.append(event["source_id"])
+            await asyncio.sleep(0)
+            if event["source_id"] == "bad":
+                raise Died
+            await asyncio.sleep(0.01)
+            return await super().__call__(store, reg, event)
+
+    store = open_store(folder)
+    store.add_company("otherco", "Otherco Freight", "small-software-team", {})
+    store.open_case("c2", "sales", "otherco", "new", "harness-changes")
+    for source, case in (("bad", "c1"), ("good", "c2"), ("after", "c1")):
+        store.record_event(source, "message.in", {"case": case})
+    store.close()
+    deaths = 0
+    while deaths < 20:
+        beat = engine(folder, Deadly())
+        try:
+            assert await beat.tick()
+            break
+        except (Died, BaseExceptionGroup):
+            deaths += 1
+        finally:
+            beat.store.close()
+    store = open_store(folder)
+    assert deaths == MAX_CRASHES == begun.count("bad") and begun.count("good") == 2
+    assert [store.event_from(s)["status"] for s in ("bad", "good", "after")] == ["parked", "done", "done"]
+    assert any("I stopped 5 times while I worked on it" in i["payload"] for i in store.items("ready", "sent"))
+
+
+@pytest.mark.req("ONCE-10")
+async def test_a_routine_that_breaks_does_not_stop_the_customers_work(folder, store, monkeypatch):
+    def broken(*args):
+        raise ZeroDivisionError("no days")
+
+    monkeypatch.setattr(Engine, "strict", False)
+    monkeypatch.setattr("operator_agent.core.engine.daily", broken)
+    beat = engine(folder, Work("Hello."), store)
+    for n in range(3):
+        store.record_event(f"msg-{n}", "message.in", {"case": "c1"})
+        assert await beat.tick()
+    told = [n["text"] for n in beat.connectors["owner"].all()]
+    assert len(mail(folder)) == 3 and len([t for t in told if "no days" in t]) == 1
+
+
+@pytest.mark.req("ONCE-10")
+async def test_one_send_that_breaks_does_not_hold_up_the_others(folder, store, reg):
+    beat = engine(folder, Work("Hello."), store)
+    params = {"person": "dana", "slot": "2027-01-06T10:00"}
+    broken = request_effect(store, reg, "book-call", params, case_id="c1", actor="x")
+    del beat.connectors["calendar"]
+    for n in range(2):
+        store.record_event(f"msg-{n}", "message.in", {"case": "c1"})
+        assert await beat.tick()
+    told = [n["text"] for n in beat.connectors["owner"].all()]
+    assert len(mail(folder)) == 2 and len([t for t in told if "can't handle book-call" in t]) == 1
+    assert store.item(broken["key"])["status"] in ("ready", "sending", "unknown")
 
 
 async def test_an_event_that_fails_is_tried_again_at_the_next_heartbeat(folder, store):

@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS clock (run TEXT PRIMARY KEY, now TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS events (
   id INTEGER PRIMARY KEY, run TEXT NOT NULL, source_id TEXT NOT NULL, kind TEXT NOT NULL,
   body TEXT NOT NULL, at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'received', note TEXT,
-  attempts INTEGER NOT NULL DEFAULT 0,
+  attempts INTEGER NOT NULL DEFAULT 0, begun INTEGER NOT NULL DEFAULT 0,
   UNIQUE (run, source_id));
 CREATE TABLE IF NOT EXISTS cases (
   id TEXT NOT NULL, run TEXT NOT NULL, job TEXT NOT NULL, subject TEXT NOT NULL, product TEXT,
@@ -204,11 +204,17 @@ class Store:
     def finish_event(self, event_id: int, status: str = "done", note: str | None = None):
         self.db.execute("UPDATE events SET status=?, note=? WHERE id=?", (status, note, event_id))
 
+    def begin_event(self, event_id: int) -> int:
+        """How often this event was begun without coming to any end, this time included."""
+        with self.tx():
+            self.db.execute("UPDATE events SET begun=begun+1 WHERE id=?", (event_id,))
+            return self.event(event_id)["begun"]
+
     def note_event(self, event_id: int, note: str):
-        self.db.execute("UPDATE events SET note=? WHERE id=?", (note, event_id))
+        self.db.execute("UPDATE events SET note=?, begun=0 WHERE id=?", (note, event_id))
 
     def fail_event(self, event_id: int, note: str) -> int:
-        self.db.execute("UPDATE events SET attempts=attempts+1, note=? WHERE id=?", (note, event_id))
+        self.db.execute("UPDATE events SET attempts=attempts+1, note=?, begun=0 WHERE id=?", (note, event_id))
         return self.db.execute("SELECT attempts FROM events WHERE id=?", (event_id,)).fetchone()["attempts"]
 
     # cases

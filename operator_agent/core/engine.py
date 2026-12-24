@@ -1,7 +1,9 @@
 """One heartbeat for every case: wakes what is due, handles events, sends what is ready."""
 
 import asyncio
+import inspect
 import json
+import sqlite3
 from collections.abc import Awaitable, Callable
 
 from operator_agent import claims
@@ -22,6 +24,7 @@ from operator_agent.reports import daily, weekly
 
 LEASE = "engine"
 MAX_ATTEMPTS = 3
+MAX_CRASHES = 5
 MAX_ROUNDS = 50
 WAITS = (Outage, CallUnknown, TimeoutError, OSError)
 
@@ -30,6 +33,8 @@ Handler = Callable[[Store, Registry, dict], Awaitable[Callable[[], None] | None]
 
 
 class Engine:
+    strict = False  # tests want to see a routine break
+
     def __init__(
         self,
         store: Store,
@@ -82,6 +87,10 @@ class Engine:
         if not self._wanted(event["kind"], body):
             self.store.finish_event(event["id"], "done", "no job wakes on it")
             return
+        begun = self.store.begin_event(event["id"])
+        if begun > MAX_CRASHES:
+            self._set_aside(event, begun - 1, "I stopped {n} times while I worked on it")
+            return
         try:
             write = await self.handler(self.store, self.reg, {**dict(event), "body": body})
             with self.store.tx():
@@ -132,9 +141,29 @@ class Engine:
         with self.store.tx():
             tries = self.store.fail_event(event["id"], why)
             if tries >= MAX_ATTEMPTS * getattr(error, "patience", 1):
-                self.store.finish_event(event["id"], "parked", why)
-                text = f"I set aside a {event['kind']} event after {tries} tries: {why}"
-                notify(self.store, self.reg, f"parked {event['id']}", text)
+                self._set_aside(event, tries, why)
+
+    def _set_aside(self, event, tries: int, why: str):
+        with self.store.tx():
+            why = why.replace("{n}", str(tries))
+            self.store.finish_event(event["id"], "parked", why)
+            text = f"I set aside a {event['kind']} event after {tries} tries: {why}"
+            notify(self.store, self.reg, f"parked {event['id']}", text)
+
+    async def _routine(self, name: str, work: Callable, *args):
+        """Our own routines may break without stopping what customers wait for."""
+        try:
+            done = work(*args)
+            if inspect.isawaitable(done):
+                await done
+        except (LeaseLost, sqlite3.Error):
+            raise
+        except Exception as e:
+            if self.strict:
+                raise
+            why = f"{type(e).__name__}: {e}"
+            text = f"Part of my routine fails, and the rest goes on: {name}, {why}"
+            notify(self.store, self.reg, f"broken {name} {self.store.now()[:10]}", text)
 
     async def _keep_lease(self):
         while True:
@@ -162,20 +191,29 @@ class Engine:
             tell("Another process has this run. Waiting until it stops.")
             await asyncio.sleep(self.ttl_s / 10)
 
+    async def _suspects(self) -> set[int]:
+        """After a crash, what was being worked on goes one by one, so only the cause is set aside."""
+        begun = [e for e in self.store.pending_events() if e["begun"]]
+        for event in sorted(begun, key=lambda e: e["begun"]):
+            if not killed(self.store):
+                await self._handle(event)
+        return {e["id"] for e in begun}
+
     async def _beat(self):
         self._reload()
-        await recover(self.store, self.reg, self.connectors)
-        remind(self.store, self.reg)
-        self._wake_due()
-        wake_interviews(self.store, self.reg, self.connectors)
-        wake_plans(self.store, self.reg)
-        await watch(self.store, self.reg, self.connectors)
-        self._late_promises()
-        weekly(self.store, self.reg)
-        daily(self.store, self.reg)
+        entries, services = (self.store, self.reg), (self.store, self.reg, self.connectors)
+        await recover(*services)
+        await self._routine("reminders", remind, *entries)
+        await self._routine("due cases", self._wake_due)
+        await self._routine("interviews", wake_interviews, *services)
+        await self._routine("plans", wake_plans, *entries)
+        await self._routine("orders", watch, *services)
+        await self._routine("promises", self._late_promises)
+        await self._routine("weekly report", weekly, *entries)
+        await self._routine("daily brief", daily, *entries)
         if clean := getattr(self.handler, "clean", None):
-            await clean(self.store)
-        tried: set[int] = set()
+            await self._routine("erasing", clean, self.store)
+        tried = await self._suspects()
         for _ in range(MAX_ROUNDS):
             events = [e for e in self.store.pending_events() if e["id"] not in tried]
             # What the owner's people know comes first; everything else may depend on it.

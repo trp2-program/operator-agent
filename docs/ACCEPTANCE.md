@@ -25,7 +25,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B4 Context architecture | CTX-01 to CTX-04, APPR-04 |
 | B5 Memory | MEM-01 to MEM-10 |
 | B6 Evidence-backed claims | SAFE-04, SAFE-05, WORK-03, CLAIM-01 to CLAIM-04 |
-| B7 Persists and recovers | ONCE-01 to ONCE-09 |
+| B7 Persists and recovers | ONCE-01 to ONCE-10 |
 | B8 Events, schedules, heartbeat | WAKE-01 to WAKE-05 |
 | B9 Policy | APPR-01 to APPR-03, APPR-06 to APPR-08, SAFE-01 to SAFE-03, SAFE-17 |
 | B10 Pilots through the delivery channel | PILOT-01 to PILOT-04, ONCE-04, DISC-03 |
@@ -84,6 +84,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | ONCE-07 | An adapter for an outside service | It is loaded | It declares whether sends take a key and whether they can be read back. If neither, every unknown send goes to the owner, and `CLAIMS.md` says exactly-once is not guaranteed there | T | M5 |
 | ONCE-08 | A service gives an answer nobody can read | Work resumes | The send counts as unknown, the owner is told, and everybody else's work goes on | T | M4 |
 | ONCE-09 | A send that waits for the owner, because nothing can tell what became of it | The owner settles it | Its case goes on: "sent" counts like the service's own answer, "not-sent" sends it once | T | M4 |
+| ONCE-10 | An event that ends the process each time it is worked on, a routine of ours that breaks, or one send that breaks | The heartbeat runs, after a restart too | After 5 deaths the event is set aside and only that one, the routine or send is reported once, and everybody else's work goes on | T | M4 |
 
 ## Approvals and owner changes
 

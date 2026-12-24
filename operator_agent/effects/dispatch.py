@@ -1,10 +1,11 @@
 """Sends ready items through their connector and publishes each result as an event."""
 
 import json
+import sqlite3
 
 from operator_agent.connectors.base import CallFailed, Connector
 from operator_agent.core import vocab
-from operator_agent.core.store import Store
+from operator_agent.core.store import LeaseLost, Store
 from operator_agent.effects.gate import Verdict, gate, later
 from operator_agent.effects.owner import KILL, ask_owner, notify, void
 from operator_agent.effects.request import record_result
@@ -137,50 +138,68 @@ def _owner_decides(store: Store, reg: Registry, entry, item):
         notify(store, reg, f"unknown {short}", text)
 
 
+async def _each(store: Store, reg: Registry, items: list, work) -> list[tuple[str, str]]:
+    """An item that breaks stays where it is, the owner hears of it once, and the others go on."""
+    done = []
+    for item in items:
+        try:
+            if status := await work(item):
+                done.append((item["key"], status))
+        except (LeaseLost, sqlite3.Error):
+            raise
+        except Exception as e:
+            why = f"{type(e).__name__}: {e}"
+            store.log("item.broken", {"key": item["key"], "case": item["case_id"], "why": why})
+            if reg.effects[item["effect"]].action not in vocab.GRANTS:
+                text = f"I can't handle {item['effect']} for {item['case_id']} and keep trying: {why}"
+                notify(store, reg, f"broken {item['key'][:12]}", text)
+    return done
+
+
 async def recover(store: Store, reg: Registry, connectors: dict[str, Connector]) -> list[tuple[str, str]]:
     """Finds out what became of every open send, and repeats one only where that can't make two."""
-    done = []
-    for item in store.items("sending", "unknown"):
+
+    async def one(item) -> str | None:
         if item["due_at"] and item["due_at"] > store.now():
-            continue
+            return None
         entry, key = reg.effects[item["effect"]], item["key"]
         conn = _connector(connectors, entry)
         answered, found = await _read_back(entry, conn, item)
         if found:
-            done.append((key, record_result(store, entry, item, "ok", found, "found by reading back")))
-            continue
+            return record_result(store, entry, item, "ok", found, "found by reading back")
         if killed(store):
-            continue
+            return None
         takes_key = conn.operations[entry.operation].takes_key
         trusted = answered or store.now() < later(item["tried_at"], hours=KEY_HOURS)
         if takes_key and trusted and _claim(store, reg, key, "resent with the same key", absent=answered):
-            done.append((key, await _send(store, entry, conn, item)))
+            await _send(store, entry, conn, item)
         item = store.item(key)
         if item["status"] == "sending":
             why = "left in sending, and not found by reading back"
-            done.append((key, record_result(store, entry, item, "unknown", None, why)))
+            record_result(store, entry, item, "unknown", None, why)
         elif item["status"] != "unknown":
-            continue
+            return item["status"]
         if takes_key and (trusted or entry.confirm):
             _keep_trying(store, reg, entry, store.item(key))
         else:
             _owner_decides(store, reg, entry, item)
-    return done
+        return "unknown"
+
+    return await _each(store, reg, store.items("sending", "unknown"), one)
 
 
 async def dispatch(
     store: Store, reg: Registry, connectors: dict[str, Connector], rehearsal: bool = False
 ) -> list[tuple[str, str]]:
     """rehearsal: an eval plays an effect for real in the sandbox before it has passed."""
-    done = []
-    for item in store.items("ready"):
+
+    async def one(item) -> str | None:
         entry = reg.effects[item["effect"]]
         if item["due_at"] and item["due_at"] > store.now():
-            continue
+            return None
         if not (entry.passed or rehearsal):
-            _dry_run(store, reg, entry, item)
-            continue
-        if not _claim(store, reg, item["key"]):
-            continue
-        done.append((item["key"], await _send(store, entry, _connector(connectors, entry), item)))
-    return done
+            return _dry_run(store, reg, entry, item)
+        conn = _connector(connectors, entry)
+        return await _send(store, entry, conn, item) if _claim(store, reg, item["key"]) else None
+
+    return await _each(store, reg, store.items("ready"), one)

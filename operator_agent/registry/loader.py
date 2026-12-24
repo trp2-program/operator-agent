@@ -271,7 +271,7 @@ def _check_flow(job: Job, jobs: set[str], effects: dict[str, Effect], templates:
     stages = {s.id for s in job.stages}
     events = {getattr(e.emits, k) for e in effects.values() for k in ("ok", "failed", "unknown")}
     events |= vocab.TRIGGERS | {f"intent.{i}" for i in vocab.INTENTS}
-    events |= {f"order.{s}" for s in vocab.ORDER_STATUSES}
+    events |= {f"order.{s}" for e in effects.values() if e.states for s in (*e.states, *vocab.OUR_STATUSES)}
     for event, to in job.moves.items():
         if event not in events:
             reasons.append(f"{where}: moves on unknown event {event}")
@@ -303,9 +303,12 @@ def _check_flow(job: Job, jobs: set[str], effects: dict[str, Effect], templates:
         for term in ("quantity", "price_cents") if effect else ():
             if f"deal.{term}" not in effect.derived.values():
                 reasons.append(f"effect {effect.id}: an order must take {term} from the deal")
-        if extra := (set(job.ordering.updates) | job.ordering.says.keys()) - set(vocab.ORDER_STATUSES):
+        states = effect.states if effect else {}
+        said = set(job.ordering.updates) | job.ordering.says.keys()
+        if extra := said - states.keys() - set(vocab.OUR_STATUSES):
             reasons.append(f"{where}: updates on unknown status {', '.join(sorted(extra))}")
-        if silent := {*vocab.OWNER_HEARS, *job.ordering.updates} - job.ordering.says.keys():
+        owner_hears = {"late", *(s for s, means in states.items() if means == "failed")}
+        if silent := owner_hears.union(job.ordering.updates) - job.ordering.says.keys():
             reasons.append(f"{where}: no words for status {', '.join(sorted(silent))}")
     if job.closing and job.closing.after not in stages:
         reasons.append(f"{where}: closes after unknown stage {job.closing.after}")
@@ -335,8 +338,21 @@ def _check_built_in(jobs: list[Job], effects: dict[str, Effect], reasons):
             reasons.append(f"effect {name}: the engine fills {', '.join(sorted(fills))}, and nothing else")
 
 
+def _check_states(e: Effect, reasons):
+    where, ends = f"effect {e.id}", {"done", "failed"}
+    if not e.states and e.action == "place_order":
+        reasons.append(f"{where}: an order must list the states its service has")
+    elif e.states and e.action != "place_order":
+        reasons.append(f"{where}: only an order has states")
+    for means in sorted(ends - set(e.states.values())) if e.states else ():
+        reasons.append(f"{where}: no state that means it {'is done' if means == 'done' else 'failed'}")
+    for own in sorted(e.states.keys() & set(vocab.OUR_STATUSES)):
+        reasons.append(f"{where}: {own} is a status of our own, so the service's needs another name")
+
+
 def _check_effect(e: Effect, allowed_hosts: list[str], reasons):
     where = f"effect {e.id}"
+    _check_states(e, reasons)
     op = CATALOG.get(e.connector, {}).get(e.operation)
     if e.connector not in CATALOG:
         reasons.append(f"{where}: unknown connector {e.connector}")

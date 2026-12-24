@@ -4,6 +4,7 @@ import re
 import pytest
 
 from operator_agent.agents import checks
+from operator_agent.connectors.base import CallUnknown
 from operator_agent.connectors.ours import sandbox
 from operator_agent.core import memory
 from operator_agent.effects import owner
@@ -170,11 +171,11 @@ async def test_what_is_done_without_asking_is_told_to_the_owner(folder):  # noqa
 
 
 async def test_a_doubted_update_still_tells_the_status_in_the_entrys_own_words(folder):  # noqa: F811
-    line = {"Northwind Tours": [(0, "queued"), (2, "late")]}
+    line = {"Northwind Tours": [(0, "queued")]}
     w = await ordered(folder, "Ordered.", "It is late.", timelines=line)
     w.pool.scripts["checker"] = [DOUBT] * 6
     await w.approve_all()
-    for day in ("06", "08", "10"):
+    for day in ("06", "08", "12"):
         w.store.advance(f"2027-01-{day}T12:00:00")
         await w.engine.tick()
     told = [m["text"] for m in w.mail()]
@@ -433,3 +434,70 @@ async def test_a_pilot_goes_on_after_its_product_is_no_longer_sold(folder):  # n
         await w.engine.tick()
     said = [m["text"] for m in w.mail()]
     assert any("It is live." in s for s in said) and not [t for t in w.told() if "set aside" in t]
+
+
+OTHER_STATES = {"received": "open", "being_made": "open", "handed_over": "done", "given_up": "failed"}
+
+
+def other_service(folder):  # noqa: F811
+    """A delivery service that calls the same things by other names."""
+    names = {"queued": "received", "building": "being_made", "live": "handed_over", "failed": "given_up"}
+
+    def rename(d):
+        d["moves"] = {k.replace("order.live", "order.handed_over"): v for k, v in d["moves"].items()}
+        d["ordering"]["says"] = {
+            names.get(k, k): v for k, v in d["ordering"]["says"].items() if k != "testing"
+        }
+        d["ordering"]["updates"] = [names.get(k, k) for k in d["ordering"]["updates"]]
+        for f in d["follow_on"]:
+            f["after"] = f["after"].replace("order.live", "order.handed_over")
+
+    change(folder / "registries/effects/order-pilot.yaml", lambda d: d.update(states=OTHER_STATES))
+    change(folder / "registries/jobs/sales.yaml", rename)
+
+
+@pytest.mark.req("JOB-13")
+@pytest.mark.parametrize(("end", "stage"), [("handed_over", "delivered"), ("given_up", "pilot_ordered")])
+async def test_a_service_with_its_own_names_for_its_states_needs_only_its_entry(folder, end, stage):  # noqa: F811
+    other_service(folder)
+    line = {"Northwind Tours": [(0, "received"), (1, "being_made"), (2, end)]}
+    w = await ordered(folder, "It is ordered.", "It has ended.", timelines=line)
+    await w.approve_all()
+    [order] = [i for i in w.store.items("sent") if i["effect"] == "order-pilot"]
+    assert not w.store.order_ended(order["key"])
+    for day in (5, 6, 7):
+        w.store.advance(f"2027-01-{day:02}T09:00:00")
+        await w.engine.tick()
+    assert w.store.order_ended(order["key"]) and w.case["stage"] == stage
+    assert bool([t for t in w.told() if "didn't work out" in t]) == (end == "given_up")
+
+
+@pytest.mark.req("JOB-13")
+async def test_a_state_the_entry_does_not_know_changes_nothing_and_the_owner_hears_once(folder):  # noqa: F811
+    line = {"Northwind Tours": [(0, "queued"), (1, "teleported"), (3, "live")]}
+    w = await ordered(folder, "It is ordered.", "It is ready.", timelines=line)
+    await w.approve_all()
+    for day in (5, 6, 7):
+        w.store.advance(f"2027-01-{day:02}T09:00:00")
+        await w.engine.tick()
+    kinds = [e["source_id"] for e in w.store.db.execute("SELECT source_id FROM events")]
+    assert not [k for k in kinds if k.endswith(":teleported")] and [k for k in kinds if k.endswith(":live")]
+    assert len([t for t in w.told() if "I can't read what the delivery service says" in t]) == 1
+
+
+@pytest.mark.req("ONCE-09")
+async def test_an_order_nobody_answers_for_reaches_the_owner_once_it_is_due(folder):  # noqa: F811
+    w = await ordered(folder, "It is ordered.", timelines={"Northwind Tours": [(0, "queued")]})
+    await w.approve_all()
+
+    async def silent(operation, ref):
+        raise CallUnknown("no answer")
+
+    w.services["delivery"].read = silent
+    for day in ("05", "12", "13"):
+        w.store.advance(f"2027-01-{day}T09:00:00")
+        await w.engine.tick()
+        told = [t for t in w.told() if "gives no answer about the order" in t]
+        assert len(told) == (0 if day == "05" else 1)
+    [order] = [i for i in w.store.items("sent") if i["effect"] == "order-pilot"]
+    assert not w.store.event_from(f"order:{order['key']}:late"), "the customer hears nothing we don't know"

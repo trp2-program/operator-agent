@@ -289,3 +289,26 @@ def test_the_effects_the_engine_asks_for_itself_must_be_there(reg, effect):
 def test_the_effect_a_job_closes_or_orders_with_takes_what_the_engine_fills(reg, effect):
     change(reg / f"effects/{effect}.yaml", lambda d: d["params"].update(mood={"type": "string"}))
     refused(reg, f"effect {effect}: the engine fills")
+
+
+@pytest.mark.req("JOB-13")
+@pytest.mark.parametrize(
+    ("states", "why"),
+    [
+        ({}, "must list the states"),
+        ({"queued": "open", "failed": "failed"}, "no state that means it is done"),
+        ({"queued": "open", "live": "done"}, "no state that means it failed"),
+        (
+            {"queued": "open", "live": "done", "failed": "failed", "late": "open"},
+            "late is a status of our own",
+        ),
+        (
+            {"queued": "open", "live": "done", "failed": "failed", "lost": "failed"},
+            "no words for status lost",
+        ),
+    ],
+)
+def test_the_states_of_an_order_are_checked(reg, states, why):
+    change(reg / "effects/order-pilot.yaml", lambda d: d.update(states=states))
+    with pytest.raises(RegistryError, match=why):
+        load(reg)

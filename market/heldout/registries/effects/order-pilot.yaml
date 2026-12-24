@@ -1,5 +1,5 @@
 id: order-pilot
-version: 1
+version: 2
 summary: Order a paid trial from the delivery channel
 action: place_order
 params:
@@ -27,5 +27,13 @@ approves: trial_agreed
 limits: {per_case: 1}
 undo: none
 emits: {ok: order.placed, failed: order.failed, unknown: order.unknown}
+states:
+  queued: open
+  discovering: open
+  building: open
+  testing: open
+  deploying: open
+  live: done
+  failed: failed
 cases: [orders-a-pilot]
 passed: m3-2

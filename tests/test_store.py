@@ -154,3 +154,15 @@ def test_a_full_disk_is_reported_as_one_and_keeps_what_was_there(path):
     with s.tx():
         s.log("after", {})
     assert len(s.logged("before")) == 1 and s.logged("more") == [] and len(s.logged("after")) == 1
+
+
+def test_the_steps_of_one_message_are_found_without_reading_the_others(tmp_path):
+    s = Store(tmp_path / "r.db", "run-1")
+    s.start_clock("2027-01-04T09:00:00")
+    for event in (1, 2, 1):
+        s.log("step", {"event": event, "n": event * 10})
+    assert [x["n"] for x in s.logged("step", event=1)] == [10, 10] and len(s.logged("step")) == 3
+    sql = "SELECT body FROM log WHERE run=? AND kind=? AND json_extract(body, '$.event')=? ORDER BY id"
+    plan = s.db.execute(f"EXPLAIN QUERY PLAN {sql}", ("run-1", "step", 1)).fetchall()
+    assert "USING INDEX log_of_event (run=? AND kind=? AND <expr>=?)" in plan[0]["detail"]
+    s.close()

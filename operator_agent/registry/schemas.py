@@ -359,6 +359,8 @@ class Effect(Entry):
     limits: EffectLimits = EffectLimits()
     undo: str
     emits: Emits
+    # what the service calls the states of an order, and whether each one ends it
+    states: dict[str, Literal["open", "done", "failed"]] = {}
     # the eval cases that prove it, and the round in which they passed; without one it only runs dry
     cases: list[str] = []
     passed: str | None = None

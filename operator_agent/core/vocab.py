@@ -67,10 +67,8 @@ PROOFS = {"booking", "order", "opt_out", "handover", "refusal", "follow_ups_exha
 TOPICS = ("price", "legal_or_security", "product", "times", "other")
 INTENTS = ("question", "interested", "refusal", "later", "opt_out", "forget", "automatic", "other")
 LATER_DAYS = 30
-# Factory contract v1's states, and the two we add ourselves.
-ORDER_STATES = ("queued", "discovering", "building", "testing", "deploying", "live", "failed")
-ORDER_STATUSES = (*ORDER_STATES, "waiting", "late")
-OWNER_HEARS = ("failed", "late")
+# What we say about an order ourselves. The states of the service are in the entry of its effect.
+OUR_STATUSES = ("waiting", "late")
 BRIEF_PARTS = {"cases_by_stage", "waiting_for_owner", "at_risk"}
 
 

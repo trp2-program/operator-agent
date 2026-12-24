@@ -423,11 +423,8 @@ class _Run:
 
     def _read_before(self) -> dict | None:
         """The first reading of this message. Read again later, the same words could mean something else."""
-        for s in reversed(self.store.logged("step")):
-            if s.get("event") == self.event["id"] and (s["agent"], s["action"]) == (
-                "code:read",
-                "understood",
-            ):
+        for s in reversed(self.store.logged("step", event=self.event["id"])):
+            if (s["agent"], s["action"]) == ("code:read", "understood"):
                 return s["reason"] if isinstance(s["reason"], dict) else None
         return None
 

@@ -75,6 +75,8 @@ CREATE TABLE IF NOT EXISTS found_rules (
   status TEXT NOT NULL DEFAULT 'active');
 CREATE TABLE IF NOT EXISTS log (
   id INTEGER PRIMARY KEY, run TEXT NOT NULL, at TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS log_of_event ON log (run, kind, json_extract(body, '$.event'));
+CREATE INDEX IF NOT EXISTS event_of_order ON events (run, kind, json_extract(body, '$.order'));
 """
 
 TRANSITIONS = {
@@ -343,7 +345,7 @@ class Store:
     def order_ended(self, key: str) -> bool:
         row = self.db.execute(
             "SELECT 1 FROM events WHERE run=? AND kind='order.status' AND json_extract(body, '$.order')=?"
-            " AND json_extract(body, '$.status') IN ('live', 'failed')",
+            " AND json_extract(body, '$.ended')",
             (self.run, key),
         ).fetchone()
         return row is not None
@@ -485,8 +487,11 @@ class Store:
             (self.run, self.now(), kind, json.dumps(body)),
         )
 
-    def logged(self, kind: str) -> list[dict]:
-        rows = self.db.execute("SELECT body FROM log WHERE run=? AND kind=? ORDER BY id", (self.run, kind))
+    def logged(self, kind: str, event: int | None = None) -> list[dict]:
+        """All records of a kind, or only those about one event."""
+        only, args = (" AND json_extract(body, '$.event')=?", (event,)) if event else ("", ())
+        sql = f"SELECT body FROM log WHERE run=? AND kind=?{only} ORDER BY id"
+        rows = self.db.execute(sql, (self.run, kind, *args))
         return [json.loads(r["body"]) for r in rows]
 
     # approvals

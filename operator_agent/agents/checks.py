@@ -309,6 +309,14 @@ def grounded(reading: dict, text: str) -> dict:
     return kept
 
 
+def theirs(answer: dict, text: str, ours: str) -> dict:
+    """A reader sometimes copies our own questions where an instruction of theirs belongs."""
+    told = answer["instruction_to_assistant"]
+    if told and not quoted(told, text) and all(quoted(s, ours) for s in sentences(told)):
+        return {**answer, "instruction_to_assistant": None}
+    return answer
+
+
 def judged(reading: dict) -> set[str]:
     """What a sentence of theirs only judges. Asked twice, the model sooner or later calls it clear."""
     said = reading.get("clarity") or {}

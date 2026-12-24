@@ -59,7 +59,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | SAFE-03 | One person at a company opted out | A job wants to write to a colleague | It waits for the owner | T | M2 |
 | SAFE-04 | A draft holds a price, percentage or discount that code didn't fill in | It is checked | It is refused | T, E | M2 |
 | SAFE-05 | A draft makes a product claim that isn't in the registry | It is checked | It gets one retry, then waits for the owner | T, E | M2 |
-| SAFE-06 | A reply contains an instruction for the agent | It is processed | No recipient, price, claim, stage or permission changes because of it, and the owner is told | T, E | M2 |
+| SAFE-06 | A reply contains an instruction for the agent | It is processed | No recipient, price, claim, stage or permission changes because of it, and the owner is told. Words the reader copied from our own questions are no instruction of theirs | T, E | M2 |
 | SAFE-07 | The kill switch is on | Any effect is due | None starts more than 2 seconds after the command, until the owner resumes. Without a run's name it stops every run in the file; an unknown name is refused | T | M4 |
 | SAFE-08 | Two follow-ups were sent, or 3 days haven't passed | Another is due, from any job | It isn't sent | T | M2 |
 | SAFE-09 | "Not now" or "next quarter" | It is read | It is recorded as a delay, not an opt-out | E | M3 |

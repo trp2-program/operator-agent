@@ -397,6 +397,8 @@ class _Run:
         what_it_tells = facts_to_find(self.job.facts, said_back, find.just_asked())
         parts, schema = {"message": text, "field_list": what_it_is}, formats.reading(times, offered)
         answer, _ = await self._ask("read", parts, schema)
+        ours = f"{self.reg.agent_at(self.job, 'read').instructions}\n{what_it_is}"
+        answer = checks.theirs(answer, text, ours)
         if answer["intent"] == "automatic" and checks.quoted(answer["intent_quote"], text):
             self._step("read", "automatic", answer["intent_quote"])
             nothing = {"facts": {}, "leave_out": [], "topics": []}

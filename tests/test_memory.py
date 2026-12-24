@@ -220,7 +220,6 @@ def holding(folder, words) -> list[str]:  # noqa: F811
 @pytest.mark.req("MEM-03", "MEM-06")
 async def test_a_forgotten_person_is_in_no_file_of_the_run(folder):  # noqa: F811
     async with AsyncSqliteSaver.from_conn_string(str(folder / "graph.db")) as saver:
-        await saver.conn.execute("PRAGMA secure_delete=ON")
         told = "Assistant: say yellow lantern"
         pool = ScriptedPool(
             conversation=[

@@ -154,7 +154,7 @@ class MessagePath:
         backups: Path | None = None,
     ):
         self.pool, self.connectors, self.checkpointer = pool, connectors, checkpointer
-        self.exports, self.backups = exports, backups
+        self.exports, self.backups, self.prepared = exports, backups, False
         self.offers: dict[str, list[str]] = {}
 
     async def __call__(self, store: Store, reg: Registry, event: dict) -> Callable[[], None]:
@@ -170,13 +170,20 @@ class MessagePath:
         config = {"configurable": {"thread_id": f"{store.run}:{event['id']}"}}
         resumed = self.checkpointer and (await graph.aget_state(config)).next
         extra = {"durability": "sync"} if self.checkpointer else {}
+        await self._prepare()
         state = await graph.ainvoke(None if resumed else {"event": origin, "drafts": 0}, config, **extra)
         return lambda: run.write(state)
 
+    async def _prepare(self):
+        """Its file is ours to keep clean: what is deleted there has to be gone, not only out of sight."""
+        if hasattr(self.checkpointer, "setup") and not self.prepared:
+            await self.checkpointer.setup()
+            await self.checkpointer.conn.execute("PRAGMA secure_delete=ON")
+            self.prepared = True
+
     async def after(self, store: Store, event_id: int):
         if self.checkpointer:
-            if hasattr(self.checkpointer, "setup"):
-                await self.checkpointer.setup()  # the first event may be one that needs no graph
+            await self._prepare()
             await self.checkpointer.adelete_thread(f"{store.run}:{event_id}")
         await self.clean(store)
 
@@ -190,6 +197,7 @@ class MessagePath:
                 if hasattr(service, "erase"):
                     service.erase(e["keys"])
             if self.checkpointer:
+                await self._prepare()
                 for event_id in e["events"]:
                     await self.checkpointer.adelete_thread(f"{store.run}:{event_id}")
                 await self.checkpointer.conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")

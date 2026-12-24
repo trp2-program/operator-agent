@@ -200,7 +200,6 @@ async def play(folder: Path, pool, begin=lambda store: None, **kw) -> dict:
     folder.mkdir(parents=True, exist_ok=True)
     tell = kw.pop("tell", lambda line: None)
     async with AsyncSqliteSaver.from_conn_string(str(folder / "graph.db")) as saver:
-        await saver.conn.execute("PRAGMA secure_delete=ON")
         week = Week(folder, pool, checkpointer=saver, **kw)
         try:
             begin(week.store)

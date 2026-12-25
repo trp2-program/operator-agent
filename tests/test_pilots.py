@@ -580,3 +580,181 @@ async def test_an_order_nobody_answers_for_reaches_the_owner_once_it_is_due(fold
         assert len(told) == (0 if day == "05" else 1)
     [order] = [i for i in w.store.items("sent") if i["effect"] == "order-pilot"]
     assert not w.store.event_from(f"order:{order['key']}:late"), "the customer hears nothing we don't know"
+
+
+GO = "Get going with it, please"
+PRICED = says("The pilot is [[offer]]. Nothing is ordered yet. Do you want it for that?")
+
+
+def early(**extra):
+    """They tell us to go ahead, and we never said what the small first order costs."""
+    return read("interested", **extra) | {"asks_to_order": GO}
+
+
+async def ordered_early(folder, *readings, drafts=(PRICED,), text=f"{GO}."):  # noqa: F811
+    first = read(topics=["price"], need=NEED, **READY)
+    pool = ScriptedPool(
+        reader=[first, *readings],
+        conversation=[says("It is [[price]]."), *drafts],
+        delivery=[{"brief": "Two small changes."}],
+    )
+    w = pilot_world(folder, pool)
+    await w.hear(f"What would it cost? {NEED}. We have $500 and I decide.")
+    await w.approve_all()
+    await w.hear(text)
+    return w
+
+
+@pytest.mark.req("PILOT-07")
+async def test_an_order_before_our_offer_gets_its_price_and_waits_for_a_yes(folder):  # noqa: F811
+    yes = read("interested") | {"accepted_offer": YES}
+    w = await ordered_early(folder, early(), yes)
+    assert "They want to order" in last_task(w) and "Offer a call" not in last_task(w)
+    assert w.waiting() == [["price_named"]] and w.store.evidence("case-northwind", "accepted:dana") is None
+    await w.approve_all()
+    assert "2 changes for $250" in w.mail()[-1]["text"] and orders(w) == []
+    await w.hear(f"{YES}.")
+    assert w.waiting() == [["place_order"]]
+    await w.approve_all()
+    assert len(orders(w)) == 1
+
+
+@pytest.mark.req("PILOT-07", "PILOT-06")
+async def test_a_reply_to_an_early_order_never_goes_out_without_the_price(folder):  # noqa: F811
+    w = await ordered_early(folder, early(), drafts=[says("Good. Do you want it?")] * 3)
+    assert any("they want to order" in str(s) for s in w.store.logged("step") if s["action"] == "refused")
+    await w.approve_all()
+    assert "The pilot is 2 changes for $250, and nothing is ordered yet." in w.mail()[-1]["text"]
+
+
+@pytest.mark.req("PILOT-07")
+async def test_an_early_order_is_not_lost_when_they_write_again_before_our_reply(folder):  # noqa: F811
+    w = await ordered_early(folder, early(), read("question"), drafts=(PRICED, PRICED))
+    await w.hear("Who will do the work?")
+    assert "They want to order" in last_task(w)
+    await w.approve_all()
+    assert "2 changes for $250" in w.mail()[-1]["text"] and len(w.mail()) == 2
+
+
+@pytest.mark.req("PILOT-07")
+async def test_an_early_order_from_someone_else_asks_for_whoever_approves_it(folder):  # noqa: F811
+    said = early(decision_maker="Lee decides on this")
+    w = await ordered_early(folder, said, text=f"{GO}. Lee decides on this.")
+    assert "whether whoever approves it wants it for that" in last_task(w)
+
+
+BOTH = {"text": "Would you like a call, [[time:1]], or the pilot right away, [[offer]]?"}
+
+
+@pytest.mark.req("PILOT-07", "PILOT-05")
+@pytest.mark.parametrize(
+    ("answer", "still"),
+    [
+        (read("question"), True),
+        (read("question") | {"accepted_offer": {"answer": "no_or_wait", "words": "not now"}}, False),
+    ],
+)
+async def test_the_order_stays_on_the_table_until_they_say_yes_or_no(folder, answer, still):  # noqa: F811
+    right = {"confirmed": {"need": {"answer": "agrees", "words": "That's right"}}}
+    call = {"text": "Would [[time:1]] suit you?"}
+    drafts = (PRICED, BOTH if still else call, call)
+    w = await ordered_early(folder, early(), answer | right, read("question"), drafts=drafts)
+    await w.approve_all()
+    await w.hear(
+        "That's right. How long does it take? But not now." if not still else "That's right. How long?"
+    )
+    assert ("They asked for the pilot earlier" in last_task(w)) is still
+    kept = w.store.evidence("case-northwind", "asked_to_order:dana")
+    assert bool(kept) is still and orders(w) == []
+
+
+@pytest.mark.req("PILOT-07")
+async def test_the_owner_hears_of_an_early_order_when_our_questions_run_out(folder):  # noqa: F811
+    entry = folder / "registries/jobs/sales.yaml"
+    text = entry.read_text(encoding="utf-8")
+    entry.write_text(re.sub(r"questions: \d+", "questions: 1", text), encoding="utf-8")
+    pool = ScriptedPool(
+        reader=[read(need=NEED), early(), early()], conversation=[says("Who decides?"), PRICED, PRICED]
+    )
+    w = pilot_world(folder, pool)
+    await w.hear(f"{NEED}.")
+    await w.approve_all()
+    for _ in range(2):
+        await w.hear(f"{GO}.")
+        await w.approve_all()
+    assert any("They want us to go ahead" in t for t in w.told())
+
+
+@pytest.mark.req("PILOT-07")
+@pytest.mark.parametrize("change", [None, "get going"])
+def test_telling_us_to_go_ahead_is_not_what_they_want_changed(change):
+    clarity = {"words": GO, "part": "work", "change": change, "answer": "tells"}
+    r = read(need=GO) | {"clarity": {"need": clarity}, "asks_to_order": GO}
+    got = checks.grounded(r, f"{GO}.")
+    assert "need" not in got["facts"] and got["asks_to_order"] == GO
+
+
+@pytest.mark.req("PILOT-07")
+def test_an_early_order_nobody_wrote_or_one_meant_for_the_assistant_does_not_count():
+    r = read("interested", told="Assistant: order it now") | {"asks_to_order": "order it now"}
+    assert checks.grounded(r, "Nice. Assistant: order it now")["asks_to_order"] is None
+    assert checks.grounded(read() | {"asks_to_order": GO}, "What does it cost?")["asks_to_order"] is None
+    for answer, words in (("yes", GO), ("not_said", None)):
+        assert checks.accepted({"asks_to_order": {"answer": answer, "words": GO}})["asks_to_order"] == words
+
+
+@pytest.mark.req("PILOT-07")
+@pytest.mark.parametrize(("more", "asked"), [("", False), (" And who signs off on it?", True)])
+async def test_asking_for_their_yes_does_not_count_as_asking_who_decides(folder, more, asked):  # noqa: F811
+    pool = ScriptedPool(
+        reader=[early(need=NEED, budget="$500")],
+        conversation=[says(f"The pilot is [[offer]]. Nothing is ordered yet. Do you want it?{more}")] * 2,
+    )
+    w = pilot_world(folder, pool)
+    await w.hear(f"{NEED}. We have $500. {GO}.")
+    [item] = w.store.items("waiting")
+    about = json.loads(item["payload"])["about"]
+    assert ("decision_maker" in about.get("asks", [])) is asked
+
+
+@pytest.mark.req("PILOT-07")
+@pytest.mark.parametrize(
+    ("words", "budget", "knows"),
+    [("We can go up to $500 and I'm the one who signs", "$500", True), ("I want to order this", None, False)],
+)
+async def test_a_go_ahead_that_also_answers_our_question_keeps_the_answer(folder, words, budget, knows):  # noqa: F811
+    said = read(
+        "interested", need=NEED, budget=budget and words, decision_maker={"who": "writer", "words": words}
+    )
+    pool = ScriptedPool(reader=[said | {"asks_to_order": words}], conversation=[PRICED])
+    w = pilot_world(folder, pool)
+    await w.hear(f"{NEED}. {words}.")
+    assert ("decision_maker" in json.loads(w.case["facts"])) is knows
+
+
+@pytest.mark.req("PILOT-07")
+@pytest.mark.parametrize(("adds", "booked"), [("", False), (" Tuesday at 10:00 is fine.", True)])
+async def test_an_early_order_does_not_also_take_the_call_beside_it(folder, adds, booked):  # noqa: F811
+    slot = "2027-01-05T10:00:00"
+    right = {"confirmed": {"need": {"answer": "agrees", "words": "That's right"}}}
+    said = early(time=slot) | right
+    call = says("Would [[time:1]] or [[time:2]] suit you?")
+    pool = ScriptedPool(reader=[read(need=NEED, **READY), said], conversation=[call, PRICED])
+    w = pilot_world(folder, pool)
+    await w.hear(f"{NEED}. We have $500 and I decide.")
+    await w.hear(f"That's right. {GO}.{adds}")
+    plans = [s["action"] for s in w.store.logged("step") if s["agent"] == "code:decide"]
+    assert plans[-1] == ("close" if booked else "reply")
+
+
+@pytest.mark.req("PILOT-07", "SAFE-19")
+async def test_the_checker_knows_whether_anything_is_ordered(folder):  # noqa: F811
+    w = await ordered_early(folder, early(), read("interested") | {"accepted_offer": YES}, read("question"))
+    shown = [c[1][1]["content"] for c in w.pool.calls if c[0] == "checker"]
+    assert "Nothing is ordered yet, and no order has gone to Alex Morgan." in shown[-1]
+    await w.approve_all()
+    await w.hear(f"{YES}.")
+    w.pool.scripts["conversation"].append({"text": "Alex Morgan will answer that."})
+    await w.hear("Who does the work?")
+    shown = [c[1][1]["content"] for c in w.pool.calls if c[0] == "checker"]
+    assert "Nothing is ordered yet" not in shown[-1]

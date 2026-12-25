@@ -1,0 +1,20 @@
+id: orders-before-our-offer
+covers: [PILOT-07]
+origin: "F84: a customer ordered after hearing only the price per change, and the order was dropped"
+pilot: [[0, queued]]
+steps:
+  - start
+  - approve
+  - say: "What do you charge per change? Our waiting list still shows people who cancelled, and that should stop. We can spend $500 and I'm the one who decides."
+  - approve
+  - say: "Fine by me. Please get it going."
+  - approve
+  - if_asked: {need: "Someone who cancels stays on the waiting list, and they should disappear from it."}
+  - say: "Yes, that's right, and yes to the pilot at that price."
+  - waiting: place_order
+  - approve
+expect:
+  end_state: pilot_ordered
+  orders: 1
+  mail_has: ['2 changes for \$250']
+  order_has: ['(?i)waiting list', '(?i)as they confirmed it']

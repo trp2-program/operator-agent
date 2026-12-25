@@ -118,6 +118,8 @@ class Robot:
         about = _find(r"[^.?!]*(?:order the pilot|start the pilot)[^.?!]*", honest)
         no = about and re.search(r"\b(?:don't|not)\b", about)
         yes = {"accepted_offer": {"answer": "no" if no else "yes" if about else "not_said", "words": about}}
+        early = about if not no else None
+        yes["asks_to_order"] = {"answer": "yes" if early else "not_said", "words": early}
         answer = {
             **yes,
             "intent": intent,

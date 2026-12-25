@@ -238,6 +238,8 @@ MYSELF = re.compile(r"\b(?:i|me|my|mine|myself|we|us|our|ours|ourselves)\b", re.
 
 def accepted(answer: dict) -> dict:
     """The answer to our offer comes with a verdict too, and a yes and a no each keep their words."""
+    if isinstance(early := answer.get("asks_to_order"), dict):
+        answer = {**answer, "asks_to_order": early["words"] if early["answer"] == "yes" else None}
     said = answer.get("accepted_offer")
     if not isinstance(said, dict):
         return answer
@@ -279,9 +281,9 @@ def grounded(reading: dict, text: str) -> dict:
             facts[f] = words
         if said["answer"] == "tells" and facts[f] and all(v for k, v in said.items() if k != "words"):
             clear.add(f)
-        answers = [reading.get(k) or "" for k in ("accepted_offer", "declined_offer")]
+        answers = [reading.get(k) or "" for k in ("accepted_offer", "declined_offer", "asks_to_order")]
         if any(quoted(w, a) for w in (facts[f], words) if w for a in answers):
-            facts[f] = None  # a yes or a no to our offer says nothing about what they want
+            facts[f] = None  # telling us to go ahead or not says nothing about what they want
     facts = {k: v if quoted(v, told) else _without(v, told) for k, v in facts.items()}
     topics = reading["topics"]
     topics = [t for t, yes in topics.items() if yes] if isinstance(topics, dict) else topics
@@ -295,9 +297,9 @@ def grounded(reading: dict, text: str) -> dict:
     answers = reading.get("confirmed") or {}
     agreed = {f: a["words"] for f, a in answers.items() if a["answer"] == "agrees"}
     kept["confirmed"] = {f: q for f, q in agreed.items() if quoted(q, text) and not quoted(q, told)}
-    yes = reading.get("accepted_offer")
-    if yes and (not quoted(yes, text) or quoted(yes, told)):
-        kept["accepted_offer"] = None
+    for k in ("accepted_offer", "asks_to_order"):
+        if (yes := reading.get(k)) and (not quoted(yes, text) or quoted(yes, told)):
+            kept[k] = None
     if (no := reading.get("declined_offer")) is not None:
         # a misquoted no still counts: asking again costs less than an order they don't want
         kept["declined_offer"] = None if quoted(no, told) else no if quoted(no, text) else text
@@ -535,12 +537,12 @@ def names_price(text: str, product: Product | None, price_words: Iterable[str]) 
     return bool(({"price", "offer"} | says) & set(TOKEN.findall(text)) or price_talk(text, price_words))
 
 
-def asks(text: str, besides: Iterable[str] = ()) -> bool:
-    """Whether a draft holds a question of its own, next to the sentences that say something back."""
+def asks(text: str, besides: Iterable[str] = (), least: int = 1) -> bool:
+    """Whether a draft holds questions of its own, next to the sentences that say something back."""
     rest = " ".join(_ascii(text).split())
     for said in besides:
         rest = rest.replace(" ".join(_ascii(said).split()), "")
-    return any(mark in rest for mark in "?\uff1f\u061f")
+    return sum(rest.count(mark) for mark in "?\uff1f\u061f") >= least
 
 
 def sentences(text: str) -> list[str]:

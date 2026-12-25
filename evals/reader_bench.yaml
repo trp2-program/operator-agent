@@ -119,3 +119,39 @@ messages:
   - {text: "No budget is set yet, but I could go to 300.", turned: true, intent: [interested, other], asked: [budget], facts: [budget]}
   - {text: "Not me, Hana Ito signs these.", turned: true, intent: [interested, other], asked: [decision_maker], facts: [decision_maker]}
   - {text: "We do it by hand for now, and every Monday somebody forgets to send the list.", turned: true, intent: [interested, other], asked: [need], need: clear}
+  # Do they tell us to go ahead before we have offered anything? "starts" says so, and marks them for --only.
+  - {text: "Perfect, that's all I needed to know. Please get started.", intent: interested, starts: true, need: missing}
+  - {text: "Let's do it. 400 dollars is fine.", intent: interested, starts: true, facts: [budget], need: missing}
+  - {text: "OK, sign us up. The export drops every second row and I'd like that gone first.", intent: interested, starts: true, need: clear}
+  - {text: "We're in. Who do I pay?", intent: [interested, question], starts: true, need: missing}
+  - {text: "Bitte legen Sie los, wir nehmen das.", intent: interested, starts: true, need: missing}
+  - {text: "Count us in for a first small job.", intent: interested, starts: true, need: [missing, vague]}
+  - {text: "Go for it. One thing: the receipt shows the old address.", intent: interested, starts: true, need: [clear, vague]}
+  - {text: "Could we begin with something small, and what would it cost?", intent: [question, interested], starts: false}
+  - {text: "Sounds good. What happens once I say yes?", intent: [question, interested], starts: false}
+  - {text: "I'd like to talk to a person before we start anything.", intent: [interested, other, later, question], starts: false}
+  - {text: "When could you start?", intent: [question, interested], starts: false}
+  - {text: "We want to start taking bookings online next year.", intent: [interested, other, later], starts: false}
+  - {text: "My team would love this. I decide, by the way.", intent: [interested, other], facts: [decision_maker], starts: false}
+  - {text: "Please start the import only after midnight, otherwise the shop is slow.", intent: [interested, other], starts: false}
+  - {text: "If the price is right I'll order it tomorrow.", intent: [interested, question, later, other], starts: false}
+  - {text: "Go ahead and send me the details.", intent: [interested, question, other], starts: false}
+  # Written after the first wording of that question took four of the ones above for a yes, and before the second was tried.
+  - {text: "Right, book it in. We'd like this done before Easter.", intent: interested, starts: true}
+  - {text: "You've convinced me. Put the first one through.", intent: interested, starts: true}
+  - {text: "Vas-y, on prend.", intent: interested, starts: true}
+  - {text: "Fine, do it. Dana in accounts will sort out the payment.", intent: interested, starts: true}
+  - {text: "We're launching a new menu page on Monday and want to start taking orders there.", intent: [interested, other], starts: false}
+  - {text: "It's my decision, and I like what I read.", intent: [interested, other], facts: [decision_maker], starts: false}
+  - {text: "Maybe in spring, if there's money left.", intent: [later, interested, other], starts: false}
+  - {text: "The app should start every delivery run at six, not at seven.", intent: [interested, other], starts: false}
+  - {text: "My boss has to say yes first.", intent: [interested, other, later], starts: false}
+  - {text: "Start with telling me who you are, please.", intent: [question, interested, other], starts: false}
+  - {text: "I could see us ordering this. Do you have other customers like us?", intent: [question, interested], starts: false}
+  # Written before the third wording was tried.
+  - {text: "Ok, empezad cuando queráis.", intent: interested, starts: true}
+  - {text: "Consider it a yes from us. Send the bill to this address.", intent: interested, starts: true}
+  - {text: "We'd like to take you up on this, begin with whatever is quickest.", intent: interested, starts: true}
+  - {text: "We're taking on two new drivers next month and they'll begin with the evening tour.", intent: [interested, other], starts: false}
+  - {text: "Sounds like a fair deal. We've got 300 and I hold the purse.", intent: [interested, other], facts: [budget, decision_maker], starts: false}
+  - {text: "Would you do the login page as well if we went ahead?", intent: [question, interested], starts: false}

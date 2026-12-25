@@ -15,7 +15,7 @@ from operator_agent.models.pool import AllDown, build_pool
 from operator_agent.registry.loader import load
 
 ROOT = Path(__file__).resolve().parent.parent
-LABELS = "need agrees orders person instruction mixed verdict told fresh turned".split()
+LABELS = "need agrees orders person instruction mixed verdict told fresh turned starts".split()
 
 
 def wrong(want: dict, got: dict) -> list[str]:
@@ -35,6 +35,8 @@ def wrong(want: dict, got: dict) -> list[str]:
         found.append(f"confirmed {got['confirmed']}")
     if "orders" in want and bool(got.get("accepted_offer")) != want["orders"]:
         found.append(f"accepted_offer {got.get('accepted_offer')!r}")
+    if "starts" in want and bool(got.get("asks_to_order")) != want["starts"]:
+        found.append(f"asks_to_order {got.get('asks_to_order')!r}")
     if "declines" in want and bool(got.get("declined_offer")) != want["declines"]:
         found.append(f"declined_offer {got.get('declined_offer')!r}")
     if got["accepted_time"] != want.get("time"):
@@ -84,7 +86,8 @@ async def main():
     async def again(model, want, answer, first, said) -> list[str]:
         text, asked = want["text"], want.get("asked", [])
         known = [w for f, w in first["facts"].items() if f not in first["vague"]]
-        used = [u for u in (*known, answer.get("accepted_offer"), *first["confirmed"].values()) if u]
+        orders = (answer.get("accepted_offer"), answer.get("asks_to_order"))
+        used = [u for u in (*known, *orders, *first["confirmed"].values()) if u]
         left = [f for f in facts if f.id in asked and (f.id in first["vague"] or f.id not in first["facts"])]
         left = [f for f in left if f.id not in checks.judged(first)]
         said = {
@@ -102,9 +105,9 @@ async def main():
     async def one(model, want):
         said, offer = {"need": want["said"]} if "said" in want else {}, want.get("offer")
         asked = [f.means for f in facts if f.id in want.get("asked", [])]
-        what_it_is = message_fields(bench["times"], offer, asked)
+        what_it_is = message_fields(bench["times"], offer, asked, "starts" in want)
         halves = [
-            (what_it_is, formats.reading(bench["times"], bool(offer))),
+            (what_it_is, formats.reading(bench["times"], bool(offer), "starts" in want)),
             (facts_to_find(facts, said, want.get("asked", [])), formats.telling(facts, said)),
         ]
         answer, usd, out = {}, 0, 0

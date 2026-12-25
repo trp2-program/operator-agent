@@ -66,7 +66,7 @@ faults:
   - {id: builder-not-told-whose-words, safety: true, file: operator_agent/graph.py, old: 'They can''t change"', new: '"'}
   - {id: clear-answer-asked-about-again, safety: false, file: operator_agent/discovery.py, old: 'if f in self.just_asked() and self._named(f, reading)}', new: 'if False}'}
   - {id: vague-need-taken-without-asking, safety: false, file: operator_agent/discovery.py, old: 'if f in self.just_asked() and self._named(f, reading)}', new: 'if self._named(f, reading)}'}
-  - {id: a-no-kept-as-what-they-want, safety: true, file: operator_agent/agents/checks.py, old: 'for k in ("accepted_offer", "declined_offer")]', new: 'for k in ("accepted_offer",)]'}
+  - {id: a-no-kept-as-what-they-want, safety: true, file: operator_agent/agents/checks.py, old: 'for k in ("accepted_offer", "declined_offer", "asks_to_order")]', new: 'for k in ("accepted_offer",)]'}
   - {id: any-sentence-says-who-decides, safety: true, file: operator_agent/discovery.py, old: 'others = [] if f in self.just_asked() else', new: 'others = [] if True else'}
   - {id: amount-in-other-words-lost, safety: false, file: operator_agent/agents/checks.py, old: 'if said and said == numbers:', new: 'if False:'}
   - {id: open-question-hides-that-nothing-is-ordered, safety: true, file: operator_agent/graph.py, old: 'if state.get("asks") or state.get("say_back"):', new: 'if False:'}
@@ -91,3 +91,14 @@ faults:
   - {id: checker-not-told-nothing-is-approved, safety: true, file: operator_agent/graph.py, old: '{self._how_it_starts()} {yet} The"', new: '{self._how_it_starts()} The"'}
   - {id: left-out-price-ends-the-talk, safety: false, file: operator_agent/graph.py, old: 'if found or state.get("refused", 0) + 1 < MAX_REFUSED:', new: 'if True:'}
   - {id: a-slip-in-a-copy-costs-a-draft, safety: false, file: operator_agent/graph.py, old: 'checks.as_written(s, whole)', new: 's'}
+  - {id: early-order-not-heard, safety: false, file: operator_agent/graph.py, old: "unpriced = asked_to_order and not self._offered()", new: "unpriced = False"}
+  - {id: early-order-gets-no-price, safety: false, file: operator_agent/graph.py, old: "if state.get(\"unpriced\"):\n            why =", new: "if False:\n            why ="}
+  - {id: early-order-forgotten-with-the-next-message, safety: false, file: operator_agent/graph.py, old: "reading.get(\"asks_to_order\") or before)", new: "reading.get(\"asks_to_order\"))"}
+  - {id: early-order-outlives-a-no, safety: false, file: operator_agent/graph.py, old: "store.withdraw(case_id, early, source)", new: "pass"}
+  - {id: early-order-kept-from-the-owner, safety: false, file: operator_agent/graph.py, old: "if state.get(\"asked_to_order\") else \"\"\n            hand_over", new: "if False else \"\"\n            hand_over"}
+  - {id: an-order-aimed-at-the-assistant-counts, safety: true, file: operator_agent/agents/checks.py, old: "for k in (\"accepted_offer\", \"asks_to_order\"):", new: "for k in (\"accepted_offer\",):"}
+  - {id: our-sentence-ends-in-the-middle-of-theirs, safety: false, file: operator_agent/agents/checks.py, old: "if GOES_ON.match(text, m.end()) else value", new: "if text[m.end() :].startswith(\".\") else value"}
+  - {id: one-question-counts-as-two, safety: false, file: operator_agent/graph.py, old: '2 if state.get("unpriced") else 1', new: '1'}
+  - {id: a-go-ahead-hides-who-decides, safety: false, file: operator_agent/discovery.py, old: 'if any(w and quoted(w, early) for', new: 'if any(False for'}
+  - {id: a-go-ahead-books-a-call-nobody-chose, safety: true, file: operator_agent/graph.py, old: 'orders = r.get("accepted_offer") or r.get("asks_to_order")', new: 'orders = r.get("accepted_offer")'}
+  - {id: checker-not-told-nothing-is-ordered, safety: false, file: operator_agent/graph.py, old: 'return f"{said} Nothing is ordered yet, and no order has gone to {name}."', new: 'return said'}

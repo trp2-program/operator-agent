@@ -561,13 +561,13 @@ def with_line(text: str, line: str) -> str:
 
 
 def unsigned(text: str, owner: str) -> str:
-    """Code adds the signature, so a name the writer put at the end would sign for the owner."""
+    """Code adds the signature, so any name the writer put at the end is wrong, and may be made up."""
     names = "|".join(re.escape(n) for n in {owner, owner.split()[0]})
-    signed = (
-        rf"(?:\n\s*(?:best|thanks|regards|kind regards|best regards|sincerely|cheers),?)?"
-        rf"(?:\n\s*[-\u2013\u2014]*|\s[-\u2013\u2014]+)\s*(?:{names})\s*$"
-    )
-    return re.sub(signed, "", text.rstrip(), flags=re.I)
+    bye = r"(?:\n\s*(?:best|thanks|regards|kind regards|best regards|sincerely|cheers),?)?"
+    signed = rf"{bye}(?:\n\s*[-\u2013\u2014]*|\s[-\u2013\u2014]+)\s*(?:{names})\s*$"
+    word = r"[^\W\d_a-z][\w'\u2019-]+"
+    anybody = rf"(?<=[.?!]){bye}\s*\n\s*[-\u2013\u2014]*\s*(?-i:{word}(?: {word}){{0,2}})\s*$"
+    return re.sub(anybody, "", re.sub(signed, "", text.rstrip(), flags=re.I), flags=re.I)
 
 
 def fill(text: str, known: dict[str, str]) -> str:

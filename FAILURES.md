@@ -771,3 +771,9 @@ In the third practice run the market's owner answered our question about unwritt
 **Broke:** a customer who needs something we don't have got our "no" together with times for a call.
 **Cause:** once a closed case can open again, a need we can't meet comes to the planner like any other message, and the planner offers times when nothing is missing.
 **Fix:** a message that ends a case gets no sales offer (PILOT-08).
+
+## F98. A message was signed by somebody who doesn't exist (25 Dec 2026)
+
+**Broke:** in a rehearsal with real models, a mail to a customer ended with the name of a person nobody has. The other 5,933 messages we ever sent have no such name.
+**Cause:** the writer made up a signature. Code took only the owner's name off the end, and the claim checker sees no claim in a name.
+**Fix:** code takes any name off that stands alone at the end of a draft, whoever's it is.

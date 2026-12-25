@@ -133,3 +133,4 @@ faults:
   - {id: a-person-left-out-opens-the-case-again, safety: true, file: operator_agent/graph.py, old: 'if store.person(person)["contact"] == "contactable":', new: 'if True:'}
   - {id: a-call-at-a-time-they-ruled-out, safety: false, file: operator_agent/agents/checks.py, old: 'and WHEN.search(whole(call, text)):', new: 'and False:'}
   - {id: two-words-of-an-inside-rule-are-told, safety: true, file: operator_agent/agents/checks.py, old: '>= 3 or _pairs(s, free) & pairs for', new: '>= 3 for'}
+  - {id: somebody-made-up-signs, safety: false, file: operator_agent/agents/checks.py, old: 'return re.sub(anybody, "", re.sub(signed, "", text.rstrip(), flags=re.I), flags=re.I)', new: 'return re.sub(signed, "", text.rstrip(), flags=re.I)'}

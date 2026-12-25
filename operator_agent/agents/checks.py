@@ -318,6 +318,21 @@ def unread(text: str, used: Iterable[str], answering: bool = False) -> list[str]
     return [s for s in said if not any(quoted(u, s) or quoted(s, u) for u in used)]
 
 
+def half_read(text: str, used: Iterable[str]) -> list[str]:
+    """What the quotes leave out of a sentence they are from, where it could still tell something."""
+    found = []
+    for s in sentences(text):
+        took = [u for u in used if quoted(u, s)]
+        if not took or s.endswith("?"):
+            continue
+        rest = _ascii(s)
+        for u in sorted(took, key=len, reverse=True):
+            rest = _cut_out(u, rest, " , ")
+        parts = (p.strip(" .,;:!?\"'") for p in PART.split(rest))
+        found += [p for p in parts if len(p.split()) > 3 or re.search(r"\d", p)]
+    return found
+
+
 MYSELF = re.compile(r"\b(?:i|me|my|mine|myself|we|us|our|ours|ourselves)\b", re.I)
 
 
@@ -344,13 +359,17 @@ def stated(answer: str | dict | None) -> str | None:
     return None if answer["who"] == "not_said" else answer["words"]
 
 
+def _cut_out(quote: str, text: str, by: str) -> str:
+    for piece in filter(None, (p.strip(" .,;:!?\"'") for p in re.split(r"\.{3}|\n", _ascii(quote)))):
+        text = re.sub(r"\s+".join(map(re.escape, piece.split())), by, text, flags=re.I)
+    return text
+
+
 def _without(fact: str | None, told: str) -> str | None:
     """Their words minus the part that isn't theirs to decide, so it can't travel on inside a fact."""
     if not fact or not told or not quoted(told, fact):
         return fact
-    rest = _ascii(fact)
-    for piece in filter(None, (p.strip(" .,;:!?\"'") for p in re.split(r"\.{3}|\n", _ascii(told)))):
-        rest = re.sub(r"\s+".join(map(re.escape, piece.split())), "", rest, flags=re.I)
+    rest = _cut_out(told, _ascii(fact), "")
     rest = re.sub(r"[\s,;:]*(?:\b(?:and|but)\b)?[\s,;:.]*$", "", rest).strip()
     return rest if len(rest.split()) > 2 else None
 
@@ -657,7 +676,7 @@ def sentences(text: str) -> list[str]:
 NAME = re.compile(r"(?<=[\w,;:)] )[A-Z][\w+#.-]*\w")
 
 
-PART = re.compile(r"[,;]|:(?!\d)|\s[–—-]\s|\b(?:and|but)\b")
+PART = re.compile(r"[,;:](?!\d)|\s[–—-]\s|\b(?:and|but)\b")
 SAYS_NO = re.compile(r"\b(?:not(?! only| just)|cannot|never|outside)\b|n['’]t\b", re.I)
 
 

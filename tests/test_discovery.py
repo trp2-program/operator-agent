@@ -475,6 +475,40 @@ async def test_the_second_look_shows_only_what_is_still_unread(folder):  # noqa:
     assert json.loads(w.case["facts"])["need"] == NEED
 
 
+@pytest.mark.req("DISC-02")
+@pytest.mark.parametrize(
+    ("sentence", "quote", "left"),
+    [
+        (
+            "There's 700 euros left for it and Kim signs it off.",
+            "Kim signs it off",
+            ["There's 700 euros left for it"],
+        ),
+        ("Kim signs it off, and we put aside $2,000.", "Kim signs it off", ["we put aside $2,000"]),
+        ("Kim signs it off, thanks a lot.", "Kim signs it off", []),
+        ("Kim signs it off and what would you need from us?", "Kim signs it off", []),
+        (
+            "The labels print twice, and it has to stop before May.",
+            "The labels print twice ... before May",
+            ["it has to stop"],
+        ),
+        ("The labels print twice, we lose an hour every day.", "nobody said this", []),
+    ],
+)
+def test_a_quote_reads_only_its_own_part_of_a_sentence(sentence, quote, left):
+    assert checks.half_read(sentence, [quote]) == left
+
+
+@pytest.mark.req("DISC-02")
+async def test_what_stands_beside_a_quote_in_one_sentence_gets_a_second_look(folder):  # noqa: F811
+    w = world(folder, [read(need=NEED, decision_maker="I sign for it")], [says("Would [[time:1]] suit you?")])
+    w.pool.second = {"facts": {"budget": "There's 700 euros left"}}
+    await w.hear(f"{NEED}. There's 700 euros left and I sign for it.")
+    [again] = [m[1]["content"] for r, m in w.pool.calls if r == "reader" and "Look again" in m[1]["content"]]
+    assert "<message>\nThere's 700 euros left\n</message>" in again
+    assert json.loads(w.case["facts"])["budget"] == "There's 700 euros left"
+
+
 @pytest.mark.req("DISC-01")
 @pytest.mark.parametrize(
     ("says_it", "ordered", "said_back"),

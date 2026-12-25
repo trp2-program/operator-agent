@@ -1,5 +1,5 @@
 id: sales-review
-version: 1
+version: 2
 status: live
 goal: Book calls about a backlog readiness review with software agencies
 subject: company and product
@@ -12,7 +12,7 @@ facts:
     ask: what goes wrong today when they plan or build from their backlog
     confirm: true
   - {id: backlog_size, kind: amount, means: how many items wait in their backlog}
-  - {id: budget, kind: amount, means: the money they can spend on this}
+  - {id: budget, kind: money, means: the money they can spend on this}
   - {id: decision_maker, kind: person, means: who decides or signs off on this}
   - {id: timeline, means: when they want it}
 discovery: {at_once: 2, each: 3, questions: 8}

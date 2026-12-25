@@ -70,7 +70,7 @@ def put(store: Store, scope: str, subject: str, key: str, text: str | None, **ho
 
 def meaning(store: Store, company: str, kind: str, text: str, person: str | None):
     """What two statements are compared by: the amounts, the person meant, or the words. None: can't tell."""
-    if kind == "amount":
+    if kind in ("amount", "money"):
         return frozenset(re.findall(r"\d+", text.replace(",", ""))) or None
     if kind == "person":
         rows = store.db.execute(

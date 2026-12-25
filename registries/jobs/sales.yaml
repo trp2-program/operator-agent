@@ -1,5 +1,5 @@
 id: sales
-version: 9
+version: 10
 status: live
 goal: Book qualified calls with small software teams, then pilots
 subject: company and product
@@ -17,7 +17,7 @@ facts:
   - {id: stack, means: what their app is built with}
   - {id: team_size, kind: amount, means: how many people build it}
   - {id: change_volume, kind: amount, means: how many changes they make or have waiting}
-  - {id: budget, kind: amount, means: the money they can spend on this}
+  - {id: budget, kind: money, means: the money they can spend on this}
   - {id: decision_maker, kind: person, means: who decides or signs off on this}
   - {id: timeline, means: when they want it}
 # per person: at most this many questions in one message, for each fact, and in all

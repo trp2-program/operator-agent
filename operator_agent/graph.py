@@ -482,7 +482,10 @@ class _Run:
         order = reading.get("asks_to_order")
         if not order or not checks.names_deal(order, text, self.product.deal()):
             return reading
-        return {**reading, "asks_to_order": None, "accepted_offer": order, "knows_price": True}
+        price, known = next(iter(checks.cash(checks.whole(order, text)))), json.loads(self.case["facts"])
+        has = {f.id: price.rstrip(".,") for f in self.job.facts if f.kind == "money" and f.id not in known}
+        yes = {"asks_to_order": None, "accepted_offer": order, "knows_price": True}
+        return {**reading, **yes, "facts": has | reading["facts"]}
 
     def _about_price(self, reading: dict, text: str) -> dict:
         """A yes to a lower price is none to ours."""
@@ -537,7 +540,8 @@ class _Run:
         sure = [w for f, w in reading["facts"].items() if f not in unsure and not checks.quoted(w, early)]
         offer = (answer.get(k) for k in ("accepted_offer", "declined_offer"))
         used = [*sure, *offer, *reading["confirmed"].values()]
-        unread = checks.unread(text, [u for u in used if u], bool(asked or find.just_asked()))
+        used = [u for u in used if u]
+        unread = checks.unread(text, used, bool(asked or find.just_asked())) + checks.half_read(text, used)
         if not (left or asked) or not unread:
             return reading
         fields = "Look again. " + facts_to_find(left, asked, find.just_asked())

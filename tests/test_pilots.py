@@ -968,6 +968,24 @@ async def test_an_order_at_our_price_stands_beside_other_answers_and_a_second_ye
     assert len(orders(w)) == 1
 
 
+@pytest.mark.req("PILOT-10")
+@pytest.mark.parametrize("before", [None, "We have $900"])
+async def test_who_orders_at_our_price_is_not_asked_what_they_can_spend(folder, before):  # noqa: F811
+    back = f"You told us: {NEED}, right?"
+    order = read("interested", need=NEED, decision_maker={"who": "writer", "words": "I decide"})
+    pool = ScriptedPool(
+        reader=[order | {"asks_to_order": NAMED}],
+        conversation=[{"text": back, "says_back": {"need": back}}],
+    )
+    w = pilot_world(folder, pool)
+    if before:
+        w.store.update_case("case-northwind", facts={"budget": before})
+    await w.hear(f"{NEED}. I decide. {NAMED}.")
+    assert json.loads(w.case["facts"])["budget"] == (before or "$250")
+    [step] = [s["reason"] for s in w.store.logged("step") if s["agent"] == "code:decide"]
+    assert step["asks"] == []
+
+
 def listed(w, names):
     how = {"kind": "person", "source": "crm", "trust": "own_record", "person": None}
     memory.learn(w.store, "northwind", "decision_maker", names, **how)

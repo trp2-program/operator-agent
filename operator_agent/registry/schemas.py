@@ -216,7 +216,7 @@ class Fact(Entry):
 
     id: str
     means: str
-    kind: Literal["amount", "person", "words"] = "words"
+    kind: Literal["amount", "money", "person", "words"] = "words"
     clear: dict[str, str] = {}
     ask: str | None = None
     narrow: str = (

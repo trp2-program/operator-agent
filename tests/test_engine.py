@@ -398,20 +398,19 @@ async def test_an_end_state_needs_its_proof_and_cancels_what_still_waits(store, 
     else:
         store.add_evidence("c1", "refusal" if end == "declined" else "handover", "msg-9")
 
-    waiting = request_effect(
-        store,
-        reg,
-        "send-reply",
-        {"person": "dana", "answered": "msg-3", "text": "Hi."},
-        case_id="c1",
-        actor="conversation",
-        flags=frozenset({"checker_unsure"}),
+    answer = {"person": "dana", "answered": "msg-3", "text": "Hi."}
+    nudge = {"person": "dana", "campaign": "late", "step": 0, "text": "Hello."}
+    reply, follow_up = (
+        request_effect(store, reg, effect, p, case_id="c1", actor="x", flags=frozenset({"checker_unsure"}))
+        for effect, p in (("send-reply", answer), ("send-message", nudge))
     )
     move_case(store, reg, "c1", end, actor="engine")
     case = store.case("c1")
     assert case["end_state"] == end and json.loads(case["proof"])["ref"] and case["next_due"] is None
-    assert store.item(waiting["key"])["status"] == "cancelled"
-    assert store.items("draft", "waiting", "ready", case_id="c1") == []
+    assert store.item(follow_up["key"])["status"] == "cancelled"
+    goes_on = end in ("call_booked", "pilot_ordered")
+    left = [i["key"] for i in store.items("draft", "waiting", "ready", case_id="c1")]
+    assert left == ([reply["key"]] if goes_on else []), "an answer they wait for survives a booked call"
 
 
 @pytest.mark.req("WORK-08")

@@ -73,7 +73,8 @@ def _why_not(store: Store, reg: Registry, case, to: str) -> str | None:
 
 
 def move_case(store: Store, reg: Registry, case_id: str, to: str, *, actor: str):
-    """Makes the move, or refuses and logs why. An end state also cancels what still waits for the case."""
+    """Makes the move, or refuses and logs why. An end cancels what still waits for the case: all of it, or
+    only the messages nobody asked for when the case can go on from there."""
     case = store.case(case_id)
     if why := _why_not(store, reg, case, to):
         store.log("case.refused", {"case": case_id, "to": to, "actor": actor, "why": why})
@@ -86,6 +87,8 @@ def move_case(store: Store, reg: Registry, case_id: str, to: str, *, actor: str)
             fields |= {"end_state": to, "next_due": None}
             fields["proof"] = {"kind": end.proof, "ref": proof(store, reg, case, end.proof)}
             for item in store.items(*(s for s in OPEN if s != "unknown"), case_id=case_id):
+                if not end.final and item["contact"] != "outreach":
+                    continue
                 store.move(item["key"], "cancelled", reason=f"the case ended as {to}")
                 for a in store.approvals(item["key"], open_only=True):
                     store.mark_approval(a["id"], decision="void", decided_at=store.now())

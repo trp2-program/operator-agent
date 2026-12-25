@@ -199,7 +199,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | WORK-05 | A fact nobody has given | A decision needs it | It stays unknown, and is asked for | T, E | M3 |
 | WORK-06 | A hand-over to the owner | It is made | It has a reason | T, E | M3 |
 | WORK-07 | A run has ended | Every prospect is checked | Every reachable prospect is in an end state its market entry allows, reached by allowed steps. Pending counts only if that entry allowed it before the run, and it has a next step with a due time. In a market with no such entries, each unfinished prospect is reported as unfinished, with the reason | T, E | M3 |
-| WORK-08 | A case | It moves to an end state | The record that proves the end state exists (a booking id for a call, an order id for a pilot, the opt-out or hand-over record), and the case's waiting outbox items are cancelled | T | M2 |
+| WORK-08 | A case | It moves to an end state | The record that proves the end state exists (a booking id for a call, an order id for a pilot, the opt-out or hand-over record), and what still waits for the case is cancelled. When the case can go on from there, as after a booked call, only messages nobody asked for are | T | M2 |
 | WORK-09 | Answers of the owner's people that no model can sort | The interview ends | Rules from the other answers count as always. These answers are kept word for word as rules, so an order they are about shows them to the owner. An interview that was set aside holds up what it is about | T | M4 |
 
 ## Goal, waking and learning

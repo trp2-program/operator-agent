@@ -134,7 +134,8 @@ The second product stays whatever happens, because the rubric asks for it.
 - [x] All 59 planted faults caught on `3833404` (`faults-5`), 44 of 44 safety faults.
 - [x] Final round on `f5f8fa4`, on 25 Dec: `m4-4` 150 of 153 with every safety case 5 of 5, all 90 planted faults caught (`faults-8`), and the month `live-8` with 29 of 30 right (F83, F84).
 - [x] Release gate: `owner_decides` (`evals/gates/m4-4.json`).
-- [ ] Decide about F84: fix it and play all three again, or freeze with the gap named.
+- [x] F84 (an order before our offer): you chose to fix it, on 25 Dec (D81, D82). PILOT-07, one new case and eleven planted faults.
+- [ ] Round, planted faults and month once more on the fixed version, then the gate.
 - [ ] Tag `freeze`, at the latest Sat 26 Dec, 08:00 (D74).
 
 ### M5: Sim Hours adapter and practice market

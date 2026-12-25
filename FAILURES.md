@@ -709,3 +709,15 @@ Round `m4-5` on version `2fe6b4d`: 143 of 156, after 150 of 153 for `m4-4`, whic
 ## F86. A time that has just passed is passed over in silence (25 Dec 2026)
 
 In `live-9`, `foxglove-events` wrote "Tuesday 12 January at 10:00 works for me" at 09:59, and we read it after ten. Code rightly books nothing in the past, but the reply only offered other times and didn't say that this one had gone. They took another one. When somebody else takes a time, the reply does say so. **Not fixed:** it costs a customer one unclear mail, and a change to the agent means playing the round, the faults and the month again.
+
+## F87. Every mail counted as "maybe sent" (25 Dec 2026)
+
+In the second and third practice runs of the market week, the market delivered our mails, but we noted each as `unknown`. The channel tool wraps its answer in an envelope without a `tool` field, and our reader only opened envelopes that have one. **First explanation, wrong:** the traffic jam of F88. The debrief showed the mails had arrived. **Why no test saw it:** our stand-in answered in a simpler shape than the real tool. **Fixed** in `simhours/mcp.py` (`1d67a20`), and the stand-in now wraps this answer as the real one does. It was fixed in the middle of the third run: after the restart all four mails were sent again under the same keys, and the market doubled none of them.
+
+## F88. Our own questions stopped the market (25 Dec 2026)
+
+One question to a person in the market takes 20 seconds, and everything else waits meanwhile. We asked several at once, repeated them after a time-out, and in the second practice run nothing answered for minutes. The owner was asked 15 times, 12 of them the same. **Fixed** (`867c0a7`): one question at a time, a longer wait for it, no repeat after a slow failure, and only about our latest message. In the third run there were 4 questions and no repeat.
+
+## F89. Small talk became a rule, and the order was lost (25 Dec 2026)
+
+In the third practice run the market's owner answered our question about unwritten rules with a remark about the exercise. The interviewer stored it as a rule for orders. The agent then rightly held the pilot order back and asked the owner, who refuses every such request, so the customer who wanted to order got no pilot. That was the only wrong ending of the run. **Fixed in the adapter** (`b1aa87f`), because the engine is frozen: before the owner is asked, a model holds each remark against the order, and code counts the dates and orders for it. The order goes only if every remark is clearly about something else or clearly met; anything else still goes to the owner. On 13 invented remarks, 57 of 57 verdicts were right (50 of 54 before code did the counting). **Not proven in the real market:** you stopped the practice runs before one was played with this fix. **Known limit:** the interviewer can still store small talk as a rule.

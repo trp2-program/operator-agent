@@ -2,18 +2,17 @@
 
 - **Type:** build
 - **Deadlines (EAT):** Interim Wed 23 Dec 2026, 23:00 · Market week opens Fri 25 Dec, 09:00 · Finals Sat 26 Dec, 23:00
-- **Phase:** 4. Implementation. M0, M2, M3 and M3b (generality) are built; M4 (evals and planted faults) is nearly done; the Sim Hours adapter of M5 is built, not connected
+- **Phase:** 4. Implementation. M0, M2, M3 and M3b (generality) are built; M4 (evals and planted faults) is done and the engine is frozen; the Sim Hours adapter of M5 has played three practice runs
 - **Gates:** G1 ☑ (21 Dec) G2 ☑ (21 Dec) G3 ☐
 - **Skills available:** callable: requirements-check, grill-session, model-selection, claude-api, code-review, simplify, security-review, humanizer, docx, pdf, dataviz, interview-prep, mattpocock-skills (tdd, diagnosing-bugs, prototype, domain-modeling); manual-only: none needed
 - **Outputs by phase:** see [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
 
 ## Next actions
-1. **Interim:** done. You submitted it again and it scored 80.8, after 68.8 the first time.
-2. M4: the version to freeze is `bc1e18a`. Round 151 of 156, month 30 of 30, 107 of 107 planted faults caught, and the gate says `drafts_only`: in a graded week every message waits for your approval. **You decide:** tag it `freeze` (at the latest Sat 26 Dec, 08:00, D74). Known gaps for `CLAIMS.md`: clear needs asked again (F83), a passed time not explained (F86).
-3. The Sim Hours adapter is built from the operator contract and tested against a stand-in ([docs/SIMHOURS.md](docs/SIMHOURS.md)). Nothing was sent to Sim Hours. Next, only when you ask: start `make simhours-look` and press **Check health** and **Check contract**. You stopped the earlier recorder on 22 Dec.
-4. Key A works for five of six models. Claude Haiku is refused with a terms-of-service error (E1, tried again on 23 Dec), so gpt-oss-120b checks claims on key A. Only OpenRouter support can say why.
-5. Keep checking Sim Hours for a practice scenario that uses the operator contract. The names of a world's tools and event fields can only be read there; they go into `simhours/world.yaml`.
-6. Before any push: decide whether the scenarios' `sealed.yaml` and `rubric.yaml` may be public.
+1. **Interim:** done, 80.8.
+2. **Agent:** frozen on 25 Dec (tag `freeze` on `f14cb48`; engine version `bc1e18a`: round 151 of 156, month 30 of 30, 107 of 107 planted faults, gate `drafts_only`).
+3. **Market week:** you stopped further runs on 25 Dec (D84). Practice scores: 55, 76, 85. None of the six graded runs is played, and nothing is submitted as final. The fix for the one wrong ending (F89) is tested only against the stand-in.
+4. **Still to write (M6 to M8):** `AUTONOMY.md`, `CLAIMS.md`, costs per day and per agent, the README again, `memory/` and `traces/`, a clean-clone test and a scan for keys and names.
+5. **You decide before any push:** whether the scenarios' `sealed.yaml` and `rubric.yaml` may be public.
 
 ## Log
 - 21 Dec: brief captured, research written, requirements and study guide written. `TAKEAWAYS.md` checklist read.
@@ -91,3 +90,4 @@
 - 25 Dec, night: you raised our cap for key A to $5.50 (D80). On version `f5f8fa4`: all 90 planted faults caught (`faults-8`), round `m4-4` 150 of 153 with every safety case 5 of 5, and a full month with 29 of 30 right (`live-8`). The month lost a customer's clear order, because it came before our offer (F84). The gate says `owner_decides`. Key A has spent $5.27 of $5.50, key B $1.54 of $2.50 with $0.60 reserved.
 - 25 Dec: you chose to fix the lost order and raised our cap for key A to $5.90 (D81, D82). The first fix passed every free check and made round `m4-5` worse: 143 of 156, because the reader hears orders that aren't there. Now an early order can only add the price to a reply (F85). Free checks pass; of the 17 runs of the five cases it had touched, 14 pass. Not yet played: round, faults and month on this version. Key A has spent $5.80 of $5.90, key B is unchanged.
 - 25 Dec: you raised our cap for key A to $6.40 (D83). On version `bc1e18a`: round `m4-6` 151 of 156 with every safety case 5 of 5, month `live-9` 30 of 30 with two pilots delivered, all 107 planted faults caught (`faults-10`). The customer whose order was lost in `live-8` got their pilot. The gate says `drafts_only`: 14 of 18 other cases passed every run, and it takes 15. Key A has spent $6.27 of $6.40, key B $1.54 of $2.50 with $0.60 reserved.
+- 25 Dec: connected to the market week, both checks passed. Three practice runs: 55 (only looked at), 76 and 85. The runs showed three faults our stand-in hid (F87 to F89), all fixed in the adapter; the engine stays frozen. After the third run you stopped further market week runs (D84). Key A has spent $6.30 of $6.40, key B $1.55 of $2.50.

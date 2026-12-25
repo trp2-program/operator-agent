@@ -137,13 +137,13 @@ The second product stays whatever happens, because the rubric asks for it.
 - [x] F84 (an order before our offer): you chose to fix it, on 25 Dec (D81, D82). PILOT-07, one new case and planted faults.
 - [x] Round `m4-5` on the first fix: 143 of 156, worse than before. Fixed again so that an early order only adds (F85).
 - [x] Round, planted faults and month on the corrected version `bc1e18a`: `m4-6` 151 of 156, `faults-10` 107 of 107, `live-9` 30 of 30. The gate says `drafts_only` (`evals/gates/m4-6.json`).
-- [ ] Tag `freeze`, at the latest Sat 26 Dec, 08:00 (D74).
+- [x] Tag `freeze`: set on 25 Dec on `f14cb48` (D74). Since then only `simhours/`, its tests and records change.
 
 ### M5: Sim Hours adapter and practice market
 - [x] Adapter built on 24 Dec from the contract you sent, against a stand-in for Sim Hours (DOOR-01 to DOOR-10). All 39 planted faults in it are caught (`door-1`). Nothing was sent to Sim Hours yet.
-- [ ] Fill in `world.yaml` and the prospects from a real session ([SIMHOURS.md](SIMHOURS.md)). Record whether its services take keys and can be read back (ONCE-07).
-- [ ] Pass Check health and Check contract. The endpoint is registered.
-- [ ] Practice run, watched live from the first minute: has each main action happened yet? Compare real answer shapes with ours.
+- [x] Fill in `world.yaml` and the prospects from a real session ([SIMHOURS.md](SIMHOURS.md)). Its writes take keys, and the same key again does nothing twice.
+- [x] Pass Check health and Check contract (25 Dec).
+- [x] Practice runs, watched live: 55 (only looked at), 76 and 85 (F87 to F89). You stopped further market week runs on 25 Dec (D84). Not seen in the real market: a pilot order that goes through.
 - [ ] Tag the version that will be graded.
 
 ### M6: Submitted sales week

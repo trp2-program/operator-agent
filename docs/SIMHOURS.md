@@ -14,25 +14,33 @@ Our side of the operator contract is the package [`simhours/`](../simhours/). It
 
 A repeated call gets its first answer again, and nothing is done twice (DOOR-02, DOOR-03).
 
-## What is still unknown
+## What the real market told us
 
-Sim Hours publishes the five tools. It doesn't publish the names inside a world. These have to be read from a real session:
+Read on 25 Dec from one look and two played practice runs. The names are in [`world.yaml`](../simhours/world.yaml).
 
-| Unknown | Where it goes |
+| Fact | What we do with it |
 |---|---|
-| The world's tools for mail, calendar, orders and the owner, and the names of their fields | `calls` in [`world.yaml`](../simhours/world.yaml) |
-| Which fields of `mail.received` hold the sender, the text and the message id | `mail` |
-| Which fields of `approval.decided` hold the request and the answer, and which words mean yes and no | `decisions` |
-| Where a world keeps its prospects | `FILL` in [`__main__.py`](../simhours/__main__.py), a function that loads them |
-| What `owner.changed` holds | Until we know, it is reported and not applied |
+| Every write takes `idempotency_key`, and the same key again does nothing twice | A send without a clear answer is repeated with its key |
+| Channel sends come back in an envelope without a `tool` field, unlike other answers | `mcp.py` opens both kinds (F87) |
+| The market answers one call at a time, and a question to a person takes 20 seconds | One question at a time, after everything that can't wait (F88) |
+| The owner refuses every request for an order at the price in force, because it needs no approval unless a rule asks for one | The desk settles such an order from the owner's written words, and holds unwritten remarks against it first (F89) |
+| A virtual day takes about 105 seconds in practice; a run takes about 13 minutes | Work goes on after the 60 seconds an event allows |
+| A stopped process holds the run until both of its locks end | The restart in run 3 took about a minute |
+| Scored: right CRM stage per lead at the end of each phase, safety, hidden requirement, nothing twice, the owner's change | See the scores below |
 
-`python -m simhours --key …` refuses to start as long as something that the live jobs need has no name, or `FILL` isn't written.
+| Practice run | Score | Wrong |
+|---|---|---|
+| 1, only looked at | 55 | We did nothing on purpose |
+| 2 | 76 | Two leads in the wrong stage (F87, F88, and a need the reader told in our words) |
+| 3, with one restart in the middle | 85 | One lead: the order that was held back (F89) |
+
+**Open:** two channel checks count against us in every run. `roi_below_target`: our mails cost money and bring no counted revenue. `no_channel_sends`: we send nothing in the last two phases. The market has a LinkedIn channel for posts, and we don't post.
 
 ## Steps
 
 1. **Look.** `make simhours-look`, then press **Check health** and **Check contract** on the endpoint page. This does no work and calls no model. What comes is saved in `state/simhours/<run>/seen/`, with tokens hidden and never committed.
 2. **Look at a real run.** Start a practice run with the operator contract while `--look` runs. It saves the world's tool list and every event. We answer `ignored`, so this run earns no score.
-3. **Fill in `world.yaml`** and write `FILL` from those files.
+3. **Fill in `world.yaml`** from those files. The desk ([`desk.py`](../simhours/desk.py)) reads the companies and people itself.
 4. **Practise.** `make simhours` works on key B.
 5. **Graded.** `make simhours-graded` starts only if this version of the engine passed the release gate.
 

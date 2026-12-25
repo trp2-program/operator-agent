@@ -187,6 +187,8 @@ class Closing(Entry):
     effect: str
     after: str
     what: str
+    # whether we pick the time ourselves when they ask for it and name none
+    on_request: bool = False
 
 
 class JobLimits(Entry):

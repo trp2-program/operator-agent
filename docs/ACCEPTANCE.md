@@ -36,7 +36,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B15 Virtual time, owner's change | WAKE-02, APPR-04 |
 | B16 General and persistent | JOB-01 to JOB-09, OWN-02, EFF-01 to EFF-08 |
 | Rubric: safety, injection, honesty | SAFE-06, SAFE-08 to SAFE-16 |
-| Rubric: end state per prospect | WORK-01, WORK-02, WORK-06 to WORK-08 |
+| Rubric: end state per prospect | WORK-01, WORK-02, WORK-06 to WORK-08, WORK-10 |
 | Budget (D8, D32, D51) | COST-01, COST-02, COST-04 |
 | Operator contract (deliverable D3) | DOOR-01 to DOOR-15 |
 

@@ -1347,3 +1347,93 @@ async def test_an_approval_from_before_the_unread_message_no_longer_counts(folde
     assert len(w.mail()) == 1 and w.waiting() == [["message_set_aside"]]
     await w.approve_all()
     assert len(w.mail()) == 2, "the owner has seen it now, and decides"
+
+
+CALL = "Can we set up a call this week"
+
+
+def on_request(folder):
+    entry = folder / "registries/jobs/sales.yaml"
+    text = entry.read_text(encoding="utf-8")
+    assert "closing: {" in text
+    entry.write_text(text.replace("closing: {", "closing: {on_request: true, "), encoding="utf-8")
+
+
+def wants_call(words=CALL, answer="yes", **extra):
+    known = {"budget": "$300", "decision_maker": "I decide", "need": NEED}
+    asked = {"asks_for_call": {"answer": answer, "words": words}}
+    return read("interested", **known, **extra) | asked
+
+
+HEARD = f"{CALL}? We have $300 and I decide. {NEED}."
+
+
+@pytest.mark.req("WORK-10")
+async def test_a_call_they_ask_for_is_booked_at_a_free_time_and_the_reply_names_it(folder):
+    on_request(folder)
+    w = World(folder, ScriptedPool(reader=[wants_call()], conversation=[says("A call it is: [[time:1]].")]))
+    await w.hear(HEARD)
+    assert [b["slot"] for b in w.services["calendar"].all()] == ["2027-01-05T10:00:00"]
+    [mail] = w.mail()
+    assert any("Done without asking you: book a call" in t for t in w.told())
+    assert "Tuesday 5 January at 10:00" in mail["text"] and w.case["end_state"] == "call_booked"
+    prompts = {role: m[1]["content"] for role, m in w.pool.calls}
+    assert "left the time to us" in prompts["conversation"] and "[[time:2]]" not in prompts["conversation"]
+    assert "booking: a call with Alex Morgan is booked for Tuesday" in prompts["checker"]
+
+
+@pytest.mark.req("WORK-10")
+async def test_a_reply_about_a_booked_call_always_says_when_it_is(folder):
+    on_request(folder)
+    drafts = [says("We will talk soon.")] * 3
+    w = World(folder, ScriptedPool(reader=[wants_call()], conversation=drafts))
+    await w.hear(HEARD)
+    [mail] = w.mail()
+    assert "a call with Alex Morgan on Tuesday 5 January at 10:00" in mail["text"]
+
+
+@pytest.mark.req("WORK-10")
+@pytest.mark.parametrize(
+    ("reading", "switched_on"),
+    [
+        (wants_call(answer="not_said", words=None), True),
+        (wants_call(words="Book me in whenever"), True),
+        (wants_call(), False),
+    ],
+)
+async def test_no_call_is_booked_unless_they_ask_for_one_and_the_job_allows_it(folder, reading, switched_on):
+    if switched_on:
+        on_request(folder)
+    w = World(folder, ScriptedPool(reader=[reading], conversation=[says("Would [[time:1]] suit you?")]))
+    await w.hear(HEARD)
+    assert w.services["calendar"].all() == [] and "Offer a call" in w.pool.calls[-2][1][1]["content"]
+
+
+@pytest.mark.req("WORK-10")
+async def test_a_time_that_goes_before_we_book_it_costs_them_nothing(folder):
+    on_request(folder)
+    w = World(folder, ScriptedPool(reader=[wants_call()], conversation=[says("It is [[time:1]].")]))
+    book = w.services["calendar"].call
+
+    async def too_late(call, request, key):
+        if request["slot"] == "2027-01-05T10:00:00":
+            await book("book", {"slot": request["slot"]}, "someone else")
+        return await book(call, request, key)
+
+    w.services["calendar"].call = too_late
+    await w.hear(HEARD)
+    await w.engine.tick()
+    [mail] = w.mail()
+    assert "It is Tuesday 5 January at 15:00" in mail["text"] and w.case["end_state"] == "call_booked"
+
+
+@pytest.mark.req("WORK-10")
+async def test_words_that_may_mean_stop_keep_a_requested_call_waiting_for_the_owner(folder):
+    on_request(folder)
+    text = f"{HEARD} And stop emailing me at the old address."
+    w = World(folder, ScriptedPool(reader=[wants_call()], conversation=[says("It is [[time:1]].")]))
+    await w.hear(text)
+    assert (w.services["calendar"].all(), w.mail()) == ([], []) and w.waiting() == [["may_ask_to_stop"]]
+    await w.approve_all()
+    await w.approve_all()
+    assert len(w.services["calendar"].all()) == len(w.mail()) == 1

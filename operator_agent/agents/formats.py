@@ -50,6 +50,7 @@ def reading(times: list[str], offered: bool = False, unpriced: bool = False) -> 
     offer = {"accepted_offer": ACCEPTED} if offered else {"asks_to_order": ASKED} if unpriced else {}
     return _object(
         **offer,
+        **({"asks_for_call": ASKED} if call else {}),
         intent={"type": "string", "enum": list(vocab.INTENTS)},
         intent_quote=TEXT,
         topics=_object(**{t: {"type": "boolean"} for t in vocab.TOPICS}),

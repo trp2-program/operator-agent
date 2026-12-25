@@ -238,15 +238,9 @@ MYSELF = re.compile(r"\b(?:i|me|my|mine|myself|we|us|our|ours|ourselves)\b", re.
 
 def accepted(answer: dict) -> dict:
     """The answer to our offer comes with a verdict too, and a yes and a no each keep their words."""
-    if isinstance(early := answer.get("asks_to_order"), dict):
-def whole(quote: str, text: str) -> str:
-    """The full sentences a quote was taken from."""
-    parts = sentences(quote)
-    kept = [s for s in sentences(text) if any(quoted(p, s) or quoted(s, p) for p in parts)]
-    return " ".join(kept) or quote
-
-
-        answer = {**answer, "asks_to_order": early["words"] if early["answer"] == "yes" else None}
+    for k in ("asks_to_order", "asks_for_call"):
+        if isinstance(said := answer.get(k), dict):
+            answer = {**answer, k: said["words"] if said["answer"] == "yes" else None}
     said = answer.get("accepted_offer")
     if not isinstance(said, dict):
         return answer
@@ -305,7 +299,7 @@ def grounded(reading: dict, text: str) -> dict:
     answers = reading.get("confirmed") or {}
     agreed = {f: a["words"] for f, a in answers.items() if a["answer"] == "agrees"}
     kept["confirmed"] = {f: q for f, q in agreed.items() if quoted(q, text) and not quoted(q, told)}
-    for k in ("accepted_offer", "asks_to_order"):
+    for k in ("accepted_offer", "asks_to_order", "asks_for_call"):
         if (yes := reading.get(k)) and (not quoted(yes, text) or quoted(yes, told)):
             kept[k] = None
     if (no := reading.get("declined_offer")) is not None:

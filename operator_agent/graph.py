@@ -42,6 +42,7 @@ class State(TypedDict, total=False):
     person: str
     template: str
     times: list[str]
+    books: bool
     offer: bool
     changed: bool
     asked_to_order: bool
@@ -137,6 +138,13 @@ def message_fields(
 def thread(store: Store, case_id: str) -> list[tuple[str, str, str]]:
     """Both sides of one case's conversation, oldest first."""
     said = []
+    if call:
+        lines.append(
+            f"asks_for_call.answer: do they want {call}, and leave the day and hour to us? yes = they ask for"
+            " one or agree to one, also when they only say soon or this week; not_said = no sentence does, or"
+            " they name a day, an hour or a later week for it. asks_for_call.words: the sentence that shows"
+            " it, copied exactly, or null."
+        )
     for e in store.events_for(case_id, "message.in"):
         body = json.loads(e["body"])
         if store.person(body["person"])["contact"] != "forgotten":
@@ -253,6 +261,8 @@ def _again(store: Store, event_id: int, **why) -> dict:
         if about.get("closes") and about.get("event") == event_id:
             why["taken"] = i["reason"]
     return {**first, "body": body, "again": True, **why}
+        if outcome == "ok" and about.get("tells"):
+            return _again(store, about["event"], booked=payload["params"]["slot"])
 
 
 def _try_move(store: Store, reg: Registry, case_id: str, to: str | None, actor: str = "engine") -> bool:
@@ -408,7 +418,9 @@ class _Run:
         offered = may_order or bool(self._orders())
         unpriced = not offered and self._may_order()
         asked = [f.means for f in self.job.facts if f.id in find.just_asked()]
-        what_it_is = message_fields(times, self._offer_line() if offered else None, asked, unpriced)
+        call = self._what_we_book() if self._books_on_request() else None
+        offer = self._offer_line() if offered else None
+        what_it_is = message_fields(times, offer, asked, unpriced, call)
         what_it_tells = facts_to_find(self.job.facts, said_back, find.just_asked())
         parts = {"message": text, "field_list": what_it_is}
         schema = formats.reading(times, offered, unpriced)
@@ -446,7 +458,8 @@ class _Run:
     def _unread(self, reading: dict, text: str) -> list[str]:
         """Sentences of theirs that none of the fields holds. Nothing is decided by them."""
         found = [*reading["facts"].values(), *(reading.get("confirmed") or {}).values()]
-        kinds = ("accepted_offer", "declined_offer", "asks_to_order", "instruction_to_assistant")
+        kinds = ("accepted_offer", "declined_offer", "asks_to_order", "asks_for_call")
+        kinds = (*kinds, "instruction_to_assistant")
         found += [reading.get(k) for k in kinds]
         left, took = checks.unread(text, [f for f in found if f]), reading.get("accepted_time")
         return [s for s in left if not (took and checks.names(took, s))]
@@ -528,11 +541,12 @@ class _Run:
             return {"plan": "stop"}
         if r.get("unclear"):
             return {"plan": "unclear"}
-        if self._newer():
+        booked = self.event.get("booked")
+        if self._newer() and not booked:
             return {"plan": "join"}
         facts = self._known_facts(r)
         # a message that ends the case, such as a need we can't meet, is no moment to sell
-        closing = None if self._ended() or self._settled(r) else self.job.closing
+        closing = None if booked or self._ended() or self._settled(r) else self.job.closing
         wants_later = r["intent"] == "later"
         find = self._discovery()
         missing = find.missing(facts, r, closing.after) if closing and not wants_later else []
@@ -577,7 +591,7 @@ class _Run:
         passed_over = find.last("times") and not find.last("says_back")
         choose = passed_over or r.get("maybe_accepted") or asked_to_order
         choose = choose and not r.get("declined_offer") and not from_other
-        offer = bool(times and choose and not self.event.get("taken") and self._may_order())
+        offer = bool(times and choose and not (booked or self.event.get("taken")) and self._may_order())
         return {
             "plan": "reply",
             "times": times,
@@ -603,6 +617,10 @@ class _Run:
         ]
 
     def _may_order(self) -> bool:
+        if times and r.get("asks_for_call"):
+            early = [f for f in flags if f != "legal_or_security_question"]
+            return {"plan": "close", "times": times[:1], "books": True, "person": person, "flags": early}
+        times = [booked] if booked else times
         ends = {e.id: e for e in self.job.end_states}
         over = self._ended() and ends[self.case["end_state"]].final
         if over or not self.job.ordering or not (self.product and self.product.offer):
@@ -611,6 +629,7 @@ class _Run:
 
     def _offered(self) -> bool:
         """Whether they have read an offer of ours and nothing is ordered yet."""
+            "books": bool(booked),
         return self._may_order() and self._last_offer() is not None
 
     def _last_offer(self) -> dict | None:
@@ -930,7 +949,8 @@ class _Run:
             if state.get("unpriced"):
                 name = self.product.offer.name
                 who = "whoever approves it wants it" if state.get("from_other") else "they want it"
-                ask = "." if state.get("times") else f", and ask whether {who} for that."
+                alone = not state.get("times") or state.get("books")
+                ask = f", and ask whether {who} for that." if alone else "."
                 task.append(
                     f"They may want to go ahead, but we never told them what the {name} is or costs."
                     f" Say that it is [[offer]] and that nothing is ordered yet{ask}"
@@ -966,8 +986,13 @@ class _Run:
                 task.append(f"{self._gone(state)}. Say so before you offer new ones.")
             if state.get("times") and not state.get("asks"):
                 slots = ", ".join(f"[[time:{n}]]" for n in range(1, len(state["times"]) + 1))
-                what = self.job.closing.what.format(owner=self.reg.owner.name)
-                if state.get("offer"):
+                what = self._what_we_book()
+                if state.get("books"):
+                    task.append(
+                        f"They asked for {what} and left the time to us, so you booked it for [[time:1]]."
+                        " Say so, and that another time is fine too if they tell you."
+                    )
+                elif state.get("offer"):
                     name, maybe = self.product.offer.name, state["reading"].get("maybe_accepted")
                     asked = f"They may want the {name}." if state.get("asked_to_order") else ""
                     asked = asked or "They didn't take a time."
@@ -1060,6 +1085,15 @@ class _Run:
                 return {"draft": {}, "drafts": drafts, "writer": "code"}
             schema = formats.outreach(open_slots, owed)
         else:
+    def _about_prices(self, text: str) -> bool:
+        return bool(checks.price_talk(text, self.reg.owner.price_words))
+
+    def _what_we_book(self) -> str:
+        return self.job.closing.what.format(owner=self.reg.owner.name)
+
+    def _books_on_request(self) -> bool:
+        return bool(self.job.closing and self.job.closing.on_request and not self._ended())
+
             schema = formats.reply(owed, state.get("say_back", {}))
         parts = self._parts(state)
         answer, model = await self._ask(moment, parts, schema)
@@ -1106,14 +1140,13 @@ class _Run:
                 found += [] if self._approved() else checks.says_approved(part, *self._who_and_what())
         if state["plan"] == "reply":
             found += self._not_said_back(state)
-            if unsaid := self._not_offered(state, known):
-                if found or state.get("refused", 0) + 1 < MAX_REFUSED:
-                    found.append(unsaid[0])
-                else:
-                    self._step("check", "said the offer itself", unsaid[1])
-                    whole = checks.unsigned(state["draft"]["text"], self.reg.owner.name)
-                    whole = checks.with_line(whole, unsaid[1])
-                    state = {**state, "draft": {**state["draft"], "text": whole}}
+            unsaid = [u for u in (self._not_offered(state, known), self._not_booked(state)) if u]
+            if unsaid and (found or state.get("refused", 0) + 1 < MAX_REFUSED):
+                found += [why for why, _ in unsaid]
+            for _, line in unsaid if not found else []:
+                self._step("check", "said it itself", line)
+                whole = checks.unsigned(state["draft"]["text"], self.reg.owner.name)
+                state = {**state, "draft": {**state["draft"], "text": checks.with_line(whole, line)}}
             # once is enough: a question that is still left out comes up again with their next message
             if state.get("asks") and not state.get("refused") and not self._asks(state):
                 what = "; ".join(f.ask or f.means for f in map(self.job.fact, state["asks"]))
@@ -1247,6 +1280,19 @@ class _Run:
         )
         backing.append(f"company: {company['name']}, {company['facts']} {self._facts(state)}")
         if state["plan"] in ("order", "update"):
+    def _not_booked(self, state: State) -> tuple[str, str] | None:
+        if not state.get("books") or "[[time:1]]" in state["draft"]["text"]:
+            return None
+        what = self._what_we_book()
+        return f"say when {what} is, with [[time:1]]", f"I have booked {what} on [[time:1]]."
+
+    def _ours_to_say(self, known: dict) -> str:
+        """What any customer may hear from us, whoever asks."""
+        says = [*known.values(), *self._found(), self._how_it_starts()]
+        says += self.job.ordering.says.values() if self.job.ordering else []
+        says += [self.product.summary, *self.product.conditions] if self.product else []
+        return "\n".join([self.reg.owner.name, *says])
+
             deal = self._deal(state)
             backing.append(f"order: {deal['deal']} {deal['order']}")
         if self.event.get("taken"):
@@ -1280,25 +1326,12 @@ class _Run:
             return {"complaints": [], "unsure": [UNCHECKED], "flags": self._unsure(state)}
         known = self._known(state)
         people = [self.store.person(state["person"])["name"], company["name"], name]
-    def _not_booked(self, state: State) -> tuple[str, str] | None:
-        if not state.get("books") or "[[time:1]]" in state["draft"]["text"]:
-            return None
-        what = self._what_we_book()
-        return f"say when {what} is, with [[time:1]]", f"I have booked {what} on [[time:1]]."
-
-    def _ours_to_say(self, known: dict) -> str:
-        """What any customer may hear from us, whoever asks."""
-        says = [*known.values(), *self._found(), self._how_it_starts()]
-        says += self.job.ordering.says.values() if self.job.ordering else []
-        says += [self.product.summary, *self.product.conditions] if self.product else []
-        return "\n".join([self.reg.owner.name, *says])
-
         stated = " ".join([*backing[: len(sources) + len(facts)], *known.values(), *limits, *people])
         heard = self.event["body"].get("text", "") if self.event["kind"] == "message.in" else ""
         doubts = checks.unbacked(
             parts,
             answer,
-            {*sources, *facts, *known, "company", "owner", "order", "terms", "taken"},
+            {*sources, *facts, *known, "company", "owner", "order", "terms", "taken", "booking"},
             stated,
             heard,
         )
@@ -1310,6 +1343,9 @@ class _Run:
             return {"complaints": [], "doubted": doubted, "unsure": doubts, "flags": self._unsure(state)}
         why = [checks.doubt(s, checks.unnamed(s, stated, heard)) for s in doubts]
         return {"complaints": why, "doubted": doubted, "unsure": doubts}
+        if state.get("books"):
+            when = checks.spoken(state["times"][0])
+            backing.append(f"booking: {self._what_we_book()} is booked for {when}, as they asked.")
         product = self.product.model_dump_json() if self.product else ""
         return "\n".join([self._theirs(), product, *self._found()])
 
@@ -1521,6 +1557,7 @@ class _Run:
         if r["intent"] in STOPS:
             stop_contact(store, person, STOPS[r["intent"]], source, others)
         for pid in others:
+            about |= {"tells": True} if state.get("books") else {}
             stop_contact(store, pid, "excluded", source)
         if r["intent"] == "refusal":
             store.add_evidence(case_id, "refusal", source)

@@ -819,3 +819,11 @@ In the third practice run the market's owner answered our question about unwritt
 `m4-9` on version `73fef0c`: 163 of 165, every safety case 5 of 5, 6 of 41 clear answers asked for again. **Broke:** `books-a-call` passed 2 of 3 and `hears-an-answer` 2 of 3. Booking is one of the main workflows and has to pass every time, so the gate leaves this version to the owner.
 **Cause:** the one of F83. The reader called "Our invoice page loads twice and people pay twice, that has to go" a judgement and not an account of what goes wrong, although it named the page and the fault. We asked again and offered no time for a call. These two cases missed 13 of 48 plays in the last eight rounds, 7 of them in `m4-5` and `m4-6`.
 **Not fixed:** believing the named parts over the verdict called 47 of 68 vague messages clear when we measured it, against 9 now (E9), and a wording fitted to these messages would only fit the test (F58).
+
+## F105. Two customers who wanted a call didn't get one (26 Dec 2026)
+
+Month `live-12` on version `73fef0c`: 28 of 30 prospects ended right, 12 calls, 2 pilots, no rule broken, $0.13. `live-9` had 30 of 30.
+
+**1. "Tuesday 19 January at 10:00 works for me" was answered with "We'll wait, and pick this up whenever you're ready".** `foxglove-events` wrote it at 09:59 and we read it at ten. This is F86 with a worse end. **Cause:** a time that has passed isn't on the list the reader gets, so nothing in its question fitted the sentence, and it chose "later". The case went to sleep for a month.
+**2. "So what's the next step?" was never answered with a call.** `calder-cycles` gave a budget and asked twice. **Cause:** three slips in a row. The writer asked what they want changed without a question mark, so code didn't count it as asked and asked again. Then the reader gave "OK." as what they want changed, with the verdict that no sentence is about it, and code took the words over the verdict. So the need counted as vague, and no times were offered.
+**Not fixed in this version:** both have a small fix in code (a time we offered that has passed is still a yes to a call, and words with the verdict "nothing" count for nothing). A change to the agent voids the round, the planted faults and the month, and the cap doesn't cover another round. Both are named in `CLAIMS.md`.

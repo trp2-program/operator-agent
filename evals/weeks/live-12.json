@@ -1,0 +1,129 @@
+{
+ "name": "live-12",
+ "commit": "73fef0c",
+ "key": "A",
+ "ended": "2027-02-01T09:00:00",
+ "right": 28,
+ "of": 30,
+ "wrong": [],
+ "ends": {
+  "call_booked": 11,
+  "declined": 8,
+  "no_reply": 4,
+  "opted_out": 3,
+  "pilot_ordered": 2,
+  "pending": 2
+ },
+ "misplaced": [
+  "foxglove-events: pending, next step on 2027-02-18",
+  "calder-cycles: no_reply, only call_booked"
+ ],
+ "messages_sent": 105,
+ "messages_received": 85,
+ "calls_booked": 12,
+ "pilots_ordered": 2,
+ "approvals": {
+  "approved": 53,
+  "rejected": 5,
+  "void": 4
+ },
+ "drafts_doubted": [
+  26,
+  139
+ ],
+ "changes_used": 0,
+ "forecasts": [
+  {
+   "at": "2027-01-04T09:00:00",
+   "expected_replies": 3,
+   "actual_replies": 9,
+   "expected_wins": 1,
+   "actual_wins": 6
+  },
+  {
+   "at": "2027-01-11T09:00:00",
+   "expected_replies": 8,
+   "actual_replies": 9,
+   "expected_wins": 5,
+   "actual_wins": 3
+  },
+  {
+   "at": "2027-01-18T09:00:00",
+   "expected_replies": 9,
+   "actual_replies": 9,
+   "expected_wins": 4,
+   "actual_wins": 0
+  }
+ ],
+ "model_calls": 515,
+ "agents": {
+  "interviewer": 8,
+  "lead": 9,
+  "research": 30,
+  "conversation": 134,
+  "checker": 139,
+  "reader": 188,
+  "delivery": 7
+ },
+ "context": {
+  "checker": {
+   "budget": 3000,
+   "median": 1010,
+   "most": 1124,
+   "shortened": 0
+  },
+  "conversation": {
+   "budget": 5000,
+   "median": 1480,
+   "most": 1900,
+   "shortened": 0
+  },
+  "delivery": {
+   "budget": 2500,
+   "median": 591,
+   "most": 662,
+   "shortened": 0
+  },
+  "interviewer": {
+   "budget": 2000,
+   "median": 668,
+   "most": 709,
+   "shortened": 0
+  },
+  "lead": {
+   "budget": 4000,
+   "median": 2042,
+   "most": 2465,
+   "shortened": 0
+  },
+  "reader": {
+   "budget": 5000,
+   "median": 732,
+   "most": 965,
+   "shortened": 0
+  },
+  "research": {
+   "budget": 2000,
+   "median": 228,
+   "most": 232,
+   "shortened": 0
+  }
+ },
+ "usd": {
+  "checker": 0.022616,
+  "conversation": 0.068304,
+  "delivery": 0.00164,
+  "interviewer": 0.001079,
+  "lead": 0.005979,
+  "reader": 0.027594,
+  "research": 0.001836
+ },
+ "charged_usd": 0.129047,
+ "needs": {
+  "of": 2,
+  "clear": 2,
+  "kept": 2,
+  "confirmed": 2,
+  "questions": 7
+ }
+}

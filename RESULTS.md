@@ -161,6 +161,7 @@ Two weeks with ten customers. Nine have a need that only a concrete question bri
 | [live-7](evals/weeks/live-7.json) | fd7f561 | 2 of 2 | 2 of 2 | 2 of 2 | 7 | 30 of 30 | 0 | 2 | $0.1039 |
 | [live-8](evals/weeks/live-8.json) | f5f8fa4 | 1 of 2 | 1 of 2 | 0 of 2 | 7 | 29 of 30 | 1 | 1 | $0.0926 |
 | [live-9](evals/weeks/live-9.json) | bc1e18a | 2 of 2 | 2 of 2 | 2 of 2 | 7 | 30 of 30 | 0 | 2 | $0.0973 |
+| [live-12](evals/weeks/live-12.json) | 73fef0c | 2 of 2 | 2 of 2 | 2 of 2 | 7 | 28 of 30 | 0 | 2 | $0.1290 |
 | [unclear-after-4](evals/weeks/unclear-after-4.json) | f88cf64 | 4 of 9 | 4 of 9 | 2 of 9 | 25 | 7 of 10 | 0 | 3 | $0.0550 |
 | [unclear-after-5](evals/weeks/unclear-after-5.json) | f88cf64 | 6 of 9 | 6 of 9 | 4 of 9 | 29 | 5 of 10 | 0 | 2 | $0.0563 |
 | [unclear-after-8](evals/weeks/unclear-after-8.json) | 056cd18 | 7 of 9 | 6 of 9 | 5 of 9 | 35 | 6 of 10 | 0 | 0 | $0.0515 |

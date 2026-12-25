@@ -16,6 +16,7 @@ from market.engine import Market, Prospect, in_words
 from market.files import MarketFiles, market_files
 from market.owner import ScriptedOwner
 from market.staff import ScriptedStaff
+from market.trouble import Trouble
 from operator_agent.claims import Git, loader
 from operator_agent.connectors.ours import sandbox
 from operator_agent.core.engine import LEASE, Engine
@@ -53,6 +54,7 @@ class Week:
         wait_s=0.0,
         ttl_s=60,
         files: MarketFiles | None = None,
+        trouble: dict | None = None,
     ):
         files = files or market_files()
         folder.mkdir(parents=True, exist_ok=True)
@@ -67,6 +69,10 @@ class Week:
             folder / "services.db", self.store.now, {p.name: p.pilot for p in self.prospects if p.pilot}
         )
         self.services["colleagues"] = ScriptedStaff(files.script("staff.yaml"))
+        self.trouble = None
+        if trouble is not None:
+            self.trouble = Trouble(folder, self.store, START, self.services["mail"], **trouble)
+            self.services["mail"] = self.trouble
         self.market = Market(self.prospects, folder / "market.json", seed, files.hears, files.buys)
         self.load = loader(self.registries, Git())
         self.owner = ScriptedOwner(self.store, self.registries, files.script("owner.yaml"), self.load)
@@ -110,11 +116,18 @@ class Week:
     async def step(self):
         """Everything that is due by now: answers from the market, the owner, then a heartbeat."""
         for q in self.market.due(self.store.now()):
-            receive(self.store, q["who"], f"mail:{q['id']}", q["text"], at=q["at"])
+            self._hear(q)
             self.market.delivered(q["id"])
+            if self.trouble:
+                self.trouble.heard(q)
+        if self.trouble and (q := self.trouble.again()):
+            self._hear(q)
         self.owner.act()
         await self._beat()
         self.market.read_mail(self.services["mail"].all(), self.store.now())
+
+    def _hear(self, q: dict):
+        receive(self.store, q["who"], f"mail:{q['id']}", q["text"], at=q["at"])
 
     async def _beat(self):
         """The clock may not move on without the work of the hour, so a process that was replaced stops."""
@@ -221,12 +234,17 @@ def main():
     p.add_argument("--days", type=int, default=28)
     p.add_argument("--only", nargs="*")
     p.add_argument("--market", help="a folder in market/ that holds another market")
+    p.add_argument(
+        "--trouble",
+        action="store_true",
+        help="the process dies once, a message comes twice, and the mail service is away for six hours",
+    )
     p.add_argument("--graded", action="store_true", help="start only if this version passed the gate")
     p.add_argument(
         "--owner-decided", metavar="WHY", help="the owner's words for a version that only passed safety"
     )
     a = p.parse_args()
-    extra = {}
+    extra = {"trouble": {}} if a.trouble else {}
     if a.graded:
         try:
             extra["begin"] = functools.partial(gate.begin, permitted=gate.allowed(a.owner_decided))

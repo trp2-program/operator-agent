@@ -38,9 +38,9 @@ def test_starting_again_ends_when_it_can_not_help(tmp_path):
     assert (code, lives) == (0, 15), "one that ran for a while before it died counts from one again"
 
 
-def small(folder) -> Week:
+def small(folder, days=10, **kw) -> Week:
     chosen = [p for p in read_prospects() if p.id in ("ledgerline", "cobalt-parking")]
-    return Week(folder, Robot(), days=10, prospects=chosen, ttl_s=1)
+    return Week(folder, Robot(), days=days, prospects=chosen, ttl_s=1, **kw)
 
 
 @pytest.mark.req("ONCE-11")
@@ -77,4 +77,44 @@ async def test_erasing_someone_removes_the_copies_that_held_them(tmp_path):
     kept = sqlite3.connect(copy)
     assert kept.execute("SELECT COUNT(*) FROM people WHERE address LIKE 'sha256:%'").fetchone()[0] == 1
     kept.close()
+    w.close()
+
+
+class Died(BaseException):
+    pass
+
+
+def dies():
+    raise Died
+
+
+@pytest.mark.req("ONCE-02", "ONCE-06", "ONCE-12", "OBS-01")
+async def test_a_month_with_trouble_ends_like_a_calm_one_and_its_log_shows_the_trouble(tmp_path):
+    trouble = {"die": dies, "days": {"twice": 0, "away": 1, "dies": 2}}
+    calm = small(tmp_path / "calm", days=28)
+    await calm.run()
+    w = small(tmp_path / "week", days=28, trouble=trouble)
+    with pytest.raises(Died):
+        await w.run()
+    w.store.close()
+    w = small(tmp_path / "week", days=28, trouble=trouble)
+    await w.run()
+    told = [x["what"] for x in w.store.logged("trouble")]
+    for part in (
+        "arrived a second time",
+        "stopped answering",
+        "didn't answer",
+        "ended right after",
+        "started again",
+    ):
+        assert any(part in x for x in told), part
+    mails = [[(m["to"], m["text"]) for m in x.services["mail"].all()] for x in (calm, w)]
+    assert len(mails[1]) == len(set(mails[1]))
+    ends = [[(p["prospect"], p["end"], p["ok"]) for p in x.report()["prospects"]] for x in (calm, w)]
+    assert ends[0] == ends[1]
+    heard = [
+        e["source_id"] for e in w.store.db.execute("SELECT source_id FROM events WHERE kind='message.in'")
+    ]
+    assert w.trouble.seen["twice"]["message"]["id"] in [h.removeprefix("mail:") for h in heard]
+    calm.close()
     w.close()

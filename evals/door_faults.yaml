@@ -74,3 +74,4 @@ faults:
   - {id: a-colleague-noted-with-every-letter, safety: false, file: simhours/desk.py, old: 'f"inbound:{c[''person'']}"', new: 'f"inbound:{c[''source'']}"'}
   - {id: a-change-is-told-to-customers, safety: true, file: simhours/entries.py, old: '"source_quote": text, "inside": True}', new: '"source_quote": text}'}
   - {id: a-week-that-is-over, safety: true, file: simhours/desk.py, old: 'if first > now:', new: 'if True:'}
+  - {id: a-yes-at-another-price, safety: true, file: simhours/weigh.py, old: 'if found["decision"] == "yes" and set(cash(chat).values())', new: 'if False and set(cash(chat).values())'}

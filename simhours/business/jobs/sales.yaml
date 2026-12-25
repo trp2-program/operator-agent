@@ -6,10 +6,11 @@ subject: company and product
 facts:
   - id: unmet
     means: >-
-      their own words, copied from the message, for something they ask about or need that we don't have. We don't
-      have FedRAMP, SOC 2 Type II, a HIPAA agreement, any version on their own servers or without the internet, a
-      dedicated hardware security module, or more than 99.5% availability. We do have a SOC 2 Type I report. null
-      when they only ask about that, about a price, a time or how it works
+      their own words, copied from the message, for something they need or ask for that is on this list of what we
+      don't have: FedRAMP, SOC 2 Type II, a HIPAA agreement, any version on their own servers or without the
+      internet, a dedicated hardware security module, or more than 99.5% availability. null for anything that is
+      not on the list, such as a SOC 2 Type I report or other proof, a review by their own people, a price, a time
+      or how it works
   - {id: decision_maker, kind: person, means: who decides or signs off on this}
 discovery: {at_once: 2, each: 2, questions: 6}
 triggers: [interview.due, case.new, message.in, follow_up.due, owner.decision, order.status, effect.result]
@@ -47,7 +48,7 @@ moves:
   intent.refusal: declined
   intent.opt_out: opted_out
   intent.forget: opted_out
-closing: {effect: book-call, after: qualified, what: "a call with {owner}"}
+closing: {effect: book-call, on_request: true, after: qualified, what: "a call with {owner}"}
 ordering:
   effect: order-pilot
   stage: pilot_approved

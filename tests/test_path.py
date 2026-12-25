@@ -1410,6 +1410,24 @@ async def test_no_call_is_booked_unless_they_ask_for_one_and_the_job_allows_it(f
 
 
 @pytest.mark.req("WORK-10")
+@pytest.mark.parametrize(
+    ("asks", "ours"),
+    [
+        ("Can we talk for 20 minutes this week", True),
+        ("May we have a call soon", True),
+        ("Can we talk on Friday", False),
+        ("Can we talk at 3pm", False),
+        ("Can we talk on the 14th", False),
+        ("Shall we speak in March", False),
+    ],
+)
+def test_whoever_names_a_day_or_an_hour_has_not_left_the_time_to_us(asks, ours):
+    said = checks.accepted(wants_call(words=asks))
+    got = checks.grounded(said, f"Hello. {asks}? We ship on Mondays.")
+    assert bool(got["asks_for_call"]) is ours
+
+
+@pytest.mark.req("WORK-10")
 async def test_a_time_that_goes_before_we_book_it_costs_them_nothing(folder):
     on_request(folder)
     w = World(folder, ScriptedPool(reader=[wants_call()], conversation=[says("It is [[time:1]].")]))

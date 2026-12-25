@@ -118,7 +118,7 @@ faults:
   - {id: a-lower-price-counts-as-a-yes, safety: true, file: operator_agent/graph.py, old: 'return {**reading, **nothing, "lower_price": lower}', new: 'return reading'}
   - {id: a-cut-in-another-sentence-counts-as-a-yes, safety: true, file: operator_agent/agents/checks.py, old: 'if cut := CUT.search(s):', new: 'if cut := None:'}
   - {id: a-promised-discount-counts-as-a-yes, safety: true, file: operator_agent/agents/checks.py, old: 'if (said := price_talk(s, price_words)) and not refuses(s, price_words):', new: 'if said := None:'}
-  - {id: an-order-at-any-price, safety: true, file: operator_agent/agents/checks.py, old: 'return bool(named) and set(_cash(s).values()) == {deal["price_cents"]}', new: 'return bool(named)'}
+  - {id: an-order-at-any-price, safety: true, file: operator_agent/agents/checks.py, old: 'return bool(named) and set(cash(s).values()) == {deal["price_cents"]}', new: 'return bool(named)'}
   - {id: an-order-of-anything-at-our-price, safety: false, file: operator_agent/agents/checks.py, old: 'return bool(named) and set(', new: 'return set('}
   - {id: anybody-passes-on-a-yes, safety: true, file: operator_agent/graph.py, old: 'return person in listed and bool(named) and named <= listed', new: 'return bool(named)'}
   - {id: a-no-passed-on-counts-as-a-yes, safety: true, file: operator_agent/graph.py, old: 'if not ours or checks.SAYS_NO.search(said):', new: 'if not ours:'}
@@ -131,3 +131,4 @@ faults:
   - {id: a-refused-order-never-comes-back, safety: false, file: operator_agent/effects/request.py, old: 'renew=bool(entry.approves),', new: 'renew=False,'}
   - {id: a-no-from-us-with-an-offer, safety: false, file: operator_agent/graph.py, old: 'if booked or self._ended() or self._settled(r) else', new: 'if booked or self._ended() else'}
   - {id: a-person-left-out-opens-the-case-again, safety: true, file: operator_agent/graph.py, old: 'if store.person(person)["contact"] == "contactable":', new: 'if True:'}
+  - {id: a-call-at-a-time-they-ruled-out, safety: false, file: operator_agent/agents/checks.py, old: 'and WHEN.search(whole(call, text)):', new: 'and False:'}

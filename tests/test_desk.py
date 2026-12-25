@@ -378,6 +378,16 @@ async def test_a_size_limit_counts_only_when_its_number_is_in_the_owners_words(w
 
 @pytest.mark.req("DOOR-13")
 @pytest.mark.parametrize(
+    ("price", "taken"),
+    [("", "yes"), (" at $700", "yes"), (", but for $900", "neither")],
+)
+async def test_a_yes_in_the_chat_at_another_price_is_no_yes(price, taken):
+    said, _ = await decided(Answers({"decision": "yes", "words": "Yes"}), "A pilot for $700", f"Yes{price}.")
+    assert said == taken
+
+
+@pytest.mark.req("DOOR-13")
+@pytest.mark.parametrize(
     ("decision", "words", "taken"),
     [("yes", "Go ahead", "yes"), ("yes", "Fine by me", "neither"), ("neither", "Go ahead", "neither")],
 )

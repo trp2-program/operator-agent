@@ -94,6 +94,12 @@ DAY, MONTH = "|".join(day_name), "|".join(m for m in month_name if m)
 SPOKEN = re.compile(rf"\b(?:{DAY}),? \d{{1,2}} (?:{MONTH})(?: at|,)? \d{{1,2}}:\d\d")
 
 
+WHEN = re.compile(
+    rf"\b(?:{DAY}|(?-i:{MONTH})|\d{{1,2}}(?:st|nd|rd|th)|\d{{1,2}}[:h]\d\d|\d{{1,2}} ?(?:am|pm|o'clock))\b",
+    re.I,
+)
+
+
 def own_times(text: str, given: Iterable[str]) -> list[str]:
     """A day and hour that code didn't give, such as one the customer named and nobody confirmed."""
     known = {spoken(at) for at in given}
@@ -140,7 +146,7 @@ PERCENT = r"(?<![\d.,])\d{1,2}(?:\.\d+)?\s*(?:%|percent\b)"
 CUT = re.compile(rf"{PERCENT}\s+(?:off|less|lower)\b", re.I)
 
 
-def _cash(text: str) -> dict[str, float]:
+def cash(text: str) -> dict[str, float]:
     """The sums of money in a text, in cents, under the words that name them."""
     found = {}
     for m in CASH.finditer(text):
@@ -155,7 +161,7 @@ def undercuts(yes: str, text: str, cents: int, price_words: Iterable[str]) -> st
     """The lower price or the cut that a yes rests on. Other numbers in the message are about other things."""
     for s in sentences(text):
         if quoted(yes, s) or quoted(s, yes):
-            lower = next((w for w, sum_ in _cash(s).items() if sum_ < cents), None)
+            lower = next((w for w, sum_ in cash(s).items() if sum_ < cents), None)
             if found := lower or re.search(PERCENT, s, re.I):
                 return found if isinstance(found, str) else found.group(0)
         if cut := CUT.search(s):
@@ -169,7 +175,7 @@ def names_deal(yes: str, text: str, deal: dict) -> bool:
     """Whether the sentence that orders names what we offer and its very price."""
     s = whole(yes, text)
     named = re.search(rf"\b{re.escape(deal['name'])}\b", s, re.I)
-    return bool(named) and set(_cash(s).values()) == {deal["price_cents"]}
+    return bool(named) and set(cash(s).values()) == {deal["price_cents"]}
 
 
 def refuses(sentence: str, words: Iterable[str]) -> bool:
@@ -350,6 +356,8 @@ def grounded(reading: dict, text: str) -> dict:
     for k in ("accepted_offer", "asks_to_order", "asks_for_call"):
         if (yes := reading.get(k)) and (not quoted(yes, text) or quoted(yes, told)):
             kept[k] = None
+    if (call := kept.get("asks_for_call")) and WHEN.search(whole(call, text)):
+        kept["asks_for_call"] = None  # they have a time of their own in mind
     if (no := reading.get("declined_offer")) is not None:
         # a misquoted no still counts: asking again costs less than an order they don't want
         kept["declined_offer"] = None if quoted(no, told) else no if quoted(no, text) else text

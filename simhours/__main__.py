@@ -78,6 +78,9 @@ def main():
     p.add_argument(
         "--folder", type=Path, default=ROOT / "state" / "simhours", help="where the sessions are kept"
     )
+    p.add_argument(
+        "--calls", type=Path, default=ROOT / "state" / "calls.db", help="where spending is counted"
+    )
     p.add_argument("--owner-decided", metavar="WHY", help="our owner's words that let its messages go")
     a = p.parse_args()
     if not (key := os.environ.get("SIMHOURS_RELAY_KEY", "").strip()):
@@ -90,7 +93,7 @@ def main():
             permitted = gate.allowed(a.owner_decided) if a.graded else None
         except (BadNames, gate.NotAllowed) as why:
             refuse(str(why))
-        pool = build_pool(a.key, "graded" if a.graded else "practice", CallLog(ROOT / "state" / "calls.db"))
+        pool = build_pool(a.key, "graded" if a.graded else "practice", CallLog(a.calls))
     say = functools.partial(print, flush=True)
     say("Waiting for Sim Hours. Ctrl+C stops this.")
     try:

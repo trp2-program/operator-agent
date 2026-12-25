@@ -1,5 +1,5 @@
 id: interviewer
-version: 3
+version: 4
 route: reader
 does: Finds rules nobody wrote down in what the owner's people say
 runs: [interview]
@@ -8,7 +8,10 @@ instructions: >-
   something we must do, must wait for, or must never do, say or promise. Leave out rules the rules part already
   has, facts and habits that change nothing we send, order or promise, and answers that only point to somebody
   else. who: whose answer it is in. rule: the rule in one short sentence, with every number and condition they
-  gave. quote: their words that state it, copied exactly. Return an empty list when there is none.
+  gave. quote: their words that state it, copied exactly. customers_may_hear: true only when the rule is about
+  what a customer gets from us, such as a price, a date or something we don't promise; false when it is about how
+  we work inside, such as who checks or approves something, how much we can take on, or which customers we treat
+  differently. Return an empty list when there is none.
   follow_up, when it is asked for: one more question, or null. Ask it only when somebody hints at a rule without
   saying what it is, or when two answers can't both be true. Send it to the person the answers name as the one
   who knows, or whose role fits best. Ask in plain words, and name what is unclear. An answer that only says the

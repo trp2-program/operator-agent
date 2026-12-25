@@ -88,7 +88,7 @@ def add_rule(root: Path, rule_id: str, text: str, at: str):
         return
     number = max(r["number"] for r in rules) + 1
     new = {"id": rule_id, "number": number, "topic": f"owner.{rule_id}", "scope": "business"}
-    new |= {"status": "active", "effective_at": at, "text": text, "source_quote": text}
+    new |= {"status": "active", "effective_at": at, "text": text, "source_quote": text, "inside": True}
     _write(path, {"rules": [*rules, new]})
 
 

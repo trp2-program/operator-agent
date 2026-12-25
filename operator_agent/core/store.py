@@ -12,7 +12,7 @@ from operator_agent.core.errors import LeaseLost
 from operator_agent.core.plain import plain
 
 # One more whenever a table changes, so a file of another version is never written to.
-VERSION = 2
+VERSION = 3
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS clock (run TEXT PRIMARY KEY, now TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS events (
@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS answers (
 CREATE TABLE IF NOT EXISTS found_rules (
   id INTEGER PRIMARY KEY, run TEXT NOT NULL, job TEXT NOT NULL, topic TEXT NOT NULL, action TEXT,
   rule TEXT NOT NULL, quote TEXT NOT NULL, who TEXT NOT NULL, at TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'active');
+  inside INTEGER NOT NULL DEFAULT 1, status TEXT NOT NULL DEFAULT 'active');
 CREATE TABLE IF NOT EXISTS log (
   id INTEGER PRIMARY KEY, run TEXT NOT NULL, at TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS log_of_event ON log (run, kind, json_extract(body, '$.event'));

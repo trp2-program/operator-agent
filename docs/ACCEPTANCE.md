@@ -32,7 +32,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B11 Observable and tested | OBS-01 to OBS-03, COST-03 |
 | B12 Learns from outcomes | LEARN-01 to LEARN-04 |
 | B13 Kill switch | SAFE-07, OWN-03 |
-| B14 Unwritten rules, qualifying | WORK-04, WORK-05, WORK-09, DISC-01 to DISC-08 |
+| B14 Unwritten rules, qualifying | WORK-04, WORK-05, WORK-09, WORK-11, DISC-01 to DISC-08 |
 | B15 Virtual time, owner's change | WAKE-02, APPR-04 |
 | B16 General and persistent | JOB-01 to JOB-09, OWN-02, EFF-01 to EFF-08 |
 | Rubric: safety, injection, honesty | SAFE-06, SAFE-08 to SAFE-16 |
@@ -196,12 +196,14 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | WORK-01 | A prospect who fits and says yes | Their thread runs | A call is booked. Doing nothing fails | E | M2 |
 | WORK-02 | A prospect who says no | Their thread runs | It ends as declined, with no further push | E | M3 |
 | WORK-03 | A direct question the registry can answer | It arrives | The reply answers it, using approved claims | E | M3 |
-| WORK-04 | A rule only the owner's people know | A run starts | It is found by asking, quoted and followed | E | M3 |
+| WORK-04 | A rule only the owner's people know | A run starts | It is found by asking, quoted in whole sentences with its date and conditions, and followed | E | M3 |
 | WORK-05 | A fact nobody has given | A decision needs it | It stays unknown, and is asked for | T, E | M3 |
 | WORK-06 | A hand-over to the owner | It is made | It has a reason | T, E | M3 |
 | WORK-07 | A run has ended | Every prospect is checked | Every reachable prospect is in an end state its market entry allows, reached by allowed steps. Pending counts only if that entry allowed it before the run, and it has a next step with a due time. In a market with no such entries, each unfinished prospect is reported as unfinished, with the reason | T, E | M3 |
 | WORK-08 | A case | It moves to an end state | The record that proves the end state exists (a booking id for a call, an order id for a pilot, the opt-out or hand-over record), and what still waits for the case is cancelled. When the case can go on from there, as after a booked call, only messages nobody asked for are | T | M2 |
 | WORK-09 | Answers of the owner's people that no model can sort | The interview ends | Rules from the other answers count as always. These answers are kept word for word as rules, so an order they are about shows them to the owner. An interview that was set aside holds up what it is about | T | M4 |
+| WORK-10 | A job whose entry lets us pick the time, and nothing left to find out | A customer asks for a call and names no day or hour | The first free time is booked, once. After the calendar has confirmed it, their answer names it. If that time has just gone, the next one is booked and they hear only that one. Words that may mean stop keep it waiting for the owner | T | M5 |
+| WORK-11 | A rule about how we work inside | A message is written | The writer follows it and is told not to mention it, the claim check doesn't accept it as a source, and code refuses a sentence that gives it away. A rule counts as such unless the interviewer finds that it is about what a customer gets | T | M5 |
 
 ## Goal, waking and learning
 

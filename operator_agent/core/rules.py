@@ -14,19 +14,30 @@ def found_rules(store: Store, action: str | None = None) -> list[sqlite3.Row]:
 
 
 def keep_rule(
-    store: Store, job: str, topic: str, action: str | None, rule: str, quote: str, who: str
+    store: Store,
+    job: str,
+    topic: str,
+    action: str | None,
+    rule: str,
+    quote: str,
+    who: str,
+    *,
+    inside: bool = True,
 ) -> bool:
     """False when the same words were already kept, whatever topic they came up under."""
     known = next((r for r in found_rules(store) if r["quote"] == quote), None)
     if known:
-        if action and not known["action"]:
-            store.db.execute("UPDATE found_rules SET action=? WHERE id=?", (action, known["id"]))
+        both = (known["action"] or action, known["inside"] or inside, known["id"])
+        store.db.execute("UPDATE found_rules SET action=?, inside=? WHERE id=?", both)
         return False
     store.db.execute(
-        "INSERT INTO found_rules (run, job, topic, action, rule, quote, who, at) VALUES (?,?,?,?,?,?,?,?)",
-        (store.run, job, topic, action, rule, quote, who, store.now()),
+        "INSERT INTO found_rules (run, job, topic, action, rule, quote, who, inside, at)"
+        " VALUES (?,?,?,?,?,?,?,?,?)",
+        (store.run, job, topic, action, rule, quote, who, inside, store.now()),
     )
-    store.log("rule.found", {"job": job, "topic": topic, "rule": rule, "quote": quote, "who": who})
+    store.log(
+        "rule.found", {"job": job, "topic": topic, "rule": rule, "quote": quote, "who": who, "inside": inside}
+    )
     return True
 
 

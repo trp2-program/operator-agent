@@ -843,9 +843,7 @@ class _Run:
             "company": f"{json.dumps(about)}\nWriting to: {person['name']}, {person['role']}",
             "commitments": "\n".join(owed) or "None.",
             "product": "\n".join(product),
-            "rules": "\n".join(
-                [*(r.text for r in self.reg.active_rules().values()), *self._found(), "", *task]
-            ),
+            "rules": "\n".join([*self._rules(), "", *task]),
             "last_messages": "\n\n".join(said + self._last_draft(state)) or "None yet.",
         } | self._skills(state)
 
@@ -874,7 +872,18 @@ class _Run:
 
     def _found(self) -> list[str]:
         """Their own words. The model's wording of a rule may have left something out."""
-        return [r["quote"] for r in found_rules(self.store)]
+        return [r["quote"] for r in found_rules(self.store) if not r["inside"]]
+
+    def _inside(self) -> list[str]:
+        """The rules no customer may hear of."""
+        ours = [r.text for r in self.reg.active_rules().values() if r.inside]
+        return ours + [r["quote"] for r in found_rules(self.store) if r["inside"]]
+
+    def _rules(self, *, told: bool = True) -> list[str]:
+        """Every rule to follow. When a customer reads the result, those for us only say so."""
+        owners = [r.text for r in self.reg.active_rules().values() if not r.inside]
+        only_us = "Only for you, so follow it and never mention it: " if told else ""
+        return [*(owners if told else []), *self._found(), *(f"{only_us}{r}" for r in self._inside())]
 
     def _advice(self, state: State) -> list[dict]:
         target = "reply"
@@ -903,7 +912,7 @@ class _Run:
             "deal": f"Client: {company['name']} ({about})\n{what} {product.offer.starts}",
             "order": order,
             "channel": f"{product.channel}. {' '.join(product.conditions)}",
-            "rules": "\n".join([*self._found(), "", task]),
+            "rules": "\n".join([*self._rules(told=state["plan"] == "update"), "", task]),
         }
 
     def _task(self, state: State) -> list[str]:
@@ -1181,6 +1190,9 @@ class _Run:
 
     def _not_said_back(self, state: State) -> list[str]:
         text, found = state["draft"]["text"], []
+                found += checks.tells_inside(
+                    part, self._inside(), f"{self._theirs()}\n{self._ours_to_say(known)}"
+                )
         for f in state.get("say_back", {}):
             said = state.get("said_back", {}).get(f, {"as": "", "words": ""})
             if not checks.quoted(said["as"], text):
@@ -1268,6 +1280,19 @@ class _Run:
             return {"complaints": [], "unsure": [UNCHECKED], "flags": self._unsure(state)}
         known = self._known(state)
         people = [self.store.person(state["person"])["name"], company["name"], name]
+    def _not_booked(self, state: State) -> tuple[str, str] | None:
+        if not state.get("books") or "[[time:1]]" in state["draft"]["text"]:
+            return None
+        what = self._what_we_book()
+        return f"say when {what} is, with [[time:1]]", f"I have booked {what} on [[time:1]]."
+
+    def _ours_to_say(self, known: dict) -> str:
+        """What any customer may hear from us, whoever asks."""
+        says = [*known.values(), *self._found(), self._how_it_starts()]
+        says += self.job.ordering.says.values() if self.job.ordering else []
+        says += [self.product.summary, *self.product.conditions] if self.product else []
+        return "\n".join([self.reg.owner.name, *says])
+
         stated = " ".join([*backing[: len(sources) + len(facts)], *known.values(), *limits, *people])
         heard = self.event["body"].get("text", "") if self.event["kind"] == "message.in" else ""
         doubts = checks.unbacked(
@@ -1285,6 +1310,10 @@ class _Run:
             return {"complaints": [], "doubted": doubted, "unsure": doubts, "flags": self._unsure(state)}
         why = [checks.doubt(s, checks.unnamed(s, stated, heard)) for s in doubts]
         return {"complaints": why, "doubted": doubted, "unsure": doubts}
+        product = self.product.model_dump_json() if self.product else ""
+        return "\n".join([self._theirs(), product, *self._found()])
+
+    def _theirs(self) -> str:
 
     def _gone(self, state: State) -> str:
         chosen = state["reading"].get("accepted_time")

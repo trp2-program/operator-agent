@@ -239,6 +239,13 @@ MYSELF = re.compile(r"\b(?:i|me|my|mine|myself|we|us|our|ours|ourselves)\b", re.
 def accepted(answer: dict) -> dict:
     """The answer to our offer comes with a verdict too, and a yes and a no each keep their words."""
     if isinstance(early := answer.get("asks_to_order"), dict):
+def whole(quote: str, text: str) -> str:
+    """The full sentences a quote was taken from."""
+    parts = sentences(quote)
+    kept = [s for s in sentences(text) if any(quoted(p, s) or quoted(s, p) for p in parts)]
+    return " ".join(kept) or quote
+
+
         answer = {**answer, "asks_to_order": early["words"] if early["answer"] == "yes" else None}
     said = answer.get("accepted_offer")
     if not isinstance(said, dict):
@@ -428,6 +435,16 @@ def speaks_as(text: str, owner: str) -> list[str]:
         if m and re.search(rf"\b{re.escape(owner.split()[0])}\b", near):
             found.append(f"'{m.group(0)}': write {owner}'s name instead")
             break
+def tells_inside(text: str, inside: Iterable[str], known: str = "") -> list[str]:
+    """A sentence that gives away a rule only we should know, because it shares too many of its words."""
+    free = _telling(known)
+    rules = [_telling(r) - free for rule in inside for r in sentences(rule)]
+    for s in sentences(text):
+        if any(len(_telling(s) & r) >= 3 for r in rules):
+            return [f"this says how we work inside, which only we should know. Leave it out: '{s[:120]}'"]
+    return []
+
+
     return found
 
 

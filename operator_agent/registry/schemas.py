@@ -69,6 +69,8 @@ class Rule(Entry):
     supersedes: str | None = None
     value: int | float | str | bool | None = None
     asks_first: AsksFirst | None = None
+    # we follow it, and no customer hears of it
+    inside: bool = False
 
 
 class Evidence(Entry):

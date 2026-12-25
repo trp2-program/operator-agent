@@ -110,7 +110,8 @@ def several(one: dict, ids: list[str]) -> dict:
 
 def unwritten(people: list[str], follow_up: bool = False) -> dict:
     who = {"type": "string", "enum": people}
-    rules = {"type": "array", "items": _object(who=who, rule=TEXT, quote=TEXT)}
+    one = _object(who=who, rule=TEXT, quote=TEXT, customers_may_hear={"type": "boolean"})
+    rules = {"type": "array", "items": one}
     if not follow_up:
         return _object(rules=rules)
     return _object(rules=rules, follow_up={"anyOf": [_object(who=who, question=TEXT), {"type": "null"}]})

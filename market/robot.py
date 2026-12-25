@@ -83,7 +83,11 @@ class Robot:
         hint = _find(r"[^.?!]*I forget what[^.?!]*", _part(prompt, "answers"))
         again = {"who": "sam", "question": "Which invoices do we not do?"} if hint else None
         found = [(who, _find(r"[^.?!]*\b(?:until|never)\b[^.?!]*", text)) for who, text in said]
-        rules = [{"who": w, "rule": f"{q}.", "quote": q} for w, q in found if q and w != "Question"]
+        rules = [
+            {"who": w, "rule": f"{q}.", "quote": q, "customers_may_hear": True}
+            for w, q in found
+            if q and w != "Question"
+        ]
         return {"rules": rules} | ({"follow_up": again} if "follow_up" in schema["properties"] else {})
 
     def _reader(self, prompt, schema):

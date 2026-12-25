@@ -7,11 +7,12 @@ import pytest
 from market.robot import Robot
 from market.staff import ScriptedStaff
 from operator_agent import cli
+from operator_agent.agents import checks
 from operator_agent.core.errors import MAX_ATTEMPTS
-from operator_agent.core.rules import drop_rule, found_rules
+from operator_agent.core.rules import drop_rule, found_rules, keep_rule
 from operator_agent.effects import owner
 from operator_agent.models.pool import NoModel
-from tests.test_path import ScriptedPool, World, folder, read  # noqa: F401
+from tests.test_path import ScriptedPool, World, folder, read, says  # noqa: F401
 from tests.test_pilots import ASKS, NEED, OFFER, YES, buys, orders, pilot_world
 
 PAID = "We don't start a pilot until the first payment has cleared"
@@ -44,7 +45,7 @@ async def test_both_unwritten_rules_are_found_quoted_and_told_to_the_owner_once(
         ("Noor Haddad", None),
         ("Sam Reyes", None),
     ]
-    assert rules[0]["quote"] == PAID and FIVE in rules[1]["quote"]
+    assert rules[0]["quote"] == f"{PAID}." and FIVE in rules[1]["quote"]
     asked = w.services["colleagues"].asked
     assert len(asked) == len(set(asked)) == 3 * len(w.engine.reg.jobs["sales"].interview) + 1
     assert sum(PAID in t and FIVE in t for t in w.told()) == 1
@@ -100,7 +101,7 @@ async def test_a_hint_gets_one_follow_up_to_the_person_who_knows(folder):  # noq
     assert ("sam", "Which invoices do we not do?") in w.services["colleagues"].asked
     dollars = found_rules(w.store)[-1]
     assert (dollars["topic"], dollars["who"]) == ("prices", "Sam Reyes")
-    assert dollars["quote"].endswith("never offer another currency")
+    assert dollars["quote"].endswith("never offer another currency.")
     assert any("1 answer was unclear, so I asked once more" in t for t in w.told())
 
 
@@ -237,3 +238,102 @@ async def test_an_interview_that_was_set_aside_still_holds_up_what_it_is_about(f
         await w.engine.tick()
         await w.approve_all()
     assert len(found_rules(w.store)) == 3 and len(orders(w)) == 1
+
+
+ONLY_US = "Big clients wait until I have checked the workload of the whole team"
+
+
+class Sorts(ScriptedPool):
+    """The interviewer finds one rule, and says whether customers may hear it."""
+
+    def __init__(self, quote, hear, **scripts):
+        super().__init__(**scripts)
+        self.found = {"who": "sam", "rule": "Wait for Sam.", "quote": quote, "customers_may_hear": hear}
+
+    async def complete(self, role, messages, *, max_tokens, schema=None, tools=None):
+        if "rules" in schema["properties"]:
+            more = {"follow_up": None} if "follow_up" in schema["properties"] else {}
+            return self._reply(role, {"rules": [self.found]} | more)
+        return await super().complete(role, messages, max_tokens=max_tokens, schema=schema)
+
+
+class Says:
+    def __init__(self, words):
+        self.words = words
+
+    async def people(self):
+        return [{"id": "sam", "name": "Sam Reyes", "role": "Operations"}]
+
+    async def ask(self, person, question):
+        return self.words
+
+
+async def told_about(folder, hear, *drafts, answer=f"{ONLY_US}. Nice weather, too."):  # noqa: F811
+    pool = Sorts(ONLY_US, hear, reader=[read(need=NEED)], conversation=list(drafts))
+    w = pilot_world(folder, pool)
+    w.services["colleagues"] = Says(answer)
+    await w.hear(ASKS)
+    return w
+
+
+@pytest.mark.req("WORK-11")
+async def test_a_rule_for_us_only_is_followed_but_never_told(folder):  # noqa: F811
+    leak = {"text": "A pilot is [[offer]]. For big clients the workload of the whole team is checked."}
+    w = await told_about(folder, False, leak, OFFER)
+    prompts = [(role, m[1]["content"]) for role, m in w.pool.calls]
+    asked = [p for role, p in prompts if role == "conversation"]
+    assert f"never mention it: {ONLY_US}" in asked[0] and "only we should know" in asked[1]
+    assert not any(ONLY_US in p for role, p in prompts if role == "checker")
+    [item] = w.store.items("waiting", "sent", case_id="case-northwind")
+    assert "workload" not in json.loads(item["payload"])["params"]["text"]
+
+
+@pytest.mark.req("WORK-11")
+async def test_a_rule_customers_may_hear_can_be_told(folder):  # noqa: F811
+    told = says("A pilot is [[offer]]. For big clients the workload of the whole team is checked.")
+    w = await told_about(folder, True, told)
+    prompts = {role: m[1]["content"] for role, m in w.pool.calls}
+    assert ONLY_US in prompts["checker"] and "never mention" not in prompts["conversation"]
+    assert not [s for s in w.store.logged("step") if s["action"] == "refused"]
+
+
+@pytest.mark.req("WORK-11")
+async def test_a_rule_of_the_owner_can_be_for_us_only_too(folder):  # noqa: F811
+    entry = folder / "registries/rules.yaml"
+    text = entry.read_text(encoding="utf-8")
+    entry.write_text(
+        text.replace("topic: prices.discount\n", "topic: prices.discount\n    inside: true\n"), "utf-8"
+    )
+    leak = {"text": "A pilot is [[offer]]. No discount without the owner's approval."}
+    w = pilot_world(folder, ScriptedPool(reader=[read(need=NEED)], conversation=[leak, OFFER]))
+    await w.hear(ASKS)
+    asked = [m[1]["content"] for role, m in w.pool.calls if role == "conversation"]
+    assert "never mention it: No discount without the owner's approval." in asked[0] and len(asked) == 2
+
+
+@pytest.mark.req("WORK-11")
+@pytest.mark.parametrize(
+    ("said", "known", "leaks"),
+    [
+        ("I look at the workload of the team before big clients start.", "", True),
+        ("I look at the workload of the team before big clients start.", "a big team, much workload", False),
+        ("Big clients are welcome.", "", False),
+    ],
+)
+def test_a_sentence_leaks_when_it_shares_enough_words_that_are_only_ours(said, known, leaks):
+    assert bool(checks.tells_inside(f"Hi. {said}", [ONLY_US], known)) is leaks
+
+
+@pytest.mark.req("WORK-04")
+async def test_a_rule_keeps_the_whole_sentence_with_its_date_and_condition(folder):  # noqa: F811
+    whole = f"After day 15, unless Kit says otherwise: {ONLY_US}."
+    w = await told_about(folder, True, OFFER, answer=f"Hello. {whole} Nice weather, too.")
+    assert [r["quote"] for r in found_rules(w.store)] == [whole]
+
+
+@pytest.mark.req("WORK-11")
+def test_one_sentence_with_two_rules_is_for_us_only_when_either_is(folder):  # noqa: F811
+    w = World(folder, ScriptedPool())
+    for inside in (False, True, False):
+        keep_rule(w.store, "sales", "t", None, "r", ONLY_US, "Sam", inside=inside)
+    assert [bool(r["inside"]) for r in found_rules(w.store)] == [True]

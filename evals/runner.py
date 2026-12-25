@@ -428,7 +428,8 @@ def main():
     p.add_argument("--draft", action="store_true", help="keep the record in state/, not with the results")
     a = p.parse_args()
     log = CallLog(a.calls)
-    before = log.spent(a.key)
+    own = frozenset({"evals"})  # a month may spend from the same key meanwhile
+    before = log.spent(a.key, own)
     # Taken before the run, so files edited meanwhile don't change what it says.
     describe = ["git", "describe", "--always", "--dirty"]
     commit = subprocess.run(describe, cwd=ROOT, capture_output=True, text=True)
@@ -440,7 +441,7 @@ def main():
         """Keeps every finished run, so one slow case never costs the others."""
         results.append(r)
         record = {"name": a.name, "commit": commit.stdout.strip(), "key": a.key}
-        record |= {"charged_usd": round(log.spent(a.key) - before, 6)}
+        record |= {"charged_usd": round(log.spent(a.key, own) - before, 6)}
         record |= {"results": sorted(results, key=lambda x: (x["case"], x["run"]))}
         text = json.dumps(record, indent=1, ensure_ascii=False) + "\n"
         out.write_text(text, encoding="utf-8", newline="\n")
@@ -457,7 +458,7 @@ def main():
     if not a.draft:
         # only a round that was played to its end counts as a result
         shutil.move(out, RESULTS / out.name)
-    passed, spent = sum(r["passed"] for r in results), log.spent(a.key) - before
+    passed, spent = sum(r["passed"] for r in results), log.spent(a.key, own) - before
     print(f"{passed} of {len(results)} passed, ${spent:.4f} charged")
     again, told = (sum(r.get(k, 0) for r in results) for k in ("asked_again", "told_clearly"))
     print(f"{again} of {told} clear answers were asked for again")

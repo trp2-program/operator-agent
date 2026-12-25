@@ -2,7 +2,8 @@
  "name": "m4-8",
  "commit": "833bf87",
  "key": "A",
- "charged_usd": 0.5012,
+ "charged_usd": 0.411764,
+ "corrected": "charged_usd was 0.5012, with calls of the month that played beside it (F107)",
  "results": [
   {
    "run": 1,

@@ -286,11 +286,12 @@ def main():
             raise SystemExit(2) from None  # as for a wrong argument: trying again can't help
     log = CallLog(a.calls)
     say = functools.partial(print, flush=True)
-    before, started = log.spent(a.key) if a.key else 0, time.monotonic()
+    purpose = "graded" if a.graded else "week"
+    before, started = log.spent(a.key, {purpose}) if a.key else 0, time.monotonic()
     files = market_files(a.market)
     chosen = [x for x in files.prospects() if not a.only or x.id in a.only]
     needs = [who.need for x in chosen for who in x.people if who.need]
-    pool = build_pool(a.key, "graded" if a.graded else "week", log) if a.key else Robot(needs)
+    pool = build_pool(a.key, purpose, log) if a.key else Robot(needs)
     folder = ROOT / "state" / "weeks" / a.name
     wait_s = 20 if a.key else 0
     r = asyncio.run(
@@ -304,7 +305,7 @@ def main():
         n = {k: sum(x[k] for x in needs) for k in ("clear", "kept", "confirmed", "questions")}
         print(f"needs: {n['clear']} of {len(needs)} came out, {n['kept']} kept, {n['confirmed']} confirmed")
         print(f"{n['questions']} questions asked")
-    spent = log.spent(a.key) - before if a.key else 0
+    spent = log.spent(a.key, {purpose}) - before if a.key else 0
     for case, end in r.get("after", {}).items():
         print(f"after the sale: {case} {end}")
     print(f"{r['right']} of {r['of']} right, ${spent:.4f}, {time.monotonic() - started:.0f} s")

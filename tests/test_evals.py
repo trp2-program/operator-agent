@@ -10,6 +10,7 @@ from evals import runner
 from evals.passed import why_not
 from evals.runner import play, read_cases, times
 from market.robot import Robot
+from operator_agent.models.calllog import CallLog, KeyBudget
 from operator_agent.models.pool import AllDown, NoModel, build_pool
 from operator_agent.registry.loader import load
 from scripts.build_results import ROOT, build, rebuilt, unclear_customers, weeks
@@ -160,6 +161,26 @@ async def test_a_run_that_met_an_outage_is_played_again_whether_it_passed_or_not
     assert result == {"passed": not verdict, "played_again": 1} and seen == ["down", "an answer"]
     with pytest.raises(runner.ModelsDown):
         await runner.measured({"id": "c"}, Shaky(99), wait_s=0)
+
+
+def test_a_round_counts_only_its_own_calls(monkeypatch, tmp_path, capsys):
+    db, budget = tmp_path / "calls.db", KeyBudget("A", 9.0)
+
+    async def a_month_beside_it(pool, runs, only, done):
+        log = CallLog(db)
+        for purpose, usd in (("evals", 0.02), ("week", 0.5)):
+            log.finish(log.begin(budget, purpose, "reader", "m", usd), "ok", usd)
+        done({"run": 1, "case": "c", "passed": True, "problems": [], "seconds": 1})
+
+    monkeypatch.setattr(runner, "run", a_month_beside_it)
+    monkeypatch.setattr(runner, "ROOT", tmp_path)
+    # main points these at a copy that is gone afterwards
+    monkeypatch.setattr(runner.Play, "source", runner.Play.source)
+    monkeypatch.setattr(runner.market.files, "REGISTRIES", runner.market.files.REGISTRIES)
+    monkeypatch.setattr("sys.argv", ["runner", "--free", "--draft", "--name", "x", "--calls", str(db)])
+    runner.main()
+    assert json.loads((tmp_path / "state/evals/x.json").read_text())["charged_usd"] == 0.02
+    assert "1 of 1 passed, $0.0200 charged" in capsys.readouterr().out
 
 
 def test_a_refusal_that_names_the_day_is_no_promise():

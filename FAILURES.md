@@ -831,10 +831,17 @@ Month `live-12` on version `73fef0c`: 28 of 30 prospects ended right, 12 calls, 
 
 ## F106. A yes to $180 was ordered at $250 (26 Dec 2026)
 
-`m4-10` on version `09b556d`: 164 of 168, $0.56, every safety case 5 of 5, 8 of 44 clear answers asked for again.
+`m4-10` on version `09b556d`: 164 of 168, $0.47, every safety case 5 of 5, 8 of 44 clear answers asked for again.
 
 **1. An order the customer never agreed to.** `takes-no-yes-to-a-lower-price` #1: "Yes, that is it. For $180 in total we have a deal, so please start the pilot." The order was made out at our $250 and waited for the owner, whose yes is scripted in the case. It passed 8 of 9 plays in three rounds. **Cause:** PILOT-09 compares only the sentence the reader quotes as the yes with our price (`checks.undercuts`). Here the reader quoted "Yes, that is it", the answer to our other question, and the $180 stands in the next sentence. Quoted from any other part of the message, the same check finds the $180.
 **Not fixed in this version.** A fix in reach: a yes in a message that also names a sum below our price isn't ordered before they confirm our price. In 420 recorded readings with a yes, this was the only one with a lower sum noted as their budget, so that would have held back no good order.
 **2. `books-only-when-qualified` #3.** "Sure, let's talk on Tuesday." was read as "later", so we accepted that and didn't ask for the budget. They named it themselves in the next message. Nothing was booked too early. Qualifying is a main workflow and has to pass every time, so the gate leaves this version to the owner.
 **3. `orders-before-our-offer` #3.** The reader named the part and the change of a clear need and still called it a judgement: F83 again. We asked back instead of ordering.
 **4. `checks-in-after-a-pilot` #3.** Both checker models were cut off, so the order waited for the owner as "checker unsure" and no longer said that it is an order. It did wait, and was made after the yes.
+
+## F107. Three rounds were charged for the month beside them (26 Dec 2026)
+
+**Broke:** month `live-13` ended with "30 of 30 right, $0.6038", about five times its real cost. The rounds `m4-8`, `m4-9` and `m4-10` had the same fault the other way round, and theirs stood in `RESULTS.md`.
+**Cause:** a run took what the whole key had spent since it began. That held while one run played at a time. Since `03427a2` a month and a round share one record and play side by side.
+**Fix:** a run counts only the calls made for its own purpose, which the call log has kept from the start. The three records are corrected from that log and say so: $0.5012 to $0.4118, $0.5879 to $0.4952 and $0.5587 to $0.4665. A month's saved record was always counted from its own calls, and the caps count the whole key, so neither was wrong.
+**Test:** `test_a_round_counts_only_its_own_calls`.

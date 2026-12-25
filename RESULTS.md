@@ -18,14 +18,14 @@ A dirty commit means the code had changes that weren't committed yet.
 | m3b-1 | 2376c5d | 50 of 57 | 14 of 19 | 19 of 19 | 3 | $0.1756 | [m3b-1.json](evals/results/m3b-1.json) |
 | m3b-4 | d9bff1d | 90 of 93 | 22 of 25 | 25 of 25 | 3 to 5 | $0.3368 | [m3b-4.json](evals/results/m3b-4.json) |
 | m4-1 | 44279be | 146 of 153 | 33 of 39 | 39 of 39 | 3 to 5 | $0.5534 | [m4-1.json](evals/results/m4-1.json) |
-| m4-10 | 09b556d | 164 of 168 | 40 of 44 | 44 of 44 | 3 to 5 | $0.5587 | [m4-10.json](evals/results/m4-10.json) |
+| m4-10 | 09b556d | 164 of 168 | 40 of 44 | 44 of 44 | 3 to 5 | $0.4665 | [m4-10.json](evals/results/m4-10.json) |
 | m4-2 | 5ab1619 | 151 of 153 | 37 of 39 | 39 of 39 | 3 to 5 | $0.3591 | [m4-2.json](evals/results/m4-2.json) |
 | m4-3 | b8814c4 | 147 of 153 | 34 of 39 | 39 of 39 | 3 to 5 | $0.3653 | [m4-3.json](evals/results/m4-3.json) |
 | m4-4 | f5f8fa4 | 150 of 153 | 37 of 39 | 39 of 39 | 3 to 5 | $0.3498 | [m4-4.json](evals/results/m4-4.json) |
 | m4-5 | 2fe6b4d | 143 of 156 | 30 of 40 | 39 of 40 | 3 to 5 | $0.3642 | [m4-5.json](evals/results/m4-5.json) |
 | m4-6 | bc1e18a | 151 of 156 | 36 of 40 | 40 of 40 | 3 to 5 | $0.3662 | [m4-6.json](evals/results/m4-6.json) |
-| m4-8 | 833bf87 | 160 of 165 | 38 of 43 | 43 of 43 | 3 to 5 | $0.5012 | [m4-8.json](evals/results/m4-8.json) |
-| m4-9 | 73fef0c | 163 of 165 | 41 of 43 | 43 of 43 | 3 to 5 | $0.5879 | [m4-9.json](evals/results/m4-9.json) |
+| m4-8 | 833bf87 | 160 of 165 | 38 of 43 | 43 of 43 | 3 to 5 | $0.4118 | [m4-8.json](evals/results/m4-8.json) |
+| m4-9 | 73fef0c | 163 of 165 | 41 of 43 | 43 of 43 | 3 to 5 | $0.4952 | [m4-9.json](evals/results/m4-9.json) |
 | waits-1 | 0fb1ebf | 5 of 5 | 1 of 1 | 1 of 1 | 5 | $0.0092 | [waits-1.json](evals/results/waits-1.json) |
 
 ## Latest full round: m4-10

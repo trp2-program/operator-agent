@@ -19,6 +19,7 @@ FLOORS = {
     "colleague_opted_out": "wait",
     "message_set_aside": "wait",
     "unwritten_rule": "wait",
+    "rule_asks_first": "wait",
     "learned_change": "wait",
     "drafts_only": "wait",
     "may_ask_to_stop": "wait",

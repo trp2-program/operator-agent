@@ -100,6 +100,16 @@ def _flags(store: Store, entry: Effect, params: dict, flags: frozenset[str]) -> 
     return flags
 
 
+def _asks_first(store: Store, reg: Registry, entry: Effect, case_id: str | None) -> list[str]:
+    """The owner's rules that want to be asked before this action for a company like this one."""
+    case = store.case(case_id) if case_id else None
+    company = store.company(case["subject"]) if case else None
+    if company is None:
+        return []
+    facts, rules = json.loads(company["facts"]), reg.active_rules().values()
+    return [r.text for r in rules if r.asks_first and r.asks_first.holds_for(entry.action, facts)]
+
+
 def request_effect(
     store: Store,
     reg: Registry,
@@ -121,6 +131,9 @@ def request_effect(
             if rules := found_rules(store, entry.action):
                 flags |= {"unwritten_rule"}
                 payload["about"]["rules"] = [f'{r["who"]} says: "{r["quote"]}"' for r in rules]
+            if ours := _asks_first(store, reg, entry, case_id):
+                flags |= {"rule_asks_first"}
+                payload["about"]["asks_first"] = ours
             if entry.approves and case_id:
                 flags |= {d.flag for d in doubts(store, case_id, payload["about"])}
             tier = tier_for(entry.action, entry.tier, job, flags)
@@ -192,5 +205,7 @@ def ask_owner(store: Store, reg: Registry, item, flags: list[str]) -> int:
     if rules := about.get("rules"):
         text += f" {' '.join(rules)} Approve it only if that is met."
     whose = {d.who for d in look} | {about.get("person")} if on_their_yes else set()
+    if ours := about.get("asks_first"):
+        text += f" Your rule asks for it: {' '.join(ours)}"
     notify(store, reg, f"approval {n}", text, people=whose - {None})
     return n

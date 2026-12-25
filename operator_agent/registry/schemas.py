@@ -1,5 +1,6 @@
 """The shape of every registry entry. Unknown fields are refused."""
 
+import re
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -42,6 +43,18 @@ class Owner(Entry):
     price_words: list[str] = Field(min_length=1)
 
 
+class AsksFirst(Entry):
+    """The owner is asked before these actions for a company whose number is below this, or isn't known."""
+
+    actions: list[str] = Field(min_length=1)
+    fact: str
+    below: float
+
+    def holds_for(self, action: str, facts: dict) -> bool:
+        known = re.search(r"\d+(?:\.\d+)?", str(facts.get(self.fact) or "").replace(",", ""))
+        return action in self.actions and (known is None or float(known[0]) < self.below)
+
+
 class Rule(Entry):
     id: str
     number: int
@@ -55,6 +68,7 @@ class Rule(Entry):
     status: Literal["proposed", "active", "replaced"]
     supersedes: str | None = None
     value: int | float | str | bool | None = None
+    asks_first: AsksFirst | None = None
 
 
 class Evidence(Entry):

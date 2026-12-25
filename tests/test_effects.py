@@ -17,6 +17,7 @@ from operator_agent.effects.gate import later
 from operator_agent.effects.owner import NotOpen, settle
 from operator_agent.effects.request import EffectRefused, notify, request_effect
 from operator_agent.registry.loader import RegistryError, load
+from operator_agent.registry.schemas import AsksFirst
 from operator_agent.reports import waiting_for_owner
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -381,3 +382,30 @@ async def test_an_interrupted_send_is_not_resent_while_the_switch_is_on(store, r
 
 def test_the_sandbox_offers_every_operation_in_the_catalogue(tmp_path):
     assert {n: s.operations for n, s in sandbox(tmp_path / "s.db").items()} == CATALOG
+
+
+@pytest.mark.req("APPR-09")
+@pytest.mark.parametrize(
+    ("people", "effect", "waits"),
+    [("8", "send-message", True), ("12", "send-message", False), (None, "send-message", True)]
+    + [("8", "send-reply", False)],
+)
+def test_a_rule_can_ask_the_owner_first_for_companies_below_a_number(tmp_path, reg, people, effect, waits):
+    asks = AsksFirst(actions=["follow_up_on_approved_template"], fact="people", below=10)
+    rule = next(iter(reg.rules.values())).model_copy(
+        update={"asks_first": asks, "text": "Ask me about small ones."}
+    )
+    ruled = replace(reg, rules={rule.id: rule})
+    s = Store(tmp_path / "records.db", "run-1")
+    s.start_clock("2027-01-04T09:00:00")
+    s.add_company("northwind", "Northwind Tours", "small-software-team", {"people": people} if people else {})
+    s.add_person("dana", "northwind", "Dana Reyes", "dana@northwind.example")
+    s.open_case("c1", "sales", "northwind", "contacted", "harness-changes")
+    first = {"person": "dana", "campaign": "sales", "step": 1, "text": "Hello again."}
+    item = request_effect(
+        s, ruled, effect, REPLY if effect == "send-reply" else first, case_id="c1", actor="x"
+    )
+    assert (item["status"] == "waiting") is waits
+    if waits:
+        assert "Your rule asks for it: Ask me about small ones." in str(s.items("ready")[-1]["payload"])
+    s.close()

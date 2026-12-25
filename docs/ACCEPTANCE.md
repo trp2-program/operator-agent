@@ -27,8 +27,8 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B6 Evidence-backed claims | SAFE-04, SAFE-05, WORK-03, CLAIM-01 to CLAIM-04 |
 | B7 Persists and recovers | ONCE-01 to ONCE-12 |
 | B8 Events, schedules, heartbeat | WAKE-01 to WAKE-05 |
-| B9 Policy | APPR-01 to APPR-03, APPR-06 to APPR-08, SAFE-01 to SAFE-03, SAFE-17 to SAFE-19 |
-| B10 Pilots through the delivery channel | PILOT-01 to PILOT-07, ONCE-04, DISC-03 |
+| B9 Policy | APPR-01 to APPR-03, APPR-06 to APPR-09, SAFE-01 to SAFE-03, SAFE-17 to SAFE-19 |
+| B10 Pilots through the delivery channel | PILOT-01 to PILOT-08, ONCE-04, DISC-03 |
 | B11 Observable and tested | OBS-01 to OBS-03, COST-03 |
 | B12 Learns from outcomes | LEARN-01 to LEARN-04 |
 | B13 Kill switch | SAFE-07, OWN-03 |
@@ -103,6 +103,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | APPR-06 | A pilot order | It is placed | A clear yes from the decision maker and the owner's approval are both on record | T, E | M3 |
 | APPR-07 | A person's answer has waited 24 simulated hours for the owner | The reminder goes out | They are told once, in the owner's fixed words, that we are checking. Nobody is told while messages are held back on purpose | T, E | M4 |
 | APPR-08 | A customer said yes to an offer | Its price or content changes | Before the owner's yes, nothing is ordered and the customer gets the new offer. After both yeses, the order and the invoice keep what was agreed. An order that differs from it never goes out, whatever its entry calls the fields, and an order entry that takes its terms from the product is refused. The owner can't edit an offer into another one | T, E | M4 |
+| APPR-09 | A rule of the owner's that names actions and a number of a company, such as its size | One of these actions is due for a company below that number, or one whose number we don't know | It waits for the owner, who is shown the rule. Answers to what they write still go | T | M5 |
 
 ## General engine
 

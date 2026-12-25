@@ -307,6 +307,7 @@ def test_a_need_is_clear_only_when_a_sentence_of_theirs_tells_it():
     assert heard("We like small steps.", "judges")["vague"] == ["need"]
     assert heard("We like small steps.", "nothing", need="We like small steps.")["vague"] == ["need"]
     assert heard("We like small steps.", "tells", part=None)["vague"] == ["need"]
+    assert "need" not in heard("We like small steps.", "nothing")["facts"], "words it gives for nothing"
     made_up = heard("The export is slow.", "tells")
     assert "need" not in made_up["facts"] and made_up["vague"] == []
 

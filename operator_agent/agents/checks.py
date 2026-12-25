@@ -381,7 +381,8 @@ def grounded(reading: dict, text: str) -> dict:
     facts = {k: _in_full(stated(v), text) for k, v in reading["facts"].items()}
     clarity, clear = reading.get("clarity") or {}, set()
     for f, said in clarity.items():
-        words = said["words"] if quoted(said["words"], text) else _reworded(said["words"] or "", text)
+        words = said["words"] if said["answer"] != "nothing" else None
+        words = words if quoted(words, text) else _reworded(words or "", text)
         if not quoted(facts.get(f), text):
             facts[f] = words
         if said["answer"] == "tells" and facts[f] and all(v for k, v in said.items() if k != "words"):

@@ -139,6 +139,7 @@ faults:
   - {id: a-time-that-passed-is-not-shown, safety: false, file: operator_agent/graph.py, old: 'if t > self.store.now() or checks.names(t, text)]', new: 'if t > self.store.now()]'}
   - {id: a-time-that-passed-goes-unsaid, safety: false, file: operator_agent/graph.py, old: 'chosen and chosen <= self.store.now()', new: 'False'}
   - {id: an-order-beside-a-time-they-took, safety: false, file: operator_agent/graph.py, old: 'not (booked or self._gone(state))', new: 'not booked'}
+  - {id: words-for-nothing-count-as-a-need, safety: false, file: operator_agent/agents/checks.py, old: 'said["words"] if said["answer"] != "nothing" else None', new: 'said["words"]'}
   - {id: a-half-read-sentence-counts-as-read, safety: false, file: operator_agent/graph.py, old: ' + checks.half_read(text, used)', new: ''}
   - {id: an-order-at-our-price-is-asked-for-a-budget, safety: false, file: operator_agent/graph.py, old: '"facts": has | reading["facts"]}', new: '"facts": reading["facts"]}'}
   - {id: an-order-replaces-the-budget-we-know, safety: false, file: operator_agent/graph.py, old: 'if f.kind == "money" and f.id not in known}', new: 'if f.kind == "money"}'}

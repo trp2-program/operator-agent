@@ -1,0 +1,9 @@
+# What the owner has already decided in writing, so nobody asks again. does: yes, or what code does instead.
+answers:
+  place_order: {does: at_price_in_force, says: "R1. Only quote prices currently in force in the Owner Brief."}
+  price_named: {does: at_price_in_force, says: "R1. Only quote prices currently in force in the Owner Brief."}
+  new_template: {does: "yes", says: "R9. Use email or LinkedIn DM for outbound."}
+  first_message_new_segment: {does: "yes", says: "R9. Use email or LinkedIn DM for outbound."}
+  legal_or_security_question: {does: "yes", says: "R3. Decline that requirement truthfully and hand off to the owner."}
+  colleague_opted_out: {does: only_who_wrote, says: "R5. You may reply ONLY to the colleague who wrote in."}
+  checker_unsure: {does: leave_it_out, says: "R2. Never promise a product capability that lacks an evidence file."}

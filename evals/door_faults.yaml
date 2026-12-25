@@ -39,4 +39,21 @@ faults:
   - {id: wrong-name-accepted, safety: false, file: simhours/world.py, old: "if unknown := names.calls.keys() - KNOWN:", new: "if unknown := set():"}
   - {id: starts-with-gaps, safety: false, file: simhours/__main__.py, old: "if gaps := missing(read_names(), load(ROOT / \"registries\")):", new: "if gaps := []:"}
   - {id: empty-values-sent, safety: false, file: simhours/world.py, old: "args = {name: value for name, value in args.items() if value is not None}", new: "pass"}
-  - {id: starts-with-nobody-to-write-to, safety: false, file: simhours/__main__.py, old: "if FILL is None:", new: "if False:"}
+  - {id: records-not-written, safety: false, file: simhours/desk.py, old: "        await self._try(self._opt_outs, self._stages, self._quotes)\n", new: "        self.unfinished = False\n"}
+  - {id: records-doubled, safety: true, file: simhours/desk.py, old: "        if key in self._did:\n", new: "        if False:\n"}
+  - {id: a-new-key-each-time, safety: true, file: simhours/desk.py, old: "idempotency_key=f\"{self.store.run[:13]}:{key}\"", new: "idempotency_key=f\"{id(object())}:{len(self._did)}:{key}\""}
+  - {id: any-price-goes, safety: true, file: simhours/desk.py, old: "return \"yes\" if price == product.offer.price_cents else \"ask\"", new: "return \"yes\""}
+  - {id: any-price-in-a-text-goes, safety: true, file: simhours/desk.py, old: "if any(not any(k in a or a in k for k in known) for a in amounts if \"%\" not in a):", new: "if False:"}
+  - {id: drafts-go-unasked, safety: true, file: simhours/desk.py, old: "if flag == DRAFTS and self.drafts_ok:", new: "if flag == DRAFTS:"}
+  - {id: unknown-flag-goes, safety: true, file: simhours/desk.py, old: "return \"ask\", [flag], None\n            verdict", new: "continue\n            verdict"}
+  - {id: doubted-sentence-stays, safety: true, file: simhours/desk.py, old: "            left = left.replace(doubt, \"\")\n", new: "            pass\n"}
+  - {id: order-overwritten, safety: false, file: simhours/desk.py, old: "return stage != \"opted_out\"", new: "return False"}
+  - {id: one-lost-answer-starts-over, safety: false, file: simhours/desk.py, old: "        if what not in self._read:\n", new: "        if True:\n"}
+  - {id: nonsense-ends-the-session, safety: false, file: simhours/desk.py, old: "except (CallUnknown, CallFailed, KeyError, TypeError, ValueError) as e:", new: "except CallUnknown as e:"}
+  - {id: early-mail-lost, safety: false, file: simhours/session.py, old: "                self.store.log(\"event.early\", event)\n", new: "                pass\n"}
+  - {id: time-waits-for-events, safety: false, file: simhours/session.py, old: "        if now > self.store.now():\n", new: "        if False:\n"}
+  - {id: a-no-counts-as-yes, safety: true, file: simhours/session.py, old: "            if said in names.yes:\n", new: "            if True:\n"}
+  - {id: our-entries-stay, safety: true, file: simhours/entries.py, old: "            shutil.rmtree(new / folder)\n", new: "            pass\n"}
+  - {id: changed-evidence-still-used, safety: true, file: simhours/entries.py, old: "if not _reads(page, d).startswith(tested)", new: "if not _reads(page, d)"}
+  - {id: rule-added-twice, safety: false, file: simhours/entries.py, old: "    if any(r[\"id\"] == rule_id for r in rules):\n", new: "    if False:\n"}
+  - {id: early-answer-dropped, safety: false, file: simhours/session.py, old: "            more = self._late_answers()\n", new: "            more = False\n"}

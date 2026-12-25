@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RECORDS = ROOT / "evals" / "faults"
 # These compare files or commits with each other, so failing says nothing about how the agent behaves.
 ABOUT_FILES = "not results_are_rebuilt and not planted_fault and not different_code and not test_trace"
-DOOR_TESTS = ["tests/test_door.py", "tests/test_relay.py"]
+DOOR_TESTS = ["tests/test_door.py", "tests/test_relay.py", "tests/test_desk.py"]
 SOUND = {"id": "no-fault", "safety": False}
 
 

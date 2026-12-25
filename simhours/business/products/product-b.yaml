@@ -1,0 +1,22 @@
+id: product-b
+version: 1
+status: live
+name: Weekly Change Intelligence Report
+summary: A weekly digest for executives of the changes you shipped, your test coverage and where risk is growing.
+price_cents: 60000
+unit: month
+currency: USD
+offer:
+  name: pilot
+  quantity: 1
+  item: month of the Weekly Change Intelligence Report beside a pilot
+  price_cents: 40000
+  lead_days: 60
+  starts: They say in which week it starts.
+says:
+  no_discount: I can't offer a discount.
+terms:
+  - The lower pilot price is for customers who also have a pilot of Verified Change Delivery.
+claims: []
+channel: delivery-desk
+capacity: 10

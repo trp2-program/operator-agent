@@ -1,0 +1,12 @@
+id: sales-first-touch
+version: 1
+job: sales
+step: first message
+segment: prospect
+status: draft
+text: |-
+  Hi {first_name},
+
+  What we offer: {product_summary} Every release is checked before you get it.
+
+  Would a short call with {owner} be useful? A "no" is fine too.

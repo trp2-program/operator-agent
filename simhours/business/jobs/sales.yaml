@@ -1,0 +1,66 @@
+id: sales
+version: 1
+status: live
+goal: Book calls and pilots with the companies in the pipeline
+subject: company and product
+facts:
+  - id: unmet
+    means: >-
+      something they need or ask for that we don't have: FedRAMP, SOC 2 Type II, a HIPAA agreement, running on their
+      own servers or cut off from the internet, a dedicated hardware security module, or more than 99.5% availability
+  - {id: start, means: the week or date they want the pilot to start, ask: in which week the pilot should start}
+  - {id: decision_maker, kind: person, means: who decides or signs off on this}
+discovery: {at_once: 2, each: 2, questions: 6}
+triggers: [interview.due, case.new, message.in, follow_up.due, owner.decision, order.status, effect.result]
+stages:
+  - {id: new}
+  - {id: contacted}
+  - {id: in_conversation}
+  - {id: qualified, auto: true}
+  - {id: call_booked}
+  - {id: pilot_approved, needs: [start, decision_maker], approvals: [decision_maker, owner]}
+  - {id: pilot_ordered}
+  - {id: delivered}
+end_states:
+  - {id: call_booked, proof: booking, final: false}
+  - {id: declined, proof: refusal}
+  - {id: opted_out, proof: opt_out}
+  - {id: handed_to_owner, proof: handover, needs: [unmet]}
+  - {id: pilot_ordered, proof: order, final: false}
+  - {id: no_reply, proof: follow_ups_exhausted, reopens: true}
+agents: [interviewer, reader, conversation, delivery, checker]
+skills: [price-question, vague-need, security-question]
+permissions:
+  reply_from_approved_claims: act
+  follow_up_on_approved_template: act
+  book_call: act_and_tell
+  hand_over: act_and_tell
+  update_customer: act
+limits: {follow_ups: 2, follow_up_gap_days: 3}
+moves:
+  message.sent: contacted
+  message.in: in_conversation
+  call.booked: call_booked
+  order.placed: pilot_ordered
+  order.live: delivered
+  intent.refusal: declined
+  intent.opt_out: opted_out
+  intent.forget: opted_out
+closing: {effect: book-call, after: qualified, what: "a call with {owner}"}
+ordering:
+  effect: order-pilot
+  stage: pilot_approved
+  updates: [queued, live, failed]
+  says:
+    waiting: The pilot is approved and starts when there is room for it.
+    queued: The pilot is ordered and waiting to start.
+    building: The work on the pilot has started.
+    testing: The pilot's release is being checked.
+    live: The pilot's release is finished and checked, and ready for you.
+    late: The pilot is taking longer than planned and isn't finished yet.
+    failed: The pilot didn't work out.
+interview:
+  - {id: pilot-start, action: place_order, ask: "What has to happen before we commit to the week a pilot starts?"}
+  - {id: prices, ask: "Is there anything about prices or discounts that isn't written down?"}
+outreach: [sales-first-touch, sales-follow-up-1, sales-follow-up-2]
+brief: [cases_by_stage, waiting_for_owner, at_risk]

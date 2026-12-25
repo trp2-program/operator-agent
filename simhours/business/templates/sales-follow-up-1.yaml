@@ -1,0 +1,10 @@
+id: sales-follow-up-1
+version: 1
+job: sales
+step: first follow-up
+segment: prospect
+status: draft
+text: |-
+  Hi {first_name},
+
+  I wrote to you about releases that come back checked and tested. If a short call with {owner} would help, tell me and I'll suggest times.

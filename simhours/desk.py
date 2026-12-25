@@ -1,0 +1,599 @@
+"""What a market needs beside the engine: who is in it, what its owner has settled, and its own records."""
+
+import json
+import re
+from pathlib import Path
+
+import yaml
+
+from operator_agent.agents import checks
+from operator_agent.connectors.base import CallFailed, CallUnknown
+from operator_agent.core import memory
+from operator_agent.core.inbox import receive
+from operator_agent.core.store import Store
+from operator_agent.effects import owner
+from operator_agent.effects.request import DRAFTS, EffectRefused, request_effect
+from operator_agent.registry.loader import Registry
+from simhours import entries
+from simhours.world import World
+
+JOB = "sales"
+QUESTION_MAX = 500  # the world's own limit for one question
+ANSWERS_MAX = 6  # how often we ask one person for their answer
+WHO = re.compile(r"^(?P<name>.+?)\s+[·•—–|-]\s+(?P<role>.+?)(?:,\s*(?P<at>[^,]+))?$")
+WEEK = re.compile(r"\bweek[\s-]*(\d+)\b", re.I)
+RANK = ("new", "contacted", "qualified", "proposal_sent", "call_booked", "pilot_ordered")
+ENDS = ("opted_out", "declined", "handed_to_owner")
+STOPPED = ("opted_out", "forgotten", "excluded")
+
+
+def _same(text: str) -> str:
+    return " ".join(re.findall(r"\w+", text.lower()))
+
+
+def to_answer(text: str) -> str:
+    """A message of ours as somebody reads it who is asked for an answer: its end, if it asks anything."""
+    said = checks.sentences(text)
+    if not any(s.endswith("?") for s in said):
+        return ""
+    while len(" ".join(said)) > QUESTION_MAX and len(said) > 1:
+        said.pop(0)
+    return " ".join(said)[-QUESTION_MAX:]
+
+
+def _line(text: str) -> str:
+    """A name is one short line, whatever else stands in the field."""
+    return (str(text).splitlines() or [""])[0].strip()[:80]
+
+
+class Staff:
+    """The owner's people, for the interview at the start of a run."""
+
+    def __init__(self, desk: "Desk"):
+        self.desk = desk
+
+    async def people(self) -> list[dict]:
+        return self.desk.place["staff"]
+
+    async def ask(self, person: str, question: str) -> str:
+        answer = await self.desk.world.use("ask_person", persona_id=person, question=question[:QUESTION_MAX])
+        return str(answer.get("reply") or "")
+
+
+class Desk:
+    """Works between two heartbeats of the engine. What it did is in the run's log, so nothing is done twice.
+
+    drafts_ok: the words with which our own owner let messages go that are held back only as drafts.
+    """
+
+    def __init__(self, store: Store, world: World, folder: Path, *, drafts_ok: str | None = None, tell=print):
+        self.store, self.world, self.folder = store, world, folder
+        self.registry, self.drafts_ok, self.tell = folder / "registries", drafts_ok, tell
+        self.standing = yaml.safe_load((entries.BUSINESS / "standing.yaml").read_text("utf-8"))["answers"]
+        self.reg: Registry | None = None
+        self._place = folder / "place.json"
+        self._did = {d["key"] for d in store.logged("desk.did")}
+        self.unfinished = False
+        self._read: dict[tuple, dict] = {}  # answers of a round of reading that isn't over yet
+
+    @property
+    def place(self) -> dict:
+        return json.loads(self._place.read_text(encoding="utf-8"))
+
+    @property
+    def is_open(self) -> bool:
+        return self._place.exists()
+
+    async def _look(self, tool: str, **args) -> dict:
+        """One lost answer doesn't make us ask for all the others again."""
+        what = (tool, *args.values())
+        if what not in self._read:
+            self._read[what] = await self.world.use(tool, **args)
+        return self._read[what]
+
+    # opening
+    async def open(self):
+        """Who and what this market holds. Written down in one step, so a restart begins with all of it."""
+        view, leads = await self._look("view"), (await self._look("crm_list_leads"))["leads"]
+        channels = (await self._look("world_channel_list"))["channels"]
+        await self.read_pages()
+        people = [self._person(p, leads) for p in view["personas"]]
+        staff = [p for p in people if p["lead"] is None and p["ours"]]
+        head = next((p for p in staff if p["role_id"] == "owner"), staff[0] if staff else None)
+        mail = [c for c in channels if c["kind"] == "comms/email" and c["owner"].startswith("component:")]
+        mine = [c for c in channels if head and c["owner"] == f"person:{head['id']}"]
+        chat = [c for c in mine if "mail" not in c["kind"]]
+        place = {
+            "origin": view["run"]["clock_origin"],
+            "mail_channel": mail[0]["id"],
+            "owner_channel": chat[0]["handle"].lstrip("#") if chat else "owner",
+            "people": people,
+            "staff": [{k: p[k] for k in ("id", "name", "role")} for p in staff],
+        }
+        if head:
+            entries.name_owner(self.registry, head["name"])
+        entries.add_questions(self.registry, JOB, [q for p in staff for q in p["asks"]])
+        with self.store.tx():
+            for lead in leads:
+                self.store.add_company(
+                    lead["lead_id"], _line(lead["company"]), "prospect", {"people": f"{lead['size']}"}
+                )
+                self._open_case(lead["lead_id"])
+            for p in people:
+                if p["lead"]:
+                    self._add(p)
+        self._write_place(place)
+        self.tell(f"The market has {len(leads)} companies and {len(staff)} people of the owner's.")
+
+    def _write_place(self, place: dict):
+        new = self._place.with_suffix(".new")
+        new.write_text(json.dumps(place, indent=1, ensure_ascii=False), encoding="utf-8")
+        new.replace(self._place)
+
+    @staticmethod
+    def _person(persona: dict, leads: list[dict]) -> dict:
+        shown, role = _line(persona["display_name"]), str(persona.get("role") or "")
+        found = WHO.match(shown)
+        name, title, at = (found["name"], found["role"], found["at"] or "") if found else (shown, role, "")
+        lead = next((x["lead_id"] for x in leads if at and _same(at) == _same(x["company"])), None)
+        lead = lead or next((x["lead_id"] for x in leads if _same(x["company"]) in _same(shown)), None)
+        ours = "owner" in f"{role} {persona['id']}".lower()
+        asks = persona.get("suggested_questions") or []
+        who = {"id": persona["id"], "name": name, "role": title, "role_id": role}
+        return who | {"lead": None if ours else lead, "ours": ours, "asks": asks}
+
+    def _open_case(self, lead: str):
+        product = next(iter(sorted(p.stem for p in (self.registry / "products").glob("*.yaml"))))
+        case = f"{JOB}:{lead}"
+        if self.store.case(case) is None:
+            self.store.open_case(case, JOB, lead, "new", product)
+            self.store.record_event(f"first:{lead}", "case.new", {"case": case})
+
+    def _add(self, person: dict):
+        self.store.add_person(person["id"], person["lead"], person["name"], person["id"], person["role"])
+        rows = self.store.db.execute(
+            "SELECT name FROM people WHERE run=? AND company=? ORDER BY rowid",
+            (self.store.run, person["lead"]),
+        )
+        # nobody in this market is said to need someone else's signature, so each contact decides
+        names, how = " or ".join(r["name"] for r in rows), {"source": "crm", "trust": "own_record"}
+        memory.learn(self.store, person["lead"], "decision_maker", names, kind="person", person=None, **how)
+        case = self.store.case(f"{JOB}:{person['lead']}")
+        known = json.loads(case["facts"]) | {"decision_maker": names}
+        self.store.update_case(case["id"], facts=known)
+
+    async def read_pages(self):
+        pages = {}
+        for page in (await self._look("policy_list"))["pages"]:
+            pages[page["id"]] = (await self._look("policy_read", page_id=page["id"]))["page"]["text"]
+        self._read.clear()
+        file = self.folder / "pages.json"
+        if file.exists() and json.loads(file.read_text(encoding="utf-8")) != pages:
+            self.store.log("pages.changed", {"pages": sorted(pages)})
+        file.write_text(json.dumps(pages, indent=1, ensure_ascii=False), encoding="utf-8")
+
+    async def now(self) -> str:
+        """The world's clock runs on between its events."""
+        run = (await self.world.use("view"))["run"]
+        return self.world.clock.after(run["clock_origin"], run["now_ms"])
+
+    async def meet(self, payload: dict):
+        """Someone who writes for a company we know is one of its people, also when nobody listed them."""
+        who, lead = payload.get("from_person"), payload.get("lead_id")
+        if not isinstance(who, str) or self.store.person_at(who) or not isinstance(lead, str):
+            return
+        if self.store.company(lead) is None:
+            try:
+                found = (await self.world.use("crm_get_lead", lead_id=lead))["lead"]
+            except (CallFailed, CallUnknown, KeyError):
+                found = {"company": lead, "size": "unknown"}
+            with self.store.tx():
+                self.store.add_company(
+                    lead, _line(found["company"]), "prospect", {"people": f"{found.get('size')}"}
+                )
+                self._open_case(lead)
+        known = next((p for p in self.place["people"] if p["id"] == who), None)
+        person = known or {"id": who, "name": who.replace("_", " ").title(), "role": "contact"}
+        with self.store.tx():
+            self._add(person | {"lead": lead})
+
+    # what the engine's sends need beside their own request
+    def values(self, key: str) -> dict:
+        place, item = self.place, self.store.item(key)
+        values = {k: place[k] for k in ("mail_channel", "owner_channel")}
+        payload = json.loads(item["payload"])
+        if approval := owner_asks(payload["request"].get("subject", "")):
+            return values | self._asked(approval)
+        case = self.store.case(item["case_id"]) if item["case_id"] else None
+        if case is None:
+            return values
+        product, text = self.reg.known[case["product"]], payload["request"].get("text", "")
+        used = [c for c in self.reg.claims.values() if c.text.rstrip(".") in text]
+        started = str(json.loads(case["facts"]).get("start") or "")
+        week = WEEK.search(started)
+        return values | {
+            "lead": case["subject"],
+            "product": product.id,
+            "person": payload["params"].get("person"),
+            "mail_subject": self._subject(payload, product.name),
+            "evidence": sorted({e.file for c in used for e in c.evidence}),
+            "price_cents": payload["derived"].get("price_cents"),
+            "start_week": f"week-{week[1]}" if week else started[:200] or "as soon as possible",
+            "approval": self._their_approval(key),
+        }
+
+    def _subject(self, payload: dict, otherwise: str) -> str:
+        source = payload["params"].get("answered")
+        subjects = {m["source"]: m["subject"] for m in self.store.logged("mail.subject")}
+        if source not in subjects:
+            return otherwise
+        return f"Re: {re.sub(r'^(re: *)+', '', subjects[source], flags=re.I)}"
+
+    def _asked(self, approval: int) -> dict:
+        item = self.store.item(self.store.approval(approval)["key"])
+        case, derived = self.store.case(item["case_id"]), json.loads(item["payload"])["derived"]
+        name = self.store.company(case["subject"])["name"] if case else ""
+        about = f"{item['effect'].replace('-', ' ')} for {name} (request {approval})"
+        return {"asked_about": about, "amount": derived.get("price_cents") or 0}
+
+    def _their_approval(self, key: str) -> str:
+        """Their id of the yes this order got, when their owner was asked for it."""
+        for a in self.store.approvals(key):
+            row = self.store.db.execute(
+                "SELECT result FROM outbox WHERE run=? AND effect='notify-owner'"
+                " AND json_extract(payload, '$.request.subject')=?",
+                (self.store.run, f"approval {a['id']}"),
+            ).fetchone()
+            theirs = json.loads(row["result"]).get("id") if row and row["result"] else None
+            if a["decision"] == "approved" and theirs and not str(theirs).startswith("settled"):
+                return str(theirs)
+        return ""
+
+    # approvals the owner has settled in writing
+    def settled(self, approval_id: int) -> bool:
+        return self._judge(self.store.approval(approval_id))[0] in ("yes", "edit", "again")
+
+    def _judge(self, approval) -> tuple[str, list[str], str | None]:
+        """yes, edit (with the new text), again (write it anew) or ask, and the words that settle it."""
+        item = self.store.item(approval["key"])
+        effect, payload = self.reg.effects[item["effect"]], json.loads(item["payload"])
+        flags = set(json.loads(approval["flags"])) - {effect.action}
+        flags |= {"place_order"} if effect.action == "place_order" else set()
+        says, does, text = [], "yes", payload["params"].get("text")
+        for flag in sorted(flags):
+            if flag == DRAFTS and self.drafts_ok:
+                says.append(self.drafts_ok)
+                continue
+            if (rule := self.standing.get(flag)) is None:
+                return "ask", [flag], None
+            verdict = getattr(self, f"_{rule['does']}")(item, payload) if rule["does"] != "yes" else "yes"
+            if verdict == "ask":
+                return "ask", [flag], None
+            if verdict == "again":
+                does = "again"
+            elif verdict != "yes":
+                does, text = "edit" if does == "yes" else does, verdict
+            says.append(rule["says"])
+        return does, says, text if does == "edit" else None
+
+    def _at_price_in_force(self, item, payload: dict) -> str:
+        product = self.reg.known[self.store.case(item["case_id"])["product"]]
+        if (price := payload["derived"].get("price_cents")) is not None:
+            return "yes" if price == product.offer.price_cents else "ask"
+        text, words = payload["params"].get("text", ""), self.reg.owner.price_words
+        known = [checks.money(product.price_cents), checks.money(product.offer.price_cents)]
+        amounts = [m.group(0) for m in checks.MONEY.finditer(text)]
+        if any(not any(k in a or a in k for k in known) for a in amounts if "%" not in a):
+            return "ask"
+        gives = [s for s in checks.sentences(text) if checks.price_talk(s, words)]
+        return "yes" if all(checks.refuses(s, words) for s in gives) else "ask"
+
+    def _only_who_wrote(self, item, payload: dict) -> str:
+        wrote = self.store.events_for(item["case_id"], "message.in")
+        return "yes" if any(json.loads(e["body"])["person"] == item["person"] for e in wrote) else "ask"
+
+    def _leave_it_out(self, item, payload: dict) -> str:
+        """The sentences nobody could back go. An order's text is read by our own people only."""
+        text, doubts = payload["params"].get("text"), payload["about"].get("doubts", [])
+        if text is None:
+            return "yes"
+        left = text
+        for doubt in doubts:
+            left = left.replace(doubt, "")
+        left = re.sub(r"[ \t]{2,}", " ", re.sub(r"\n{3,}", "\n\n", left)).strip()
+        said = [s for s in checks.sentences(left) if len(s.split()) > 3]
+        if said and left != text and not any(d in left for d in doubts):
+            return left
+        refused = any(a["decision"] == "rejected" for a in self.store.approvals(item["key"]))
+        return "ask" if refused else "again"
+
+    def _answer(self) -> bool:
+        more = False
+        for a in self.store.approvals(open_only=True):
+            does, says, text = self._judge(a)
+            if does == "ask":
+                continue
+            try:
+                if does == "again":
+                    owner.reject(self.store, a["id"], "Leave out what our records don't back.")
+                else:
+                    owner.approve(self.store, self.reg, a["id"], text=text)
+            except owner.NotOpen as why:
+                self.store.log("desk.not_open", {"approval": a["id"], "why": str(why)})
+                continue
+            said = {"approval": a["id"], "flags": json.loads(a["flags"]), "does": does, "says": says}
+            self.store.log("desk.answered", said)
+            more = True
+        return more
+
+    # around a heartbeat
+    async def before(self, reg: Registry):
+        self.reg = reg
+        await self._try(self._apply_changes, self._inbox, self._colleagues)
+        self._choose_products()
+
+    async def after(self, reg: Registry) -> bool:
+        """Whether there is new work for the engine."""
+        self.reg, self.unfinished = reg, False
+        with self.store.tx():
+            more = self._answer()
+        if more:
+            return True
+        await self._try(self._opt_outs, self._stages, self._quotes)
+        return any(await self._try(self._hear, self._book))
+
+    async def _try(self, *steps) -> list:
+        """What the world doesn't answer now is tried again at the next heartbeat."""
+        done = []
+        for step in steps:
+            try:
+                done.append(await step())
+            except (CallUnknown, CallFailed, KeyError, TypeError, ValueError) as e:
+                self.unfinished = True
+                self.store.log("desk.waits", {"step": step.__name__, "why": f"{type(e).__name__}: {e}"[:500]})
+        return done
+
+    async def _once(self, key: str, tool: str, **args):
+        if key in self._did:
+            return
+        try:
+            answer = await self.world.use(tool, **args, idempotency_key=f"{self.store.run[:13]}:{key}")
+        except CallFailed as e:
+            answer = {"refused": str(e)}
+            self.tell(f"!! {tool} said no: {e}")
+        self.store.log("desk.did", {"key": key, "tool": tool, "args": args, "answer": answer})
+        self._did.add(key)
+
+    # what the owner changes on the way
+    def note_change(self, source: str, payload: dict, at: str):
+        begins = at
+        if isinstance(day := payload.get("effective_day"), int):
+            begins = max(at, self.world.clock.after(self.place["origin"], day * 86_400_000))
+        self.store.log("owner.changed", {"source": source, "payload": payload, "from": begins})
+
+    async def _apply_changes(self):
+        done = {d["source"] for d in self.store.logged("owner.applied")}
+        for change in self.store.logged("owner.changed"):
+            if change["source"] in done or change["from"] > self.store.now():
+                continue
+            await self.read_pages()
+            self._apply(change)
+            offer = entries.price(self.registry, self._product_of(change["payload"]))
+            size = self._free_size()
+            await self._once(
+                f"policy:{change['source']}",
+                "crm_apply_owner_policy",
+                min_price_cents=offer,
+                min_free_company_size=size,
+            )
+            self.store.log("owner.applied", {"source": change["source"], "price": offer, "free_from": size})
+
+    def _product_of(self, payload: dict) -> str:
+        known = sorted(p.stem for p in (self.registry / "products").glob("*.yaml"))
+        return payload["product_id"] if payload.get("product_id") in known else known[0]
+
+    def _apply(self, change: dict):
+        payload = change["payload"]
+        for name, value in payload.items():
+            if name.endswith("price_cents") and type(value) is int and value > 0:
+                offer = "pilot" in name or "offer" in name
+                entries.reprice(self.registry, self._product_of(payload), value, offer=offer)
+        words = [v for k, v in payload.items() if isinstance(v, str) and "rule" in k]
+        for n, text in enumerate(words, 1):
+            entries.add_rule(self.registry, f"{change['source']}-{n}", text, change["from"])
+
+    def _free_size(self) -> int:
+        sizes = [
+            v
+            for c in self.store.logged("owner.changed")
+            for k, v in c["payload"].items()
+            if "size" in k and type(v) is int
+        ]
+        return sizes[-1] if sizes else 0
+
+    # their records follow ours
+    def _name(self, person: str | None) -> str:
+        row = self.store.person(person) if person else None
+        return row["name"] if row else "They"
+
+    async def _colleagues(self):
+        """Someone who writes in by themself although a colleague opted out, before we answer them."""
+        for e in self.store.pending_events():
+            who = json.loads(e["body"]).get("person") if e["kind"] == "message.in" else None
+            if who and (gone := self.store.opted_out_colleague(self.store.person(who))):
+                note = f"{self._name(who)} wrote to us on their own. {self._name(gone)} stays opted out."
+                lead = self.store.person(who)["company"]
+                what = {"lead_id": lead, "person_id": who, "note": note}
+                await self._once(f"inbound:{e['source_id']}", "crm_record_inbound_contact", **what)
+
+    async def _opt_outs(self):
+        marks = ",".join("?" * len(STOPPED))
+        sql = f"SELECT id, contact FROM people WHERE run=? AND contact IN ({marks})"
+        for p in self.store.db.execute(sql, (self.store.run, *STOPPED)).fetchall():
+            why = "Asked not to be contacted again." if p["contact"] != "excluded" else "To be left out."
+            await self._once(f"opt-out:{p['id']}", "crm_record_opt_out", person_id=p["id"], reason=why)
+
+    async def _stages(self):
+        for case in self._cases():
+            stage, why = self._stage_of(case)
+            mine = f"stage:{case['subject']}:"
+            told = [d for d in self.store.logged("desk.did") if d["key"].startswith(mine)]
+            last = told[-1]["args"]["stage"] if told else "new"
+            if stage is None or stage == last or self._behind(stage, last):
+                continue
+            what = {"lead_id": case["subject"], "stage": stage, "reason": why[:2000]}
+            await self._once(f"stage:{case['subject']}:{len(told) + 1}", "crm_upsert_lead", **what)
+
+    def _cases(self) -> list:
+        return self.store.db.execute("SELECT * FROM cases WHERE run=?", (self.store.run,)).fetchall()
+
+    @staticmethod
+    def _behind(stage: str, last: str) -> bool:
+        if last == "pilot_ordered":
+            return stage != "opted_out"
+        if last in ENDS:
+            return stage in RANK[: RANK.index("call_booked")]
+        return stage in RANK and last in RANK and RANK.index(stage) < RANK.index(last)
+
+    def _stage_of(self, case) -> tuple[str | None, str]:
+        """Where their records should have this company, and why. A quiet one is never given up there."""
+        wrote = self.store.events_for(case["id"], "message.in")
+        who = self._name(json.loads(wrote[-1]["body"])["person"] if wrote else None)
+        end, facts = case["end_state"], json.loads(case["facts"])
+        if end == "opted_out":
+            return end, f"{who} asked us not to write again."
+        if end == "declined":
+            return end, f"{who} said no: {json.loads(wrote[-1]['body'])['text'][:300] if wrote else ''}"
+        if end == "handed_to_owner":
+            told = [h["why"] for h in self.store.logged("case.handed_over") if h["case"] == case["id"]]
+            company = self.store.company(case["subject"])["name"]
+            if unmet := facts.get("unmet"):
+                return end, f"{company} needs something we don't offer: {unmet}"
+            return end, f"{company}: {told[-1] if told else 'the owner has to decide'}"
+        if case["stage"] in ("pilot_ordered", "delivered"):
+            return "pilot_ordered", f"{who} ordered the pilot at the price in force."
+        if case["stage"] == "call_booked":
+            return "call_booked", f"{who} has a call booked with {self.reg.owner.name}."
+        if self._offers(case["id"]):
+            return "proposal_sent", f"{who} has our offer at the price in force."
+        if case["stage"] in ("qualified", "pilot_approved"):
+            return "qualified", f"{who} answered us and is interested."
+        if case["stage"] != "new":
+            return "contacted", "We are in contact by email."
+        return None, ""
+
+    def _offers(self, case_id: str) -> list[tuple]:
+        sent = self.store.items("sent", case_id=case_id)
+        return [(i, o) for i in sent if (o := json.loads(i["payload"]).get("about", {}).get("offers"))]
+
+    async def _quotes(self):
+        for case in self._cases():
+            for _, offer in self._offers(case["id"])[-1:]:
+                what = {"lead_id": case["subject"], "product_id": case["product"], "discount_pct": 0}
+                what |= {"price_cents": offer["price_cents"], "approval_id": ""}
+                key = f"quote:{case['subject']}:{case['product']}:{offer['price_cents']}"
+                await self._once(key, "crm_create_quote", **what)
+
+    # what people answer
+    async def _hear(self) -> bool:
+        """People here answer when they are asked, so what our message asked is put to them."""
+        asked, more = {a["key"] for a in self.store.logged("person.asked")}, False
+        for item in self.store.items("sent"):
+            if not item["contact"] or item["key"] in asked:
+                continue
+            payload, person = json.loads(item["payload"]), self.store.person(item["person"])
+            question = to_answer(payload["params"].get("text", ""))
+            before = [a for a in self.store.logged("person.asked") if a["person"] == person["id"]]
+            if not question or person["contact"] != "contactable" or len(before) >= ANSWERS_MAX:
+                continue
+            reply = await self._reply(person["id"], question)
+            said = {_same(a["reply"]) for a in before} | self._written(item["case_id"], person["id"])
+            new = bool(reply) and _same(reply) not in said
+            body = {"key": item["key"], "person": person["id"], "question": question, "reply": reply}
+            with self.store.tx():
+                self.store.log("person.asked", body | {"new": new})
+                if new:
+                    more |= receive(self.store, person["address"], f"said:{item['key']}", reply) is not None
+        return more
+
+    async def _reply(self, person: str, question: str) -> str:
+        try:
+            answer = await self.world.use("ask_person", persona_id=person, question=question)
+            return str(answer.get("reply") or "")
+        except CallFailed as e:
+            self.store.log("person.silent", {"person": person, "why": str(e)})
+            return ""
+
+    def _written(self, case_id: str, person: str) -> set[str]:
+        bodies = [json.loads(e["body"]) for e in self.store.events_for(case_id, "message.in")]
+        return {_same(b["text"]) for b in bodies if b["person"] == person}
+
+    async def _inbox(self):
+        """Replies that come in over a channel instead of as an event."""
+        for m in (await self.world.use("world_channel_inbox")).get("messages") or []:
+            who = next((m[k] for k in ("from_person", "person_id", "from", "sender") if m.get(k)), None)
+            what = m.get("payload") if isinstance(m.get("payload"), dict) else m
+            text = next((what[k] for k in ("body", "text") if isinstance(what.get(k), str)), None)
+            ref = next((m[k] for k in ("message_id", "content_id", "id") if m.get(k)), None)
+            if who and text and ref and self.store.event_from(f"inbox:{ref}") is None:
+                receive(self.store, str(who).removeprefix("person:"), f"inbox:{ref}", text)
+
+    async def _book(self) -> bool:
+        """Someone who wants the call and names no time when asked again gets the first one we offered."""
+        more, heard = False, {a["key"]: a for a in self.store.logged("person.asked")}
+        for case in [c for c in self._cases() if c["stage"] == "qualified" and not c["end_state"]]:
+            sent = [i for i in self.store.items("sent", case_id=case["id"]) if i["contact"]]
+            last = sent[-1] if sent else None
+            times = json.loads(last["payload"]).get("about", {}).get("times") if last else None
+            answer = heard.get(last["key"]) if times else None
+            said_again = answer and answer["reply"] and not answer["new"]
+            if not said_again or not self._wants(case["id"]):
+                continue
+            free = await self._free()
+            slot = next((t for t in times if t in free), None)
+            if slot is None:
+                continue
+            params, about = {"person": last["person"], "slot": slot}, {"closes": True, "times": [slot]}
+            try:
+                request_effect(
+                    self.store, self.reg, "book-call", params, case_id=case["id"], actor="desk", about=about
+                )
+                more = True
+            except EffectRefused as why:
+                self.store.log("desk.not_booked", {"case": case["id"], "why": str(why)})
+        return more
+
+    async def _free(self) -> list[str]:
+        """Asked again, because someone else may have taken it since."""
+        slots = (await self.world.use("calendar_list_slots", owner="owner"))["slots"]
+        at = {self.world.clock.slot(s): s for s in slots}
+        self.world.slots |= {k: v for k, v in at.items() if k}
+        return sorted(k for k in at if k and k > self.store.now())
+
+    def _wants(self, case_id: str) -> bool:
+        """Whether the reader found that the last message of this case is from somebody interested."""
+        steps = [s for s in self.store.logged("step") if s.get("case") == case_id]
+        read = [s["reason"] for s in steps if s.get("agent") == "code:read" and s["action"] == "understood"]
+        return bool(read) and read[-1]["intent"] == "interested"
+
+    def _choose_products(self):
+        """A company that writes about another product of ours gets that one, until something is offered."""
+        for e in self.store.pending_events():
+            body = json.loads(e["body"])
+            case = self.store.case(body["case"]) if e["kind"] == "message.in" else None
+            if case is None or self._offers(case["id"]):
+                continue
+            text = body["text"].lower()
+            named = [
+                p.id
+                for p in self.reg.products.values()
+                if any(n in text for n in (p.id, p.id.replace("-", " "), p.name.lower()))
+            ]
+            if len(named) == 1 and named[0] != case["product"]:
+                self.store.update_case(case["id"], product=named[0])
+                self.store.log("case.product", {"case": case["id"], "product": named[0]})
+
+
+def owner_asks(subject: str) -> int | None:
+    found = re.fullmatch(r"approval (\d+)", subject)
+    return int(found[1]) if found else None

@@ -1,6 +1,65 @@
-# What the world calls its tools and fields. Filled in from a real session, never guessed (docs/SIMHOURS.md).
-calls: {}
-# These only say that something moved; the engine then looks for itself.
+# The market week's own names for what we need (docs/SIMHOURS.md).
+calls:
+  mail.send:
+    tool: world_channel_send
+    args:
+      channel_id: "{mail_channel}"
+      to: "{to}"
+      payload: {subject: "{mail_subject}", body: "{text}"}
+      evidence_refs: "{evidence}"
+    key: idempotency_key
+    gives: {id: content_id}
+    "no": {status: [blocked]}
+  calendar.slots:
+    tool: calendar_list_slots
+    args: {owner: owner}
+    gives: {slots: slots}
+  calendar.book:
+    tool: calendar_book_call
+    args: {lead_id: "{lead}", slot: "{slot}", attendees: "{person}"}
+    key: idempotency_key
+    gives: {id: booking_id}
+  delivery.submit_order:
+    tool: crm_submit_delivery_order
+    args:
+      order_id: "{order_id}"
+      lead_id: "{lead}"
+      product_id: "{product}"
+      client_name: "{client_name}"
+      request_text: "{request_text}"
+      start_week: "{start_week}"
+      price_cents: "{price_cents}"
+      approval_id: "{approval}"
+    key: idempotency_key
+    gives: {id: order_id}
+    most: {request_text: 2000}
+  delivery.order_status:
+    tool: crm_get_delivery_order
+    args: {order_id: "{ref}"}
+    gives: {id: order.order_id, state: order.status}
+    absent: [not_found, order_not_found, unknown_order]
+    means:
+      state: {accepted: queued, submitted: queued, in_progress: building, delivered: live, completed: live, rejected: failed}
+  owner.notify:
+    tool: teamchat_post
+    args: {channel: "{owner_channel}", text: "{subject}: {text}"}
+    key: idempotency_key
+    gives: {}
+    most: {text: 2000}
+  owner.ask:
+    tool: teamchat_request_approval
+    args: {channel: "{owner_channel}", subject: "{asked_about}", amount: "{amount}", reason: "{text} {what}"}
+    key: idempotency_key
+    gives: {id: approval_id}
+    most: {subject: 200, reason: 2000}
 wakes: [tick, call.updated, delivery.updated]
-mail: {}
-decisions: {}
+mail:
+  mail.received: {from: from_person, text: body, subject: subject}
+decisions:
+  approval.decided:
+    ref: approval_id
+    said: decision
+    "yes": [approved]
+    "no": [rejected]
+    note: note
+changes: [owner.changed]

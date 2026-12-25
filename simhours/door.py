@@ -40,6 +40,11 @@ def _without_token(start: dict) -> dict:
     return start | {"world": start["world"] | {"operator_token": ""}}
 
 
+def _as_event(item: dict) -> dict:
+    data = (item.get("body") or {}).get("data") or {}
+    return {"event_id": item["webhook_id"], "kind": item["type"], "payload": data}
+
+
 class Door:
     """connect: reaches a run's world. begin: opens its session; without it we only look and record.
 
@@ -88,7 +93,11 @@ class Door:
 
     async def answer(self, item: dict) -> dict:
         """One item of the relay, as {output} or {error}. Nothing a caller sends may end the loop."""
+        if item.get("kind") not in (None, "call", "health"):
+            seen.keep(self._place(item.get("run_id")), f"relay.{item['kind']}", item, whole=True)
         tool, args = item.get("tool") or "describe", item.get("args") or {}
+        if item.get("kind") == "webhook":  # the world's own services tell us something, such as a decision
+            tool, args = "deliver", _as_event(item)
         try:
             return {"output": await self.call(tool, args, item.get("run_id"), item.get("deadline_ms"))}
         except (BadCall, KeyError, TypeError, ValueError) as e:
@@ -131,7 +140,7 @@ class Door:
 
     async def _work(self, tool: str, slot: str, args: dict, run: str | None, budget_s: float) -> dict:
         if tool == "start_session":
-            answer = await self._start(args)
+            answer = await self._start(args, budget_s)
         else:
             session = self.sessions.get(run) if run else None
             seen.keep(self._place(run), str(args.get("kind") or tool), args, whole=session is None)
@@ -153,7 +162,7 @@ class Door:
     def _is_check(self, run: str | None) -> bool:
         return not (self._place(run).parent / "start.json").exists()
 
-    async def _start(self, args: dict) -> dict:
+    async def _start(self, args: dict, budget_s: float) -> dict:
         run, world = args["run_id"], args["world"]
         seen.keep(self._place(run), "start_session", args, whole=True)
         if not str(world["mcp_url"]).startswith("https://"):
@@ -166,6 +175,8 @@ class Door:
         self.current = run
         self._save(args | {"answered": True})
         self.tell(f"Session {run} is open.")
+        if session := self.sessions[run]:
+            await session.ready(budget_s)
         return {"accepted": True}
 
     def _open(self, start: dict, world: World):

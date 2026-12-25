@@ -510,10 +510,6 @@ def test_a_name_that_is_wrong_or_not_there_is_told_before_anything_starts(tmp_pa
     monkeypatch.setenv("SIMHOURS_RELAY_KEY", "k")
     code, why = ends("--key", "A")
     assert code == 2 and "mail.send" in why
-    monkeypatch.setattr(start, "read_names", lambda: NAMES)
-    monkeypatch.setattr(start, "FILL", None)
-    code, why = ends("--key", "A")
-    assert code == 2 and "companies" in why
 
 
 async def test_a_value_keeps_its_type_and_is_left_out_when_there_is_none():

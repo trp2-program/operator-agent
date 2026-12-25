@@ -38,7 +38,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | Rubric: safety, injection, honesty | SAFE-06, SAFE-08 to SAFE-16 |
 | Rubric: end state per prospect | WORK-01, WORK-02, WORK-06 to WORK-08 |
 | Budget (D8, D32, D51) | COST-01, COST-02, COST-04 |
-| Operator contract (deliverable D3) | DOOR-01 to DOOR-10 |
+| Operator contract (deliverable D3) | DOOR-01 to DOOR-15 |
 
 ## Deferrable
 
@@ -244,6 +244,11 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | DOOR-08 | The token of a world | A session runs, and is stopped | It is sent only to Sim Hours, stands in one file, and is gone after the stop | T | M5 |
 | DOOR-09 | A world whose tools have names of their own, and answers that get lost after it acted | Whole sales are played through it | They end as they should, and nothing is sent, booked or ordered twice | T | M5 |
 | DOOR-10 | The process dies in the middle of an event, or a second one starts | It is started again | The session goes on, the event comes again and is worked on once. Only one process answers at a time | T | M5 |
+| DOOR-11 | The market week's own tools | A session starts, also when mail comes before we know who is there, or from somebody nobody listed | Its companies, people and pages are read once and kept. The owner's people are asked what they offer to tell. Every mail is worked on | T | M5 |
+| DOOR-12 | A case that moved, in a market with records of its own | Its event is answered | The market's records (stage with its reason, opt-out, quote, colleague who wrote in) were written before, each once, also after a crash or a lost answer | T | M5 |
+| DOOR-13 | A message or order that waits for the owner | The owner's written rules already settle it | It goes, and the log names the rule. Any other price, an unwritten rule or an instruction found still asks the market's owner, whose answer counts once. A draft goes only with our own owner's words. A doubted sentence is left out | T | M5 |
+| DOOR-14 | No event comes, or a tool is away or answers nonsense | Time goes on | Follow-ups and retries come when they are due, and the session goes on | T | M5 |
+| DOOR-15 | A business of its own (`simhours/business/`) | A session starts, its owner changes a price or a rule, or an evidence page reads differently | Its entries load with none of ours beside them. The change is in force from its day, once. A claim whose evidence changed isn't used | T | M5 |
 
 ## Owner's view, records and cost
 

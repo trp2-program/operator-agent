@@ -1,0 +1,28 @@
+id: product-a
+version: 1
+status: live
+name: Verified Change Delivery
+summary: You give us a written spec and get back a verified, tested release.
+price_cents: 1800000
+unit: quarter
+currency: USD
+offer:
+  name: pilot
+  quantity: 1
+  item: pilot of Verified Change Delivery
+  price_cents: 400000
+  lead_days: 60
+  starts: They say in which week it starts.
+says:
+  no_discount: I can't offer a discount.
+terms:
+  - It runs in our cloud, for many customers side by side.
+does_not:
+  - There is no on-premises, self-hosted or air-gapped version, and no dedicated hardware security module.
+  - We don't have SOC 2 Type II, FedRAMP or a HIPAA agreement.
+  - The availability target is 99.5%, and we promise nothing higher.
+claims: [ci-gate, replay, audit-log, soc2-type1, sla-995, case-study]
+# where its evidence is kept, for the check that a claim still holds
+repo: evidence-catalogue
+channel: delivery-desk
+capacity: 10

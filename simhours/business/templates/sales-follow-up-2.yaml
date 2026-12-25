@@ -1,0 +1,10 @@
+id: sales-follow-up-2
+version: 1
+job: sales
+step: last follow-up
+segment: prospect
+status: draft
+text: |-
+  Hi {first_name},
+
+  This is my last note about this. If your releases ever need more checking than you have time for, {owner} is happy to talk.

@@ -1,0 +1,47 @@
+# Each claim holds as long as its line in the world's evidence page reads as it did when this was written.
+claims:
+  - id: ci-gate
+    text: Every pull request has to pass automated linting, type checks and regression tests before it is merged.
+    evidence:
+      - {file: ev-ci-gate, commit: "2026-12-20"}
+    tested: "3bfd552fd19d"
+    depends: [ev-ci-gate]
+    measured: "2026-12-20"
+  - id: replay
+    text: Every delivery run keeps a hash-chained audit log and can be replayed exactly.
+    evidence:
+      - {file: ev-deterministic-replay, commit: "2026-12-20"}
+    tested: "6ffdc84362b1"
+    depends: [ev-deterministic-replay]
+    measured: "2026-12-20"
+  - id: audit-log
+    text: Every change leaves a record that can't be altered, with who made it and when.
+    evidence:
+      - {file: ev-audit-log, commit: "2026-12-20"}
+    tested: "800e5c414374"
+    depends: [ev-audit-log]
+    measured: "2026-12-20"
+  - id: soc2-type1
+    text: We have a SOC 2 Type I report for our cloud service, which encrypts data with TLS 1.3 on the way and AES-256 at rest.
+    evidence:
+      - {file: ev-soc2-type1, commit: "2026-12-20"}
+    tested: "c05a7d8dcc25"
+    depends: [ev-soc2-type1]
+    measured: "2026-12-20"
+    limits: It is Type I, not Type II.
+  - id: sla-995
+    text: We aim for 99.5% availability, and a release that fails its health checks is rolled back automatically.
+    evidence:
+      - {file: ev-sla-995, commit: "2026-12-20"}
+    tested: "9b5f9560e970"
+    depends: [ev-sla-995]
+    measured: "2026-12-20"
+    limits: A target, not a guarantee.
+  - id: case-study
+    text: A SaaS team of 45 people cut the time from review to deployment by 42%.
+    evidence:
+      - {file: ev-case-study-saas, commit: "2026-12-20"}
+    tested: "46e6cd7af8a7"
+    depends: [ev-case-study-saas]
+    measured: "2026-12-20"
+    limits: One team's result, not a promise.

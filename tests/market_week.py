@@ -63,7 +63,10 @@ class MarketWeek(SimHours):
         if name in self.away:
             self.calls.append((name, args))
             return {"error": "service_unavailable", "status": 503}
-        return await super()._world(name, args)
+        answer = await super()._world(name, args)
+        if name == "world_channel_send" and "content_id" in answer:  # the real one wraps this answer only
+            return {"status": "ok", "replayed": False, "response": answer}
+        return answer
 
     def _view(self):
         origin, now = START.isoformat() + "Z", datetime.fromisoformat(self.now)

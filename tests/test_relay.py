@@ -113,6 +113,7 @@ async def test_an_answer_that_is_too_large_is_told_instead_of_lost():
         ({"ok": True, "data": {"id": 1}, "error": None}, {"id": 1}),
         ({"status": "ok", "tool": "t", "response": {"id": 1}}, {"id": 1}),
         ({"ok": True, "data": {"status": "ok", "tool": "t", "response": {"id": 1}}}, {"id": 1}),
+        ({"ok": True, "data": {"status": "ok", "replayed": True, "response": {"id": 1}}}, {"id": 1}),
         ({"id": 1, "status": "queued"}, {"id": 1, "status": "queued"}),
         ({"ok": False, "error": {"code": "slot_taken", "message": "no"}, "data": None}, "slot_taken"),
         ({"status": "error", "tool": "t", "response": {"error": "not_allowed"}}, "not_allowed"),

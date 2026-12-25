@@ -34,7 +34,7 @@ def unwrap(tool: str, body):
             error = body.get("error") or {}
             raise _no(tool, error.get("code"), error.get("message"))
         body = body["data"]
-    if isinstance(body, dict) and {"status", "response", "tool"} <= body.keys():
+    if isinstance(body, dict) and {"status", "response"} <= body.keys():
         answer = body["response"] if isinstance(body["response"], dict) else {}
         if body["status"] != "ok":
             unavailable = "unavailable" if body["status"] == "unavailable" else body["status"]

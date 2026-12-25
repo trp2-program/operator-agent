@@ -275,8 +275,12 @@ class Store:
         status: str = "draft",
         person: str | None = None,
         contact: str | None = None,
+        renew: bool = False,
     ) -> sqlite3.Row:
-        """Adds an item once per business key. Only an item not yet cleared to go can be redrafted."""
+        """Adds an item once per business key. Only an item not yet cleared to go can be redrafted.
+
+        renew: one that was cancelled before it went out counts as such, too.
+        """
         now, hashed = self.now(), digest(payload)
         with self.tx():
             old = self.item(key)
@@ -288,7 +292,7 @@ class Store:
                     (key, self.run, effect, case_id, json.dumps(payload), hashed, json.dumps(versions), tier)
                     + (status, person, contact, now, now),
                 )
-            elif old["status"] in ("draft", "failed") or (
+            elif old["status"] in ("draft", "failed", *(["cancelled"] if renew else [])) or (
                 old["status"] == "waiting" and old["payload_hash"] != hashed
             ):
                 self.db.execute(

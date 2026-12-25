@@ -39,6 +39,14 @@ async def ordered(folder, *updates, timelines=None):  # noqa: F811
     return w
 
 
+def reopens(folder, *ends):  # noqa: F811
+    entry = folder / "registries/jobs/sales.yaml"
+    text = entry.read_text(encoding="utf-8")
+    for end in ends:
+        text = re.sub(rf"({{id: {end}, [^}}]*)}}", r"\1, reopens: true}", text)
+    entry.write_text(text, encoding="utf-8")
+
+
 def orders(w):
     return w.services["delivery"].all()
 
@@ -803,3 +811,50 @@ async def test_who_decides_is_kept_from_part_of_a_sentence_heard_as_an_order(fol
     w = pilot_world(folder, pool)
     await w.hear(f"{NEED}. {MIXED}.")
     assert "decision_maker" in json.loads(w.case["facts"])
+
+
+@pytest.mark.req("PILOT-08")
+async def test_an_order_the_owner_refused_can_be_wanted_again(folder):  # noqa: F811
+    reopens(folder, "handed_to_owner")
+    again = [buys(), buys()]
+    delivery = [{"brief": "Two small changes."}] * 2
+    pool = ScriptedPool(reader=[read(need=NEED), *again], conversation=[OFFER], delivery=delivery)
+    w = pilot_world(folder, pool)
+    await w.hear(ASKS)
+    await w.approve_all()
+    await w.hear(f"We have $500 and I decide. {YES}.")
+    [ask] = w.store.approvals(open_only=True)
+    owner.reject(w.store, ask["id"], "Not this month.")
+    await w.engine.tick()
+    assert (orders(w), w.case["end_state"]) == ([], "handed_to_owner")
+    await w.hear(f"We have $500 and I decide. {YES}.")
+    assert orders(w) == [] and w.waiting() == [["place_order"]], "a new yes needs a new approval"
+    await w.approve_all()
+    assert len(orders(w)) == 1 and w.case["end_state"] == "pilot_ordered"
+
+
+@pytest.mark.req("PILOT-08", "PILOT-07")
+async def test_somebody_we_had_given_up_on_can_still_order(folder):  # noqa: F811
+    first = read(topics=["price"], need=NEED, **READY)
+    pool = ScriptedPool(reader=[first, early()], conversation=[says("It is [[price]]."), PRICED])
+    w = pilot_world(folder, pool)
+    await w.hear(f"What would it cost? {NEED}. We have $500 and I decide.")
+    await w.approve_all()
+    w.store.update_case("case-northwind", end_state="no_reply", next_due=None)
+    await w.hear(f"{GO}.")
+    assert "nothing is ordered yet." in last_task(w) and w.case["end_state"] is None
+
+
+@pytest.mark.req("PILOT-08")
+async def test_only_somebody_we_may_write_to_opens_a_case_again(folder):  # noqa: F811
+    reopens(folder, "opted_out")
+    pool = ScriptedPool(
+        reader=[read("other"), read("question")], conversation=[says("Thank you."), says("Hello Lee.")]
+    )
+    w = pilot_world(folder, pool)
+    await w.hear("Please take me off your list.")
+    assert w.case["end_state"] == "opted_out"
+    await w.hear("One more thing: thanks.")
+    assert w.case["end_state"] == "opted_out" and w.mail() == []
+    await w.hear("I work with Dana. How does it work?", person="lee")
+    assert w.case["end_state"] is None and w.waiting() == [["colleague_opted_out"]]

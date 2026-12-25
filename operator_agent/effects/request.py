@@ -148,12 +148,13 @@ def request_effect(
                 status=STATUS[tier],
                 person=params.get("person"),
                 contact=None if entry.contact == "none" else entry.contact,
+                renew=bool(entry.approves),  # an order needs a new yes each time, so it may come up again
             )
             store.log("effect.requested", {**seen, "key": key, "tier": tier, "flags": sorted(flags)})
             fresh = (
                 before is None
                 or before["payload_hash"] != item["payload_hash"]
-                or before["status"] == "draft"
+                or before["status"] in ("draft", "cancelled")
             )
             if item["status"] == "waiting" and fresh:
                 ask_owner(store, reg, item, sorted(flags) or [entry.action])
@@ -204,8 +205,8 @@ def ask_owner(store: Store, reg: Registry, item, flags: list[str]) -> int:
     text += f" {also}" if (also := remarks(about) if on_their_yes else "") else ""
     if rules := about.get("rules"):
         text += f" {' '.join(rules)} Approve it only if that is met."
-    whose = {d.who for d in look} | {about.get("person")} if on_their_yes else set()
     if ours := about.get("asks_first"):
         text += f" Your rule asks for it: {' '.join(ours)}"
+    whose = {d.who for d in look} | {about.get("person")} if on_their_yes else set()
     notify(store, reg, f"approval {n}", text, people=whose - {None})
     return n

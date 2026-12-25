@@ -531,7 +531,8 @@ class _Run:
         if self._newer():
             return {"plan": "join"}
         facts = self._known_facts(r)
-        closing = None if self._ended() else self.job.closing
+        # a message that ends the case, such as a need we can't meet, is no moment to sell
+        closing = None if self._ended() or self._settled(r) else self.job.closing
         wants_later = r["intent"] == "later"
         find = self._discovery()
         missing = find.missing(facts, r, closing.after) if closing and not wants_later else []
@@ -603,7 +604,7 @@ class _Run:
 
     def _may_order(self) -> bool:
         ends = {e.id: e for e in self.job.end_states}
-        over = self.case["end_state"] and ends[self.case["end_state"]].final
+        over = self._ended() and ends[self.case["end_state"]].final
         if over or not self.job.ordering or not (self.product and self.product.offer):
             return False
         return not any(i["effect"] == self.job.ordering.effect for i in self._open_items())
@@ -1481,7 +1482,8 @@ class _Run:
             if not any(r["key"] == memory.TOLD_US and r["source"] == source for r in rows):
                 how = {"source": source, "trust": "said", "person": person}
                 memory.add(store, "work", case_id, memory.TOLD_US, told, **how)
-        reopen(store, self.reg, case_id, source)
+        if store.person(person)["contact"] == "contactable":
+            reopen(store, self.reg, case_id, source)
         self._take_back(r, person, source)
         others = tuple(self._named(r["leave_out"]) - {person})
         if r["intent"] in STOPS and self._others_talking(person):

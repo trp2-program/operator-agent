@@ -438,8 +438,9 @@ async def test_a_change_that_names_the_old_price_too_brings_the_new_one(week):
     assert sim.policy == [sim.in_force]
     reg = s.session.engine.reg
     assert reg.products["product-a"].offer.price_cents == 450000
-    quotes = [r.source_quote for r in reg.rules.values()]
-    assert SMALL["new_rule"] in quotes and SMALL["old_rule"] not in quotes
+    inside = {r.source_quote: r.inside for r in reg.rules.values()}
+    assert inside[SMALL["new_rule"]], "how the owner decides is nothing for customers"
+    assert SMALL["old_rule"] not in inside
 
 
 @pytest.mark.req("DOOR-13", "DOOR-15")

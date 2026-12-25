@@ -34,4 +34,4 @@ Done on 23 Dec 2026, on the version before the freeze. Each fault below was firs
 - A sender is recognised by address alone. Checking that the address isn't forged is the mail provider's job, and our mailbox is a sandbox.
 - Whoever asked to be forgotten is kept as a plain hash of their address, so a known address could be tested against it. Without it we couldn't avoid writing to them again.
 - `state/` isn't encrypted. It holds the test data and stays out of the repository.
-- The Sim Hours adapter isn't built yet, so it isn't covered. Its input has to pass the same checks.
+- The Sim Hours adapter was built a day after this review and had none of its own. Its input goes through the same reader, checks and gate, and its faults are planted and tested like the engine's (F75, [`door_faults.yaml`](../evals/door_faults.yaml)).

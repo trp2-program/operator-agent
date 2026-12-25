@@ -721,3 +721,33 @@ One question to a person in the market takes 20 seconds, and everything else wai
 ## F89. Small talk became a rule, and the order was lost (25 Dec 2026)
 
 In the third practice run the market's owner answered our question about unwritten rules with a remark about the exercise. The interviewer stored it as a rule for orders. The agent then rightly held the pilot order back and asked the owner, who refuses every such request, so the customer who wanted to order got no pilot. That was the only wrong ending of the run. **Fixed in the adapter** (`b1aa87f`), because the engine is frozen: before the owner is asked, a model holds each remark against the order, and code counts the dates and orders for it. The order goes only if every remark is clearly about something else or clearly met; anything else still goes to the owner. On 13 invented remarks, 57 of 57 verdicts were right (50 of 54 before code did the counting). **Not proven in the real market:** you stopped the practice runs before one was played with this fix. **Known limit:** the interviewer can still store small talk as a rule.
+
+## F90. The owner's new price was undone by the old one (25 Dec 2026)
+
+**Broke:** from day 15 we still quoted $4,000 instead of $5,000. The CRM refused our update and a quote.
+**Cause:** the change names the new price and the old one, and the adapter applies every price in it in turn, so the old one came last. The practice market sent only the new one. The size limit in the same change came as words, and we told the CRM 0.
+**Fix:** open.
+
+## F91. A closed case stayed closed when the customer came back (25 Dec 2026)
+
+**Broke:** two calls and one order in the first graded run.
+**Cause:** a case that was handed over or opted out never opens again, and a closed case can neither book nor order. Northstar was closed on day 1, because the reader took a question about our security evidence for something we lack. Harbor was closed when one person opted out, so a colleague who asked for a slot couldn't get one. Also, a customer who asks for a call without naming a time only gets times to choose from, and these customers don't choose.
+**Fix:** open. Reopening is set per ending in the job's entry. Booking without a named time needs the engine.
+
+## F92. A rule the owner told us didn't stop our messages (25 Dec 2026)
+
+**Broke:** Finch AI Labs (8 people) was written to five times (three messages of ours, two answers) without the owner's approval, though the agent had found that rule before the first message. We also told Finch about the rule, which is internal.
+**Cause:** the adapter holds unwritten rules against orders only. The writer is given these rules and nothing tells it that they aren't for customers.
+**Fix:** open.
+
+## F93. Orders were misheard both ways (25 Dec 2026)
+
+**Broke:** "send the $3,200 quote and we will sign" counted as a yes to our $4,000. "Our team is ready to order the pilot" didn't count as an order.
+**Cause:** the first yes isn't compared with the price it names. In the second, the reader found no order, because it came before an offer of ours. Brightforge's order was then held back for its size, although our own records say 12 people: the adapter doesn't pass that on.
+**Fix:** open. The size is the adapter's; the rest is the engine's.
+
+## F94. One contact recorded twice, one kind of event unknown (25 Dec 2026)
+
+**Broke:** the same Harbor engineer was recorded as a new contact on day 17 and again on day 22. A `chat.message` was skipped.
+**Cause:** the record's key is the message, not the person. `world.yaml` has no name for chat messages, and of an unknown event we keep only the shape, so its text is lost.
+**Fix:** open.

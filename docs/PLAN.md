@@ -143,7 +143,7 @@ The second product stays whatever happens, because the rubric asks for it.
 - [x] Adapter built on 24 Dec from the contract you sent, against a stand-in for Sim Hours (DOOR-01 to DOOR-10). All 39 planted faults in it are caught (`door-1`). Nothing was sent to Sim Hours yet.
 - [x] Fill in `world.yaml` and the prospects from a real session ([SIMHOURS.md](SIMHOURS.md)). Its writes take keys, and the same key again does nothing twice.
 - [x] Pass Check health and Check contract (25 Dec).
-- [x] Practice runs, watched live: 55 (only looked at), 76 and 85 (F87 to F89). You stopped further market week runs on 25 Dec (D84). Not seen in the real market: a pilot order that goes through.
+- [x] Practice runs, watched live: 55 (only looked at), 76 and 85 (F87 to F89). You stopped further runs on 25 Dec (D84), then had one graded run played as a test (D85): 68, with the causes in F90 to F94. Not seen in the real market: a pilot order that goes through.
 - [ ] Tag the version that will be graded.
 
 ### M6: Submitted sales week

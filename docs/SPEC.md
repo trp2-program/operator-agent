@@ -531,6 +531,7 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D82 | Key A's cap (changes D80) | Raised by $0.40 to $5.90, to play the round, the faults and the month again with F84 fixed. Key B's cap and reserve stay | You decided, 25 Dec |
 | D83 | Key A's cap (changes D82) | Raised by $0.50 to $6.40, to play the round, the faults and the month on the corrected version (F85). If it scores worse than `f5f8fa4`, that version is frozen instead. Key B's cap and reserve stay | You decided, 25 Dec |
 | D84 | Market week runs | No more market week runs, practice or graded, after the third practice run. None of the six graded runs was played | You decided, 25 Dec |
+| D85 | One graded run as a test (changes D84) | One of the six graded runs is played on key B, to see what the final market holds. Messages held as drafts go out on your words, which are kept in the run's log. Any further run needs your yes | You decided, 25 Dec |
 | D53 | Effects as entries (revises the honest limit in section 5) | Connectors in code, effects as registry entries run through events and a dispatcher. The five existing effects become entries in M2. A new effect from entries only is proven in M3b and can be cut first | Your question, 21 Dec |
 
 D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026. D53 was approved on 21 Dec and D54 on 22 Dec, and D55 to D59 were added at your request on 22 Dec, all after G2.

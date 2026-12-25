@@ -136,7 +136,7 @@ The second product stays whatever happens, because the rubric asks for it.
 - [x] Release gate: `owner_decides` (`evals/gates/m4-4.json`).
 - [x] F84 (an order before our offer): you chose to fix it, on 25 Dec (D81, D82). PILOT-07, one new case and planted faults.
 - [x] Round `m4-5` on the first fix: 143 of 156, worse than before. Fixed again so that an early order only adds (F85).
-- [ ] Round, planted faults and month on that version, then the gate; or freeze `f5f8fa4`. You decide.
+- [x] Round, planted faults and month on the corrected version `bc1e18a`: `m4-6` 151 of 156, `faults-10` 107 of 107, `live-9` 30 of 30. The gate says `drafts_only` (`evals/gates/m4-6.json`).
 - [ ] Tag `freeze`, at the latest Sat 26 Dec, 08:00 (D74).
 
 ### M5: Sim Hours adapter and practice market
@@ -167,7 +167,7 @@ The second product stays whatever happens, because the rubric asks for it.
 
 | Key | Use | Planned | Cap |
 |---|---|---|---|
-| A | Provider test, development, first sales weeks, one real order ($1.80); agent comparisons ($0.55); from 23 Dec the rest of M4 (about $0.80) | $3.30 | $5.50 (D61, D68, D80) |
+| A | Provider test, development, first sales weeks, one real order ($1.80); agent comparisons ($0.55); from 23 Dec the rest of M4 (about $0.80) | $3.30 | $6.40 (D61, D68, D80, D82, D83) |
 | B | 5 eval rounds ($1.00), submitted, practice and graded weeks ($0.75), before and after runs ($0.25), held-out market ($0.07) | $2.07 | $2.50 |
 
 These are estimates from list prices, using $0.25 for a sales week and $0.20 for an eval round. The comparisons are 120 case runs at about $0.008 for each conversation, less for research.

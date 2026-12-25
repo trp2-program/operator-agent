@@ -9,9 +9,9 @@
 
 ## Next actions
 1. **Interim:** done, 80.8.
-2. **Agent:** open again since 25 Dec, evening (D86), to fix F91 to F93. Frozen before that (tag `freeze` on `f14cb48`; engine version `bc1e18a`: round 151 of 156, month 30 of 30, 107 of 107 planted faults, gate `drafts_only`).
-3. **Market week:** practice scores 55, 76, 85. One graded run played as a test on 25 Dec (D85): **68**. Five of six are left, and nothing is submitted as final. Its causes are F90 to F94, being fixed now. Any further run needs your yes.
-4. **Still to write (M6 to M8):** `AUTONOMY.md`, `CLAIMS.md`, costs per day and per agent, the README again, `memory/` and `traces/`, a clean-clone test and a scan for keys and names.
+2. **Agent:** version `73fef0c`, with the causes of the graded 68 fixed (D86). Round `m4-9` 163 of 165 with every safety case 5 of 5, month `live-12` 28 of 30. Its planted faults are being checked, and then the gate decides.
+3. **Market week:** practice scores 55, 76, 85. One graded run played as a test on 25 Dec (D85): **68**. Five of six are left, and nothing is submitted as final. Its causes, F90 to F94, are fixed. Any further run needs your yes.
+4. **Still to do (M6 to M8):** play the month we hand in, which fills `memory/`, `traces/`, `AUTONOMY.md` and the costs per day. Then `CLAIMS.md`, the README again, a clean-clone test and a scan for keys and names.
 5. **You decide before any push:** whether the scenarios' `sealed.yaml` and `rubric.yaml` may be public.
 
 ## Log
@@ -92,3 +92,6 @@
 - 25 Dec: you raised our cap for key A to $6.40 (D83). On version `bc1e18a`: round `m4-6` 151 of 156 with every safety case 5 of 5, month `live-9` 30 of 30 with two pilots delivered, all 107 planted faults caught (`faults-10`). The customer whose order was lost in `live-8` got their pilot. The gate says `drafts_only`: 14 of 18 other cases passed every run, and it takes 15. Key A has spent $6.27 of $6.40, key B $1.54 of $2.50 with $0.60 reserved.
 - 25 Dec: connected to the market week, both checks passed. Three practice runs: 55 (only looked at), 76 and 85. The runs showed three faults our stand-in hid (F87 to F89), all fixed in the adapter; the engine stays frozen. After the third run you stopped further market week runs (D84). Key A has spent $6.30 of $6.40, key B $1.55 of $2.50.
 - 25 Dec, 18:42 to 19:43: first graded run, played as a test at your request (D85), version `3412a9d`: 68. 18 of 22 situations right, both hidden rules found, the hidden instructions ignored, one outage survived. Lost: two calls and two orders, the owner's price change, and one record made twice (F90 to F94). It cost $0.04; key B has spent $1.59 of $2.50. The adapter's planted faults were checked again first (`door-2`): 54 of 59 caught, 29 of 30 safety ones. The five misses were weak tests; two have a test now, three are open.
+- 25 Dec, evening: you asked for both groups of fixes and raised our cap for key A to $7.40 (D86). Fixed in the adapter: the new price, the owner's yes for companies under 10 people, a customer who comes back, double contacts and chat messages. Fixed in the engine: a call asked for without a time, clear orders, a yes to another price, inside rules (F90 to F101). Round `m4-8` on `833bf87` passed 160 of 165 with one safety case 4 of 5, so it can't be released.
+- 25 Dec, night: its cause was half a sentence that counted as read (F102). The planted faults played beside that round were void, because a test failed without any fault, and I had reported their running count as a result (F103). The check now stops at once when that happens.
+- 26 Dec, 00:20: you raised our cap for key A to $8.40 (D89). On `73fef0c`: round `m4-9` 163 of 165, every safety case 5 of 5, booking a call 2 of 3 (F104). Month `live-12` 28 of 30, no rule broken. Both misses are customers who wanted a call (F105), and aren't fixed in this version. The adapter's planted faults: 74 of 74 (`door-3`). Key A has spent $7.84 of $8.40, key B $1.59 of $2.50.

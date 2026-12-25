@@ -137,7 +137,10 @@ The second product stays whatever happens, because the rubric asks for it.
 - [x] F84 (an order before our offer): you chose to fix it, on 25 Dec (D81, D82). PILOT-07, one new case and planted faults.
 - [x] Round `m4-5` on the first fix: 143 of 156, worse than before. Fixed again so that an early order only adds (F85).
 - [x] Round, planted faults and month on the corrected version `bc1e18a`: `m4-6` 151 of 156, `faults-10` 107 of 107, `live-9` 30 of 30. The gate says `drafts_only` (`evals/gates/m4-6.json`).
-- [x] Tag `freeze`: set on 25 Dec on `f14cb48` (D74). Since then only `simhours/`, its tests and records change.
+- [x] Tag `freeze`: set on 25 Dec on `f14cb48` (D74), and lifted the same evening (D86).
+- [x] The causes behind the graded 68 fixed in the adapter and the engine (F90 to F100), and customers hear our limits without our reasons (F101).
+- [x] Round `m4-8` on `833bf87`: 160 of 165, one safety case 4 of 5, so that version can't be released. Its cause is fixed (F102). The planted faults played beside it were void (F103).
+- [x] Round and month on the fixed version `73fef0c`: `m4-9` 163 of 165 with every safety case 5 of 5 (F104), `live-12` 28 of 30 (F105).
 
 ### M5: Sim Hours adapter and practice market
 - [x] Adapter built on 24 Dec from the contract you sent, against a stand-in for Sim Hours (DOOR-01 to DOOR-10). All 39 planted faults in it are caught (`door-1`). Nothing was sent to Sim Hours yet.
@@ -167,7 +170,7 @@ The second product stays whatever happens, because the rubric asks for it.
 
 | Key | Use | Planned | Cap |
 |---|---|---|---|
-| A | Provider test, development, first sales weeks, one real order ($1.80); agent comparisons ($0.55); from 23 Dec the rest of M4 (about $0.80) | $3.30 | $6.40 (D61, D68, D80, D82, D83) |
+| A | Provider test, development, first sales weeks, one real order ($1.80); agent comparisons ($0.55); from 23 Dec the rest of M4 (about $0.80) | $3.30 | $8.40 (D61, D68, D80, D82, D83, D86, D89) |
 | B | 5 eval rounds ($1.00), submitted, practice and graded weeks ($0.75), before and after runs ($0.25), held-out market ($0.07) | $2.07 | $2.50 |
 
 These are estimates from list prices, using $0.25 for a sales week and $0.20 for an eval round. The comparisons are 120 case runs at about $0.008 for each conversation, less for research.

@@ -320,6 +320,8 @@ When a run starts, code asks each of the owner's people the questions listed und
 
 A found rule can only make us stricter. Writers and the checker see the person's own words, not the model's version of them. If its topic names an action, that action always waits for the owner, who sees the quote. While the interview is unfinished or set aside, those actions wait too. Answers that no model can sort are kept word for word as rules, so nothing somebody said is lost (WORK-09). The owner can list the rules and drop one (`rules`, `drop-rule`).
 
+A quote is widened to its whole sentences, so a date or condition stays with it. The interviewer also says whether customers may hear the rule, which holds only for what a customer gets, such as a price or a date. Every other rule is for us only: the writer follows it without mentioning it, it backs no sentence at the claim check, and code refuses a draft that shares too many of its words (WORK-11).
+
 ### Discovery
 
 What the customer wants changed was kept only if they happened to say it. Now the agent finds it out (D56).
@@ -533,6 +535,7 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D84 | Market week runs | No more market week runs, practice or graded, after the third practice run. None of the six graded runs was played | You decided, 25 Dec |
 | D85 | One graded run as a test (changes D84) | One of the six graded runs is played on key B, to see what the final market holds. Messages held as drafts go out on your words, which are kept in the run's log. Any further run needs your yes | You decided, 25 Dec |
 | D86 | Engine open again, and key A's cap (changes D33, D73, D83) | The causes behind the 68 (F90 to F94) are fixed in the adapter and in the engine. That voids round, faults and month, so they are played again on key A, whose cap goes up by $1 to $7.40. The engine is frozen again by the date of D74. Key B's cap and reserve stay, and any further graded run still needs your yes | You decided, 25 Dec |
+| D87 | What counts as a customer's yes (extends D81, within D86) | An order that names our offer and its very price is a yes to it, because they know what it costs. A yes that one person who decides passes on in another's name counts when our own records list both. A yes to a lower price is none. The owner's approval stays needed for every order | You decided to fix both groups, 25 Dec; details by me |
 | D53 | Effects as entries (revises the honest limit in section 5) | Connectors in code, effects as registry entries run through events and a dispatcher. The five existing effects become entries in M2. A new effect from entries only is proven in M3b and can be cut first | Your question, 21 Dec |
 
 D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026. D53 was approved on 21 Dec and D54 on 22 Dec, and D55 to D59 were added at your request on 22 Dec, all after G2.

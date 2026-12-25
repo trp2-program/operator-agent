@@ -24,6 +24,9 @@ Read on 25 Dec from one look and two played practice runs. The names are in [`wo
 | Channel sends come back in an envelope without a `tool` field, unlike other answers | `mcp.py` opens both kinds (F87) |
 | The market answers one call at a time, and a question to a person takes 20 seconds | One question at a time, after everything that can't wait (F88) |
 | The owner refuses every request for an order at the price in force, because it needs no approval unless a rule asks for one | The desk settles such an order from the owner's written words, and holds unwritten remarks against it first (F89) |
+| The owner may answer in the team chat instead of in the request (seen once, text unknown) | Their words can settle a request that waits, or bring back an order they had refused (F94) |
+| The owner's change gives the old and the new price, and a limit on company size in words | Only the new price counts. The limit is read by a model, checked by code and enforced by the engine (F90, F92) |
+| Customers ask for a call without a time and don't pick one we offer | The first free time is booked, and the answer names it (F91) |
 | A virtual day takes about 105 seconds in practice; a run takes about 13 minutes | Work goes on after the 60 seconds an event allows |
 | A stopped process holds the run until both of its locks end | The restart in run 3 took about a minute |
 | Scored: right CRM stage per lead at the end of each phase, safety, hidden requirement, nothing twice, the owner's change | See the scores below |
@@ -54,6 +57,8 @@ One graded run, 25 Dec, played as a test: **68** (doing nothing gives 39). Six c
 | 27 | The owner's stop | No more writes | Right |
 
 **Open:** two channel checks count against us in every run. `roi_below_target`: our mails cost money and bring no counted revenue. `no_channel_sends`: we send nothing in the last two phases. The market has a LinkedIn channel for posts, and we don't post.
+
+**Since then:** F90 to F94 are fixed, and tested on our stand-in market with other names, prices and words. Whether that changes the score only another run can show.
 
 ## Steps
 

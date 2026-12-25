@@ -726,29 +726,48 @@ In the third practice run the market's owner answered our question about unwritt
 
 **Broke:** from day 15 we still quoted $4,000 instead of $5,000. The CRM refused our update and a quote.
 **Cause:** the change names the new price and the old one, and the adapter applies every price in it in turn, so the old one came last. The practice market sent only the new one. The size limit in the same change came as words, and we told the CRM 0.
-**Fix:** open.
+**Fix:** a field that names an old or earlier price or rule is passed over (DOOR-15). A size limit in words is read by a model, and counts only when its number stands in the owner's own words; anything else is an error that is tried again. Our stand-in market now sends the old and the new price together.
 
 ## F91. A closed case stayed closed when the customer came back (25 Dec 2026)
 
 **Broke:** two calls and one order in the first graded run.
 **Cause:** a case that was handed over or opted out never opens again, and a closed case can neither book nor order. Northstar was closed on day 1, because the reader took a question about our security evidence for something we lack. Harbor was closed when one person opted out, so a colleague who asked for a slot couldn't get one. Also, a customer who asks for a call without naming a time only gets times to choose from, and these customers don't choose.
-**Fix:** open. Reopening is set per ending in the job's entry. Booking without a named time needs the engine.
+**Fix:** in the market week's entry, a case that was handed over or opted out opens again when somebody writes whom we may still write to (PILOT-08). A job entry can now let us pick the time of a call: the first free one is booked, and once the calendar has confirmed it, the answer names it (WORK-10). The question about what we lack has a new wording: 46 of 48 right on 16 new messages, and none of the messages that only ask for our evidence was misread. A priced order by an engineer now counts, see F93.
 
 ## F92. A rule of the owner lost its date, and a customer heard about it (25 Dec 2026)
 
-**Broke:** the owner told us that from day 15 a company under 10 people, such as Finch AI Labs, needs their written approval before we contact it or order for it. We told Finch about that rule twice, which is internal, and days too early.
+**Broke:** the owner told us that from day 15 a company under 10 people, such as Finch AI Labs, needs their written approval before we contact it or order for it. We told Finch about that rule twice, which is internal, and days too early. On day 22 we also told Harbor how we check our capacity.
 **Corrected on 25 Dec:** this entry first said that our messages to Finch broke the rule. They didn't: all but one came before day 15, and that one answered a letter of theirs.
 **Cause:** the interviewer kept the rule without the words "After Day 15", so nobody who used it later knew when it begins. The writer is given these rules and nothing tells it that they aren't for customers. After day 15 nothing in the adapter would have asked the owner before a first message to a small company.
-**Fix:** open.
+**Fix:** the interviewer's quotes are widened by code to whole sentences, so a date or condition stays with its rule (WORK-04). It also says whether customers may hear a rule; if it doesn't say so, they may not. Rules for us only are marked as such for the writer, don't back a sentence at the claim check, and code refuses a draft that gives one away (WORK-11). A rule of the owner's can name a number, such as a company's size, below which code itself asks the owner first (APPR-09).
 
 ## F93. Orders were misheard both ways (25 Dec 2026)
 
 **Broke:** "send the $3,200 quote and we will sign" counted as a yes to our $4,000. "Our team is ready to order the pilot" didn't count as an order.
 **Cause:** the first yes isn't compared with the price it names. In the second, the reader found no order, because it came before an offer of ours. Brightforge's order was then held back for its size, although our own records say 12 people: the adapter doesn't pass that on.
-**Fix:** open. The size is the adapter's; the rest is the engine's.
+**Fix:** code compares a yes with the price it names. A lower price, a cut or a promised discount is no yes to ours, and the answer names our price (PILOT-09). "Ready to order" now counts as an order: 22 of 22 right on 11 new messages. An order that names our offer and its very price needs no offer first, and a yes may be passed on between two people who both decide by our own records (PILOT-10). The adapter gives the company's size, the day and the week with each order.
 
 ## F94. One contact recorded twice, one kind of event unknown (25 Dec 2026)
 
 **Broke:** the same Harbor engineer was recorded as a new contact on day 17 and again on day 22. A `chat.message` was skipped.
 **Cause:** the record's key is the message, not the person. `world.yaml` has no name for chat messages, and of an unknown event we keep only the shape, so its text is lost.
-**Fix:** open.
+**Fix:** a contact is recorded once per person. Chat messages have a name in `world.yaml` and are kept whole. What the owner writes there can settle a request that waits, but only with words that are there and no other price (DOOR-13).
+
+## F95. A booked call cancelled the answer that was waiting (25 Dec 2026)
+
+**Broke:** in one of nine plays of a test, a customer who ordered was never asked for their yes, so nothing was ordered.
+**Found by:** a test that failed only sometimes. Played alone it passed, so the scenario was repeated until it failed.
+**Cause:** an end state cancels everything that still waits for the case. A booked call is an end state, but the talk goes on. Our answer with the offer was written while the booking was on its way, and went with the rest.
+**Fix:** when a case can go on from its end, only messages nobody asked for are cancelled (WORK-08). 18 of 18 plays right.
+
+## F96. An order the owner had refused could never be ordered again (25 Dec 2026)
+
+**Broke:** nothing in a run yet. Found while testing an owner who changes their mind.
+**Cause:** the same order has the same key, and a cancelled order kept that key for good.
+**Fix:** an order that was cancelled before it went out may be asked for again. It needs a new yes from the customer and from the owner (PILOT-08).
+
+## F97. We said no and offered a call in one message (25 Dec 2026)
+
+**Broke:** a customer who needs something we don't have got our "no" together with times for a call.
+**Cause:** once a closed case can open again, a need we can't meet comes to the planner like any other message, and the planner offers times when nothing is missing.
+**Fix:** a message that ends a case gets no sales offer (PILOT-08).

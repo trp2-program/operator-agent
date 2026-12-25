@@ -261,3 +261,12 @@ def test_someone_who_said_yes_still_answers_what_they_want(tmp_path):
         "Yes, please go ahead and order the pilot.",
         "The search finds nothing when people misspell. I do.",
     ]
+
+
+def test_someone_who_ordered_confirms_it_once_when_asked_at_a_price(tmp_path):
+    for need in ({}, {"need": UNCLEAR["people"][0]["need"]}):
+        who = {k: v for k, v in UNCLEAR["people"][0].items() if k != "need"} | need | {"wants": "pilot"}
+        m = Market([Prospect.model_validate(UNCLEAR | {"people": [who]})], tmp_path / f"{len(need)}.json")
+        ours = ["A pilot is $250.", "The pilot is $250. Do you want it for that?"]
+        said = [t for _, t in talk(m, "ada@wharf-tools.example", "Hi", *ours, ours[1], "It is queued.")]
+        assert said[1:] == ["Yes, please go ahead and order the pilot."] * 2

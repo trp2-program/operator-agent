@@ -241,16 +241,23 @@ class Market:
             s["done"] = "told"
             self._queue(address, self._when(address, person, now), person.how_it_went)
             return
-        if s["done"] == "yes" and person.need and not waiting:
+        heard = hear(mail["text"], self.hears)
+        sure = person.wants == "pilot" and heard["pilot"] and heard["price"] and heard["asks"]
+        sure = sure and not s.get("sure")
+        if s["done"] == "yes" and (person.need or sure) and not waiting:
             # somebody who said yes to a pilot still answers what we need to know for it
-            if say := self._tell(person, s, hear(mail["text"], self.hears), mail["text"]):
+            say = self._tell(person, s, heard, mail["text"])
+            if sure:
+                s["sure"] = True
+                say.append(self.buys)
+            if say:
                 self._queue(address, self._when(address, person, now), " ".join(say))
                 s["replies"] += 1
             return
         if s["done"] or waiting or s["replies"] >= MAX_REPLIES:
             return
         at = self._when(address, person, now)
-        texts = self._answer(person, s, hear(mail["text"], self.hears), at, mail["text"])
+        texts = self._answer(person, s, heard, at, mail["text"])
         for n, text in enumerate(texts):
             self._queue(address, at + timedelta(minutes=40 * n), text)
         if texts:

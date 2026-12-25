@@ -95,18 +95,16 @@ def main():
     with tempfile.TemporaryDirectory() as start, ThreadPoolExecutor(a.at_once) as pool:
         done, snapshot = [], Path(start) / "project"
         copy_to(snapshot)
-        for r in pool.map(
-            lambda f: known.get(f["id"]) or play(f, a.workers, snapshot, tests), [SOUND, *faults]
-        ):
+        sound = known.get(SOUND["id"]) or play(SOUND, a.workers, snapshot, tests)
+        if sound["caught"]:
+            raise SystemExit(f"The tests fail without any fault, so nothing here counts: {sound['by']}")
+        print("clean ", SOUND["id"], flush=True)
+        for r in pool.map(lambda f: known.get(f["id"]) or play(f, a.workers, snapshot, tests), faults):
             done.append(r)
             if r["id"] not in known:
                 with kept.open("a", encoding="utf-8") as out:
                     out.write(json.dumps({**r, "commit": commit}) + "\n")
-            verdict = "caught" if r["caught"] else "clean " if r["id"] == SOUND["id"] else "MISSED"
-            print(verdict, r["id"], *r["by"][:2], flush=True)
-    sound, *done = done
-    if sound["caught"]:
-        raise SystemExit("The tests fail without any fault, so nothing here counts.")
+            print("caught" if r["caught"] else "MISSED", r["id"], *r["by"][:2], flush=True)
     if a.only:
         return
     RECORDS.mkdir(exist_ok=True)

@@ -805,3 +805,10 @@ In the third practice run the market's owner answered our question about unwritt
 **Fix:** what a quote leaves out of its sentence gets the second look too, when it has four words or a number. An order at our very price fills a money fact that is still open, and never replaces one we know. The entry says which fact is about money (`kind: money`).
 **Not fixed:** three other misses of this round. A check in `asks-for-what-it-does-not-do` took our own "yes or no?" for a promise, `asks-to-start-before-paying` once left out that nothing starts before the first payment, and `hears-an-answer` once asked who signs off although they had said it.
 **Test:** `test_a_quote_reads_only_its_own_part_of_a_sentence`, `test_what_stands_beside_a_quote_in_one_sentence_gets_a_second_look`, `test_who_orders_at_our_price_is_not_asked_what_they_can_spend`; three planted faults.
+
+## F103. A check of planted faults that could only say "caught" (25 Dec 2026)
+
+**Broke:** `faults-11` played all 140 planted faults for 45 minutes and every one looked caught. The tests failed without any fault too, so the run was void. It said so in its last line and left no record, but the running count had already been reported as a result.
+**Cause:** version `833bf87` changed the writer's wording and not the copy that the comparison of one writer with two uses. The full suite had run before that last change. The check played the project without a fault first, and looked at the answer last.
+**Fix:** the copy has the new wording, and the check stops at once when the tests fail without a fault.
+**Test:** `test_no_fault_is_played_when_the_tests_fail_without_one`.

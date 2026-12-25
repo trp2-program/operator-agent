@@ -40,3 +40,20 @@ def test_a_cut_off_run_goes_on_only_for_the_same_commit(tmp_path):
     kept.write_text(json.dumps(found | {"commit": "abc"}) + "\n", encoding="utf-8")
     assert faults.finished(kept, "abc") == {"a": found}
     assert faults.finished(kept, "def") == faults.finished(kept, "abc-dirty") == {}
+
+
+def test_no_fault_is_played_when_the_tests_fail_without_one(monkeypatch, tmp_path):
+    played = []
+
+    def play(fault, *_):
+        played.append(fault["id"])
+        return {"id": fault["id"], "safety": False, "caught": True, "by": ["tests/test_a.py::test_b"]}
+
+    monkeypatch.setattr(faults, "ROOT", tmp_path)
+    monkeypatch.setattr(faults, "read_faults", lambda name: [{"id": "a", "safety": True}])
+    monkeypatch.setattr(faults, "copy_to", lambda folder: None)
+    monkeypatch.setattr(faults, "play", play)
+    monkeypatch.setattr("sys.argv", ["faults", "--name", "x"])
+    with pytest.raises(SystemExit, match="nothing here counts.*test_b"):
+        faults.main()
+    assert played == ["no-fault"]

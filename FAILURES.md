@@ -777,3 +777,15 @@ In the third practice run the market's owner answered our question about unwritt
 **Broke:** in a rehearsal with real models, a mail to a customer ended with the name of a person nobody has. The other 5,933 messages we ever sent have no such name.
 **Cause:** the writer made up a signature. Code took only the owner's name off the end, and the claim checker sees no claim in a name.
 **Fix:** code takes any name off that stands alone at the end of a draft, whoever's it is.
+
+## F99. An order at our price was lost or asked for again (25 Dec 2026)
+
+**Broke:** nothing in a run. A new case with real models failed in 4 of 6 plays: a customer who ordered naming our offer and its price got times for a call, or was asked whether they still wanted it.
+**Cause:** two rules meant for other messages. A sentence that also gives a budget or a decider isn't counted as an early order, because that is mostly misheard. And a second yes was taken as a yes to our last offer, although we had never made one.
+**Fix:** an order that names our offer and its very price is settled before the first rule. A second yes without an offer in between is to what they agreed to before (PILOT-10).
+
+## F100. "Twenty minutes of your time" wasn't heard as asking for a call (25 Dec 2026)
+
+**Broke:** in a rehearsal, a customer asked for "20 minutes in the diary" and got times to choose from instead of a booked call.
+**Cause:** the question to the reader said "a call", and the message didn't.
+**Fix:** the question names any words for talking with us. On 15 messages it had never seen: 28 of 30 right. On the 11 older ones: 22 of 22, 18 before. The two misses are one message that asks to talk "in spring", and code now leaves a time with a season in it to them.

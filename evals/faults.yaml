@@ -134,3 +134,4 @@ faults:
   - {id: a-call-at-a-time-they-ruled-out, safety: false, file: operator_agent/agents/checks.py, old: 'and WHEN.search(whole(call, text)):', new: 'and False:'}
   - {id: two-words-of-an-inside-rule-are-told, safety: true, file: operator_agent/agents/checks.py, old: '>= 3 or _pairs(s, free) & pairs for', new: '>= 3 for'}
   - {id: somebody-made-up-signs, safety: false, file: operator_agent/agents/checks.py, old: 'return re.sub(anybody, "", re.sub(signed, "", text.rstrip(), flags=re.I), flags=re.I)', new: 'return re.sub(signed, "", text.rstrip(), flags=re.I)'}
+  - {id: a-second-yes-changes-the-price, safety: false, file: operator_agent/graph.py, old: 'return heard or (json.loads(kept["text"]) if kept else None)', new: 'return heard if reading.get("accepted_offer") else json.loads(kept["text"]) if kept else None'}

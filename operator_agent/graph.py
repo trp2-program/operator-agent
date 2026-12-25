@@ -676,9 +676,11 @@ class _Run:
         """The offer as they said yes to it. Working on the same yes again doesn't change what it was for."""
         rows = memory.entries(self.store, "work", self.case["id"], "current")
         kept = next((r for r in rows if r["key"] == memory.AGREED), None)
+        heard = None
         if reading.get("accepted_offer") and not (kept and kept["source"] == self.event["source_id"]):
-            return self._last_offer() or (self.product.deal() if reading.get("knows_price") else None)
-        return json.loads(kept["text"]) if kept else None
+            heard = self._last_offer() or (self.product.deal() if reading.get("knows_price") else None)
+        # a second yes without an offer in between is to what they agreed to before
+        return heard or (json.loads(kept["text"]) if kept else None)
 
     def _terms_changed(self, reading: dict) -> bool:
         """Whether the offer isn't what they said yes to any more. After the owner's yes too, it stands."""

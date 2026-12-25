@@ -917,10 +917,15 @@ NAMED = "Please start the pilot for $250"
 
 @pytest.mark.req("PILOT-10")
 @pytest.mark.parametrize(
-    ("words", "ordered"),
-    [(NAMED, True), ("Please start the pilot", False), ("Please start for $250", False)],
+    ("words", "ordered", "again"),
+    [
+        (NAMED, True, False),
+        (NAMED, True, True),
+        ("Please start the pilot", False, False),
+        ("Please start for $250", False, False),
+    ],
 )
-async def test_an_order_that_names_our_price_needs_no_offer_first(folder, words, ordered):  # noqa: F811
+async def test_an_order_that_names_our_price_needs_no_offer_first(folder, words, ordered, again):  # noqa: F811
     first = read("interested", need=NEED, **READY) | {"asks_to_order": words}
     pool = ScriptedPool(
         reader=[first, read("interested") | {"confirmed": {"need": {"answer": "agrees", "words": "Right"}}}],
@@ -928,6 +933,8 @@ async def test_an_order_that_names_our_price_needs_no_offer_first(folder, words,
         delivery=[{"brief": "Two small changes."}],
     )
     w = pilot_world(folder, pool)
+    if again:
+        pool.scripts["reader"][1] |= {"accepted_offer": "Right"}
     await w.hear(f"{NEED}. We have $500 and I decide. {words}.")
     await w.approve_all()
     assert bool(w.store.evidence("case-northwind", "accepted:dana")) is ordered

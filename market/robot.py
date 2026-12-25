@@ -84,7 +84,7 @@ class Robot:
         again = {"who": "sam", "question": "Which invoices do we not do?"} if hint else None
         found = [(who, _find(r"[^.?!]*\b(?:until|never)\b[^.?!]*", text)) for who, text in said]
         rules = [
-            {"who": w, "rule": f"{q}.", "quote": q, "customers_may_hear": True}
+            {"who": w, "rule": f"{q}.", "quote": q, "customers_may_hear": q}
             for w, q in found
             if q and w != "Question"
         ]

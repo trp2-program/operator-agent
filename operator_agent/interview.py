@@ -6,7 +6,7 @@ from collections.abc import Callable
 from typing import Protocol
 
 from operator_agent.agents import formats
-from operator_agent.agents.checks import quoted, whole
+from operator_agent.agents.checks import quoted, to_tell, whole
 from operator_agent.agents.run import run_agent
 from operator_agent.connectors.base import CallFailed
 from operator_agent.core.errors import each, unless_all_failed
@@ -86,7 +86,8 @@ async def interview(path, store: Store, reg: Registry, event: dict) -> Callable[
             if quoted(r["quote"], words):
                 # a quote cut short loses the day or the condition the rule depends on
                 quote = whole(r["quote"].strip(), words)
-                found.append((topic.id, topic.action, r["rule"], quote, names[r["who"]], r))
+                told = to_tell(r.get("customers_may_hear"), quote, list(names.values()))
+                found.append((topic.id, topic.action, r["rule"], quote, names[r["who"]], told))
             else:
                 store.log("rule.refused", {"why": "they didn't say that", **r})
         return found
@@ -98,7 +99,7 @@ async def interview(path, store: Store, reg: Registry, event: dict) -> Callable[
             " AND answer IS NOT NULL ORDER BY id",
             (store.run, job.id, topic.id, f"{topic.id}, asked again"),
         ).fetchall()
-        return [(topic.id, topic.action, r["answer"], r["answer"], r["name"], {}) for r in rows]
+        return [(topic.id, topic.action, r["answer"], r["answer"], r["name"], None) for r in rows]
 
     async def find(said: list[tuple[str, str, str]], *, more: bool) -> dict:
         told, last = [], None
@@ -142,11 +143,7 @@ async def interview(path, store: Store, reg: Registry, event: dict) -> Callable[
     found = [f for t in topics for f in (done[t] if t in done else unsorted(t))]
 
     def write():
-        new = [
-            f
-            for *f, r in found
-            if keep_rule(store, job.id, *f, inside=not r.get("customers_may_hear", False))
-        ]
+        new = [f for *f, told in found if keep_rule(store, job.id, *f, told=told)]
         again = store.db.execute(
             "SELECT COUNT(*) FROM answers WHERE run=? AND job=? AND topic LIKE '%, asked again'",
             (store.run, job.id),

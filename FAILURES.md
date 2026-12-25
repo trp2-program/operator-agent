@@ -789,3 +789,11 @@ In the third practice run the market's owner answered our question about unwritt
 **Broke:** in a rehearsal, a customer asked for "20 minutes in the diary" and got times to choose from instead of a booked call.
 **Cause:** the question to the reader said "a call", and the message didn't.
 **Fix:** the question names any words for talking with us. On 15 messages it had never seen: 28 of 30 right. On the 11 older ones: 22 of 22, 18 before. The two misses are one message that asks to talk "in spring", and code now leaves a time with a season in it to them.
+
+## F101. Keeping our rules quiet also hid limits customers need (25 Dec 2026)
+
+**Broke:** after the fix of F92, a customer who asked for a pilot by Thursday was told no in 3 of 3 plays, and never that a pilot takes at least five working days. The release round (stopped, not recorded) showed it in `asks-for-speed`.
+**Cause:** a colleague's sentence held two things: how much we can review in a week, which is for us only, and the limit that follows for customers. One yes or no for the whole sentence hid both. Before F92 the same sentence told customers the inside half as well (m4-6, two passing plays).
+**Fix:** the interviewer copies the part customers may hear, and code tells only whole clauses without our reason, our names or a condition left behind. The writer now says a rule in its own words, and what is possible when it says no. On 52 invented rules asked three times each: 126 of 156 right, 24 kept a harmless limit quiet, 6 let an inside matter through ("Say nothing about the merger", which the writer still gets as an order to obey). `asks-for-speed` and a new case, `asks-to-start-before-paying`, passed 8 of 8.
+**Also:** a check in `asks-for-speed` failed an honest "It can't be finished by Thursday". It now looks for a no in the same sentence, as the check next to it did.
+**Test:** `test_customers_hear_whole_clauses_without_our_reasons_and_names`, `test_customers_hear_the_limit_and_not_our_reason_for_it`, `test_when_two_answers_differ_customers_never_hear_all_of_a_rule`; five planted faults.

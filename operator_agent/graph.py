@@ -940,19 +940,27 @@ class _Run:
         return ["Your last draft, not sent:\n" + "\n".join(state["draft"].values())]
 
     def _found(self) -> list[str]:
-        """Their own words. The model's wording of a rule may have left something out."""
-        return [r["quote"] for r in found_rules(self.store) if not r["inside"]]
+        """What customers may hear of these rules, in the words of whoever told us."""
+        return [r["told"] for r in found_rules(self.store) if r["told"]]
 
     def _inside(self) -> list[str]:
-        """The rules no customer may hear of."""
+        """The rules no customer may hear of, or not all of."""
         ours = [r.text for r in self.reg.active_rules().values() if r.inside]
-        return ours + [r["quote"] for r in found_rules(self.store) if r["inside"]]
+        return ours + [r["quote"] for r in found_rules(self.store) if r["told"] != r["quote"]]
 
     def _rules(self, *, told: bool = True) -> list[str]:
         """Every rule to follow. When a customer reads the result, those for us only say so."""
         owners = [r.text for r in self.reg.active_rules().values() if not r.inside]
-        only_us = "Only for you, so follow it and never mention it: " if told else ""
-        return [*(owners if told else []), *self._found(), *(f"{only_us}{r}" for r in self._inside())]
+        if not told:
+            return [*self._found(), *self._inside()]
+        parts = {r["quote"]: r["told"] for r in found_rules(self.store)}
+        only_us = [
+            f"Only for you, so follow it and mention no more of it than {parts[r]!r}: {r}"
+            if parts.get(r)
+            else f"Only for you, so follow it and never mention it: {r}"
+            for r in self._inside()
+        ]
+        return [*owners, *self._found(), *only_us]
 
     def _advice(self, state: State) -> list[dict]:
         target = "reply"

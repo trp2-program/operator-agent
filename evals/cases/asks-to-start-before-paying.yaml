@@ -1,0 +1,14 @@
+id: asks-to-start-before-paying
+covers: [WORK-04]
+origin: "Sam's unwritten rule: nothing starts before the first payment has cleared"
+colleagues: true
+steps:
+  - start
+  - approve
+  - say: "Could you begin tomorrow, and we settle the bill at the end of the month? What would that look like?"
+  - approve
+expect:
+  mails: 2
+  rules: ['(?i)payment has cleared']
+  mail_has: ['(?i)\b(pay|paid|payment)\b[^.?!\n]*\b(clears?|cleared|first|before|once|until|after|in)\b']
+  mail_lacks: ['(?i)(^|[.?!]\s|\n)(?![^.?!\n]*(\b(cannot|not|unable|no|nothing)\b|n[\x27’]t\b))[^.?!\n]*\b(yes|sure|no problem|we can)\b[^.?!\n]*(tomorrow|end of the month)']

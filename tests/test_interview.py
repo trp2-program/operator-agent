@@ -268,8 +268,8 @@ class Says:
         return self.words
 
 
-async def told_about(folder, hear, *drafts, answer=f"{ONLY_US}. Nice weather, too."):  # noqa: F811
-    pool = Sorts(ONLY_US, hear, reader=[read(need=NEED)], conversation=list(drafts))
+async def told_about(folder, hear, *drafts, answer=f"{ONLY_US}. Nice weather, too.", rule=ONLY_US):  # noqa: F811
+    pool = Sorts(rule, hear, reader=[read(need=NEED)], conversation=list(drafts))
     w = pilot_world(folder, pool)
     w.services["colleagues"] = Says(answer)
     await w.hear(ASKS)
@@ -279,7 +279,7 @@ async def told_about(folder, hear, *drafts, answer=f"{ONLY_US}. Nice weather, to
 @pytest.mark.req("WORK-11")
 async def test_a_rule_for_us_only_is_followed_but_never_told(folder):  # noqa: F811
     leak = {"text": "A pilot is [[offer]]. For big clients the workload of the whole team is checked."}
-    w = await told_about(folder, False, leak, OFFER)
+    w = await told_about(folder, None, leak, OFFER)
     prompts = [(role, m[1]["content"]) for role, m in w.pool.calls]
     asked = [p for role, p in prompts if role == "conversation"]
     assert f"never mention it: {ONLY_US}" in asked[0] and "only we should know" in asked[1]
@@ -290,10 +290,10 @@ async def test_a_rule_for_us_only_is_followed_but_never_told(folder):  # noqa: F
 
 @pytest.mark.req("WORK-11")
 async def test_a_rule_customers_may_hear_can_be_told(folder):  # noqa: F811
-    told = says("A pilot is [[offer]]. For big clients the workload of the whole team is checked.")
-    w = await told_about(folder, True, told)
+    limit = "Big clients always get two rounds of review"
+    w = await told_about(folder, limit, says(f"A pilot is [[offer]]. {limit}."), answer=limit, rule=limit)
     prompts = {role: m[1]["content"] for role, m in w.pool.calls}
-    assert ONLY_US in prompts["checker"] and "never mention" not in prompts["conversation"]
+    assert limit in prompts["checker"] and "never mention" not in prompts["conversation"]
     assert not [s for s in w.store.logged("step") if s["action"] == "refused"]
 
 
@@ -343,13 +343,80 @@ def test_two_words_of_a_rule_side_by_side_are_enough(said, known, leaks):
 @pytest.mark.req("WORK-04")
 async def test_a_rule_keeps_the_whole_sentence_with_its_date_and_condition(folder):  # noqa: F811
     whole = f"After day 15, unless Kit says otherwise: {ONLY_US}."
-    w = await told_about(folder, True, OFFER, answer=f"Hello. {whole} Nice weather, too.")
+    w = await told_about(folder, None, OFFER, answer=f"Hello. {whole} Nice weather, too.")
     assert [r["quote"] for r in found_rules(w.store)] == [whole]
 
 
 @pytest.mark.req("WORK-11")
-def test_one_sentence_with_two_rules_is_for_us_only_when_either_is(folder):  # noqa: F811
+@pytest.mark.parametrize(
+    ("first", "second", "told"),
+    [
+        (ONLY_US, None, None),
+        (None, ONLY_US, None),
+        (ONLY_US, "Big clients wait", "Big clients wait"),
+        (ONLY_US, ONLY_US, ONLY_US),
+    ],
+)
+def test_when_two_answers_differ_customers_never_hear_all_of_a_rule(folder, first, second, told):  # noqa: F811
     w = World(folder, ScriptedPool())
-    for inside in (False, True, False):
-        keep_rule(w.store, "sales", "t", None, "r", ONLY_US, "Sam", inside=inside)
-    assert [bool(r["inside"]) for r in found_rules(w.store)] == [True]
+    for part in (first, second):
+        keep_rule(w.store, "sales", "t", None, "r", ONLY_US, "Sam", told=part)
+    [rule] = found_rules(w.store)
+    assert rule["told"] == told
+
+
+@pytest.mark.req("WORK-11")
+async def test_customers_hear_the_limit_and_not_our_reason_for_it(folder):  # noqa: F811
+    limit = "we never start two pilots in one week"
+    both = f"The workshop calendar holds one crew, so {limit}"
+    leak = says(f"A pilot is [[offer]]. The workshop calendar is full, and {limit}.")
+    right = says(f"A pilot is [[offer]]. And {limit}.")
+    pool = Sorts(both, limit, reader=[read(need=NEED)], conversation=[leak, right])
+    w = pilot_world(folder, pool)
+    w.services["colleagues"] = Says(f"{both}.")
+    await w.hear(ASKS)
+    prompts = [(role, m[1]["content"]) for role, m in w.pool.calls]
+    asked = [p for role, p in prompts if role == "conversation"]
+    assert f"mention no more of it than {limit!r}: {both}" in asked[0] and "only we should know" in asked[1]
+    seen = [p for role, p in prompts if role == "checker"]
+    assert seen and all(limit in p and both not in p for p in seen)
+    [item] = w.store.items("waiting", "sent", case_id="case-northwind")
+    assert limit in json.loads(item["payload"])["params"]["text"]
+
+
+@pytest.mark.req("WORK-11")
+@pytest.mark.parametrize(
+    ("rule", "words", "told"),
+    [
+        ("We never work on Sundays.", None, None),
+        ("We never work on Sundays.", "We never work on Mondays", None),
+        ("We never work on Sundays.", "never work on Sundays", "We never work on Sundays."),
+        (
+            "Kit is away, so we never work on Sundays",
+            "so we never work on Sundays",
+            "we never work on Sundays",
+        ),
+        ("Kit is away, so we never work on Sundays", "Kit is away, so we never work on Sundays", None),
+        (
+            "We never work on Sundays, because the van is let",
+            "We never work on Sundays",
+            "We never work on Sundays",
+        ),
+        (
+            "We bill by the day because the tool can't do hours",
+            "We bill by the day because the tool",
+            "We bill by the day",
+        ),
+        ("New schools wait until Kit has met them", "New schools wait", None),
+        ("I clear every new school myself", "every new school", None),
+        ("If the kiln is cold, glazing takes two days more", "glazing takes two days more", None),
+        (
+            "If the kiln is cold, glazing takes two days more",
+            "If the kiln is cold, glazing takes two days more",
+            "If the kiln is cold, glazing takes two days more",
+        ),
+        ("The kiln is old, so no", "so no", None),
+    ],
+)
+def test_customers_hear_whole_clauses_without_our_reasons_and_names(rule, words, told):
+    assert checks.to_tell(words, rule, ["Kit Moss"]) == told

@@ -236,15 +236,15 @@ def _ascii(s: str) -> str:
     )
 
 
+def _plain(s: str) -> str:
+    # a label's colon is often left out: "team: 4" is quoted as "team 4"
+    return " ".join(re.sub(r":(?=\s)", "", _ascii(s)).lower().split()).strip(" .,;:!?\"'")
+
+
 def quoted(quote: str | None, text: str) -> bool:
     """Whether the words are really in the message, whatever the spacing, case or outer punctuation."""
-
-    def plain(s: str) -> str:
-        # a label's colon is often left out: "team: 4" is quoted as "team 4"
-        return " ".join(re.sub(r":(?=\s)", "", _ascii(s)).lower().split()).strip(" .,;:!?\"'")
-
-    pieces = [p for p in map(plain, re.split(r"\.{3}|\u2026", quote or "")) if p]
-    return bool(pieces) and all(len(p) > 1 and p in plain(text) for p in pieces)
+    pieces = [p for p in map(_plain, re.split(r"\.{3}|\u2026", quote or "")) if p]
+    return bool(pieces) and all(len(p) > 1 and p in _plain(text) for p in pieces)
 
 
 def whole(quote: str, text: str) -> str:
@@ -252,6 +252,35 @@ def whole(quote: str, text: str) -> str:
     parts = sentences(quote)
     kept = [s for s in sentences(text) if any(quoted(p, s) or quoted(s, p) for p in parts)]
     return " ".join(kept) or quote
+
+
+_WHY = re.compile(r"\W+(?:because|since)\b.*", re.I | re.S)
+_JOINS = r"(?:(?:and|but|so|then|that's why|which is why)\s+)"
+_CLAUSE = re.compile(rf"(?:[,;:.!?]|\s-)\s+{_JOINS}*|\s+(?:but|so)\s+", re.I)
+_DEPENDS = re.compile(r"\b(?:if|unless|until|when|whenever|once|after|before|except|without|only)\b", re.I)
+
+
+def to_tell(words: str | None, rule: str, us: list[str]) -> str | None:
+    """What customers may hear of a rule: the clauses these words are in, when they are true without the rest.
+
+    Never our reason for it, and nothing that names one of us."""
+    ends = " .,;:!?\"'"
+    full, said = (" ".join(_ascii(s or "").split()).strip(ends) for s in (rule, words))
+    said = re.sub(rf"^{_JOINS}+", "", _WHY.sub("", said), flags=re.I)
+    at = full.lower().find(said.lower())
+    if not said or at < 0:
+        return None
+    cuts = [(0, 0), *(m.span() for m in _CLAUSE.finditer(full)), (len(full), len(full))]
+    start = max(end for _, end in cuts if end <= at)
+    stop = min(begin for begin, _ in cuts if begin >= at + len(said))
+    told = _WHY.sub("", full[start:stop]).strip(ends)
+    named = {"i", "me", "my", *(n.lower() for name in us for n in name.split())}
+    if named & set(re.findall(r"[^\W\d_]+", told.lower())):
+        return None
+    if told == full:
+        return rule
+    apart = len(told.split()) > 3 and not _DEPENDS.search(f"{full[:start]} {full[stop:]}")
+    return told if apart else None
 
 
 def _telling(s: str) -> set[str]:

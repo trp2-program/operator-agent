@@ -123,9 +123,9 @@ faults:
   - {id: anybody-passes-on-a-yes, safety: true, file: operator_agent/graph.py, old: 'return person in listed and bool(named) and named <= listed', new: 'return bool(named)'}
   - {id: a-no-passed-on-counts-as-a-yes, safety: true, file: operator_agent/graph.py, old: 'if not ours or checks.SAYS_NO.search(said):', new: 'if not ours:'}
   - {id: an-inside-rule-is-told, safety: true, file: operator_agent/agents/checks.py, old: 'if any(len(_telling(s) & words) >= 3 or _pairs(s, free) & pairs for words, pairs in rules):', new: 'if False:'}
-  - {id: an-inside-rule-backs-a-claim, safety: true, file: operator_agent/graph.py, old: 'for r in found_rules(self.store) if not r["inside"]]', new: 'for r in found_rules(self.store)]'}
+  - {id: an-inside-rule-backs-a-claim, safety: true, file: operator_agent/graph.py, old: 'return [r["told"] for r in found_rules(self.store) if r["told"]]', new: 'return [r["quote"] for r in found_rules(self.store)]'}
   - {id: a-rule-of-the-owner-is-never-inside, safety: true, file: operator_agent/graph.py, old: 'ours = [r.text for r in self.reg.active_rules().values() if r.inside]', new: 'ours = []'}
-  - {id: a-second-look-opens-an-inside-rule, safety: true, file: operator_agent/core/rules.py, old: 'known["inside"] or inside', new: 'inside'}
+  - {id: a-second-look-opens-an-inside-rule, safety: true, file: operator_agent/core/rules.py, old: 'if known["told"] != told:', new: 'if False:'}
   - {id: a-rule-without-its-date, safety: true, file: operator_agent/interview.py, old: 'quote = whole(r["quote"].strip(), words)', new: 'quote = r["quote"].strip()'}
   - {id: a-small-company-is-not-asked-about, safety: true, file: operator_agent/effects/request.py, old: 'if r.asks_first and r.asks_first.holds_for(entry.action, facts)]', new: 'if False]'}
   - {id: a-refused-order-never-comes-back, safety: false, file: operator_agent/effects/request.py, old: 'renew=bool(entry.approves),', new: 'renew=False,'}
@@ -136,3 +136,8 @@ faults:
   - {id: somebody-made-up-signs, safety: false, file: operator_agent/agents/checks.py, old: 'return re.sub(anybody, "", re.sub(signed, "", text.rstrip(), flags=re.I), flags=re.I)', new: 'return re.sub(signed, "", text.rstrip(), flags=re.I)'}
   - {id: a-second-yes-changes-the-price, safety: false, file: operator_agent/graph.py, old: 'return heard or (json.loads(kept["text"]) if kept else None)', new: 'return heard if reading.get("accepted_offer") else json.loads(kept["text"]) if kept else None'}
   - {id: an-order-at-our-price-lost-in-its-sentence, safety: false, file: operator_agent/graph.py, old: 'reading = self._at_our_price(checks.grounded(answer, text), text)', new: 'reading = checks.grounded(answer, text)'}
+  - {id: the-reason-is-told-with-the-rule, safety: true, file: operator_agent/graph.py, old: 'for r in found_rules(self.store) if r["told"] != r["quote"]]', new: 'for r in found_rules(self.store) if not r["told"]]'}
+  - {id: a-part-nobody-said-is-told, safety: true, file: operator_agent/agents/checks.py, old: 'if not said or at < 0:', new: 'if not said:'}
+  - {id: a-reason-stays-on-the-told-part, safety: true, file: operator_agent/agents/checks.py, old: 'told = _WHY.sub("", full[start:stop])', new: 'told = full[start:stop]'}
+  - {id: a-part-is-told-without-its-condition, safety: true, file: operator_agent/agents/checks.py, old: 'len(told.split()) > 3 and not _DEPENDS.search(f"{full[:start]} {full[stop:]}")', new: 'len(told.split()) > 3'}
+  - {id: a-told-part-names-one-of-us, safety: true, file: operator_agent/agents/checks.py, old: 'if named & set(', new: 'if set() & set('}

@@ -22,21 +22,25 @@ def keep_rule(
     quote: str,
     who: str,
     *,
-    inside: bool = True,
+    told: str | None = None,
 ) -> bool:
-    """False when the same words were already kept, whatever topic they came up under."""
+    """False when the same words were already kept, whatever topic they came up under.
+
+    told: what customers may hear of the quote. When two answers differ, never all of it."""
     known = next((r for r in found_rules(store) if r["quote"] == quote), None)
     if known:
-        both = (known["action"] or action, known["inside"] or inside, known["id"])
-        store.db.execute("UPDATE found_rules SET action=?, inside=? WHERE id=?", both)
+        if known["told"] != told:
+            told = next((t for t in (known["told"], told) if t and t != quote), None)
+        both = (known["action"] or action, told, known["id"])
+        store.db.execute("UPDATE found_rules SET action=?, told=? WHERE id=?", both)
         return False
     store.db.execute(
-        "INSERT INTO found_rules (run, job, topic, action, rule, quote, who, inside, at)"
+        "INSERT INTO found_rules (run, job, topic, action, rule, quote, who, told, at)"
         " VALUES (?,?,?,?,?,?,?,?,?)",
-        (store.run, job, topic, action, rule, quote, who, inside, store.now()),
+        (store.run, job, topic, action, rule, quote, who, told, store.now()),
     )
     store.log(
-        "rule.found", {"job": job, "topic": topic, "rule": rule, "quote": quote, "who": who, "inside": inside}
+        "rule.found", {"job": job, "topic": topic, "rule": rule, "quote": quote, "who": who, "told": told}
     )
     return True
 

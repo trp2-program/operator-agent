@@ -320,7 +320,7 @@ When a run starts, code asks each of the owner's people the questions listed und
 
 A found rule can only make us stricter. Writers and the checker see the person's own words, not the model's version of them. If its topic names an action, that action always waits for the owner, who sees the quote. While the interview is unfinished or set aside, those actions wait too. Answers that no model can sort are kept word for word as rules, so nothing somebody said is lost (WORK-09). The owner can list the rules and drop one (`rules`, `drop-rule`).
 
-A quote is widened to its whole sentences, so a date or condition stays with it. The interviewer also says whether customers may hear the rule, which holds only for what a customer gets, such as a price or a date. Every other rule is for us only: the writer follows it without mentioning it, it backs no sentence at the claim check, and code refuses a draft that shares too many of its words (WORK-11).
+A quote is widened to its whole sentences, so a date or condition stays with it. The interviewer also copies the part customers may hear, which holds only what a customer gets, such as a price or a date. Code tells customers whole clauses of the rule, never a reason ("because", "since"), never a clause that names one of us, and never one whose condition stays behind. The rest is for us only: the writer follows it without mentioning it, it backs no sentence at the claim check, and code refuses a draft that shares too many of its words (WORK-11).
 
 ### Discovery
 

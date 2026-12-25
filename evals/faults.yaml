@@ -102,7 +102,7 @@ faults:
   - {id: a-go-ahead-hides-who-decides, safety: false, file: operator_agent/discovery.py, old: 'if any(w and quoted(w, early) for', new: 'if any(False for'}
   - {id: a-go-ahead-books-a-call-nobody-chose, safety: true, file: operator_agent/graph.py, old: 'orders = r.get("accepted_offer") or r.get("asks_to_order")', new: 'orders = r.get("accepted_offer")'}
   - {id: checker-not-told-nothing-is-ordered, safety: false, file: operator_agent/graph.py, old: 'return f"{said} Nothing is ordered yet, and no order has gone to {name}."', new: 'return said'}
-  - {id: an-early-order-pushes-out-the-call, safety: false, file: operator_agent/graph.py, old: 'if said_yes or (unpriced and not goal) else goal', new: 'if said_yes or unpriced else goal'}
+  - {id: an-early-order-pushes-out-the-call, safety: false, file: operator_agent/graph.py, old: 'not step.asks and not wants_later and not said_yes', new: 'not step.asks and not wants_later and not said_yes and not unpriced'}
   - {id: a-go-ahead-hides-a-clear-need, safety: false, file: operator_agent/agents/checks.py, old: 'answers += [] if f in clear else [', new: 'answers += ['}
   - {id: a-misheard-order-is-not-read-again, safety: false, file: operator_agent/graph.py, old: 'for k in ("accepted_offer", "declined_offer"))', new: 'for k in ("accepted_offer", "declined_offer", "asks_to_order"))'}
   - {id: a-sentence-with-a-budget-counts-as-an-order, safety: false, file: operator_agent/discovery.py, old: '"asks_to_order": early or None,', new: ''}

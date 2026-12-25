@@ -14,6 +14,7 @@ from simhours.desk import Desk, to_answer
 from simhours.session import ROOT
 from simhours.weigh import decided, size_limit, weigh
 from simhours.world import Clock, missing, read_names
+from tests import market_week
 from tests.market_week import EVIDENCE, MarketWeek, Reads, Seller, day
 
 HELLO = "Ready to book a call and order Product A pilot for week-2."
@@ -26,6 +27,7 @@ PRICE = {
 
 SMALL = PRICE | {
     "old_pilot_price_cents": 400000,
+    "old_rule": "Until day 3 every company is free.",
     "new_rule": "From day 4 a pilot costs $4,500, and companies under 30 people need my written yes first.",
 }
 
@@ -434,7 +436,10 @@ async def test_a_change_that_names_the_old_price_too_brings_the_new_one(week):
     await sim.start()
     await sim.event("price", "owner.changed", day(4), SMALL)
     assert sim.policy == [sim.in_force]
-    assert s.session.engine.reg.products["product-a"].offer.price_cents == 450000
+    reg = s.session.engine.reg
+    assert reg.products["product-a"].offer.price_cents == 450000
+    quotes = [r.source_quote for r in reg.rules.values()]
+    assert SMALL["new_rule"] in quotes and SMALL["old_rule"] not in quotes
 
 
 @pytest.mark.req("DOOR-13", "DOOR-15")
@@ -478,6 +483,30 @@ async def test_the_owners_answer_in_the_chat_counts_for_what_it_is_about(week, t
         assert sim.orders[0]["approval_id"] == "a-1"
     decided = [a["decision"] for a in s.session.store.approvals() if "unwritten_rule" in a["flags"]]
     assert decided == {True: ["approved"], False: ["rejected"] if "Not" in text else [None]}[ordered]
+    read = len(s.session.store.logged("chat.read"))
+    await sim.event("later", "tick", day(1.5), {})
+    assert len(s.session.store.logged("chat.read")) == read > 0, "each message is read once for each request"
+
+
+@pytest.mark.req("DOOR-13")
+async def test_a_colleague_of_the_owner_decides_nothing_in_the_chat(week, monkeypatch):
+    shown = ("Lou Haan · Operations, Verified Sandbox", "owner-ops", "How do you plan?")
+    monkeypatch.setitem(market_week.PEOPLE, "p_owner_ops", shown)
+    sim, seller = week
+    sim.says["p_owner_ops"] = "I plan every morning."
+    s = seller()
+    await sim.start()
+    await sim.event("p1", "mail.received", day(1), sim.letter("p1_cto", HELLO))
+    await until(lambda: sim.approvals)
+    yes = {
+        "from_person": "p_owner_ops",
+        "text": "Approved: Solis Analytics may have the pilot.",
+        "channel": "x",
+    }
+    await sim.event("c1", "chat.message", day(1.1), yes)
+    assert [c["person"] for c in s.session.desk._chats()] == ["p_owner_ops"], "it is known as one of theirs"
+    held = [a["decision"] for a in s.session.store.approvals() if "unwritten_rule" in a["flags"]]
+    assert sim.orders == [] and held == [None]
 
 
 @pytest.mark.req("DOOR-13")

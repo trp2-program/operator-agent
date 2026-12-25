@@ -140,8 +140,9 @@ def message_fields(
         )
     if call:
         lines.append(
-            f"asks_for_call.answer: do they want {call}, and leave the day and hour to us? yes = they ask for"
-            " one or agree to one, also when they only say soon or this week; not_said = no sentence does, or"
+            f"asks_for_call.answer: do they want {call}, and leave the day and hour to us? Any words for"
+            " talking with us count, such as a meeting, a demo, or some of our time. yes = they ask for that"
+            " or agree to it, also when they only say soon or this week; not_said = no sentence does, or"
             " they name a day, an hour or a later week for it. asks_for_call.words: the sentence that shows"
             " it, copied exactly, or null."
         )
@@ -448,7 +449,7 @@ class _Run:
         answer = checks.accepted(answer | told)
         if not may_order:
             answer = {**answer, "accepted_offer": None}  # what is already ordered can only be taken back
-        reading = checks.grounded(answer, text)
+        reading = self._at_our_price(checks.grounded(answer, text), text)
         dropped = [
             f"{k}: {w}"
             for k, v in answer["facts"].items()
@@ -476,20 +477,21 @@ class _Run:
         left, took = checks.unread(text, [f for f in found if f]), reading.get("accepted_time")
         return [s for s in left if not (took and checks.names(took, s))]
 
-    def _about_price(self, reading: dict, text: str) -> dict:
-        """A yes to a lower price is none to ours, and an order that names our price needs no offer first."""
-        yes = reading.get("accepted_offer") or reading.get("asks_to_order")
-        if not yes:
+    def _at_our_price(self, reading: dict, text: str) -> dict:
+        """An order that names what we offer and its very price needs no offer first."""
+        order = reading.get("asks_to_order")
+        if not order or not checks.names_deal(order, text, self.product.deal()):
             return reading
-        deal, nothing = (
-            self._last_offer() or self.product.deal(),
-            {"accepted_offer": None, "asks_to_order": None},
-        )
-        if lower := checks.undercuts(yes, text, deal["price_cents"], self.reg.owner.price_words):
-            return {**reading, **nothing, "lower_price": lower}
-        if reading.get("asks_to_order") and checks.names_deal(yes, text, deal):
-            return {**reading, **nothing, "accepted_offer": yes, "knows_price": True}
-        return reading
+        return {**reading, "asks_to_order": None, "accepted_offer": order, "knows_price": True}
+
+    def _about_price(self, reading: dict, text: str) -> dict:
+        """A yes to a lower price is none to ours."""
+        yes = reading.get("accepted_offer") or reading.get("asks_to_order")
+        deal = yes and (self._last_offer() or self.product.deal())
+        lower = yes and checks.undercuts(yes, text, deal["price_cents"], self.reg.owner.price_words)
+        if not lower:
+            return reading
+        return {**reading, "accepted_offer": None, "asks_to_order": None, "lower_price": lower}
 
     def _read_before(self) -> dict | None:
         """The first reading of this message. Read again later, the same words could mean something else."""

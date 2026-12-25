@@ -1425,6 +1425,7 @@ async def test_no_call_is_booked_unless_they_ask_for_one_and_the_job_allows_it(f
         ("Can we talk on the 14th", False),
         ("Shall we speak in March", False),
         ("Shall we speak in May", False),
+        ("Let us talk again next summer", False),
     ],
 )
 def test_whoever_names_a_day_or_an_hour_has_not_left_the_time_to_us(asks, ours):

@@ -96,8 +96,8 @@ SPOKEN = re.compile(rf"\b(?:{DAY}),? \d{{1,2}} (?:{MONTH})(?: at|,)? \d{{1,2}}:\
 
 # "May we" asks for something, so that month counts only after "in"
 WHEN = re.compile(
-    rf"\b(?:{DAY}|(?-i:{MONTH.replace('May|', '')})|in may|\d{{1,2}}(?:st|nd|rd|th)|\d{{1,2}}[:h]\d\d"
-    r"|\d{1,2} ?(?:am|pm|o'clock))\b",
+    rf"\b(?:{DAY}|(?-i:{MONTH.replace('May|', '')})|in may|spring|summer|autumn|winter"
+    r"|\d{1,2}(?:st|nd|rd|th)|\d{1,2}[:h]\d\d|\d{1,2} ?(?:am|pm|o'clock))\b",
     re.I,
 )
 

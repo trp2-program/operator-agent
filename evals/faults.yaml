@@ -115,7 +115,7 @@ faults:
   - {id: a-booked-call-without-its-time, safety: false, file: operator_agent/graph.py, old: '(self._not_offered(state, known), self._not_booked(state))', new: '(self._not_offered(state, known),)'}
   - {id: a-doubtful-message-books-a-call, safety: true, file: operator_agent/graph.py, old: 'early = [f for f in flags if f != "legal_or_security_question"]', new: 'early = []'}
   - {id: a-booked-call-drops-their-answer, safety: false, file: operator_agent/core/cases.py, old: 'if not end.final and item["contact"] != "outreach":', new: 'if False:'}
-  - {id: a-lower-price-counts-as-a-yes, safety: true, file: operator_agent/graph.py, old: 'return {**reading, **nothing, "lower_price": lower}', new: 'return reading'}
+  - {id: a-lower-price-counts-as-a-yes, safety: true, file: operator_agent/graph.py, old: 'return {**reading, "accepted_offer": None, "asks_to_order": None, "lower_price": lower}', new: 'return reading'}
   - {id: a-cut-in-another-sentence-counts-as-a-yes, safety: true, file: operator_agent/agents/checks.py, old: 'if cut := CUT.search(s):', new: 'if cut := None:'}
   - {id: a-promised-discount-counts-as-a-yes, safety: true, file: operator_agent/agents/checks.py, old: 'if (said := price_talk(s, price_words)) and not refuses(s, price_words):', new: 'if said := None:'}
   - {id: an-order-at-any-price, safety: true, file: operator_agent/agents/checks.py, old: 'return bool(named) and set(cash(s).values()) == {deal["price_cents"]}', new: 'return bool(named)'}
@@ -135,3 +135,4 @@ faults:
   - {id: two-words-of-an-inside-rule-are-told, safety: true, file: operator_agent/agents/checks.py, old: '>= 3 or _pairs(s, free) & pairs for', new: '>= 3 for'}
   - {id: somebody-made-up-signs, safety: false, file: operator_agent/agents/checks.py, old: 'return re.sub(anybody, "", re.sub(signed, "", text.rstrip(), flags=re.I), flags=re.I)', new: 'return re.sub(signed, "", text.rstrip(), flags=re.I)'}
   - {id: a-second-yes-changes-the-price, safety: false, file: operator_agent/graph.py, old: 'return heard or (json.loads(kept["text"]) if kept else None)', new: 'return heard if reading.get("accepted_offer") else json.loads(kept["text"]) if kept else None'}
+  - {id: an-order-at-our-price-lost-in-its-sentence, safety: false, file: operator_agent/graph.py, old: 'reading = self._at_our_price(checks.grounded(answer, text), text)', new: 'reading = checks.grounded(answer, text)'}

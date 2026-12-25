@@ -943,6 +943,31 @@ async def test_an_order_that_names_our_price_needs_no_offer_first(folder, words,
     assert len(orders(w)) == int(ordered)
 
 
+@pytest.mark.req("PILOT-10")
+@pytest.mark.parametrize("second", [{}, {"accepted_offer": "Right"}])
+async def test_an_order_at_our_price_stands_beside_other_answers_and_a_second_yes(folder, second):  # noqa: F811
+    whole = f"The money is there, so {NAMED[0].lower()}{NAMED[1:]}"
+    facts = {"budget": whole, "decision_maker": {"who": "writer", "words": "I decide"}}
+    agrees = {"confirmed": {"need": {"answer": "agrees", "words": "Right"}}}
+    back = f"You told us: {NEED}, right?"
+    pool = ScriptedPool(
+        reader=[
+            read("interested", need=NEED, **facts) | {"asks_to_order": whole},
+            read("interested") | agrees | second,
+        ],
+        conversation=[{"text": back, "says_back": {"need": back}}],
+        delivery=[{"brief": "Two small changes."}],
+    )
+    w = pilot_world(folder, pool)
+    await w.hear(f"{NEED}. I decide. {whole}.")
+    await w.approve_all()
+    assert "offers" not in json.loads(w.store.items("sent")[-1]["payload"])["about"]
+    await w.hear("Right.")
+    assert w.waiting() == [["place_order"]]
+    await w.approve_all()
+    assert len(orders(w)) == 1
+
+
 def listed(w, names):
     how = {"kind": "person", "source": "crm", "trust": "own_record", "person": None}
     memory.learn(w.store, "northwind", "decision_maker", names, **how)

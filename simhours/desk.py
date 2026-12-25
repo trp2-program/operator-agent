@@ -11,21 +11,25 @@ import yaml
 from operator_agent.agents import checks
 from operator_agent.connectors.base import CallFailed, CallUnknown
 from operator_agent.core import memory
+from operator_agent.core.cases import reopen
 from operator_agent.core.inbox import receive
+from operator_agent.core.rules import found_rules
 from operator_agent.core.store import Store
 from operator_agent.effects import owner
 from operator_agent.effects.request import DRAFTS, EffectRefused, request_effect
 from operator_agent.models.pool import NoModel
 from operator_agent.registry.loader import Registry
 from simhours import entries
-from simhours.weigh import weigh
+from simhours.weigh import decided, size_limit, weigh
 from simhours.world import World
 
 JOB = "sales"
 QUESTION_MAX = 500  # the world's own limit for one question
 ANSWERS_MAX = 6  # how often we ask one person for their answer
 WHO = re.compile(r"^(?P<name>.+?)\s+[·•—–|-]\s+(?P<role>.+?)(?:,\s*(?P<at>[^,]+))?$")
-WEEK = re.compile(r"\bweek[\s-]*(\d+)\b", re.I)
+WEEK = re.compile(r"\bweek[\s-]*([1-4])\b", re.I)
+BEFORE = re.compile(r"(?:^|_)(?:old|previous|former|prior)_")
+ASKS_FIRST = ("place_order", "follow_up_on_approved_template")  # orders, and messages nobody asked for
 RANK = ("new", "contacted", "qualified", "proposal_sent", "call_booked", "pilot_ordered")
 ENDS = ("opted_out", "declined", "handed_to_owner")
 STOPPED = ("opted_out", "forgotten", "excluded")
@@ -116,6 +120,7 @@ class Desk:
             "owner_channel": chat[0]["handle"].lstrip("#") if chat else "owner",
             "people": people,
             "staff": [{k: p[k] for k in ("id", "name", "role")} for p in staff],
+            "head": head["id"] if head else None,
         }
         if head:
             entries.name_owner(self.registry, head["name"])
@@ -236,12 +241,12 @@ class Desk:
         }
 
     def _week(self, case_id: str) -> str:
-        """The week they named last, or else the next one."""
+        """The week of a month they named last, or else the one a week from now."""
         for e in reversed(self.store.events_for(case_id, "message.in")):
             if named := WEEK.findall(json.loads(e["body"])["text"]):
                 return f"week-{named[-1]}"
-        days = datetime.fromisoformat(self.store.now()) - datetime.fromisoformat(self.world.clock.start)
-        return f"week-{days.days // 7 + 2}"
+        day = (datetime.fromisoformat(self.store.now()) + timedelta(days=7)).day
+        return f"week-{min((day - 1) // 7 + 1, 4)}"
 
     def _subject(self, payload: dict, otherwise: str) -> str:
         source = payload["params"].get("answered")
@@ -259,16 +264,18 @@ class Desk:
 
     def _their_approval(self, key: str) -> str:
         """Their id of the yes this order got, when their owner was asked for it."""
-        for a in self.store.approvals(key):
-            row = self.store.db.execute(
-                "SELECT result FROM outbox WHERE run=? AND effect='notify-owner'"
-                " AND json_extract(payload, '$.request.subject')=?",
-                (self.store.run, f"approval {a['id']}"),
-            ).fetchone()
-            theirs = json.loads(row["result"]).get("id") if row and row["result"] else None
-            if a["decision"] == "approved" and theirs and not str(theirs).startswith("settled"):
-                return str(theirs)
-        return ""
+        ids = [self._their_id(a["id"]) for a in self.store.approvals(key) if a["decision"] == "approved"]
+        return next((i for i in ids if i), "")
+
+    def _their_id(self, approval: int) -> str | None:
+        """The id their tool gave our question, when it was put to their owner at all."""
+        row = self.store.db.execute(
+            "SELECT result FROM outbox WHERE run=? AND effect='notify-owner'"
+            " AND json_extract(payload, '$.request.subject')=?",
+            (self.store.run, f"approval {approval}"),
+        ).fetchone()
+        theirs = json.loads(row["result"]).get("id") if row and row["result"] else None
+        return str(theirs) if theirs and not str(theirs).startswith("settled") else None
 
     # approvals the owner has settled in writing
     async def settled(self, approval_id: int) -> bool:
@@ -279,12 +286,14 @@ class Desk:
     async def _weigh(self, approval):
         """What nobody wrote down is held against this order once, and the verdicts stay in the log."""
         item = self.store.item(approval["key"])
+        if self.reg.effects[item["effect"]].action != "place_order":
+            return
         payload = json.loads(item["payload"])
-        said = payload["about"].get("rules")
+        said, loose = self._said(payload)
         if not said or self._weighed(item["key"], said) is not None:
             return
         try:
-            verdicts = await weigh(self.pool, self._order_facts(item, payload), said)
+            verdicts = await weigh(self.pool, self._order_facts(item, payload), said, loose)
         except (NoModel, KeyError, TypeError, ValueError) as e:  # then the owner decides
             self.store.log("desk.waits", {"step": "weigh", "why": f"{type(e).__name__}: {e}"[:500]})
             return
@@ -296,40 +305,59 @@ class Desk:
         ]
         return found[-1] if found else None
 
+    def _said(self, payload: dict) -> tuple[list[str], frozenset[str]]:
+        """What the owner's people told us, changed or wrote in the chat, and which of it asked nothing."""
+        firm = list(payload["about"].get("rules") or [])
+        for c in self.store.logged("owner.applied"):
+            firm += [f'The owner says since {c["from"][:10]}: "{text}"' for text in c["rules"]]
+        loose = [f'{r["who"]} says: "{r["quote"]}"' for r in found_rules(self.store) if not r["action"]]
+        loose += [f'{c["name"]} wrote in the chat: "{c["text"]}"' for c in self._chats()]
+        return [*firm, *loose], frozenset(loose)
+
     def _no_rule_asks(self, item, payload: dict) -> str:
-        verdicts = self._weighed(item["key"], payload["about"].get("rules"))
+        said, _ = self._said(payload)
+        if not said:
+            return "yes"
+        verdicts = self._weighed(item["key"], said)
         return "ask" if verdicts is None or any(v["stands_against"] for v in verdicts) else "yes"
 
     def _order_facts(self, item, payload: dict) -> str:
         """Counted here, because a model that counts the orders itself is sometimes one off."""
         case = self.store.case(item["case_id"])
+        company = self.store.company(case["subject"])
         price, week = payload["derived"].get("price_cents"), self._week(case["id"])
         ours = [c for c in self._cases() if c["id"] != case["id"] and c["end_state"] == "pilot_ordered"]
         same = [c for c in ours if self._week(c["id"]) == week]
-        today, first = self.store.now()[:10], self._first_day(week)
-        ahead = (datetime.fromisoformat(first) - datetime.fromisoformat(today)).days
+        now, first = datetime.fromisoformat(self.store.now()), self._first_day(week)
+        ran = (now - datetime.fromisoformat(self.world.clock.after(self.place["origin"], 0))).days
+        last = "the last week" if week == "week-4" else "not the last week"
         return "\n".join(
             [
-                f"Customer: {self.store.company(case['subject'])['name']}",
+                f"Customer: {company['name']}, {json.loads(company['facts']).get('people')} people",
                 f"Product: {self.reg.known[case['product']].name}",
                 f"Price: {checks.money(price)}, the price in force" if price else "Price: unknown",
-                f"Ordered today, {today}",
-                f"Work starts in {week}, on {first}, {ahead} days from today",
+                f"Ordered today, {now:%Y-%m-%d}, day {ran} since we began",
+                f"Work starts in {week} of {first:%B}, on {first:%Y-%m-%d}, {(first - now).days + 1} days"
+                f" from today. That is {last} of that month",
                 f"Pilots that start in {week}, this one included: {len(same) + 1}",
                 f"Pilots ordered so far, this one included: {len(ours) + 1}",
             ]
         )
 
-    def _first_day(self, week: str) -> str:
-        first = datetime.fromisoformat(self.world.clock.start)
-        return (first + timedelta(weeks=int(week.removeprefix("week-")) - 1)).date().isoformat()
+    def _first_day(self, week: str) -> datetime:
+        """This month's week of that number, or next month's when it has begun already."""
+        now = datetime.fromisoformat(self.store.now()).replace(hour=0, minute=0, second=0)
+        first = now.replace(day=7 * int(week.removeprefix("week-")) - 6)
+        if first > now:
+            return first
+        return (first.replace(day=28) + timedelta(days=4)).replace(day=first.day)
 
     def _judge(self, approval) -> tuple[str, list[str], str | None]:
         """yes, edit (with the new text), again (write it anew) or ask, and the words that settle it."""
         item = self.store.item(approval["key"])
         effect, payload = self.reg.effects[item["effect"]], json.loads(item["payload"])
         flags = set(json.loads(approval["flags"])) - {effect.action}
-        flags |= {"place_order"} if effect.action == "place_order" else set()
+        flags |= {"place_order", "unwritten_rule"} if effect.action == "place_order" else set()
         says, does, text = [], "yes", payload["params"].get("text")
         for flag in sorted(flags):
             if flag == DRAFTS and self.drafts_ok:
@@ -412,7 +440,7 @@ class Desk:
         self.reg, self.unfinished = reg, False
         with self.store.tx():
             more = self._answer()
-        if more:
+        if more or any(await self._try(self._hear_owner)):
             return True
         await self._try(self._opt_outs, self._stages, self._quotes)
         return False
@@ -434,7 +462,7 @@ class Desk:
         for step in steps:
             try:
                 done.append(await step())
-            except (CallUnknown, CallFailed, KeyError, TypeError, ValueError) as e:
+            except (CallUnknown, CallFailed, NoModel, KeyError, TypeError, ValueError) as e:
                 self.unfinished = True
                 self.store.log("desk.waits", {"step": step.__name__, "why": f"{type(e).__name__}: {e}"[:500]})
         return done
@@ -463,39 +491,108 @@ class Desk:
             if change["source"] in done or change["from"] > self.store.now():
                 continue
             await self.read_pages()
-            self._apply(change)
+            rules = self._apply(change)
             offer = entries.price(self.registry, self._product_of(change["payload"]))
-            size = self._free_size()
+            size = await self._free_size(change, rules)
             await self._once(
                 f"policy:{change['source']}",
                 "crm_apply_owner_policy",
                 min_price_cents=offer,
                 min_free_company_size=size,
             )
-            self.store.log("owner.applied", {"source": change["source"], "price": offer, "free_from": size})
+            done = {"source": change["source"], "from": change["from"], "rules": [*rules.values()]}
+            self.store.log("owner.applied", done | {"price": offer, "free_from": size})
 
     def _product_of(self, payload: dict) -> str:
         known = sorted(p.stem for p in (self.registry / "products").glob("*.yaml"))
         return payload["product_id"] if payload.get("product_id") in known else known[0]
 
-    def _apply(self, change: dict):
+    def _apply(self, change: dict) -> dict[str, str]:
+        """The new prices and rules. Returns the rules by their id."""
         payload = change["payload"]
         for name, value in payload.items():
-            if name.endswith("price_cents") and type(value) is int and value > 0:
+            if name.endswith("price_cents") and not BEFORE.search(name) and type(value) is int and value > 0:
                 offer = "pilot" in name or "offer" in name
                 entries.reprice(self.registry, self._product_of(payload), value, offer=offer)
-        words = [v for k, v in payload.items() if isinstance(v, str) and "rule" in k]
-        for n, text in enumerate(words, 1):
-            entries.add_rule(self.registry, f"{change['source']}-{n}", text, change["from"])
+        words = [v for k, v in payload.items() if isinstance(v, str) and "rule" in k and not BEFORE.search(k)]
+        rules = {f"{change['source']}-{n}": text for n, text in enumerate(words, 1)}
+        for rule, text in rules.items():
+            entries.add_rule(self.registry, rule, text, change["from"])
+        return rules
 
-    def _free_size(self) -> int:
-        sizes = [
-            v
-            for c in self.store.logged("owner.changed")
-            for k, v in c["payload"].items()
-            if "size" in k and type(v) is int
-        ]
-        return sizes[-1] if sizes else 0
+    async def _free_size(self, change: dict, rules: dict[str, str]) -> int:
+        """From how many people on a company needs no word of the owner first, as a number or in words."""
+        before = [c["free_from"] for c in self.store.logged("owner.applied")]
+        named = [v for k, v in change["payload"].items() if "size" in k and type(v) is int]
+        for rule, text in rules.items():
+            size = named[-1] if named else await size_limit(self.pool, text)
+            if size:
+                entries.ask_first(self.registry, rule, ASKS_FIRST, "people", size)
+                return size
+        return (named or before or [0])[-1]
+
+    # what the owner's people write in their chat
+    def note_chat(self, source: str, person: str, text: str, payload: dict):
+        known = {p["id"]: p["name"] for p in self.place["staff"]}
+        who = {"person": person, "name": known.get(person), "ours": person in known}
+        self.store.log("chat.wrote", {"source": source, "text": text, "payload": payload, **who})
+
+    def _chats(self) -> list[dict]:
+        return [c for c in self.store.logged("chat.wrote") if c["ours"]]
+
+    async def _hear_owner(self) -> bool:
+        """An answer of the owner's in the chat counts like one to our request, once it is about that one."""
+        more = False
+        head, heard = (
+            self.place.get("head"),
+            {(h["chat"], h["approval"]) for h in self.store.logged("chat.read")},
+        )
+        for c in [c for c in self._chats() if c["person"] == head]:
+            for a in self._undecided():
+                if (c["source"], a["id"]) in heard:
+                    continue
+                item = self.store.item(a["key"])
+                asked = self._asked(a["id"])["asked_about"]
+                facts = self._order_facts(item, json.loads(item["payload"]))
+                said, words = await decided(self.pool, f"{asked}\n{facts}", c["text"])
+                more |= self._take_word(a, item, said, words)
+                done = {"chat": c["source"], "approval": a["id"], "decision": said, "words": words}
+                self.store.log("chat.read", done)
+        return more
+
+    def _undecided(self) -> list:
+        """Orders the owner was asked about and hasn't answered, or has refused so far."""
+        last = {a["key"]: a for a in self.store.approvals()}
+        orders = [a for a in last.values() if self.reg.effects[self.store.item(a["key"])["effect"]].approves]
+        asked = {k for k in map(self._asked_as, orders) if k}
+        return [a for a in orders if a["id"] in asked and a["decision"] in (None, "rejected")]
+
+    def _asked_as(self, approval) -> int | None:
+        """Its number, once their owner has our question."""
+        return approval["id"] if self._their_id(approval["id"]) else None
+
+    def _take_word(self, approval, item, said: str, words: str | None) -> bool:
+        if said == "neither" or (said == "no" and approval["decision"]):
+            return False
+        if approval["decision"] is None:
+            if said == "yes":
+                owner.approve(self.store, self.reg, approval["id"])
+            else:
+                owner.reject(self.store, approval["id"], words)
+            return True
+        payload = json.loads(item["payload"])
+        about = {k: v for k, v in payload["about"].items() if k not in ("rules", "asks_first")}
+        reopen(self.store, self.reg, item["case_id"], f"approval:{approval['id']}")
+        request_effect(
+            self.store,
+            self.reg,
+            item["effect"],
+            payload["params"],
+            case_id=item["case_id"],
+            actor="desk",
+            about=about,
+        )
+        return True
 
     # their records follow ours
     def _name(self, person: str | None) -> str:
@@ -507,7 +604,7 @@ class Desk:
             who, gone = self._name(c["person"]), self._name(c["gone"])
             what = {"lead_id": self.store.person(c["person"])["company"], "person_id": c["person"]}
             what["note"] = f"{who} wrote to us on their own. {gone} stays opted out."
-            await self._once(f"inbound:{c['source']}", "crm_record_inbound_contact", **what)
+            await self._once(f"inbound:{c['person']}", "crm_record_inbound_contact", **what)
 
     async def _opt_outs(self):
         marks = ",".join("?" * len(STOPPED))

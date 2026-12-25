@@ -25,8 +25,8 @@ stages:
 end_states:
   - {id: call_booked, proof: booking, final: false}
   - {id: declined, proof: refusal}
-  - {id: opted_out, proof: opt_out}
-  - {id: handed_to_owner, proof: handover, needs: [unmet]}
+  - {id: opted_out, proof: opt_out, reopens: true}
+  - {id: handed_to_owner, proof: handover, needs: [unmet], reopens: true}
   - {id: pilot_ordered, proof: order, final: false}
   - {id: no_reply, proof: follow_ups_exhausted, reopens: true}
 agents: [interviewer, reader, conversation, delivery, checker]

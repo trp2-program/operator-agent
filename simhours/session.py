@@ -200,6 +200,13 @@ class Session:
             if self.store.record_event(source, kind, {}, at=at) is not None:
                 self.desk.note_change(source, payload, at)
             return True
+        if (chat := self.names.chat.get(kind)) and self.desk:
+            sender, text = at_path(payload, chat.sender), at_path(payload, chat.text)
+            if not isinstance(sender, str) or not isinstance(text, str):
+                raise Unmapped(f"{kind} without {chat.sender} or {chat.text}")
+            if self.store.record_event(source, kind, {}, at=at) is not None:
+                self.desk.note_chat(source, sender, text, payload)
+            return True
         if mail := self.names.mail.get(kind):
             sender, text = at_path(payload, mail.sender), self._text(source, payload, mail)
             if not isinstance(sender, str) or not isinstance(text, str):

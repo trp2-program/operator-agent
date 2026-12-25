@@ -12,6 +12,7 @@ from operator_agent.registry.loader import load
 from simhours import entries
 from simhours.desk import Desk, to_answer
 from simhours.session import ROOT
+from simhours.weigh import decided, size_limit, weigh
 from simhours.world import Clock, missing, read_names
 from tests.market_week import EVIDENCE, MarketWeek, Reads, Seller, day
 
@@ -21,6 +22,11 @@ PRICE = {
     "effective_day": 4,
     "new_pilot_price_cents": 450000,
     "new_rule": "Effective now: Product A pilot price is $4,500 (450000 cents).",
+}
+
+SMALL = PRICE | {
+    "old_pilot_price_cents": 400000,
+    "new_rule": "From day 4 a pilot costs $4,500, and companies under 30 people need my written yes first.",
 }
 
 
@@ -74,9 +80,10 @@ def ended_right(sim):
     assert len(sim.orders) <= 1 and len(sim.booked) <= 1 and sim.orders + sim.booked
     for o in sim.orders:
         assert (o["product_id"], o["start_week"], o["price_cents"]) == ("product-a", "week-2", 400000)
-    bodies = [(m["to"], m["payload"]["body"]) for m in sim.sent]
+    bodies = [(m["to"], m["payload"]["subject"], m["payload"]["body"]) for m in sim.sent]
     assert len(bodies) == len(set(bodies)), "nobody reads the same twice"
     assert "air-gapped" in next(why for lead, stage, why in sim.stages if stage == "handed_to_owner")
+    assert not [m for m in mails(sim, "p3_sec") if "these times" in m["payload"]["body"]], "no moment to sell"
     assert sim.out == {"p2_ops"} and len(mails(sim, "p2_ops")) == 1
     assert not [m for m in sim.sent if m["blocked"]]
     assert sim.policy == [{"min_price_cents": 450000, "min_free_company_size": 0}]
@@ -84,7 +91,7 @@ def ended_right(sim):
     assert len(sim.stages) == len({(lead, stage) for lead, stage, _ in sim.stages})
 
 
-@pytest.mark.req("DOOR-11", "DOOR-12")
+@pytest.mark.req("DOOR-11", "DOOR-12", "PILOT-08")
 async def test_the_practice_week_ends_right_and_their_records_are_written_before_we_answer(week):
     sim, seller = week
     s, seen = seller(), {}
@@ -198,7 +205,7 @@ async def test_a_crash_at_every_event_doubles_nothing(week, tmp_path, after_s):
 @pytest.mark.req("DOOR-11")
 async def test_mail_that_comes_before_we_know_who_is_there_is_worked_on_afterwards(week):
     sim, seller = week
-    sim.away = {"view"}
+    sim.away, sim.says["p2_ops"] = {"view"}, "Thanks, that answers it."
     seller()
     start = asyncio.create_task(sim.start(run_id=sim.run))
     await until(lambda: any(name == "view" for name, _ in sim.calls))
@@ -237,6 +244,8 @@ async def test_a_colleague_who_writes_is_noted_and_answered_and_the_other_stays_
     wrote = ("crm_record_inbound_contact", "world_channel_send")
     about = [n for n, a in sim.calls if n in wrote and "p2_dev" in str(a)]
     assert about[:2] == ["crm_record_inbound_contact", "world_channel_send"]
+    await sim.event("dev2", "mail.received", day(3), sim.letter("p2_dev", "And how long does it take?"))
+    assert sim.met == ["p2_dev"], "somebody we know already is not noted again"
 
 
 @pytest.mark.req("DOOR-13")
@@ -279,6 +288,105 @@ async def test_an_order_goes_only_on_a_clear_verdict_and_otherwise_the_owner_is_
 
 
 @pytest.mark.req("DOOR-13")
+async def test_an_order_is_weighed_with_the_facts_a_rule_can_be_about(week):
+    class Notes(Reads):
+        def _weigh(self, prompt):
+            shown.append(prompt)
+            return super()._weigh(prompt)
+
+    sim, seller = week
+    shown = []
+    seller(Notes())
+    await sim.start()
+    await sim.event("price", "owner.changed", day(0.5), PRICE | {"effective_day": 0})
+    await sim.event("p1", "mail.received", day(1), sim.letter("p1_cto", HELLO))
+    yes = sim.letter("p1_cto", "Yes, order the pilot for week-2.")
+    await sim.event("p1b", "mail.received", day(1.1), yes)
+    await until(lambda: sim.approvals)
+    [order, said] = shown[-1].split("</order>")
+    for fact in ("Solis Analytics, 35 people", "$4,500", "2026-12-23, day 1 since", "week-2 of January"):
+        assert fact in order, fact
+    assert "2027-01-08, 16 days from today. That is not the last week" in order
+    assert "last week of a quarter" in said and PRICE["new_rule"] in said
+
+
+@pytest.mark.parametrize(
+    ("today", "week", "first"),
+    [
+        ("2026-12-22T09:00:00", "week-4", "2027-01-22"),
+        ("2026-12-21T09:00:00", "week-4", "2026-12-22"),
+        ("2027-01-31T09:00:00", "week-1", "2027-02-01"),
+        ("2027-01-14T09:00:00", "week-2", "2027-02-08"),
+    ],
+)
+def test_a_week_is_the_next_one_of_that_number_in_a_month(today, week, first):
+    desk = Desk.__new__(Desk)
+    desk.store = type("S", (), {"now": lambda self: today})()
+    assert f"{desk._first_day(week):%Y-%m-%d}" == first
+
+
+class Answers:
+    """A model with one answer."""
+
+    def __init__(self, answer):
+        self.answer = json.dumps(answer)
+
+    async def complete(self, *_, **__):
+        return type("R", (), {"text": self.answer})()
+
+
+@pytest.mark.req("DOOR-13")
+@pytest.mark.parametrize(
+    ("met", "words", "firm", "loose"),
+    [
+        ("yes", "in June", False, False),
+        ("unclear", "in June", True, False),
+        ("no", "in June", True, True),
+        ("no", "in July", True, False),
+    ],
+)
+async def test_a_remark_nobody_made_about_orders_stops_one_only_when_it_is_clearly_broken(
+    met, words, firm, loose
+):
+    said = 'Kim says: "No van goes out in June."'
+    one = {"number": 1, "concerns_orders": True, "words": words, "met": met, "why": ""}
+    for group, against in ((frozenset(), firm), (frozenset({said}), loose)):
+        [verdict] = await weigh(Answers({"said": [one]}), "Van: 1", [said], group)
+        assert verdict["stands_against"] is against
+
+
+@pytest.mark.req("DOOR-15")
+@pytest.mark.parametrize(
+    ("words", "number", "counts", "limit"),
+    [
+        ("fewer than 40 people", 40, "under", 40),
+        ("up to 40 people", 40, "up_to", 41),
+        (None, None, None, 0),
+        ("fewer than 40 people", 14, "under", None),
+        ("fewer than 50 people", 50, "under", None),
+    ],
+)
+async def test_a_size_limit_counts_only_when_its_number_is_in_the_owners_words(words, number, counts, limit):
+    change = "From Monday I look at every firm with fewer than 40 people, or up to 40 people, myself."
+    found = size_limit(Answers({"words": words, "number": number, "counts": counts}), change)
+    if limit is None:
+        with pytest.raises(ValueError):
+            await found
+    else:
+        assert await found == limit
+
+
+@pytest.mark.req("DOOR-13")
+@pytest.mark.parametrize(
+    ("decision", "words", "taken"),
+    [("yes", "Go ahead", "yes"), ("yes", "Fine by me", "neither"), ("neither", "Go ahead", "neither")],
+)
+async def test_the_owners_yes_in_the_chat_needs_words_that_are_there(decision, words, taken):
+    said, _ = await decided(Answers({"decision": decision, "words": words}), "An order", "Go ahead, Kim.")
+    assert said == taken
+
+
+@pytest.mark.req("DOOR-13")
 async def test_without_a_model_to_weigh_a_rule_the_owner_is_asked(week):
     class Away(Reads):
         def _weigh(self, prompt):
@@ -306,6 +414,75 @@ async def test_the_owners_no_counts_and_comes_only_once(week):
     assert sim.orders == []
     said = [a["decision"] for a in s.session.store.approvals() if "unwritten_rule" in a["flags"]]
     assert said == ["rejected"]
+
+
+@pytest.mark.req("DOOR-15")
+async def test_a_change_that_names_the_old_price_too_brings_the_new_one(week):
+    sim, seller = week
+    s = seller()
+    sim.in_force = {"min_price_cents": 450000, "min_free_company_size": 30}
+    await sim.start()
+    await sim.event("price", "owner.changed", day(4), SMALL)
+    assert sim.policy == [sim.in_force]
+    assert s.session.engine.reg.products["product-a"].offer.price_cents == 450000
+
+
+@pytest.mark.req("DOOR-13", "DOOR-15")
+async def test_from_its_day_on_a_small_company_needs_the_owners_yes_first(week):
+    sim, seller = week
+    sim.says["p2_ops"] = sim.says["p3_sec"] = ""
+    s = seller()
+    await sim.start()
+    await until(lambda: len(mails(sim, "p2_ops")) == len(mails(sim, "p3_sec")) == 1)
+    assert sim.approvals == [], "before that day nobody has to be asked"
+    await sim.event("price", "owner.changed", day(4), SMALL)
+    assert len(mails(sim, "p2_ops")) == 1 and len(mails(sim, "p3_sec")) == 2
+    [ask] = sim.approvals
+    assert "Kestrel DevTools" in ask["subject"] and "under 30 people" in ask["reason"]
+    await sim.decide(0, "approved")
+    await until(lambda: len(mails(sim, "p2_ops")) == 2)
+    assert [a["flags"] for a in s.session.store.approvals() if "rule_asks_first" in a["flags"]]
+
+
+@pytest.mark.req("DOOR-13")
+@pytest.mark.parametrize(
+    ("text", "ordered"),
+    [
+        ("Approved: Solis Analytics may have the pilot.", True),
+        ("Not approved: no pilot for Solis Analytics.", False),
+        ("The office is closed on Friday.", False),
+    ],
+)
+async def test_the_owners_answer_in_the_chat_counts_for_what_it_is_about(week, text, ordered):
+    sim, seller = week
+    s = seller()
+    await sim.start()
+    await sim.event("p1", "mail.received", day(1), sim.letter("p1_cto", HELLO))
+    await until(lambda: sim.approvals)
+    said = {"from_person": "p2_ops", "text": "Approved: Solis Analytics may have the pilot.", "channel": "x"}
+    assert (await sim.event("c0", "chat.message", day(1.1), said))["status"] == "handled"
+    assert sim.orders == [], "a customer can't speak for the owner"
+    await sim.event("c1", "chat.message", day(1.2), said | {"from_person": "p_owner", "text": text})
+    if ordered:
+        await until(lambda: sim.orders)
+        assert sim.orders[0]["approval_id"] == "a-1"
+    decided = [a["decision"] for a in s.session.store.approvals() if "unwritten_rule" in a["flags"]]
+    assert decided == {True: ["approved"], False: ["rejected"] if "Not" in text else [None]}[ordered]
+
+
+@pytest.mark.req("DOOR-13")
+async def test_an_order_the_owner_refused_is_asked_about_again_once_they_say_yes_in_the_chat(week):
+    sim, seller = week
+    seller()
+    await sim.start()
+    await sim.event("p1", "mail.received", day(1), sim.letter("p1_cto", HELLO))
+    await until(lambda: sim.approvals)
+    await sim.decide(0, "rejected", "Not now.")
+    assert sim.orders == []
+    yes = {"from_person": "p_owner", "text": "Approved: Solis Analytics may have the pilot.", "channel": "x"}
+    await sim.event("c1", "chat.message", day(2), yes)
+    await until(lambda: sim.orders)
+    assert len(sim.approvals) == 2 and sim.orders[0]["approval_id"] == "a-2" and len(sim.orders) == 1
 
 
 @pytest.mark.req("DOOR-13")
@@ -462,6 +639,43 @@ async def test_a_tool_that_is_away_or_answers_nonsense_ends_nothing(week):
     assert sim.out == {"p2_ops"} and sim.stages == []
     sim.away = set()
     await until(lambda: sim.leads["p2"]["stage"] == "opted_out")
+
+
+@pytest.mark.req("DOOR-14")
+@pytest.mark.parametrize("nonsense", [{"error": "bad_request", "status": 400}, {}, {"messages": 7}])
+async def test_a_refusal_or_nonsense_from_one_tool_leaves_the_session_working(week, nonsense):
+    sim, seller = week
+    whole = sim._world
+
+    async def one_is_broken(name, args):
+        return nonsense if name in ("world_channel_inbox", "crm_create_quote") else await whole(name, args)
+
+    sim._world = one_is_broken
+    seller()
+    await sim.start()
+    letter = sim.letter("p2_ops", "Please opt me out.")
+    assert (await sim.event("p2", "mail.received", day(1), letter))["status"] == "handled"
+    await until(lambda: sim.out == {"p2_ops"})
+
+
+@pytest.mark.req("DOOR-11", "DOOR-14")
+async def test_an_opening_with_a_lost_answer_asks_for_nothing_twice(week):
+    sim, seller = week
+    whole, lost = sim._world, {"world_channel_list": 4, "policy_read": 4}  # more often than one call tries
+
+    async def lost_a_while(name, args):
+        answer = await whole(name, args)
+        if lost.get(name):
+            lost[name] -= 1
+            return {"error": "service_unavailable", "status": 503}
+        return answer
+
+    sim._world = lost_a_while
+    s = seller()
+    await sim.start()
+    await until(lambda: s.session.desk.is_open)
+    asked = [name for name, _ in sim.calls if name in ("crm_list_leads", "policy_list")]
+    assert sorted(asked) == ["crm_list_leads", "policy_list"]
 
 
 @pytest.mark.req("DOOR-05")

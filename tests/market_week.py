@@ -46,6 +46,8 @@ class MarketWeek(SimHours):
         }
         self.sent, self.booked, self.orders, self.approvals, self.out = [], [], [], [], set()
         self.asked_people, self.stages, self.quotes, self.policy = [], [], [], []
+        self.in_force: dict | None = None  # the only policy it takes, when a test sets one
+        self.met: list[str] = []  # who was noted as writing on their own
         self.away: set[str] = set()  # tools that don't answer
         self.says = dict(SAYS)
         self.slots = ["p-d1-1000", "p-d3-1000"]
@@ -118,6 +120,7 @@ class MarketWeek(SimHours):
         return {"ok": True}
 
     def _crm_record_inbound_contact(self, lead_id, person_id, note):
+        self.met.append(person_id)
         return {"ok": True}
 
     def _crm_create_quote(self, **quote):
@@ -125,6 +128,8 @@ class MarketWeek(SimHours):
         return {"quote_id": f"q-{len(self.quotes)}"}
 
     def _crm_apply_owner_policy(self, **policy):
+        if self.in_force and policy != self.in_force:
+            raise CallFailed("unauthorised_policy")
         self.policy.append(policy)
         return {"ok": True}
 
@@ -210,6 +215,10 @@ class Reads(Robot):
     def _reader(self, prompt, schema):
         if "said" in schema["properties"]:
             return {"said": self._weigh(prompt)}
+        if "counts" in schema["properties"]:
+            return self._limit(prompt)
+        if "decision" in schema["properties"]:
+            return self._chat(prompt)
         answer = super()._reader(prompt, schema)
         found = re.search(r"<message>\n(.*?)\n</message>", prompt, re.S)
         text = found[1] if found else ""
@@ -242,6 +251,19 @@ class Reads(Robot):
             }
             for n, text, order in about
         ]
+
+    @staticmethod
+    def _limit(prompt):
+        found = re.search(r"companies under (\d+) people", prompt)
+        number, words = (int(found[1]), found[0]) if found else (None, None)
+        return {"words": words, "number": number, "counts": "under" if found else None}
+
+    @staticmethod
+    def _chat(prompt):
+        said = re.search(r"<chat>\n(.*?)\n</chat>", prompt, re.S)[1]
+        about = re.search(r"for (.+?) \(request", prompt)[1] in said
+        decision = "neither" if not about else "no" if "Not approved" in said else "yes"
+        return {"decision": decision, "words": said}
 
     def _conversation(self, prompt, schema):
         answer = super()._conversation(prompt, schema)

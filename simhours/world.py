@@ -65,12 +65,20 @@ class Decision(Strict):
     note: str | None = None
 
 
+class Chat(Strict):
+    """What somebody writes in the owner's team chat."""
+
+    sender: str = Field(alias="from")
+    text: str
+
+
 class Names(Strict):
     calls: dict[str, Call] = {}
     wakes: list[str] = []
     mail: dict[str, Mail] = {}
     decisions: dict[str, Decision] = {}
     changes: list[str] = []
+    chat: dict[str, Chat] = {}
 
 
 class BadNames(Exception):

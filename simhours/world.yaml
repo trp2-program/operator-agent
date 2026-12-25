@@ -63,3 +63,5 @@ decisions:
     "no": [rejected]
     note: note
 changes: [owner.changed]
+chat:
+  chat.message: {from: from_person, text: text}

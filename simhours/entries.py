@@ -92,6 +92,14 @@ def add_rule(root: Path, rule_id: str, text: str, at: str):
     _write(path, {"rules": [*rules, new]})
 
 
+def ask_first(root: Path, rule_id: str, actions: tuple[str, ...], fact: str, below: int):
+    """From now on code itself asks the owner before these actions for a company below that number."""
+    path = root / "rules.yaml"
+    rules, asks = _read(path)["rules"], {"actions": [*actions], "fact": fact, "below": below}
+    if any(r["id"] == rule_id and r.get("asks_first") != asks for r in rules):
+        _write(path, {"rules": [r | {"asks_first": asks} if r["id"] == rule_id else r for r in rules]})
+
+
 class Pages:
     """Says whether a claim's line in the world's evidence page still reads as it did."""
 

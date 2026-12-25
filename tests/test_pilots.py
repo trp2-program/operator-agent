@@ -609,7 +609,8 @@ async def ordered_early(folder, *readings, drafts=(PRICED,), text=f"{GO}."):  # 
 async def test_an_order_before_our_offer_gets_its_price_and_waits_for_a_yes(folder):  # noqa: F811
     yes = read("interested") | {"accepted_offer": YES}
     w = await ordered_early(folder, early(), yes)
-    assert "They want to order" in last_task(w) and "Offer a call" not in last_task(w)
+    assert "They may want to go ahead" in last_task(w) and "Offer a call" not in last_task(w)
+    assert "a call with Alex Morgan at these times" in last_task(w)
     assert w.waiting() == [["price_named"]] and w.store.evidence("case-northwind", "accepted:dana") is None
     await w.approve_all()
     assert "2 changes for $250" in w.mail()[-1]["text"] and orders(w) == []
@@ -622,7 +623,9 @@ async def test_an_order_before_our_offer_gets_its_price_and_waits_for_a_yes(fold
 @pytest.mark.req("PILOT-07", "PILOT-06")
 async def test_a_reply_to_an_early_order_never_goes_out_without_the_price(folder):  # noqa: F811
     w = await ordered_early(folder, early(), drafts=[says("Good. Do you want it?")] * 3)
-    assert any("they want to order" in str(s) for s in w.store.logged("step") if s["action"] == "refused")
+    assert any(
+        "they may want to go ahead" in str(s) for s in w.store.logged("step") if s["action"] == "refused"
+    )
     await w.approve_all()
     assert "The pilot is 2 changes for $250, and nothing is ordered yet." in w.mail()[-1]["text"]
 
@@ -631,7 +634,7 @@ async def test_a_reply_to_an_early_order_never_goes_out_without_the_price(folder
 async def test_an_early_order_is_not_lost_when_they_write_again_before_our_reply(folder):  # noqa: F811
     w = await ordered_early(folder, early(), read("question"), drafts=(PRICED, PRICED))
     await w.hear("Who will do the work?")
-    assert "They want to order" in last_task(w)
+    assert "They may want to go ahead" in last_task(w)
     await w.approve_all()
     assert "2 changes for $250" in w.mail()[-1]["text"] and len(w.mail()) == 2
 
@@ -640,7 +643,8 @@ async def test_an_early_order_is_not_lost_when_they_write_again_before_our_reply
 async def test_an_early_order_from_someone_else_asks_for_whoever_approves_it(folder):  # noqa: F811
     said = early(decision_maker="Lee decides on this")
     w = await ordered_early(folder, said, text=f"{GO}. Lee decides on this.")
-    assert "whether whoever approves it wants it for that" in last_task(w)
+    assert "nothing is ordered yet." in last_task(w) and "Offer a call" in last_task(w)
+    assert "ordering the pilot right away" not in last_task(w)
 
 
 BOTH = {"text": "Would you like a call, [[time:1]], or the pilot right away, [[offer]]?"}
@@ -663,7 +667,7 @@ async def test_the_order_stays_on_the_table_until_they_say_yes_or_no(folder, ans
     await w.hear(
         "That's right. How long does it take? But not now." if not still else "That's right. How long?"
     )
-    assert ("They asked for the pilot earlier" in last_task(w)) is still
+    assert ("They may want the pilot" in last_task(w)) is still
     kept = w.store.evidence("case-northwind", "asked_to_order:dana")
     assert bool(kept) is still and orders(w) == []
 
@@ -682,16 +686,16 @@ async def test_the_owner_hears_of_an_early_order_when_our_questions_run_out(fold
     for _ in range(2):
         await w.hear(f"{GO}.")
         await w.approve_all()
-    assert any("They want us to go ahead" in t for t in w.told())
+    assert any("They may want us to go ahead" in t for t in w.told())
 
 
 @pytest.mark.req("PILOT-07")
-@pytest.mark.parametrize("change", [None, "get going"])
-def test_telling_us_to_go_ahead_is_not_what_they_want_changed(change):
-    clarity = {"words": GO, "part": "work", "change": change, "answer": "tells"}
-    r = read(need=GO) | {"clarity": {"need": clarity}, "asks_to_order": GO}
-    got = checks.grounded(r, f"{GO}.")
-    assert "need" not in got["facts"] and got["asks_to_order"] == GO
+@pytest.mark.parametrize(("words", "change", "kept"), [(GO, None, False), (f"{NEED}, fix that", "fix", True)])
+def test_a_go_ahead_is_no_need_and_never_hides_a_clear_one(words, change, kept):
+    clarity = {"words": words, "part": "booking button", "change": change, "answer": "tells"}
+    r = read(need=words) | {"clarity": {"need": clarity}, "asks_to_order": words}
+    got = checks.grounded(r, f"{words}.")
+    assert ("need" in got["facts"]) is kept and got["asks_to_order"] == words
 
 
 @pytest.mark.req("PILOT-07")
@@ -758,3 +762,44 @@ async def test_the_checker_knows_whether_anything_is_ordered(folder):  # noqa: F
     await w.hear("Who does the work?")
     shown = [c[1][1]["content"] for c in w.pool.calls if c[0] == "checker"]
     assert "Nothing is ordered yet" not in shown[-1]
+
+
+@pytest.mark.req("PILOT-07")
+async def test_an_early_order_takes_nothing_away_from_the_reply(folder):  # noqa: F811
+    """If both readings are wrong, they still get the times they would have got."""
+    pool = ScriptedPool(reader=[early(need=NEED, **READY)], conversation=[PRICED])
+    w = pilot_world(folder, pool)
+    await w.hear(f"{NEED}. We have $500 and I decide. {GO}.")
+    [plan] = [s["reason"] for s in w.store.logged("step") if s["action"] == "reply"]
+    assert plan["times"] and plan["offer"] and plan["say_back"]
+    assert "[[time:1]]" in last_task(w) and "[[offer]]" in last_task(w)
+
+
+MIXED = "There's $500 set aside and I'm the one who signs"
+
+
+@pytest.mark.req("PILOT-07")
+@pytest.mark.parametrize("signs", [None, "I'm the one who signs", MIXED])
+async def test_a_sentence_misheard_as_an_order_is_read_again_for_our_answer(folder, signs):  # noqa: F811
+    """The first look missed the budget in it, and an order isn't what it says."""
+    words = MIXED
+    missed = read("interested", need=NEED, decision_maker={"who": "writer", "words": signs})
+    pool = ScriptedPool(
+        reader=[missed | {"asks_to_order": words}], conversation=[says("Would [[time:1]] suit you?")]
+    )
+    pool.second = {"facts": {"budget": words, "decision_maker": {"who": "writer", "words": words}}}
+    w = pilot_world(folder, pool)
+    await w.hear(f"{NEED}. {words}.")
+    assert {"budget", "decision_maker"} <= json.loads(w.case["facts"]).keys()
+    assert w.store.evidence("case-northwind", "asked_to_order:dana") is None
+    assert "They may want to go ahead" not in last_task(w) and "Offer a call" in last_task(w)
+
+
+@pytest.mark.req("PILOT-07")
+async def test_who_decides_is_kept_from_part_of_a_sentence_heard_as_an_order(folder):  # noqa: F811
+    said = read("interested", need=NEED, decision_maker={"who": "writer", "words": "I'm the one who signs"})
+    draft = says(f"{PRICED['text'].split(' So the')[0]} And how much can you put in?")
+    pool = ScriptedPool(reader=[said | {"asks_to_order": MIXED}], conversation=[draft])
+    w = pilot_world(folder, pool)
+    await w.hear(f"{NEED}. {MIXED}.")
+    assert "decision_maker" in json.loads(w.case["facts"])

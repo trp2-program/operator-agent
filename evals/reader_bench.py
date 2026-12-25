@@ -86,8 +86,7 @@ async def main():
     async def again(model, want, answer, first, said) -> list[str]:
         text, asked = want["text"], want.get("asked", [])
         known = [w for f, w in first["facts"].items() if f not in first["vague"]]
-        orders = (answer.get("accepted_offer"), answer.get("asks_to_order"))
-        used = [u for u in (*known, *orders, *first["confirmed"].values()) if u]
+        used = [u for u in (*known, answer.get("accepted_offer"), *first["confirmed"].values()) if u]
         left = [f for f in facts if f.id in asked and (f.id in first["vague"] or f.id not in first["facts"])]
         left = [f for f in left if f.id not in checks.judged(first)]
         said = {

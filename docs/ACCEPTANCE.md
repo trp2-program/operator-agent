@@ -228,7 +228,7 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | PILOT-04 | A pilot is past its lead time, failed or refused | The heartbeat sees it | The owner is told, and the customer gets an honest update | T, E | M3 |
 | PILOT-05 | We offered times for a call, also next to a price, and no time was taken, or an answer of theirs may also mean yes to the order | The next reply is planned | It offers one choice: the call, or ordering right away. Nothing is ordered yet | T | M4 |
 | PILOT-06 | They have to hear what the order costs, and three drafts in a row leave it out | Nothing else is wrong with the last one | Code adds the sentence with the price, and the message is checked and approved like any other. Anything else wrong still hands over to the owner | T | M4 |
-| PILOT-07 | A customer tells us to go ahead before we have made an offer | The next reply is planned | It says what the first order is and costs and that nothing is ordered yet, and asks for their yes, or for the yes of whoever approves it. Until they say yes or no, the order stays one of the choices | T, E | M4 |
+| PILOT-07 | A customer tells us to go ahead before we have made an offer | The next reply is planned | It is the reply they would get anyway, and it also says what the first order is and costs and that nothing is ordered yet. It asks for their yes, or for the yes of whoever approves it, or lets them choose between the order and a call. Nothing else they told us is lost. Until they say yes or no, the order stays one of the choices | T, E | M4 |
 
 ## The Sim Hours front door
 

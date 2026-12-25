@@ -106,10 +106,14 @@ class Discovery:
         # a yes to our offer doesn't say who may give it
         people = {f.id for f in self.job.facts if f.kind == "person" and f.id not in self.just_asked()}
         yes, early = reading.get("accepted_offer") or "", reading.get("asks_to_order") or ""
-        # a go-ahead that also holds another answer isn't only a go-ahead
+        # a sentence that gives another answer is that answer, and hardly ever a go-ahead too
         if any(w and quoted(w, early) for f, w in reading["facts"].items() if f not in people):
             early = ""
-        facts = {f: w for f, w in reading["facts"].items() if f not in people or not quoted(w, yes or early)}
+        facts = {
+            f: w
+            for f, w in reading["facts"].items()
+            if f not in people or not (quoted(w, yes) or (early and quoted(early, w)))
+        }
         for f in reading.get("themself", []):
             w = facts.get(f) or ""
             # nor does a sentence that already told us something else
@@ -123,6 +127,7 @@ class Discovery:
                 f: w for f, w in agreed.items() if not used(w) and not (at and takes_time(w, at, text))
             },
             "accepted_offer": None if used(yes) else reading.get("accepted_offer"),
+            "asks_to_order": early or None,
             "maybe_accepted": yes if used(yes) else None,
         }
 

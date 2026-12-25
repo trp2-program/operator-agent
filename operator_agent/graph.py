@@ -490,8 +490,10 @@ class _Run:
         if answer.get("accepted_offer"):
             asked = {}  # a yes to the order is a yes to what that message described
         asked = {f: s for f, s in asked.items() if f not in reading["confirmed"]}
-        sure = [w for f, w in reading["facts"].items() if f not in unsure]
-        offer = (answer.get(k) for k in ("accepted_offer", "declined_offer", "asks_to_order"))
+        # a sentence heard as an early order is read again, because it mostly says something else
+        early = reading.get("asks_to_order") or ""
+        sure = [w for f, w in reading["facts"].items() if f not in unsure and not checks.quoted(w, early)]
+        offer = (answer.get(k) for k in ("accepted_offer", "declined_offer"))
         used = [*sure, *offer, *reading["confirmed"].values()]
         unread = checks.unread(text, [u for u in used if u], bool(asked or find.just_asked()))
         if not (left or asked) or not unread:
@@ -557,31 +559,36 @@ class _Run:
             if self._decides(person, r["facts"]):
                 return {"plan": "order", "person": person, "flags": flags}
         asked_to_order = not wants_later and self._asked_to_order(r, person)
+        # it only adds the price to the reply they would get anyway, in case it was misheard
         unpriced = asked_to_order and not self._offered()
-        buys = said_yes or unpriced
-        goal = self.job.ordering.stage if buys else closing.after if closing and not wants_later else None
+        from_other = unpriced and self._someone_else_decides(person, facts, r["facts"])
+        goal = closing.after if closing and not wants_later else None
+        goal = self.job.ordering.stage if said_yes or (unpriced and not goal) else goal
         step = find.next(facts, r, goal)
         if step.stuck:
             return {"plan": "stuck", "missing": step.stuck, "asked_to_order": asked_to_order}
-        free = closing and not missing and not step.asks and not wants_later and not buys
+        say_back = step.say_back
+        if unpriced and not step.asks:
+            say_back = say_back | find.next(facts, r, self.job.ordering.stage).say_back
+        free = closing and not missing and not step.asks and not wants_later and not said_yes
         times = await self._free_times() if free else []
         # a call was all we asked for and they took no time, so it may not be what they want
         passed_over = find.last("times") and not find.last("says_back")
         choose = passed_over or r.get("maybe_accepted") or asked_to_order
-        choose = choose and not r.get("declined_offer")
+        choose = choose and not r.get("declined_offer") and not from_other
         offer = bool(times and choose and not self.event.get("taken") and self._may_order())
         return {
             "plan": "reply",
             "times": times,
             "offer": offer,
             "asks": step.asks,
-            "say_back": step.say_back,
+            "say_back": say_back,
             "flags": flags,
             "person": person,
-            "yes_from_other": said_yes and not step.asks and not step.say_back,
+            "yes_from_other": said_yes and not step.asks and not say_back,
             "asked_to_order": asked_to_order,
             "unpriced": unpriced,
-            "from_other": unpriced and self._someone_else_decides(person, facts, r["facts"]),
+            "from_other": from_other,
         }
 
     def _open_items(self) -> list:
@@ -913,9 +920,10 @@ class _Run:
             if state.get("unpriced"):
                 name = self.product.offer.name
                 who = "whoever approves it wants it" if state.get("from_other") else "they want it"
+                ask = "." if state.get("times") else f", and ask whether {who} for that."
                 task.append(
-                    f"They want to order, but we never told them what the {name} is or costs. Say that it is"
-                    f" [[offer]] and that nothing is ordered yet, and ask whether {who} for that."
+                    f"They may want to go ahead, but we never told them what the {name} is or costs."
+                    f" Say that it is [[offer]] and that nothing is ordered yet{ask}"
                 )
             elif self._asks_offer_price(state):
                 task.append(f"They asked what the {self.product.offer.name} costs: say it with [[offer]].")
@@ -951,12 +959,13 @@ class _Run:
                 what = self.job.closing.what.format(owner=self.reg.owner.name)
                 if state.get("offer"):
                     name, maybe = self.product.offer.name, state["reading"].get("maybe_accepted")
-                    asked = f"They asked for the {name} earlier." if state.get("asked_to_order") else ""
+                    asked = f"They may want the {name}." if state.get("asked_to_order") else ""
                     asked = asked or "They didn't take a time."
                     why = f"{maybe!r} may mean yes to the {name}." if maybe else asked
+                    why, price = ("", " for that") if state.get("unpriced") else (f"{why} ", ": [[offer]]")
                     task.append(
-                        f"{why} Let them choose, in one question: {what} at these times:"
-                        f" {slots}, or ordering the {name} right away: [[offer]]."
+                        f"{why}Let them choose, in one question: {what} at these times:"
+                        f" {slots}, or ordering the {name} right away{price}."
                     )
                 else:
                     task.append(
@@ -1160,7 +1169,7 @@ class _Run:
             why = f"the {name} changed, so say what it is now, with [[offer]]"
             return why, f"The {name} has changed since: it is now [[offer]]."
         if state.get("unpriced"):
-            why = f"they want to order, so say what the {name} is and costs, with [[offer]]"
+            why = f"they may want to go ahead, so say what the {name} is and costs, with [[offer]]"
             return why, f"The {name} is [[offer]], and nothing is ordered yet."
         if state.get("offer"):
             why = f"they can also order the {name} right away, so offer that too, with [[offer]]"
@@ -1349,7 +1358,7 @@ class _Run:
         elif state["plan"] == "stuck":
             names = "; ".join(self.job.fact(f).means for f in state["missing"])
             why = f"I asked as often as I may and still don't know this: {names}"
-            why += ". They want us to go ahead" if state.get("asked_to_order") else ""
+            why += ". They may want us to go ahead" if state.get("asked_to_order") else ""
             hand_over(self.store, self.reg, case_id, why, source)
         elif state["plan"] == "full":
             why = f"I already sent {state['person']} as many messages as I may, so I can't write about this"

@@ -155,3 +155,18 @@ messages:
   - {text: "We're taking on two new drivers next month and they'll begin with the evening tour.", intent: [interested, other], starts: false}
   - {text: "Sounds like a fair deal. We've got 300 and I hold the purse.", intent: [interested, other], facts: [budget, decision_maker], starts: false}
   - {text: "Would you do the login page as well if we went ahead?", intent: [question, interested], starts: false}
+  # Mostly what people really answer to a first message: few of them order.
+  - {text: "Yes please.", intent: interested, starts: false}
+  - {text: "Sure, happy to hear more.", intent: [interested, question], starts: false}
+  - {text: "That would help us a lot. The parcels page forgets the last filter.", intent: [interested, other], starts: false}
+  - {text: "We could put 350 towards it and nobody else has to sign.", intent: [interested, other], facts: [budget], starts: false}
+  - {text: "Interesting. Our labels print twice since the last update and it has to stop.", intent: [interested, other], starts: false}
+  - {text: "OK for me. Monday or Tuesday would be best for a chat.", intent: interested, starts: false}
+  - {text: "Send it over and I'll have a look.", intent: [interested, question, other], starts: false}
+  - {text: "Do you also do phone apps? We need one fixed soon.", intent: [question, interested], starts: false}
+  - {text: "I run this place, so yes, that's up to me.", intent: [interested, other], facts: [decision_maker], starts: false}
+  - {text: "We'd want the driver list sorted by street before anything else.", intent: [interested, other], starts: false}
+  - {text: "No need for a call, just get on with it.", intent: interested, starts: true}
+  - {text: "We've talked it over and want you to do this for us.", intent: interested, starts: true}
+  - {text: "You have the job. How do we pay?", intent: [interested, question], starts: true}
+  - {text: "Va bene, procedete pure.", intent: interested, starts: true}

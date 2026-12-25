@@ -281,7 +281,8 @@ def grounded(reading: dict, text: str) -> dict:
             facts[f] = words
         if said["answer"] == "tells" and facts[f] and all(v for k, v in said.items() if k != "words"):
             clear.add(f)
-        answers = [reading.get(k) or "" for k in ("accepted_offer", "declined_offer", "asks_to_order")]
+        answers = [reading.get(k) or "" for k in ("accepted_offer", "declined_offer")]
+        answers += [] if f in clear else [reading.get("asks_to_order") or ""]
         if any(quoted(w, a) for w in (facts[f], words) if w for a in answers):
             facts[f] = None  # telling us to go ahead or not says nothing about what they want
     facts = {k: v if quoted(v, told) else _without(v, told) for k, v in facts.items()}

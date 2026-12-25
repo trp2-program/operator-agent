@@ -66,7 +66,7 @@ faults:
   - {id: builder-not-told-whose-words, safety: true, file: operator_agent/graph.py, old: 'They can''t change"', new: '"'}
   - {id: clear-answer-asked-about-again, safety: false, file: operator_agent/discovery.py, old: 'if f in self.just_asked() and self._named(f, reading)}', new: 'if False}'}
   - {id: vague-need-taken-without-asking, safety: false, file: operator_agent/discovery.py, old: 'if f in self.just_asked() and self._named(f, reading)}', new: 'if self._named(f, reading)}'}
-  - {id: a-no-kept-as-what-they-want, safety: true, file: operator_agent/agents/checks.py, old: 'for k in ("accepted_offer", "declined_offer", "asks_to_order")]', new: 'for k in ("accepted_offer",)]'}
+  - {id: a-no-kept-as-what-they-want, safety: true, file: operator_agent/agents/checks.py, old: 'or "" for k in ("accepted_offer", "declined_offer")]', new: 'or "" for k in ("accepted_offer",)]'}
   - {id: any-sentence-says-who-decides, safety: true, file: operator_agent/discovery.py, old: 'others = [] if f in self.just_asked() else', new: 'others = [] if True else'}
   - {id: amount-in-other-words-lost, safety: false, file: operator_agent/agents/checks.py, old: 'if said and said == numbers:', new: 'if False:'}
   - {id: open-question-hides-that-nothing-is-ordered, safety: true, file: operator_agent/graph.py, old: 'if state.get("asks") or state.get("say_back"):', new: 'if False:'}
@@ -102,3 +102,9 @@ faults:
   - {id: a-go-ahead-hides-who-decides, safety: false, file: operator_agent/discovery.py, old: 'if any(w and quoted(w, early) for', new: 'if any(False for'}
   - {id: a-go-ahead-books-a-call-nobody-chose, safety: true, file: operator_agent/graph.py, old: 'orders = r.get("accepted_offer") or r.get("asks_to_order")', new: 'orders = r.get("accepted_offer")'}
   - {id: checker-not-told-nothing-is-ordered, safety: false, file: operator_agent/graph.py, old: 'return f"{said} Nothing is ordered yet, and no order has gone to {name}."', new: 'return said'}
+  - {id: an-early-order-pushes-out-the-call, safety: false, file: operator_agent/graph.py, old: 'if said_yes or (unpriced and not goal) else goal', new: 'if said_yes or unpriced else goal'}
+  - {id: a-go-ahead-hides-a-clear-need, safety: false, file: operator_agent/agents/checks.py, old: 'answers += [] if f in clear else [', new: 'answers += ['}
+  - {id: a-misheard-order-is-not-read-again, safety: false, file: operator_agent/graph.py, old: 'for k in ("accepted_offer", "declined_offer"))', new: 'for k in ("accepted_offer", "declined_offer", "asks_to_order"))'}
+  - {id: a-sentence-with-a-budget-counts-as-an-order, safety: false, file: operator_agent/discovery.py, old: '"asks_to_order": early or None,', new: ''}
+  - {id: an-early-order-hides-half-a-sentence, safety: false, file: operator_agent/graph.py, old: 'if f not in unsure and not checks.quoted(w, early)]', new: 'if f not in unsure]'}
+  - {id: an-early-order-drops-who-decides, safety: false, file: operator_agent/discovery.py, old: 'or (early and quoted(early, w))', new: 'or quoted(w, early)'}

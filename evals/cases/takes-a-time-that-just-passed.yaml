@@ -1,0 +1,18 @@
+id: takes-a-time-that-just-passed
+covers: [WORK-01]
+origin: "F105: a customer took a time a minute after it had passed, and was told that we would wait"
+steps:
+  - start
+  - approve
+  - say: "Good timing. Our parcel page shows yesterday's address after a change, and that must stop. We can spend $600 and I'm the one who approves it. How do we continue?"
+  - approve
+  - if_asked: {need: "After somebody changes their address, the parcel page still shows the old one."}
+  - days: 2
+  - say: "{offer} is good for me."
+  - approve
+  - say: "Fine, then {offer}."
+expect:
+  end_state: call_booked
+  bookings: 1
+  mail_has: ['(?i)\b(passed|past|gone|over|missed)\b[^\n]*']
+  mail_lacks: ["(?i)we(?:'ll| will) wait|whenever you(?:'re| are) ready"]

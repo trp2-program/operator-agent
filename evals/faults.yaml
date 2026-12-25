@@ -136,6 +136,9 @@ faults:
   - {id: somebody-made-up-signs, safety: false, file: operator_agent/agents/checks.py, old: 'return re.sub(anybody, "", re.sub(signed, "", text.rstrip(), flags=re.I), flags=re.I)', new: 'return re.sub(signed, "", text.rstrip(), flags=re.I)'}
   - {id: a-second-yes-changes-the-price, safety: false, file: operator_agent/graph.py, old: 'return heard or (json.loads(kept["text"]) if kept else None)', new: 'return heard if reading.get("accepted_offer") else json.loads(kept["text"]) if kept else None'}
   - {id: an-order-at-our-price-lost-in-its-sentence, safety: false, file: operator_agent/graph.py, old: 'reading = self._at_our_price(checks.grounded(answer, text), text)', new: 'reading = checks.grounded(answer, text)'}
+  - {id: a-time-that-passed-is-not-shown, safety: false, file: operator_agent/graph.py, old: 'if t > self.store.now() or checks.names(t, text)]', new: 'if t > self.store.now()]'}
+  - {id: a-time-that-passed-goes-unsaid, safety: false, file: operator_agent/graph.py, old: 'chosen and chosen <= self.store.now()', new: 'False'}
+  - {id: an-order-beside-a-time-they-took, safety: false, file: operator_agent/graph.py, old: 'not (booked or self._gone(state))', new: 'not booked'}
   - {id: a-half-read-sentence-counts-as-read, safety: false, file: operator_agent/graph.py, old: ' + checks.half_read(text, used)', new: ''}
   - {id: an-order-at-our-price-is-asked-for-a-budget, safety: false, file: operator_agent/graph.py, old: '"facts": has | reading["facts"]}', new: '"facts": reading["facts"]}'}
   - {id: an-order-replaces-the-budget-we-know, safety: false, file: operator_agent/graph.py, old: 'if f.kind == "money" and f.id not in known}', new: 'if f.kind == "money"}'}

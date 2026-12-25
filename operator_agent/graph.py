@@ -424,7 +424,9 @@ class _Run:
         if checks.STOP.search(text):
             self._step("read", "opt_out", "the message asks to stop")
             return {"reading": {"intent": "opt_out", "facts": {}, "leave_out": [], "topics": []}}
-        times = [t for t in offered_times(self.store, self.case["id"]) if t > self.store.now()]
+        # taking a time that has just passed still answers our offer
+        times = offered_times(self.store, self.case["id"])
+        times = [t for t in times if t > self.store.now() or checks.names(t, text)]
         find = self._discovery()
         said_back = find.open()
         may_order = self._offered()
@@ -631,7 +633,7 @@ class _Run:
         passed_over = find.last("times") and not find.last("says_back")
         choose = passed_over or r.get("maybe_accepted") or asked_to_order
         choose = choose and not r.get("declined_offer") and not from_other
-        offer = bool(times and choose and not (booked or self.event.get("taken")) and self._may_order())
+        offer = bool(times and choose and not (booked or self._gone(state)) and self._may_order())
         return {
             "plan": "reply",
             "times": times,
@@ -1051,8 +1053,8 @@ class _Run:
                         f"They said yes to the {self.product.offer.name}. It isn't ordered yet and hasn't"
                         f" gone to {self.reg.owner.name}: we need an answer to your question first. Say so."
                     )
-            if self.event.get("taken"):
-                task.append(f"{self._gone(state)}. Say so before you offer new ones.")
+            if gone := self._gone(state):
+                task.append(f"{gone}. Say so{' before you offer new ones' if state.get('times') else ''}.")
             if state.get("times") and not state.get("asks"):
                 slots = ", ".join(f"[[time:{n}]]" for n in range(1, len(state["times"]) + 1))
                 what = self._what_we_book()
@@ -1267,7 +1269,7 @@ class _Run:
         """What we offer now, a call that is booked, and the time we have to say is gone."""
         sent = [json.loads(i["payload"]) for i in self.store.items("sent", case_id=self.case["id"])]
         booked = [p["params"]["slot"] for p in sent if p.get("about", {}).get("closes")]
-        gone = state["reading"].get("accepted_time") if self.event.get("taken") else None
+        gone = state["reading"].get("accepted_time") if self._gone(state) else None
         return [*state.get("times", []), *booked, *([gone] if gone else [])]
 
     def _asks_offer_price(self, state: State) -> bool:
@@ -1370,8 +1372,8 @@ class _Run:
         if state["plan"] in ("order", "update"):
             deal = self._deal(state)
             backing.append(f"order: {deal['deal']} {deal['order']}")
-        if self.event.get("taken"):
-            backing.append(f"taken: {self._gone(state)} by somebody else.")
+        if gone := self._gone(state):
+            backing.append(f"taken: {gone}.")
         if state.get("books"):
             when = checks.spoken(state["times"][0])
             backing.append(f"booking: {self._what_we_book()} is booked for {when}, as they asked.")
@@ -1422,10 +1424,14 @@ class _Run:
         why = [checks.doubt(s, checks.unnamed(s, stated, heard)) for s in doubts]
         return {"complaints": why, "doubted": doubted, "unsure": doubts}
 
-    def _gone(self, state: State) -> str:
-        chosen = state["reading"].get("accepted_time")
+    def _gone(self, state: State) -> str | None:
+        """Why the time they chose can't be booked, when it can't."""
+        chosen = state.get("reading", {}).get("accepted_time")
+        taken, passed = self.event.get("taken"), chosen and chosen <= self.store.now()
+        if self.event.get("booked") or not (taken or passed):
+            return None
         which = f"{checks.spoken(chosen)}, the time they chose," if chosen else "The time they chose"
-        return f"{which} has just been taken"
+        return f"{which} has just been taken by somebody else" if taken else f"{which} has just passed"
 
     def _how_it_starts(self) -> str:
         if not (self.job.ordering and self.product and self.product.offer):

@@ -9,6 +9,7 @@ from operator_agent.connectors.ours import sandbox
 from operator_agent.core import memory
 from operator_agent.effects import owner
 from operator_agent.effects.request import request_effect
+from operator_agent.graph import offered_times
 from operator_agent.registry.loader import load
 from tests.test_path import DOUBT, NEED, SAID_BACK, ScriptedPool, World, folder, read, says  # noqa: F401
 from tests.test_registry import REG, change
@@ -303,6 +304,23 @@ async def test_whoever_passes_over_a_call_may_also_order_right_away(folder, topi
     await w.approve_all()
     assert ("right away: [[offer]]" in last_task(w)) is choice
     assert ("or the pilot right away, 2 changes for $250?" in w.mail()[-1]["text"]) is choice
+
+
+@pytest.mark.req("PILOT-05")
+async def test_a_time_that_just_passed_still_chooses_the_call(folder):  # noqa: F811
+    call, slot = {"text": "Would [[time:1]] suit you?"}, "2027-01-05T10:00:00"
+    right = {"confirmed": {"need": {"answer": "agrees", "words": "That's right"}}}
+    readings = [read("interested", need=NEED, **READY), read("interested") | right]
+    pool = ScriptedPool(
+        reader=[*readings, read("interested", time=slot)], conversation=[says(call["text"]), call, call]
+    )
+    w = pilot_world(folder, pool)
+    await w.hear(f"{NEED}. We have $500 and I decide.")
+    await w.hear("That's right.")
+    assert offered_times(w.store, "case-northwind")[0] == slot
+    w.store.advance(slot)
+    await w.hear("Tuesday morning at 10:00 is perfect.")
+    assert "has just passed" in last_task(w) and "right away" not in last_task(w)
 
 
 @pytest.mark.req("PILOT-05")

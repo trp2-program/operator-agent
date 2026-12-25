@@ -316,6 +316,35 @@ async def test_a_time_that_has_passed_is_not_booked(folder):
     assert "That hour has passed." in w.mail()[-1]["text"]
 
 
+@pytest.mark.req("WORK-01")
+@pytest.mark.parametrize(
+    ("answer", "shown"), [("Tuesday at 10 is good for us.", True), ("Let me look at my week.", False)]
+)
+async def test_the_reader_sees_a_time_that_just_passed_only_when_they_name_it(folder, answer, shown):
+    w = await taken(folder, {"text": "That hour has passed. Would [[time:1]] suit you?"})
+    w.store.advance("2027-01-05T10:00:00")
+    w.pool.calls.clear()
+    await w.hear(answer)
+    first = next(m[1]["content"] for r, m in w.pool.calls if r == "reader")
+    assert ("2027-01-05T10:00:00" in first) is shown
+
+
+@pytest.mark.req("WORK-01")
+async def test_whoever_takes_a_time_that_just_passed_hears_that_and_gets_new_ones(folder):
+    w = await taken(folder, {"text": "That hour has passed. Would [[time:1]] suit you?"})
+    w.store.advance("2027-01-05T10:00:00")
+    w.pool.calls.clear()
+    await w.hear("Tuesday at 10 is good for us.")
+    task = next(m[1]["content"] for r, m in w.pool.calls if r == "conversation")
+    assert "Tuesday 5 January at 10:00, the time they chose, has just passed. Say so before" in task
+    assert "Offer a call" in task and "right away" not in task, (
+        "they chose a call, so nothing else is offered"
+    )
+    check = next(m[1]["content"] for r, m in w.pool.calls if r == "checker")
+    assert "taken: Tuesday 5 January at 10:00, the time they chose, has just passed." in check
+    assert w.case["end_state"] is None and w.case["stage"] == "qualified"
+
+
 async def test_two_companies_are_not_offered_the_same_times(folder):
     ready = read("interested", budget="$300", decision_maker="I decide", need=NEED)
     pool = ScriptedPool(reader=[ready, ready], conversation=[says("Would [[time:1]] suit you?")] * 2)

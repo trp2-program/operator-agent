@@ -122,7 +122,7 @@ faults:
   - {id: an-order-of-anything-at-our-price, safety: false, file: operator_agent/agents/checks.py, old: 'return bool(named) and set(', new: 'return set('}
   - {id: anybody-passes-on-a-yes, safety: true, file: operator_agent/graph.py, old: 'return person in listed and bool(named) and named <= listed', new: 'return bool(named)'}
   - {id: a-no-passed-on-counts-as-a-yes, safety: true, file: operator_agent/graph.py, old: 'if not ours or checks.SAYS_NO.search(said):', new: 'if not ours:'}
-  - {id: an-inside-rule-is-told, safety: true, file: operator_agent/agents/checks.py, old: 'if any(len(_telling(s) & r) >= 3 for r in rules):', new: 'if False:'}
+  - {id: an-inside-rule-is-told, safety: true, file: operator_agent/agents/checks.py, old: 'if any(len(_telling(s) & words) >= 3 or _pairs(s, free) & pairs for words, pairs in rules):', new: 'if False:'}
   - {id: an-inside-rule-backs-a-claim, safety: true, file: operator_agent/graph.py, old: 'for r in found_rules(self.store) if not r["inside"]]', new: 'for r in found_rules(self.store)]'}
   - {id: a-rule-of-the-owner-is-never-inside, safety: true, file: operator_agent/graph.py, old: 'ours = [r.text for r in self.reg.active_rules().values() if r.inside]', new: 'ours = []'}
   - {id: a-second-look-opens-an-inside-rule, safety: true, file: operator_agent/core/rules.py, old: 'known["inside"] or inside', new: 'inside'}
@@ -132,3 +132,4 @@ faults:
   - {id: a-no-from-us-with-an-offer, safety: false, file: operator_agent/graph.py, old: 'if booked or self._ended() or self._settled(r) else', new: 'if booked or self._ended() else'}
   - {id: a-person-left-out-opens-the-case-again, safety: true, file: operator_agent/graph.py, old: 'if store.person(person)["contact"] == "contactable":', new: 'if True:'}
   - {id: a-call-at-a-time-they-ruled-out, safety: false, file: operator_agent/agents/checks.py, old: 'and WHEN.search(whole(call, text)):', new: 'and False:'}
+  - {id: two-words-of-an-inside-rule-are-told, safety: true, file: operator_agent/agents/checks.py, old: '>= 3 or _pairs(s, free) & pairs for', new: '>= 3 for'}

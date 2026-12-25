@@ -318,10 +318,26 @@ async def test_a_rule_of_the_owner_can_be_for_us_only_too(folder):  # noqa: F811
         ("I look at the workload of the team before big clients start.", "", True),
         ("I look at the workload of the team before big clients start.", "a big team, much workload", False),
         ("Big clients are welcome.", "", False),
+        ("We look at the whole team first.", "", False),
     ],
 )
 def test_a_sentence_leaks_when_it_shares_enough_words_that_are_only_ours(said, known, leaks):
     assert bool(checks.tells_inside(f"Hi. {said}", [ONLY_US], known)) is leaks
+
+
+@pytest.mark.req("WORK-11")
+@pytest.mark.parametrize(
+    ("said", "known", "leaks"),
+    [
+        ("I look at our workshop calendar and write again.", "", True),
+        ("I look at our workshop calendar and write again.", "Is the workshop busy?", False),
+        ("The calendar of the workshop is full.", "", False),
+        ("I'll put the workshop in your calendar.", "", False),
+    ],
+)
+def test_two_words_of_a_rule_side_by_side_are_enough(said, known, leaks):
+    rule = "Kit compares every date with the workshop calendar"
+    assert bool(checks.tells_inside(f"Hi. {said}", [rule], known)) is leaks
 
 
 @pytest.mark.req("WORK-04")

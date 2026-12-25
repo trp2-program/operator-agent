@@ -446,13 +446,19 @@ def leaks(text: str, seen: str = "") -> list[str]:
 
 
 def tells_inside(text: str, inside: Iterable[str], known: str = "") -> list[str]:
-    """A sentence that gives away a rule only we should know, because it shares too many of its words."""
+    """A sentence that gives away a rule only we should know: three of its words, or two side by side."""
     free = _telling(known)
-    rules = [_telling(r) - free for rule in inside for r in sentences(rule)]
+    rules = [(_telling(r) - free, _pairs(r, free)) for rule in inside for r in sentences(rule)]
     for s in sentences(text):
-        if any(len(_telling(s) & r) >= 3 for r in rules):
+        if any(len(_telling(s) & words) >= 3 or _pairs(s, free) & pairs for words, pairs in rules):
             return [f"this says how we work inside, which only we should know. Leave it out: '{s[:120]}'"]
     return []
+
+
+def _pairs(s: str, free: set[str]) -> set[tuple[str, str]]:
+    """Longer words that stand side by side, when nobody else has used either."""
+    words = [w[:5] if len(w) > 4 else "" for w in re.findall(r"[^\W\d_]+|\S", _ascii(s).lower())]
+    return {(a, b) for a, b in pairwise(words) if a and b and not {a, b} & free}
 
 
 def oversteps(gap: str, template: str) -> list[str]:

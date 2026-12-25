@@ -16,6 +16,8 @@ CLAIM = re.compile(r"\[\[claim:")
 GLUED = re.compile(
     r"[^\s(\"'\u201c\u2018\u2013\u2014/*:\[]\[\[|\]\][^\s.,;:!?)\"'\u201d\u2019\u2013\u2014/*\]-]"
 )
+# the sentence isn't over yet, so one of ours that is put in front of this can't end here
+GOES_ON = re.compile(r"[.,;:!?]|[^\S\n]*[\u2013\u2014-]|[^\S\n]+[a-z]")
 SLOT = re.compile(r"\{([a-z_]+)\}")
 NUMBER_WORDS = (
     r"(?:one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|hundred|thousand)"
@@ -491,11 +493,11 @@ def unsigned(text: str, owner: str) -> str:
 
 
 def fill(text: str, known: dict[str, str]) -> str:
-    """Also drops what writers repeat beside a placeholder: the unit, the day, a second full stop."""
+    """Also drops what writers repeat beside a placeholder: the unit, the day, a full stop too many."""
 
     def put(m: re.Match) -> str:
         value = known[m.group(1)]
-        return value.removesuffix(".") if text[m.end() :].startswith(".") else value
+        return value.removesuffix(".") if GOES_ON.match(text, m.end()) else value
 
     if "price" in known:
         unit = known["price"][known["price"].find("per ") :]

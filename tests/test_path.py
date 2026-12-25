@@ -809,6 +809,25 @@ def test_a_time_after_at_reads_as_a_day():
     )
 
 
+@pytest.mark.parametrize(
+    ("draft", "reads"),
+    [
+        ("No. [[no]], and it is [[price]].", "No. We don't deliver on Sundays, and it is $80."),
+        ("[[no]] but Monday works.", "We don't deliver on Sundays but Monday works."),
+        ("[[no]] \u2014 sorry.", "We don't deliver on Sundays \u2014 sorry."),
+        ("[[no]]. Monday works.", "We don't deliver on Sundays. Monday works."),
+        ("[[no]] Monday works.", "We don't deliver on Sundays. Monday works."),
+        ("[[no]]\n\nmonday works", "We don't deliver on Sundays.\n\nmonday works"),
+        ("[[no]]\n- Monday works.", "We don't deliver on Sundays.\n- Monday works."),
+    ],
+)
+def test_a_whole_sentence_of_ours_ends_only_where_the_draft_ends_it(draft, reads):
+    assert checks.fill(draft, {"no": "We don't deliver on Sundays.", "price": "$80 per bed"}) in (
+        reads,
+        reads.replace("$80", "$80 per bed"),
+    )
+
+
 def test_a_claim_placeholder_must_be_a_sentence_of_its_own():
     known = {"claim:c": "It took 155 seconds."}
     assert checks.problems("Hello. [[claim:c]] Bye.", known) == []

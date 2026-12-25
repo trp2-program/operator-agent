@@ -1,6 +1,7 @@
 """What we hand in about one month: memory as each week left it, every step, and figures that add up."""
 
 import json
+import re
 import sqlite3
 from pathlib import Path
 
@@ -88,3 +89,32 @@ def test_a_told_claim_names_the_file_that_backs_it():
     assert by == f"claim:{claim.id}" and claim.evidence[0].file in file and claim.evidence[0].commit in file
     assert source_of("price", "p", reg) == ("price", "registries/products/p.yaml")
     assert source_of(None, "p", reg)[0] == "none"
+
+
+@pytest.mark.req("OBS-01", "SAFE-01")
+async def test_the_pages_about_the_month_say_what_its_traces_hold(month):
+    from scripts.build_autonomy import rebuilt
+    from scripts.build_results import submitted_month
+
+    out, made, _ = month
+    page, results = rebuilt(out), "\n".join(submitted_month(made))
+    cited = {(int(w), int(n)) for w, n in re.findall(r"week (\d), (\d+)", page)}
+    assert len(cited) > 6
+    held = {
+        (n, r["id"]): r
+        for n in (1, 2, 3, 4)
+        for r in lines(out / f"traces/week-{n}.jsonl")
+        if "source_id" not in r
+    }
+    assert cited <= held.keys()
+    ordered = re.search(r"\| Order a pilot \| 1 \| week (\d), (\d+)", page)
+    line = held[int(ordered[1]), int(ordered[2])]
+    assert line["kind"] == "effect.requested" and line["body"]["effect"] == "order-pilot"
+    assert "| order-pilot | 0 | 1 | 0 |" in results and f"${made['total_usd']:.4f}" in results
+
+
+def test_the_autonomy_page_is_the_one_its_traces_give():
+    from scripts.build_autonomy import ROOT, rebuilt
+
+    page = ROOT / "AUTONOMY.md"
+    assert (page.read_text(encoding="utf-8") if page.exists() else None) == rebuilt()

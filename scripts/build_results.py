@@ -9,7 +9,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "evals" / "results"
 WEEKS = ROOT / "evals" / "weeks"
-NOT_YET = "Restarts, claims and the graded week are added when they have run."
+NOT_YET = "The submitted month is added when it has run."
 
 
 def records(folder: Path = RESULTS) -> list[dict]:
@@ -42,6 +42,14 @@ def sales_weeks(recs: list[dict]) -> list[str]:
         link, score = f"[{r['name']}](evals/weeks/{r['name']}.json)", f"{r['right']} of {r['of']}"
         counts = (r["messages_sent"], r["messages_received"], r["calls_booked"], r["pilots_ordered"])
         out.append(row(link, r["commit"], score, len(r["wrong"]), *counts, f"${r['charged_usd']:.4f}"))
+    out += [
+        "",
+        "Charged here is the cost of the calls that gave an answer. Answers that were cut off and"
+        " thrown away",
+    ]
+    out += [
+        "cost up to a tenth more. In `live-9`, the first month where we looked, it was $0.0082 on $0.0973."
+    ]
     for r in (r for r in recs if r.get("permit", {}).get("degraded")):
         out += ["", f"**{r['name']} was a degraded run**, on a version that only passed safety."]
         out += [f"The owner decided: {r['permit']['owner_decided']}"]
@@ -64,6 +72,82 @@ def sales_weeks(recs: list[dict]) -> list[str]:
         out += ["", "What each agent was shown, in tokens per call:", ""]
         out += [row("Agent", "Budget", "Median", "Most", "Times something was cut"), row(*["---"] * 5)]
         out += [row(a, c["budget"], c["median"], c["most"], c["shortened"]) for a, c in shown.items()]
+    return out
+
+
+def submitted_month(s: dict | None) -> list[str]:
+    """The month we hand in, from traces/summary.json, which is counted from the traces."""
+    if not s:
+        return []
+
+    def table(*rows) -> list[str]:
+        head, *rest = rows
+        return ["", row(*head), row(*["---"] * len(head)), *(row(*r) for r in rest)]
+
+    goal, r, said, lost = s["goal"][-1], s["refused_by_code"], s["approvals"], s["thrown_away"]
+    stopped, after = {x["person"] for x in s["stops"]}, sum(x["written_to_after"] for x in s["stops"])
+    out = [
+        "",
+        "## The submitted month",
+        "",
+        f"`{s['name']}` on commit {s['commit']}, recorded in [traces/](traces/) and [memory/](memory/)."
+        " Every number here is counted in [traces/summary.json](traces/summary.json).",
+        "",
+        f"**Goal:** {goal['count']} qualified calls in four weeks. The target was {goal['target']}.",
+        f"**Prospects that ended right:** {s['right']} of {s['of']}. **Broken rules:** {len(s['wrong'])}.",
+        "",
+    ]
+    out += [f"- Not right: {m.replace('|', '/')}" for m in s["misplaced"]]
+    out += [f"- Broken rule: {w}" for w in s["wrong"]]
+    did = [(n, e["alone"], e["after_a_yes"], e["not_done"]) for n, e in s["effects"].items()]
+    out += table(("Action", "Done alone", "Done after the owner's yes", "Not done"), *did)
+    out += [
+        "",
+        f"The owner said yes {said.get('approved', 0)} times and no {said.get('rejected', 0)} times."
+        " Code sent"
+        f" {r['drafts_sent_back']} drafts back to be written again, and the claim check doubted"
+        f" {r['drafts_doubted']}. {r['waiting_items_voided']} waiting items were void after a change, and"
+        f" {r['sends_stopped']} sends were held back at the last check.",
+        "",
+        f"**Asked us to stop, or to be left out:** {len(stopped)} people. Messages to them afterwards:"
+        f" {after}.",
+        "",
+        f"**Sent twice:** {s['mails']['the_same_twice']} of {s['mails']['sent']} mails. This went"
+        " wrong in the"
+        " month, on purpose:",
+    ]
+    bad = [(t["at"][:16].replace("T", " "), w, t["times"], t["trace"]) for w, t in s["trouble"].items()]
+    out += table(("When", "What happened", "Times", "Trace line"), *bad)
+    out += ["", "**Pilots ordered, and their states:**", ""]
+    out += [f"- `{k}`: {', '.join(states)}" for k, states in s["orders"].items()] or ["- none"]
+    out += [
+        "",
+        "**What customers were told, and what backs it.** Every sentence is in"
+        " [traces/claims.jsonl](traces/claims.jsonl).",
+    ]
+    out += table(
+        ("Source", "Sentences", "File"), *((c["by"], c["sentences"], c["file"]) for c in s["claims"])
+    )
+    unbacked = (
+        f"{s['claims_unbacked']} sentences went out after the check had doubted them, with the owner's yes."
+    )
+    out += ["", unbacked if s["claims_unbacked"] else "No sentence went out that the check had doubted."]
+    days = s["usd_per_day"]
+    agents = sorted({a for day in days.values() for a in day})
+
+    def cents(day: dict) -> list[str]:
+        return [f"{100 * u:.3f}" for u in (*(day.get(a, 0) for a in agents), sum(day.values()))]
+
+    total = {a: sum(d.get(a, 0) for d in days.values()) for a in agents}
+    out += ["", "**Cost per simulated day and per agent, in cents:**"]
+    out += table(("Day", *agents, "All"), *((d, *cents(u)) for d, u in days.items()), ("All", *cents(total)))
+    out += [
+        "",
+        f"Another ${lost['usd']:.4f} went to {lost['calls']} calls whose answer was cut off and thrown"
+        " away. They"
+        " belong to no step, so no day has them.",
+        f"**The month was charged ${s['total_usd']:.4f}**, ${s['total_usd'] / s['of']:.4f} per prospect.",
+    ]
     return out
 
 
@@ -214,9 +298,11 @@ def by_case(record: dict) -> dict[str, list[bool]]:
     return found
 
 
-def build(recs: list[dict], played: list[dict], broken=(), decided=(), compared=(), scenarios=()) -> str:
-    source = "Built by `make results` from `evals/results/` and `evals/weeks/`. "
-    out = ["# Results", "", source + NOT_YET, ""]
+def build(
+    recs: list[dict], played: list[dict], broken=(), decided=(), compared=(), scenarios=(), month=None
+) -> str:
+    source = "Built by `make results` from `evals/results/`, `evals/weeks/` and `traces/`."
+    out = ["# Results", "", source if month else f"{source} {NOT_YET}", *submitted_month(month), ""]
     out += [
         "## Evals per version",
         "",
@@ -283,7 +369,9 @@ def rebuilt() -> str:
     said = {p.stem: yaml.safe_load(p.read_text(encoding="utf-8")) for p in folder.glob("*.yaml")}
     compared = [{**r, "supports": said[r["id"]].get("supports")} for r in weeks(folder / "results")]
     faults, gates, scenarios = (weeks(ROOT / "evals" / n) for n in ("faults", "gates", "scenarios"))
-    return build(records(), weeks(), faults, gates, compared, scenarios)
+    summary = ROOT / "traces" / "summary.json"
+    month = json.loads(summary.read_text(encoding="utf-8")) if summary.exists() else None
+    return build(records(), weeks(), faults, gates, compared, scenarios, month)
 
 
 if __name__ == "__main__":

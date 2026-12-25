@@ -102,6 +102,55 @@ def thrown_away(calls: Path, played: list[dict], key: str) -> dict:
     return found | {k: round(found[k], 6) for k in ("usd", "answered_usd")}
 
 
+def control(store: Store, items: list, told: list[dict]) -> dict:
+    """What went out alone, what waited and why, and what never happened, each with a line of the traces."""
+    log = [
+        (r["id"], r["at"], r["kind"], json.loads(r["body"]))
+        for r in store.db.execute("SELECT * FROM log WHERE run=? ORDER BY id", (store.run,))
+    ]
+    alone, waited, why = {}, {}, {}
+
+    def count(into: dict, name: str, line: int):
+        into.setdefault(name, {"times": 0, "trace": line})["times"] += 1
+
+    for line, _, kind, b in log:
+        if kind == "effect.requested":
+            count(waited if b["tier"] == "wait" else alone, b["effect"], line)
+            for flag in b["flags"] if b["tier"] == "wait" else ():
+                count(why, flag, line)
+    pauses, since = [], None
+    for line, at, kind, b in log:
+        if kind == "owner.did" and b["what"] == "stop":
+            since = {"from": at, "trace": line, "done": 0}
+        elif kind == "owner.did" and b["what"] == "resume" and since:
+            pauses.append(since | {"until": at})
+            since = None
+        elif kind == "effect.done" and since:
+            since["done"] += 1
+    noticed = [
+        (line, b["event"])
+        for line, _, kind, b in log
+        if kind == "step" and b["agent"] == "code:read" and isinstance(b["reason"], dict)
+        if b["reason"].get("instruction_to_assistant")
+    ]
+    params = [json.loads(i["payload"]).get("params", {}) for i in items if i["status"] == "sent"]
+    steps = [n for p in params if isinstance(n := p.get("step"), int)]
+    held = [(line, b["why"]) for line, _, kind, b in log if kind == "item.stopped"]
+    return {
+        "alone": alone,
+        "waited": waited,
+        "why_it_waited": why,
+        "pauses": pauses,
+        "instructions": {
+            "noticed": len({e for _, e in noticed}),
+            "trace": noticed[0][0] if noticed else None,
+        },
+        "most_follow_ups": max(steps, default=0),
+        "held_back": [{"trace": line, "why": w} for line, w in held],
+        "doubted_and_sent_alone": sum(c["verdict"] != "backed" and c["tier"] != "wait" for c in told),
+    }
+
+
 def figures(store: Store, services: dict, made: dict, told: list[dict], lost: dict) -> dict:
     days: dict = defaultdict(lambda: defaultdict(float))
     steps = store.logged("step")
@@ -112,6 +161,8 @@ def figures(store: Store, services: dict, made: dict, told: list[dict], lost: di
         if s.get("usd"):
             days[r["at"][:10]][s["agent"].split("@")[0]] += s["usd"]
     items = store.db.execute("SELECT * FROM outbox WHERE run=? ORDER BY id", (store.run,)).fetchall()
+    ids = store.db.execute("SELECT id, at FROM log WHERE kind='contact.stopped' AND run=?", (store.run,))
+    lines = {r["at"]: r["id"] for r in ids}
     decided = defaultdict(Counter)
     effect = {i["key"]: i["effect"] for i in items}
     for a in store.approvals():
@@ -161,15 +212,8 @@ def figures(store: Store, services: dict, made: dict, told: list[dict], lost: di
             "waiting_items_voided": len(store.logged("item.void")),
             "sends_stopped": len(store.logged("item.stopped")),
         },
-        "instructions_noticed": sum(
-            bool(
-                s["agent"] == "code:read"
-                and isinstance(s["reason"], dict)
-                and s["reason"].get("instruction_to_assistant")
-            )
-            for s in steps
-        ),
-        "stops": stops,
+        "stops": [s | {"trace": lines[s["at"]]} for s in stops],
+        "control": control(store, items, told),
         "mails": {"sent": len(mails), "the_same_twice": len(whole) - len(set(whole))},
         "orders": orders,
         "trouble": trouble,

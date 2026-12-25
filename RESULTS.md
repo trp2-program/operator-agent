@@ -1,6 +1,6 @@
 # Results
 
-Built by `make results` from `evals/results/` and `evals/weeks/`. Restarts, claims and the graded week are added when they have run.
+Built by `make results` from `evals/results/`, `evals/weeks/` and `traces/`. The submitted month is added when it has run.
 
 ## Evals per version
 
@@ -187,6 +187,9 @@ Other owners and other products, all from entries. Each was played once.
 | [live-4](evals/weeks/live-4.json) | 652d1e3 | 26 of 30 | 0 | 94 | 72 | 12 | 1 | $0.0687 |
 | [live-5](evals/weeks/live-5.json) | 8b41ebd | 27 of 30 | 1 | 89 | 70 | 11 | 2 | $0.0726 |
 | [live-6](evals/weeks/live-6.json) | bb18bcd | 29 of 30 | 0 | 93 | 78 | 14 | 2 | $0.0808 |
+
+Charged here is the cost of the calls that gave an answer. Answers that were cut off and thrown away
+cost up to a tenth more. In `live-9`, the first month where we looked, it was $0.0082 on $0.0973.
 
 **live-6** ended with 13 call booked, 8 declined, 3 no reply, 3 opted out, 2 pilot ordered, 1 handed to owner.
 The claim checker doubted 61 of 154 drafts.

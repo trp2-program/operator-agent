@@ -26,6 +26,7 @@ pages:
 
 results:
 	uv run python scripts/build_results.py
+	uv run python -m scripts.build_autonomy
 
 graded:
 	uv run --env-file .env python -m scripts.keep_running python -m market.week --name $(NAME) --key B --graded

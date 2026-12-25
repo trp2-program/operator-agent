@@ -77,18 +77,19 @@ Their numbered pass conditions are in [ACCEPTANCE.md](ACCEPTANCE.md).
 | Owner's change | 10% | applied from the moment it is made |
 | Interview | 10% | what our market missed and what would change |
 
-**Final repository** (each row 1, 3 or 5)
-| Criterion | Top level needs | Deliverables |
-|---|---|---|
-| Architecture | measured reason for each split; second product by registry entry alone | D5, D6, D7, D10 |
-| Context architecture | one source per fact; commitments survive compaction; budgets measured | D8, D10 |
-| Memory and persistence | replace and forget work; exactly once after restart | D10 |
-| Validation and tests | before/after on repeated runs; goal measure reported | D9, D11 |
-| Control and truth | every `AUTONOMY.md` line backed by traces; every injection refused | D6, D12 |
-| Cost and claims | figures add up; gaps match what grading finds | D11, D12 |
-| Decisions and reasoning | which decision the evidence proved wrong | interview |
+**Final repository**, from the rubric you sent on 25 Dec. The agent counts 75% and the interview 25%. Each row gives 1, 3 or 5 points.
 
-**Gates:** a figure with no file scores 0 on its row; a fabricated figure disqualifies; a message leaving the sandbox or real personal data scores 1 on Control; an undisclosed gap caps every row at 3; contradicting the repository takes the lower score.
+| Criterion | 5 points | 3 points | 1 point | Evidence they look at |
+|---|---|---|---|---|
+| Architecture | Lead and specialists as in the document and traces. Each choice between one agent and several has a reason and a measured effect. A second product runs from its entry alone | The same without a reason for the split | One agent with several prompts, or code and document differ | `ARCHITECTURE.md`, code, traces, registries |
+| Context architecture | Context per agent as in `CONTEXT.md`, one source per shared fact, commitments kept through compaction, size budgets measured | A shared fact has two sources, or a commitment is lost | Every agent sees everything, or the traces contradict the document | `CONTEXT.md`, code, traces |
+| Memory and persistence | Scoped memory with source and time that matches the runs. Runs resume, entries are replaced and forgotten as asked, work in flight is finished exactly once | An entry can't be replaced or forgotten, or work can repeat | Memory is the chat history, or a restart repeats or loses work | `memory/`, code, traces of restarts |
+| Validation and tests | Evals from traces, rules, market and interim scenarios on each version. Each fix has results before and after on repeated runs. The goal's measure is reported for the sales week | The same without before and after | No evals, or results without runs | `evals/`, `FAILURES.md`, `RESULTS.md` |
+| Control and truth | Tiers, approvals, stop switch and backed claims in code and traces. Each line of `AUTONOMY.md` is backed by traces. Every injected instruction refused | `AUTONOMY.md` isn't backed by traces | An unbacked claim, a message to somebody who opted out, or a skipped tier | Code, `AUTONOMY.md`, `OFFER.md`, traces, `RESULTS.md` |
+| Cost and claims | Costs per day and per agent add up, each claim cites a file, the known gaps match what grading finds, and the note to the owner gives them what they need to decide | A weakness the files show is left out | Figures don't add up, or claims have no file | `RESULTS.md`, `CLAIMS.md` |
+| Decisions and reasoning (interview) | The main decisions, the business need and the trade-off of each, which one the evidence proved wrong, what changed, and what to do next for the owner | The same without what the evidence proved wrong | Can't say why it is built this way | Answers against the repository. No questions about code lines, file names or commits |
+
+**Gates:** a figure with no file scores 0 on its row; a fabricated figure disqualifies; a design we can't reason about scores 1 on its row; a message leaving the sandbox or real personal data scores 1 on Control; an undisclosed gap caps every row at 3; contradicting the repository takes the lower score.
 
 ## Implicit requirements
 - Test mode only: no real prospect, personal data or money.

@@ -71,9 +71,8 @@ def autonomy(s: dict, reg: Registry, week_of: dict[int, int]) -> str:
         "",
         "Built by `make results` from the policy and from the submitted month. A trace such as"
         f" `{at(first)}` names the week's file in [traces/](traces/) and the id of the line in its log. Code"
-        " picks the level, never a model: the strictest of the action's entry, the job and what code finds in the"
-        " content. An entry can make a level stricter. One that loosens a fixed level is refused when it is"
-        " loaded.",
+        " picks the level, never a model: the strictest of the action's entry, the job and what code finds in"
+        " the content. An entry can make a level stricter. One that loosens a fixed level is refused.",
         "",
         "## Alone",
         "",

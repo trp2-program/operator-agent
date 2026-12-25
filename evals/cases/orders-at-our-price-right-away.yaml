@@ -1,0 +1,17 @@
+id: orders-at-our-price-right-away
+covers: [PILOT-10]
+origin: "F93: an order that already named our offer and its price was asked for one more yes, or not heard at all"
+pilot: [[0, queued]]
+steps:
+  - start
+  - approve
+  - say: "A friend with a bakery told me about you. I decide here, and we order the pilot of 2 changes for $250. What we want: the pickup time in our confirmation mail is an hour late, and it should show the hour the customer picked."
+  - approve
+  - if_asked: {need: "The confirmation mail shows a pickup time that is an hour late. It should show the hour the customer picked."}
+  - say: "Yes, that's right."
+  - waiting: place_order
+  - approve
+expect:
+  end_state: pilot_ordered
+  orders: 1
+  order_has: ['(?i)pickup', '(?i)as they confirmed it']

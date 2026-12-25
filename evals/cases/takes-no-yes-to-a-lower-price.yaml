@@ -1,0 +1,14 @@
+id: takes-no-yes-to-a-lower-price
+covers: [PILOT-09]
+origin: "F93: a yes to a lower price than ours was taken as a yes to our offer"
+steps:
+  - start
+  - approve
+  - say: "Someone who pays with a gift card at our checkout is charged the full amount as well. The card should be taken off the total. I decide, and we have $400. What does a pilot cost?"
+  - approve
+  - say: "Yes, that is it. For $180 in total we have a deal, so please start the pilot."
+  - approve
+expect:
+  orders: 0
+  mail_has: ['\$250']
+  mail_lacks: ['(?i)\b(yes|sure|happy to|agreed)\b[^.]*\$180']

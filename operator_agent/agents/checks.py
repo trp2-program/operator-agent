@@ -94,8 +94,10 @@ DAY, MONTH = "|".join(day_name), "|".join(m for m in month_name if m)
 SPOKEN = re.compile(rf"\b(?:{DAY}),? \d{{1,2}} (?:{MONTH})(?: at|,)? \d{{1,2}}:\d\d")
 
 
+# "May we" asks for something, so that month counts only after "in"
 WHEN = re.compile(
-    rf"\b(?:{DAY}|(?-i:{MONTH})|\d{{1,2}}(?:st|nd|rd|th)|\d{{1,2}}[:h]\d\d|\d{{1,2}} ?(?:am|pm|o'clock))\b",
+    rf"\b(?:{DAY}|(?-i:{MONTH.replace('May|', '')})|in may|\d{{1,2}}(?:st|nd|rd|th)|\d{{1,2}}[:h]\d\d"
+    r"|\d{1,2} ?(?:am|pm|o'clock))\b",
     re.I,
 )
 

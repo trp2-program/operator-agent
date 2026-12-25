@@ -7,6 +7,7 @@ import pytest
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from operator_agent.claims import Unreadable, loader
+from operator_agent.models.pool import NoModel
 from operator_agent.registry.loader import load
 from simhours import entries
 from simhours.desk import Desk, to_answer
@@ -197,6 +198,59 @@ async def test_a_colleague_who_writes_is_noted_and_answered_and_the_other_stays_
     wrote = ("crm_record_inbound_contact", "world_channel_send")
     about = [n for n, a in sim.calls if n in wrote and "p2_dev" in str(a)]
     assert about[:2] == ["crm_record_inbound_contact", "world_channel_send"]
+
+
+@pytest.mark.req("DOOR-13")
+async def test_small_talk_taken_for_a_rule_holds_no_order_back(week):
+    sim, seller = week
+    sim.says["p_owner"] = "This rehearsal never takes longer than 15 minutes."
+    s = seller()
+    await sim.start()
+    await sim.event("p1", "mail.received", day(1), sim.letter("p1_cto", HELLO))
+    await until(lambda: sim.orders)
+    assert sim.approvals == []
+    [weighed] = s.session.store.logged("desk.weighed")
+    assert "15 minutes" in weighed["said"][0] and not weighed["verdicts"][0]["stands_against"]
+    [order] = [a for a in s.session.store.logged("desk.answered") if "unwritten_rule" in a["flags"]]
+    assert "unless one of my rules asks for it" in " ".join(order["says"])
+
+
+@pytest.mark.req("DOOR-13")
+@pytest.mark.parametrize(
+    "verdict",
+    [
+        {"concerns_orders": True, "words": "never start", "met": "no"},
+        {"concerns_orders": True, "words": "never start", "met": "unclear"},
+        {"concerns_orders": True, "words": "words they didn't say", "met": "yes"},
+        {"concerns_orders": False, "words": None, "met": "no"},
+        {"number": 2, "concerns_orders": False, "words": None, "met": "yes"},
+    ],
+)
+async def test_an_order_goes_only_on_a_clear_verdict_and_otherwise_the_owner_is_asked(week, verdict):
+    class Weighs(Reads):
+        def _weigh(self, prompt):
+            return [{"number": 1, "why": ""} | verdict]
+
+    sim, seller = week
+    seller(Weighs())
+    await sim.start()
+    await sim.event("p1", "mail.received", day(1), sim.letter("p1_cto", HELLO))
+    await until(lambda: sim.approvals)
+    assert sim.orders == []
+
+
+@pytest.mark.req("DOOR-13")
+async def test_without_a_model_to_weigh_a_rule_the_owner_is_asked(week):
+    class Away(Reads):
+        def _weigh(self, prompt):
+            raise NoModel("all of them rest")
+
+    sim, seller = week
+    seller(Away())
+    await sim.start()
+    await sim.event("p1", "mail.received", day(1), sim.letter("p1_cto", HELLO))
+    await until(lambda: sim.approvals)
+    assert sim.orders == []
 
 
 @pytest.mark.req("DOOR-13")

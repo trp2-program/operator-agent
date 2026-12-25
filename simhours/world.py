@@ -216,7 +216,7 @@ class More(Protocol):
 
     def values(self, key: str) -> dict: ...
 
-    def settled(self, approval_id: int) -> bool: ...
+    async def settled(self, approval_id: int) -> bool: ...
 
 
 class Service:
@@ -245,7 +245,7 @@ class Service:
         if self.name == "calendar" and "slots" in self.calls and request.get("slot") not in self.world.slots:
             await self.read("slots", self.store.now())  # after a restart we don't know their names any more
         if self.name == "owner" and "ask" in self.calls and (n := ASKS.fullmatch(request["subject"])):
-            if self.more and self.more.settled(int(n[1])):
+            if self.more and await self.more.settled(int(n[1])):
                 return {"id": f"settled {n[1]}"}
             operation, values = "ask", values | {"what": self._what(int(n[1]))}
         if operation not in self.calls:

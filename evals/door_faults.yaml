@@ -46,6 +46,9 @@ faults:
   - {id: any-price-in-a-text-goes, safety: true, file: simhours/desk.py, old: "if any(not any(k in a or a in k for k in known) for a in amounts if \"%\" not in a):", new: "if False:"}
   - {id: drafts-go-unasked, safety: true, file: simhours/desk.py, old: "if flag == DRAFTS and self.drafts_ok:", new: "if flag == DRAFTS:"}
   - {id: unknown-flag-goes, safety: true, file: simhours/desk.py, old: "return \"ask\", [flag], None\n            verdict", new: "continue\n            verdict"}
+  - {id: unwritten-rule-not-weighed, safety: true, file: simhours/desk.py, old: "return \"ask\" if verdicts is None or any(v[\"stands_against\"] for v in verdicts) else \"yes\"", new: "return \"yes\""}
+  - {id: unclear-verdict-goes, safety: true, file: simhours/weigh.py, old: "clear = v[\"met\"] == \"yes\" and", new: "clear = v[\"met\"] != \"no\" and"}
+  - {id: misquoted-verdict-goes, safety: true, file: simhours/weigh.py, old: "(not v[\"concerns_orders\"] or quoted(v[\"words\"], text))", new: "True"}
   - {id: doubted-sentence-stays, safety: true, file: simhours/desk.py, old: "            left = left.replace(doubt, f\"What we can start with is {line}.\" if keeps else \"\")\n", new: "            pass\n"}
   - {id: order-overwritten, safety: false, file: simhours/desk.py, old: "return stage != \"opted_out\"", new: "return False"}
   - {id: one-lost-answer-starts-over, safety: false, file: simhours/desk.py, old: "        if what not in self._read:\n", new: "        if True:\n"}

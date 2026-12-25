@@ -62,7 +62,9 @@ class Session:
         self.ours = SandboxService(folder / "services.db", "pipeline")
         if business:
             world.waits, world.mcp.slow = WAITS_S, {"ask_person": ANSWER_S}
-        self.desk = Desk(self.store, world, folder, drafts_ok=drafts_ok, tell=tell) if business else None
+        self.desk = (
+            Desk(self.store, world, folder, pool, drafts_ok=drafts_ok, tell=tell) if business else None
+        )
         connectors = services(world, names, self.store, self.desk) | {"pipeline": self.ours}
         connectors |= {"colleagues": Staff(self.desk)} if self.desk else {}
         kept = {"backups": folder / "backups"}

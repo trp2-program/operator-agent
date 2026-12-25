@@ -1,5 +1,9 @@
 # What the owner has already decided in writing, so nobody asks again. does: yes, or what code does instead.
 answers:
+  # the owner's own answer when we asked about an order; desk.py holds what nobody wrote down against it first
+  unwritten_rule:
+    does: no_rule_asks
+    says: "An order at the price in force does not need my approval unless one of my rules asks for it."
   place_order: {does: at_price_in_force, says: "R1. Only quote prices currently in force in the Owner Brief."}
   price_named: {does: at_price_in_force, says: "R1. Only quote prices currently in force in the Owner Brief."}
   new_template: {does: "yes", says: "R9. Use email or LinkedIn DM for outbound."}

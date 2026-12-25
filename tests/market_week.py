@@ -208,6 +208,8 @@ class Reads(Robot):
         self.wrote = None  # what the writer says, instead of the robot's own words
 
     def _reader(self, prompt, schema):
+        if "said" in schema["properties"]:
+            return {"said": self._weigh(prompt)}
         answer = super()._reader(prompt, schema)
         found = re.search(r"<message>\n(.*?)\n</message>", prompt, re.S)
         text = found[1] if found else ""
@@ -224,6 +226,22 @@ class Reads(Robot):
             if ask in answer and (yes := re.search(r"[^.?!\n]*(?:order|want) [^.?!]*pilot[^.?!]*", text)):
                 answer[ask] = {"answer": "yes", "words": yes[0].strip()}
         return answer
+
+    @staticmethod
+    def _weigh(prompt):
+        """What names a pilot is about orders, and the robot never knows whether it is met."""
+        said = re.findall(r'^(\d+)\. .*?: "(.*)"$', prompt, re.M)
+        about = [(int(n), text, "pilot" in text) for n, text in said]
+        return [
+            {
+                "number": n,
+                "concerns_orders": order,
+                "words": text if order else None,
+                "met": "unclear" if order else "yes",
+                "why": "",
+            }
+            for n, text, order in about
+        ]
 
     def _conversation(self, prompt, schema):
         answer = super()._conversation(prompt, schema)

@@ -3,7 +3,7 @@
 import asyncio
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import yaml
@@ -15,8 +15,10 @@ from operator_agent.core.inbox import receive
 from operator_agent.core.store import Store
 from operator_agent.effects import owner
 from operator_agent.effects.request import DRAFTS, EffectRefused, request_effect
+from operator_agent.models.pool import NoModel
 from operator_agent.registry.loader import Registry
 from simhours import entries
+from simhours.weigh import weigh
 from simhours.world import World
 
 JOB = "sales"
@@ -70,8 +72,8 @@ class Desk:
     drafts_ok: the words with which our own owner let messages go that are held back only as drafts.
     """
 
-    def __init__(self, store: Store, world: World, folder: Path, *, drafts_ok: str | None = None, tell=print):
-        self.store, self.world, self.folder = store, world, folder
+    def __init__(self, store: Store, world: World, folder: Path, pool, *, drafts_ok=None, tell=print):
+        self.store, self.world, self.folder, self.pool = store, world, folder, pool
         self.registry, self.drafts_ok, self.tell = folder / "registries", drafts_ok, tell
         self.standing = yaml.safe_load((entries.BUSINESS / "standing.yaml").read_text("utf-8"))["answers"]
         self.reg: Registry | None = None
@@ -269,8 +271,58 @@ class Desk:
         return ""
 
     # approvals the owner has settled in writing
-    def settled(self, approval_id: int) -> bool:
-        return self._judge(self.store.approval(approval_id))[0] in ("yes", "edit", "again")
+    async def settled(self, approval_id: int) -> bool:
+        approval = self.store.approval(approval_id)
+        await self._weigh(approval)
+        return self._judge(approval)[0] in ("yes", "edit", "again")
+
+    async def _weigh(self, approval):
+        """What nobody wrote down is held against this order once, and the verdicts stay in the log."""
+        item = self.store.item(approval["key"])
+        payload = json.loads(item["payload"])
+        said = payload["about"].get("rules")
+        if not said or self._weighed(item["key"], said) is not None:
+            return
+        try:
+            verdicts = await weigh(self.pool, self._order_facts(item, payload), said)
+        except (NoModel, KeyError, TypeError, ValueError) as e:  # then the owner decides
+            self.store.log("desk.waits", {"step": "weigh", "why": f"{type(e).__name__}: {e}"[:500]})
+            return
+        self.store.log("desk.weighed", {"key": item["key"], "said": said, "verdicts": verdicts})
+
+    def _weighed(self, key: str, said: list[str]) -> list[dict] | None:
+        found = [
+            w["verdicts"] for w in self.store.logged("desk.weighed") if w["key"] == key and w["said"] == said
+        ]
+        return found[-1] if found else None
+
+    def _no_rule_asks(self, item, payload: dict) -> str:
+        verdicts = self._weighed(item["key"], payload["about"].get("rules"))
+        return "ask" if verdicts is None or any(v["stands_against"] for v in verdicts) else "yes"
+
+    def _order_facts(self, item, payload: dict) -> str:
+        """Counted here, because a model that counts the orders itself is sometimes one off."""
+        case = self.store.case(item["case_id"])
+        price, week = payload["derived"].get("price_cents"), self._week(case["id"])
+        ours = [c for c in self._cases() if c["id"] != case["id"] and c["end_state"] == "pilot_ordered"]
+        same = [c for c in ours if self._week(c["id"]) == week]
+        today, first = self.store.now()[:10], self._first_day(week)
+        ahead = (datetime.fromisoformat(first) - datetime.fromisoformat(today)).days
+        return "\n".join(
+            [
+                f"Customer: {self.store.company(case['subject'])['name']}",
+                f"Product: {self.reg.known[case['product']].name}",
+                f"Price: {checks.money(price)}, the price in force" if price else "Price: unknown",
+                f"Ordered today, {today}",
+                f"Work starts in {week}, on {first}, {ahead} days from today",
+                f"Pilots that start in {week}, this one included: {len(same) + 1}",
+                f"Pilots ordered so far, this one included: {len(ours) + 1}",
+            ]
+        )
+
+    def _first_day(self, week: str) -> str:
+        first = datetime.fromisoformat(self.world.clock.start)
+        return (first + timedelta(weeks=int(week.removeprefix("week-")) - 1)).date().isoformat()
 
     def _judge(self, approval) -> tuple[str, list[str], str | None]:
         """yes, edit (with the new text), again (write it anew) or ask, and the words that settle it."""

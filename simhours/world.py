@@ -18,6 +18,7 @@ from operator_agent.registry.loader import Registry
 from simhours.mcp import Mcp, Refused
 
 NAMES = Path(__file__).with_name("world.yaml")
+QUICK_S = 5  # a lost answer that took longer may still be worked on there, so it isn't asked for again
 ASKS = re.compile(r"approval (\d+)")
 MOMENT = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d")
 DAY_SLOT = re.compile(r"(?:^|[-_])d(?:ay)?[-_]?(\d+)[-_T](\d\d):?(\d\d)$", re.I)  # such as x-d3-1000
@@ -110,6 +111,7 @@ class Clock:
     def __init__(self, began: str):
         self.began = datetime.fromisoformat(began)
         self.zone = self.began.tzinfo
+        self.start = self.ours(began)
 
     def ours(self, at: str) -> str:
         t = datetime.fromisoformat(at)
@@ -159,9 +161,12 @@ class World:
     async def _patiently(self, tool: str, args: dict) -> dict:
         """Only for a world that takes a key with every write, so the same call again can't act twice."""
         for wait in self.waits if time.monotonic() > self._down else ():
+            began = time.monotonic()
             try:
                 return await self.mcp.call(tool, **args)
             except CallUnknown:
+                if time.monotonic() - began > QUICK_S:
+                    raise
                 await asyncio.sleep(wait)
                 if self.stopped:
                     raise

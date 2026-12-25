@@ -12,7 +12,7 @@ offer:
   item: pilot of Verified Change Delivery
   price_cents: 400000
   lead_days: 60
-  starts: They say in which week it starts.
+  starts: It starts in the week they name, or else in the week after they order.
 says:
   no_discount: I can't offer a discount.
 terms:

@@ -23,8 +23,9 @@ ROOT = Path(__file__).resolve().parent.parent
 AGAIN_S = 20  # how soon to look again at what an outage left open
 SETTLE_S = 8  # how long a stop waits for calls that are already out
 PULSE_S = 25  # how often the world's clock is read while it sends nothing
+ANSWER_S = 90  # somebody who is asked takes 20 seconds, and the whole market waits for it
 WAITS_S = (0.5, 1, 2, 4)  # a day of a market can be over in two minutes, so its minutes are too short to wait
-READY_S = 30  # how long a start waits until the owner's people were asked
+READY_S = 45  # how long a start waits until the owner's people were asked
 
 Fill = Callable[[Store, World], Awaitable[None]]
 
@@ -59,7 +60,8 @@ class Session:
         self.store.start_clock(self.clock.ours(began))
         world.stopped = killed(self.store)
         self.ours = SandboxService(folder / "services.db", "pipeline")
-        world.waits = WAITS_S if business else ()
+        if business:
+            world.waits, world.mcp.slow = WAITS_S, {"ask_person": ANSWER_S}
         self.desk = Desk(self.store, world, folder, drafts_ok=drafts_ok, tell=tell) if business else None
         connectors = services(world, names, self.store, self.desk) | {"pipeline": self.ours}
         connectors |= {"colleagues": Staff(self.desk)} if self.desk else {}
@@ -98,6 +100,8 @@ class Session:
             async with self._beaten:
                 self.caught_up, self._done = True, asked
                 self._beaten.notify_all()
+            if self.desk and not killed(self.store) and await self.desk.talk(self.engine.reg):
+                continue
             left = not killed(self.store) and (self.store.pending_events() or self.store.items("unknown"))
             left = left or (self.desk and self.desk.unfinished)
             pulse = PULSE_S if self.desk and not killed(self.store) else None
@@ -148,14 +152,14 @@ class Session:
                 self.store.log("event.early", event)
                 return "accepted"
         if self.desk:
-            await self.desk.meet(event.get("payload") or {})
+            await self.desk.meet(event["event_id"], event.get("payload") or {})
         return await self._take(event, max(until - time.monotonic(), 0.01))
 
     async def _catch_up(self):
         """What came before we knew who is there."""
         for event in self.store.logged("event.early"):
             if self.store.event_from(event["event_id"]) is None:
-                await self.desk.meet(event.get("payload") or {})
+                await self.desk.meet(event["event_id"], event.get("payload") or {})
                 await self._take(event, 0)
 
     async def _take(self, event: dict, budget_s: float) -> str:

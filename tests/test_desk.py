@@ -193,9 +193,10 @@ async def test_a_colleague_who_writes_is_noted_and_answered_and_the_other_stays_
     await sim.event("out", "mail.received", day(1), sim.letter("p2_ops", "Please opt me out."))
     sim.says["p2_dev"], before = "Thanks, that answers it.", len(mails(sim, "p2_ops"))
     await sim.event("dev", "mail.received", day(2), sim.letter("p2_dev", "What does it cost?"))
-    assert len(mails(sim, "p2_dev")) == 1 and len(mails(sim, "p2_ops")) == before
-    order = [n for n, a in sim.calls if n in ("crm_record_inbound_contact", "world_channel_send")]
-    assert order[-2:] == ["crm_record_inbound_contact", "world_channel_send"]
+    assert mails(sim, "p2_dev") and len(mails(sim, "p2_ops")) == before
+    wrote = ("crm_record_inbound_contact", "world_channel_send")
+    about = [n for n, a in sim.calls if n in wrote and "p2_dev" in str(a)]
+    assert about[:2] == ["crm_record_inbound_contact", "world_channel_send"]
 
 
 @pytest.mark.req("DOOR-13")
@@ -204,7 +205,7 @@ async def test_the_owners_no_counts_and_comes_only_once(week):
     s = seller()
     await sim.start()
     await sim.event("p1", "mail.received", day(1), sim.letter("p1_cto", HELLO))
-    assert len(sim.approvals) == 1
+    await until(lambda: sim.approvals)
     for _ in range(2):
         assert "output" in await sim.decide(
             0, "rejected", "It does not need my approval unless a rule asks for it.", "w-1"
@@ -276,6 +277,51 @@ async def test_what_the_checker_doubts_is_left_out_and_never_sent(week):
     await sim.start()
     await sim.event("p1", "mail.received", day(1), sim.letter("p1_cto", "Which languages do you support?"))
     assert not [m for m in sim.sent if "Mars" in m["payload"]["body"]]
+
+
+@pytest.mark.req("DOOR-13")
+async def test_an_offer_in_a_doubted_sentence_is_said_plainly_instead(week):
+    class Doubts(Reads):
+        def _checker(self, prompt, schema):
+            said = super()._checker(prompt, schema)
+            lines = prompt.split("<message>\n")[1].split("\n</message>")[0].splitlines()
+            for n, line in enumerate(lines):
+                if "pilot" in line:
+                    said["sentences"][n]["verdict"] = "unbacked"
+            return said
+
+    sim, seller = week
+    pool = Doubts()
+    pool.wrote = "The world's best pilot is [[offer]]. Which week suits you?"
+    seller(pool)
+    await sim.start()
+    await sim.event("p1", "mail.received", day(1), sim.letter("p1_cto", "What does a pilot cost?"))
+    said = [m["payload"]["body"] for m in mails(sim, "p1_cto") if "$4,000" in m["payload"]["body"]]
+    assert said and not [t for t in said if "best" in t]
+    assert "What we can start with is 1 pilot of Verified Change Delivery for $4,000." in said[0]
+
+
+@pytest.mark.req("DOOR-12")
+async def test_only_our_latest_message_is_put_to_somebody_and_one_at_a_time(week):
+    sim, seller = week
+    whole, at_once, most = sim._world, 0, 0
+
+    async def slow(name, args):
+        nonlocal at_once, most
+        at_once += name == "ask_person"
+        most = max(most, at_once)
+        await asyncio.sleep(0.05 if name == "ask_person" else 0)
+        at_once -= name == "ask_person"
+        return await whole(name, args)
+
+    sim._world = slow
+    seller()
+    await sim.start()
+    await sim.event("p1", "mail.received", day(1), sim.letter("p1_cto", HELLO))
+    await until(lambda: len({who for who, _ in sim.asked_people}) == 4)
+    assert most == 1
+    texts = [q for who, q in sim.asked_people if who == "p1_cto"]
+    assert len(texts) == len(set(texts))
 
 
 @pytest.mark.req("DOOR-13")

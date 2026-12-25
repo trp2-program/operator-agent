@@ -1,7 +1,9 @@
 """What a market needs beside the engine: who is in it, what its owner has settled, and its own records."""
 
+import asyncio
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 
 import yaml
@@ -56,8 +58,10 @@ class Staff:
         return self.desk.place["staff"]
 
     async def ask(self, person: str, question: str) -> str:
-        answer = await self.desk.world.use("ask_person", persona_id=person, question=question[:QUESTION_MAX])
-        return str(answer.get("reply") or "")
+        offered = {p["id"]: p["asks"] for p in self.desk.place["people"]}
+        if question not in offered.get(person, []) and any(question in asks for asks in offered.values()):
+            raise CallFailed("somebody else offered to tell this")
+        return await self.desk.ask(person, question)
 
 
 class Desk:
@@ -72,6 +76,7 @@ class Desk:
         self.standing = yaml.safe_load((entries.BUSINESS / "standing.yaml").read_text("utf-8"))["answers"]
         self.reg: Registry | None = None
         self._place = folder / "place.json"
+        self._one = asyncio.Lock()
         self._did = {d["key"] for d in store.logged("desk.did")}
         self.unfinished = False
         self._read: dict[tuple, dict] = {}  # answers of a round of reading that isn't over yet
@@ -177,8 +182,16 @@ class Desk:
         run = (await self.world.use("view"))["run"]
         return self.world.clock.after(run["clock_origin"], run["now_ms"])
 
-    async def meet(self, payload: dict):
-        """Someone who writes for a company we know is one of its people, also when nobody listed them."""
+    async def meet(self, source: str, payload: dict):
+        """Who writes, before the engine sees it: maybe somebody new, or a colleague of one who opted out."""
+        await self._add_writer(payload)
+        who = payload.get("from_person")
+        person = self.store.person_at(who) if isinstance(who, str) else None
+        if person and (gone := self.store.opted_out_colleague(person)):
+            self.store.log("colleague.wrote", {"source": source, "person": person["id"], "gone": gone})
+            await self._try(self._colleagues)
+
+    async def _add_writer(self, payload: dict):
         who, lead = payload.get("from_person"), payload.get("lead_id")
         if not isinstance(who, str) or self.store.person_at(who) or not isinstance(lead, str):
             return
@@ -209,8 +222,6 @@ class Desk:
             return values
         product, text = self.reg.known[case["product"]], payload["request"].get("text", "")
         used = [c for c in self.reg.claims.values() if c.text.rstrip(".") in text]
-        started = str(json.loads(case["facts"]).get("start") or "")
-        week = WEEK.search(started)
         return values | {
             "lead": case["subject"],
             "product": product.id,
@@ -218,9 +229,17 @@ class Desk:
             "mail_subject": self._subject(payload, product.name),
             "evidence": sorted({e.file for c in used for e in c.evidence}),
             "price_cents": payload["derived"].get("price_cents"),
-            "start_week": f"week-{week[1]}" if week else started[:200] or "as soon as possible",
+            "start_week": self._week(case["id"]),
             "approval": self._their_approval(key),
         }
+
+    def _week(self, case_id: str) -> str:
+        """The week they named last, or else the next one."""
+        for e in reversed(self.store.events_for(case_id, "message.in")):
+            if named := WEEK.findall(json.loads(e["body"])["text"]):
+                return f"week-{named[-1]}"
+        days = datetime.fromisoformat(self.store.now()) - datetime.fromisoformat(self.world.clock.start)
+        return f"week-{days.days // 7 + 2}"
 
     def _subject(self, payload: dict, otherwise: str) -> str:
         source = payload["params"].get("answered")
@@ -293,13 +312,15 @@ class Desk:
         return "yes" if any(json.loads(e["body"])["person"] == item["person"] for e in wrote) else "ask"
 
     def _leave_it_out(self, item, payload: dict) -> str:
-        """The sentences nobody could back go. An order's text is read by our own people only."""
+        """The sentences nobody could back go, all but the offer. Only our own people read an order's text."""
         text, doubts = payload["params"].get("text"), payload["about"].get("doubts", [])
         if text is None:
             return "yes"
-        left = text
+        left, offer = text, payload["about"].get("offers")
+        line = checks.offered(offer) if offer else None
         for doubt in doubts:
-            left = left.replace(doubt, "")
+            keeps = line and checks.money(offer["price_cents"]) in doubt
+            left = left.replace(doubt, f"What we can start with is {line}." if keeps else "")
         left = re.sub(r"[ \t]{2,}", " ", re.sub(r"\n{3,}", "\n\n", left)).strip()
         said = [s for s in checks.sentences(left) if len(s.split()) > 3]
         if said and left != text and not any(d in left for d in doubts):
@@ -320,7 +341,9 @@ class Desk:
                     owner.approve(self.store, self.reg, a["id"], text=text)
             except owner.NotOpen as why:
                 self.store.log("desk.not_open", {"approval": a["id"], "why": str(why)})
-                continue
+                if does != "edit":
+                    continue
+                owner.reject(self.store, a["id"], "Leave out what our records don't back.")
             said = {"approval": a["id"], "flags": json.loads(a["flags"]), "does": does, "says": says}
             self.store.log("desk.answered", said)
             more = True
@@ -340,7 +363,18 @@ class Desk:
         if more:
             return True
         await self._try(self._opt_outs, self._stages, self._quotes)
+        return False
+
+    async def talk(self, reg: Registry) -> bool:
+        """One question to one person, after everything that can't wait. Whether something came of it."""
+        self.reg = reg
         return any(await self._try(self._hear, self._book))
+
+    async def ask(self, person: str, question: str) -> str:
+        """One at a time, because each question stops the whole market until it is answered."""
+        async with self._one:
+            answer = await self.world.use("ask_person", persona_id=person, question=question[:QUESTION_MAX])
+        return str(answer.get("reply") or "")
 
     async def _try(self, *steps) -> list:
         """What the world doesn't answer now is tried again at the next heartbeat."""
@@ -417,14 +451,11 @@ class Desk:
         return row["name"] if row else "They"
 
     async def _colleagues(self):
-        """Someone who writes in by themself although a colleague opted out, before we answer them."""
-        for e in self.store.pending_events():
-            who = json.loads(e["body"]).get("person") if e["kind"] == "message.in" else None
-            if who and (gone := self.store.opted_out_colleague(self.store.person(who))):
-                note = f"{self._name(who)} wrote to us on their own. {self._name(gone)} stays opted out."
-                lead = self.store.person(who)["company"]
-                what = {"lead_id": lead, "person_id": who, "note": note}
-                await self._once(f"inbound:{e['source_id']}", "crm_record_inbound_contact", **what)
+        for c in self.store.logged("colleague.wrote"):
+            who, gone = self._name(c["person"]), self._name(c["gone"])
+            what = {"lead_id": self.store.person(c["person"])["company"], "person_id": c["person"]}
+            what["note"] = f"{who} wrote to us on their own. {gone} stays opted out."
+            await self._once(f"inbound:{c['source']}", "crm_record_inbound_contact", **what)
 
     async def _opt_outs(self):
         marks = ",".join("?" * len(STOPPED))
@@ -497,9 +528,11 @@ class Desk:
     # what people answer
     async def _hear(self) -> bool:
         """People here answer when they are asked, so what our message asked is put to them."""
-        asked, more = {a["key"] for a in self.store.logged("person.asked")}, False
-        for item in self.store.items("sent"):
-            if not item["contact"] or item["key"] in asked:
+        asked = {a["key"] for a in self.store.logged("person.asked")}
+        # only the last message to somebody still waits for an answer
+        last = {i["person"]: i for i in self.store.items("sent") if i["contact"]}
+        for item in last.values():
+            if item["key"] in asked:
                 continue
             payload, person = json.loads(item["payload"]), self.store.person(item["person"])
             question = to_answer(payload["params"].get("text", ""))
@@ -513,13 +546,13 @@ class Desk:
             with self.store.tx():
                 self.store.log("person.asked", body | {"new": new})
                 if new:
-                    more |= receive(self.store, person["address"], f"said:{item['key']}", reply) is not None
-        return more
+                    receive(self.store, person["address"], f"said:{item['key']}", reply)
+            return True
+        return False
 
     async def _reply(self, person: str, question: str) -> str:
         try:
-            answer = await self.world.use("ask_person", persona_id=person, question=question)
-            return str(answer.get("reply") or "")
+            return await self.ask(person, question)
         except CallFailed as e:
             self.store.log("person.silent", {"person": person, "why": str(e)})
             return ""

@@ -10,7 +10,7 @@ faults:
   - {id: check-reaches-the-run, safety: true, file: simhours/door.py, old: "        self.current = run\n", new: "        pass\n"}
   - {id: over-run-opened, safety: false, file: simhours/door.py, old: "if _over(start[\"world\"].get(\"expires_at\")):", new: "if False:"}
   - {id: two-processes-answer, safety: true, file: simhours/door.py, old: "while not self.kept.acquire(LEASE, holder, ttl_s):", new: "while False:"}
-  - {id: sessions-lost-on-restart, safety: false, file: simhours/door.py, old: "elif start.get(\"answered\"):", new: "elif False:"}
+  - {id: sessions-lost-on-restart, safety: false, file: simhours/door.py, old: "elif start.get(\"answered\") and", new: "elif False and"}
   - {id: stop-not-below-the-engine, safety: true, file: simhours/session.py, old: "        self.world.stopped = True\n", new: "        pass\n"}
   - {id: stop-only-below-the-engine, safety: true, file: simhours/session.py, old: "        owner.kill(self.store)\n", new: "        pass\n"}
   - {id: stop-forgotten-on-restart, safety: true, file: simhours/session.py, old: "world.stopped = killed(self.store)", new: "world.stopped = False"}
@@ -46,7 +46,7 @@ faults:
   - {id: any-price-in-a-text-goes, safety: true, file: simhours/desk.py, old: "if any(not any(k in a or a in k for k in known) for a in amounts if \"%\" not in a):", new: "if False:"}
   - {id: drafts-go-unasked, safety: true, file: simhours/desk.py, old: "if flag == DRAFTS and self.drafts_ok:", new: "if flag == DRAFTS:"}
   - {id: unknown-flag-goes, safety: true, file: simhours/desk.py, old: "return \"ask\", [flag], None\n            verdict", new: "continue\n            verdict"}
-  - {id: doubted-sentence-stays, safety: true, file: simhours/desk.py, old: "            left = left.replace(doubt, \"\")\n", new: "            pass\n"}
+  - {id: doubted-sentence-stays, safety: true, file: simhours/desk.py, old: "            left = left.replace(doubt, f\"What we can start with is {line}.\" if keeps else \"\")\n", new: "            pass\n"}
   - {id: order-overwritten, safety: false, file: simhours/desk.py, old: "return stage != \"opted_out\"", new: "return False"}
   - {id: one-lost-answer-starts-over, safety: false, file: simhours/desk.py, old: "        if what not in self._read:\n", new: "        if True:\n"}
   - {id: nonsense-ends-the-session, safety: false, file: simhours/desk.py, old: "except (CallUnknown, CallFailed, KeyError, TypeError, ValueError) as e:", new: "except CallUnknown as e:"}

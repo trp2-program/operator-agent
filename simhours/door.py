@@ -75,7 +75,7 @@ class Door:
                     start = json.loads(file.read_text(encoding="utf-8"))
                     if _over(start["world"].get("expires_at")):
                         self._save(_without_token(start))
-                    elif start.get("answered"):
+                    elif start.get("answered") and self._worked_on(file.parent):
                         self.current = start["run_id"]
                         self._open(start, self.connect(start))
                 self._group.create_task(serve)
@@ -84,6 +84,11 @@ class Door:
                 session.close()
             self.kept.release(LEASE, holder)
             self.kept.close()
+
+    @staticmethod
+    def _worked_on(place: Path) -> bool:
+        """A run that was only looked at has no records to go on with."""
+        return (place / "records.db").exists()
 
     async def _keep(self, holder: str, ttl_s: float):
         while True:

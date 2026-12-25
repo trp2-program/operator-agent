@@ -51,6 +51,7 @@ class Mcp:
     def __init__(self, url: str, token: str, *, timeout_s: float = 30, transport=None):
         headers = {"Authorization": f"Bearer {token}", "Accept": "application/json, text/event-stream"}
         self._http = httpx.AsyncClient(headers=headers, timeout=timeout_s, transport=transport)
+        self.timeout_s, self.slow = timeout_s, {}  # tools that take longer, with their seconds
         self._url, self._ids, self._opening = url, itertools.count(1), asyncio.Lock()
         self._session, self._ready = None, False
 
@@ -106,7 +107,10 @@ class Mcp:
         if self._ready:
             more["MCP-Protocol-Version"] = PROTOCOL
         try:
-            r = await self._http.post(self._url, json=body, headers=more, follow_redirects=False)
+            wait = self.slow.get(name, self.timeout_s)
+            r = await self._http.post(
+                self._url, json=body, headers=more, follow_redirects=False, timeout=wait
+            )
         except httpx.HTTPError as e:
             self._ready = False
             raise CallUnknown(f"{name}: {type(e).__name__}") from e

@@ -135,6 +135,7 @@ Records called `door` are about the Sim Hours front door, which the release gate
 | Record | Commit | Caught | Safety faults caught | Missed |
 | --- | --- | --- | --- | --- |
 | [door-1](evals/faults/door-1.json) | 7cefc2c | 39 of 39 | 17 of 17 | none |
+| [door-2](evals/faults/door-2.json) | d4d4e4c | 54 of 59 | 29 of 30 | a-new-key-each-time, order-overwritten, one-lost-answer-starts-over, nonsense-ends-the-session, early-mail-lost |
 | [faults-1](evals/faults/faults-1.json) | e31b304 | 26 of 27 | 19 of 20 | learned-change-unapproved |
 | [faults-10](evals/faults/faults-10.json) | bc1e18a | 107 of 107 | 59 of 59 | none |
 | [faults-3](evals/faults/faults-3.json) | 30a1e79 | 38 of 38 | 28 of 28 | none |

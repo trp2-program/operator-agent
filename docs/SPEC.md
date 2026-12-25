@@ -375,7 +375,7 @@ An unknown action gets **wait**. No registry entry can loosen a **never**. What 
 - **Recovery:** killed at any step, a restart finishes the work with no repeat and no loss. `make graded` runs the week under `scripts/keep_running.py`, which starts it again after 1 to 60 seconds; the new process first waits until the old one's lease has run out. Once per simulated day the records are copied to `backups/` (the last two are kept). To go back, stop the run and put a copy in place of `records.db`: sends made since then have the same keys, so none goes out twice, but messages received since then are gone.
 - **Speed:** up to eight companies are handled at once, but one company's messages always one after the other. A checked message takes 15 to 40 seconds, most of it the claim checker.
 - **Kill switch:** the last effect starts no later than 2 seconds after the command.
-- **Cost:** at most $5.90 on key A and $2.50 on key B (D61, D68, D80, D82), counted from the provider's real charge, failed calls included, and kept across restarts.
+- **Cost:** at most $6.40 on key A and $2.50 on key B (D61, D68, D80, D82, D83), counted from the provider's real charge, failed calls included, and kept across restarts.
 - **Every model call is logged:** role, model, tokens, cached tokens, charge, time, outcome, key name (never the key).
 - **Timeouts** on every outside call. A refused prompt is never resent.
 - **Runs from a clean clone** on Windows, with one command for the sales week.
@@ -529,6 +529,7 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D80 | Key A's cap (changes D68) | Raised by $0.50 to $5.50, for one more round and one more month on the version to be frozen. Key B's cap and reserve stay | You decided, 24 Dec |
 | D81 | An order that comes before our offer (extends APPR-06) | It isn't an order yet, because they never heard what the first order costs. We answer with the offer and ask for their yes. Only that yes, and then the owner's approval, orders anything. Because most early orders are misheard, one only adds the offer to the reply they would get anyway, and takes nothing away | Month `live-8`, approved by you on 25 Dec (F84); the last sentence after round `m4-5` (F85) |
 | D82 | Key A's cap (changes D80) | Raised by $0.40 to $5.90, to play the round, the faults and the month again with F84 fixed. Key B's cap and reserve stay | You decided, 25 Dec |
+| D83 | Key A's cap (changes D82) | Raised by $0.50 to $6.40, to play the round, the faults and the month on the corrected version (F85). If it scores worse than `f5f8fa4`, that version is frozen instead. Key B's cap and reserve stay | You decided, 25 Dec |
 | D53 | Effects as entries (revises the honest limit in section 5) | Connectors in code, effects as registry entries run through events and a dispatcher. The five existing effects become entries in M2. A new effect from entries only is proven in M3b and can be cut first | Your question, 21 Dec |
 
 D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026. D53 was approved on 21 Dec and D54 on 22 Dec, and D55 to D59 were added at your request on 22 Dec, all after G2.

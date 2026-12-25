@@ -134,6 +134,45 @@ async def test_answers_lost_on_the_way_double_nothing(week, monkeypatch):
     ended_right(sim)
 
 
+@pytest.mark.req("DOOR-12")
+@pytest.mark.parametrize(
+    ("stage", "last", "behind"),
+    [
+        ("call_booked", "pilot_ordered", True),
+        ("handed_to_owner", "pilot_ordered", True),
+        ("opted_out", "pilot_ordered", False),
+        ("contacted", "call_booked", True),
+        ("pilot_ordered", "call_booked", False),
+    ],
+)
+def test_nothing_but_an_opt_out_comes_after_an_order_in_their_records(stage, last, behind):
+    assert Desk._behind(stage, last) == behind
+
+
+@pytest.mark.req("DOOR-09", "DOOR-12")
+async def test_a_record_of_theirs_is_repeated_under_the_same_key_at_a_later_heartbeat(week, monkeypatch):
+    monkeypatch.setattr("simhours.session.PULSE_S", 0.05)
+    sim, seller = week
+    seller()
+    whole, keys = sim._world, {}
+
+    async def five_answers_lost(name, args):
+        once, about = args.get("idempotency_key"), {k: v for k, v in args.items() if k != "idempotency_key"}
+        answer = await whole(name, args)
+        if name != "crm_record_opt_out":
+            return answer
+        used = keys.setdefault(json.dumps(about, sort_keys=True), [])
+        used.append(once)
+        return {"error": "service_unavailable", "status": 503} if len(used) <= 5 else answer
+
+    sim._world = five_answers_lost
+    await sim.start()
+    await sim.event("p2", "mail.received", day(1), sim.letter("p2_ops", "Please opt me out.", "Unsubscribe"))
+    await until(lambda: any(len(used) > 5 for used in keys.values()))
+    [used] = keys.values()
+    assert None not in used and len(set(used)) == 1
+
+
 @pytest.mark.req("DOOR-10", "DOOR-12")
 @pytest.mark.parametrize("after_s", [0.02, 0.15, 0.4])
 async def test_a_crash_at_every_event_doubles_nothing(week, tmp_path, after_s):

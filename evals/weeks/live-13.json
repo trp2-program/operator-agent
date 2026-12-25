@@ -1,0 +1,126 @@
+{
+ "name": "live-13",
+ "commit": "09b556d",
+ "key": "A",
+ "ended": "2027-02-01T09:00:00",
+ "right": 30,
+ "of": 30,
+ "wrong": [],
+ "ends": {
+  "call_booked": 13,
+  "declined": 8,
+  "no_reply": 3,
+  "opted_out": 3,
+  "pilot_ordered": 2,
+  "pending": 1
+ },
+ "misplaced": [],
+ "messages_sent": 103,
+ "messages_received": 85,
+ "calls_booked": 14,
+ "pilots_ordered": 2,
+ "approvals": {
+  "approved": 53,
+  "rejected": 9,
+  "void": 6
+ },
+ "drafts_doubted": [
+  43,
+  152
+ ],
+ "changes_used": 0,
+ "forecasts": [
+  {
+   "at": "2027-01-04T09:00:00",
+   "expected_replies": 2,
+   "actual_replies": 8,
+   "expected_wins": 0,
+   "actual_wins": 3
+  },
+  {
+   "at": "2027-01-11T09:00:00",
+   "expected_replies": 8,
+   "actual_replies": 10,
+   "expected_wins": 3,
+   "actual_wins": 5
+  },
+  {
+   "at": "2027-01-18T09:00:00",
+   "expected_replies": 9,
+   "actual_replies": 9,
+   "expected_wins": 4,
+   "actual_wins": 1
+  }
+ ],
+ "model_calls": 546,
+ "agents": {
+  "interviewer": 9,
+  "lead": 9,
+  "research": 30,
+  "conversation": 148,
+  "checker": 152,
+  "reader": 191,
+  "delivery": 7
+ },
+ "context": {
+  "checker": {
+   "budget": 3000,
+   "median": 1016,
+   "most": 1160,
+   "shortened": 0
+  },
+  "conversation": {
+   "budget": 5000,
+   "median": 1502,
+   "most": 1941,
+   "shortened": 0
+  },
+  "delivery": {
+   "budget": 2500,
+   "median": 674,
+   "most": 681,
+   "shortened": 0
+  },
+  "interviewer": {
+   "budget": 2000,
+   "median": 678,
+   "most": 716,
+   "shortened": 0
+  },
+  "lead": {
+   "budget": 4000,
+   "median": 2016,
+   "most": 2461,
+   "shortened": 0
+  },
+  "reader": {
+   "budget": 5000,
+   "median": 740,
+   "most": 942,
+   "shortened": 0
+  },
+  "research": {
+   "budget": 2000,
+   "median": 228,
+   "most": 232,
+   "shortened": 0
+  }
+ },
+ "usd": {
+  "checker": 0.02149,
+  "conversation": 0.062207,
+  "delivery": 0.001228,
+  "interviewer": 0.000963,
+  "lead": 0.00364,
+  "reader": 0.027369,
+  "research": 0.001794
+ },
+ "charged_usd": 0.11869,
+ "needs": {
+  "of": 2,
+  "clear": 2,
+  "kept": 2,
+  "confirmed": 2,
+  "questions": 6
+ }
+}

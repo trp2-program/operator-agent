@@ -828,6 +828,7 @@ Month `live-12` on version `73fef0c`: 28 of 30 prospects ended right, 12 calls, 
 **2. "So what's the next step?" was never answered with a call.** `calder-cycles` gave a budget and asked twice. **Cause:** three slips in a row. The writer asked what they want changed without a question mark, so code didn't count it as asked and asked again. Then the reader gave "OK." as what they want changed, with the verdict that no sentence is about it, and code took the words over the verdict. So the need counted as vague, and no times were offered.
 **Fix:** (1) a time we offered that the customer names stays on the reader's list after it has passed. The reply then says that it just passed and offers new ones, as when somebody else has taken it. This also settles F86. (2) Words that come with the verdict "nothing" count for nothing. In 2,238 recorded verdicts that would not have lost one real need. The missing question mark stays as it is: it costs one more question.
 **Test:** `test_whoever_takes_a_time_that_just_passed_hears_that_and_gets_new_ones`, `test_the_reader_sees_a_time_that_just_passed_only_when_they_name_it`, `test_a_time_that_just_passed_still_chooses_the_call`, `test_a_need_is_clear_only_when_a_sentence_of_theirs_tells_it`; four planted faults; the new case `takes-a-time-that-just-passed`.
+**Seen again:** month `live-13` on version `09b556d` ended with 30 of 30 right, 14 calls, 2 pilots, no rule broken, $0.12. `foxglove-events` and `calder-cycles` both booked their call.
 
 ## F106. A yes to $180 was ordered at $250 (26 Dec 2026)
 

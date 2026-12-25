@@ -263,6 +263,9 @@ def main():
     p.add_argument("--key", help="A or B; without it a robot stands in for the models")
     p.add_argument("--days", type=int, default=28)
     p.add_argument("--only", nargs="*")
+    p.add_argument(
+        "--calls", type=Path, default=ROOT / "state" / "calls.db", help="where spending is counted"
+    )
     p.add_argument("--market", help="a folder in market/ that holds another market")
     p.add_argument(
         "--trouble",
@@ -281,7 +284,7 @@ def main():
         except gate.NotAllowed as why:
             print(f"Not started: {why}", file=sys.stderr)
             raise SystemExit(2) from None  # as for a wrong argument: trying again can't help
-    log = CallLog(ROOT / "state" / "calls.db")
+    log = CallLog(a.calls)
     say = functools.partial(print, flush=True)
     before, started = log.spent(a.key) if a.key else 0, time.monotonic()
     files = market_files(a.market)

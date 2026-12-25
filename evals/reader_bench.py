@@ -93,7 +93,7 @@ async def main():
             f: s for f, s in said.items() if f not in first["confirmed"] and not answer.get("accepted_offer")
         }
         said = {f: s for f, s in said.items() if answer["confirmed"][f]["answer"] != "changes"}
-        unread = checks.unread(text, used, bool(asked or said))
+        unread = checks.unread(text, used, bool(asked or said)) + checks.half_read(text, used)
         if not (left or said) or not unread:
             return wrong(want, first)
         fields = "Look again. " + facts_to_find(left, said, asked)

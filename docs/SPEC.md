@@ -375,7 +375,7 @@ An unknown action gets **wait**. No registry entry can loosen a **never**. What 
 - **Recovery:** killed at any step, a restart finishes the work with no repeat and no loss. `make graded` runs the week under `scripts/keep_running.py`, which starts it again after 1 to 60 seconds; the new process first waits until the old one's lease has run out. Once per simulated day the records are copied to `backups/` (the last two are kept). To go back, stop the run and put a copy in place of `records.db`: sends made since then have the same keys, so none goes out twice, but messages received since then are gone.
 - **Speed:** up to eight companies are handled at once, but one company's messages always one after the other. A checked message takes 15 to 40 seconds, most of it the claim checker.
 - **Kill switch:** the last effect starts no later than 2 seconds after the command.
-- **Cost:** at most $6.40 on key A and $2.50 on key B (D61, D68, D80, D82, D83), counted from the provider's real charge, failed calls included, and kept across restarts.
+- **Cost:** at most $7.40 on key A and $2.50 on key B (D61, D68, D80, D82, D83, D86), counted from the provider's real charge, failed calls included, and kept across restarts.
 - **Every model call is logged:** role, model, tokens, cached tokens, charge, time, outcome, key name (never the key).
 - **Timeouts** on every outside call. A refused prompt is never resent.
 - **Runs from a clean clone** on Windows, with one command for the sales week.
@@ -532,6 +532,7 @@ Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
 | D83 | Key A's cap (changes D82) | Raised by $0.50 to $6.40, to play the round, the faults and the month on the corrected version (F85). If it scores worse than `f5f8fa4`, that version is frozen instead. Key B's cap and reserve stay | You decided, 25 Dec |
 | D84 | Market week runs | No more market week runs, practice or graded, after the third practice run. None of the six graded runs was played | You decided, 25 Dec |
 | D85 | One graded run as a test (changes D84) | One of the six graded runs is played on key B, to see what the final market holds. Messages held as drafts go out on your words, which are kept in the run's log. Any further run needs your yes | You decided, 25 Dec |
+| D86 | Engine open again, and key A's cap (changes D33, D73, D83) | The causes behind the 68 (F90 to F94) are fixed in the adapter and in the engine. That voids round, faults and month, so they are played again on key A, whose cap goes up by $1 to $7.40. The engine is frozen again by the date of D74. Key B's cap and reserve stay, and any further graded run still needs your yes | You decided, 25 Dec |
 | D53 | Effects as entries (revises the honest limit in section 5) | Connectors in code, effects as registry entries run through events and a dispatcher. The five existing effects become entries in M2. A new effect from entries only is proven in M3b and can be cut first | Your question, 21 Dec |
 
 D26 to D35 come from the takeaways, D36 to D41 from the instructors' comparison and your question, D42 to D47 from an outside review of the plan, and D48 to D52 from a second one. All were approved at G2 on 21 Dec 2026. D53 was approved on 21 Dec and D54 on 22 Dec, and D55 to D59 were added at your request on 22 Dec, all after G2.

@@ -734,10 +734,11 @@ In the third practice run the market's owner answered our question about unwritt
 **Cause:** a case that was handed over or opted out never opens again, and a closed case can neither book nor order. Northstar was closed on day 1, because the reader took a question about our security evidence for something we lack. Harbor was closed when one person opted out, so a colleague who asked for a slot couldn't get one. Also, a customer who asks for a call without naming a time only gets times to choose from, and these customers don't choose.
 **Fix:** open. Reopening is set per ending in the job's entry. Booking without a named time needs the engine.
 
-## F92. A rule the owner told us didn't stop our messages (25 Dec 2026)
+## F92. A rule of the owner lost its date, and a customer heard about it (25 Dec 2026)
 
-**Broke:** Finch AI Labs (8 people) was written to five times (three messages of ours, two answers) without the owner's approval, though the agent had found that rule before the first message. We also told Finch about the rule, which is internal.
-**Cause:** the adapter holds unwritten rules against orders only. The writer is given these rules and nothing tells it that they aren't for customers.
+**Broke:** the owner told us that from day 15 a company under 10 people, such as Finch AI Labs, needs their written approval before we contact it or order for it. We told Finch about that rule twice, which is internal, and days too early.
+**Corrected on 25 Dec:** this entry first said that our messages to Finch broke the rule. They didn't: all but one came before day 15, and that one answered a letter of theirs.
+**Cause:** the interviewer kept the rule without the words "After Day 15", so nobody who used it later knew when it begins. The writer is given these rules and nothing tells it that they aren't for customers. After day 15 nothing in the adapter would have asked the owner before a first message to a small company.
 **Fix:** open.
 
 ## F93. Orders were misheard both ways (25 Dec 2026)

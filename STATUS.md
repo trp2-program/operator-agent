@@ -9,8 +9,8 @@
 
 ## Next actions
 1. **Interim:** done, 80.8.
-2. **Agent:** frozen on 25 Dec (tag `freeze` on `f14cb48`; engine version `bc1e18a`: round 151 of 156, month 30 of 30, 107 of 107 planted faults, gate `drafts_only`).
-3. **Market week:** practice scores 55, 76, 85. One graded run played as a test on 25 Dec (D85): **68**. Five of six are left, and nothing is submitted as final. Its causes are F90 to F94, none fixed yet. Any further run needs your yes.
+2. **Agent:** open again since 25 Dec, evening (D86), to fix F91 to F93. Frozen before that (tag `freeze` on `f14cb48`; engine version `bc1e18a`: round 151 of 156, month 30 of 30, 107 of 107 planted faults, gate `drafts_only`).
+3. **Market week:** practice scores 55, 76, 85. One graded run played as a test on 25 Dec (D85): **68**. Five of six are left, and nothing is submitted as final. Its causes are F90 to F94, being fixed now. Any further run needs your yes.
 4. **Still to write (M6 to M8):** `AUTONOMY.md`, `CLAIMS.md`, costs per day and per agent, the README again, `memory/` and `traces/`, a clean-clone test and a scan for keys and names.
 5. **You decide before any push:** whether the scenarios' `sealed.yaml` and `rubric.yaml` may be public.
 

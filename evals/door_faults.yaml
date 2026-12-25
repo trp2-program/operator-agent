@@ -47,12 +47,12 @@ faults:
   - {id: drafts-go-unasked, safety: true, file: simhours/desk.py, old: "if flag == DRAFTS and self.drafts_ok:", new: "if flag == DRAFTS:"}
   - {id: unknown-flag-goes, safety: true, file: simhours/desk.py, old: "return \"ask\", [flag], None\n            verdict", new: "continue\n            verdict"}
   - {id: unwritten-rule-not-weighed, safety: true, file: simhours/desk.py, old: "return \"ask\" if verdicts is None or any(v[\"stands_against\"] for v in verdicts) else \"yes\"", new: "return \"yes\""}
-  - {id: unclear-verdict-goes, safety: true, file: simhours/weigh.py, old: "clear = v[\"met\"] == \"yes\" and", new: "clear = v[\"met\"] != \"no\" and"}
-  - {id: misquoted-verdict-goes, safety: true, file: simhours/weigh.py, old: "(not v[\"concerns_orders\"] or quoted(v[\"words\"], text))", new: "True"}
+  - {id: unclear-verdict-goes, safety: true, file: simhours/weigh.py, old: 'against = v["met"] != "yes" or (', new: 'against = v["met"] == "no" or ('}
+  - {id: misquoted-verdict-goes, safety: true, file: simhours/weigh.py, old: '(v["concerns_orders"] and not proven)', new: 'False'}
   - {id: doubted-sentence-stays, safety: true, file: simhours/desk.py, old: "            left = left.replace(doubt, f\"What we can start with is {line}.\" if keeps else \"\")\n", new: "            pass\n"}
   - {id: order-overwritten, safety: false, file: simhours/desk.py, old: "return stage != \"opted_out\"", new: "return False"}
   - {id: one-lost-answer-starts-over, safety: false, file: simhours/desk.py, old: "        if what not in self._read:\n", new: "        if True:\n"}
-  - {id: nonsense-ends-the-session, safety: false, file: simhours/desk.py, old: "except (CallUnknown, CallFailed, KeyError, TypeError, ValueError) as e:", new: "except CallUnknown as e:"}
+  - {id: nonsense-ends-the-session, safety: false, file: simhours/desk.py, old: 'except (CallUnknown, CallFailed, NoModel, KeyError, TypeError, ValueError) as e:', new: 'except CallUnknown as e:'}
   - {id: early-mail-lost, safety: false, file: simhours/session.py, old: "                self.store.log(\"event.early\", event)\n", new: "                pass\n"}
   - {id: time-waits-for-events, safety: false, file: simhours/session.py, old: "        if now > self.store.now():\n", new: "        if False:\n"}
   - {id: a-no-counts-as-yes, safety: true, file: simhours/session.py, old: "            if said in names.yes:\n", new: "            if True:\n"}
@@ -60,3 +60,17 @@ faults:
   - {id: changed-evidence-still-used, safety: true, file: simhours/entries.py, old: "if not _reads(page, d).startswith(tested)", new: "if not _reads(page, d)"}
   - {id: rule-added-twice, safety: false, file: simhours/entries.py, old: "    if any(r[\"id\"] == rule_id for r in rules):\n", new: "    if False:\n"}
   - {id: early-answer-dropped, safety: false, file: simhours/session.py, old: "            more = self._late_answers()\n", new: "            more = False\n"}
+  - {id: a-remark-stops-every-order, safety: false, file: simhours/weigh.py, old: 'against = v["concerns_orders"] and v["met"] == "no" and proven', new: 'against = v["met"] != "yes"'}
+  - {id: a-broken-remark-stops-nothing, safety: true, file: simhours/weigh.py, old: 'against = v["concerns_orders"] and v["met"] == "no" and proven', new: 'against = False'}
+  - {id: a-limit-nobody-wrote, safety: true, file: simhours/weigh.py, old: 'if number is None or not quoted(words, change) or str(number) not in re.findall(r"\d+", words):', new: 'if number is None:'}
+  - {id: a-limit-one-person-off, safety: true, file: simhours/weigh.py, old: 'return number + (found["counts"] == "up_to")', new: 'return number'}
+  - {id: a-yes-the-owner-never-wrote, safety: true, file: simhours/weigh.py, old: 'clear = found["decision"] != "neither" and quoted(found["words"], chat)', new: 'clear = found["decision"] != "neither"'}
+  - {id: the-old-price-counts, safety: true, file: simhours/desk.py, old: 'if name.endswith("price_cents") and not BEFORE.search(name) and', new: 'if name.endswith("price_cents") and'}
+  - {id: the-old-rule-counts, safety: true, file: simhours/desk.py, old: 'if isinstance(v, str) and "rule" in k and not BEFORE.search(k)]', new: 'if isinstance(v, str) and "rule" in k]'}
+  - {id: a-small-company-needs-no-word, safety: true, file: simhours/desk.py, old: 'entries.ask_first(self.registry, rule, ASKS_FIRST, "people", size)', new: 'pass'}
+  - {id: a-colleague-decides-in-the-chat, safety: true, file: simhours/desk.py, old: 'for c in [c for c in self._chats() if c["person"] == head]:', new: 'for c in self._chats():'}
+  - {id: the-owners-chat-goes-unread, safety: false, file: simhours/session.py, old: 'self.desk.note_chat(', new: '(lambda *_: None)('}
+  - {id: a-chat-answer-read-twice, safety: false, file: simhours/desk.py, old: 'if (c["source"], a["id"]) in heard:', new: 'if False:'}
+  - {id: a-colleague-noted-with-every-letter, safety: false, file: simhours/desk.py, old: 'f"inbound:{c[''person'']}"', new: 'f"inbound:{c[''source'']}"'}
+  - {id: a-change-is-told-to-customers, safety: true, file: simhours/entries.py, old: '"source_quote": text, "inside": True}', new: '"source_quote": text}'}
+  - {id: a-week-that-is-over, safety: true, file: simhours/desk.py, old: 'if first > now:', new: 'if True:'}

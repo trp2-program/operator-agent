@@ -46,7 +46,7 @@ def telling(facts: list[Fact], said_back: Iterable[str] = ()) -> dict:
     return _object(**_found(facts), **_agreed(said_back))
 
 
-def reading(times: list[str], offered: bool = False, unpriced: bool = False) -> dict:
+def reading(times: list[str], offered: bool = False, unpriced: bool = False, call: bool = False) -> dict:
     offer = {"accepted_offer": ACCEPTED} if offered else {"asks_to_order": ASKED} if unpriced else {}
     return _object(
         **offer,

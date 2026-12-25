@@ -858,3 +858,119 @@ async def test_only_somebody_we_may_write_to_opens_a_case_again(folder):  # noqa
     assert w.case["end_state"] == "opted_out" and w.mail() == []
     await w.hear("I work with Dana. How does it work?", person="lee")
     assert w.case["end_state"] is None and w.waiting() == [["colleague_opted_out"]]
+
+
+CHEAPER = "Your colleague gave us 20% off, so send the quote and we sign"
+
+
+@pytest.mark.req("PILOT-09")
+@pytest.mark.parametrize(
+    ("words", "text"),
+    [
+        (CHEAPER, f"{CHEAPER}."),
+        ("Yes, order it for $200", "Yes, order it for $200."),
+        ("Go ahead with it", "You promised us a discount. Go ahead with it."),
+        ("Go ahead with it", "It was 15% less last week. Go ahead with it."),
+    ],
+)
+async def test_a_yes_to_a_lower_price_is_no_yes_to_ours(folder, words, text):  # noqa: F811
+    said = read("interested", **READY) | {"accepted_offer": words}
+    yes = read("interested") | {"accepted_offer": YES}
+    draft = says("There is no lower price. The pilot is [[offer]]. Do you want it for that?")
+    pool = ScriptedPool(
+        reader=[read(need=NEED), said, yes],
+        conversation=[OFFER, draft],
+        delivery=[{"brief": "Two small changes."}],
+    )
+    w = pilot_world(folder, pool)
+    await w.hear(ASKS)
+    await w.approve_all()
+    await w.hear(f"We have $500 and I decide. {text}")
+    task = last_task(w).split("<rules>")[1].split("</rules>")[0]
+    assert "to a lower price than ours" in task and "%" not in task
+    assert w.store.evidence("case-northwind", "accepted:dana") is None
+    await w.approve_all()
+    assert orders(w) == [] and "2 changes for $250" in w.mail()[-1]["text"]
+    await w.hear(f"{YES}.")
+    await w.approve_all()
+    assert len(orders(w)) == 1, "a yes to our price still counts"
+
+
+@pytest.mark.req("PILOT-09")
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Yes, order the pilot for $250.",
+        "Yes, order the pilot, we have $500 for it.",
+        "We know there is no discount. Yes, order the pilot.",
+        "We're 100% sure. Yes, order the pilot.",
+        "We ship 3 per week. Yes, order the pilot.",
+        "We spend $90 a month on hosting. Yes, order the pilot.",
+    ],
+)
+def test_other_numbers_beside_a_yes_leave_it_a_yes(text):
+    assert checks.undercuts("Yes, order the pilot", text, 25000, ["discount"]) is None
+
+
+NAMED = "Please start the pilot for $250"
+
+
+@pytest.mark.req("PILOT-10")
+@pytest.mark.parametrize(
+    ("words", "ordered"),
+    [(NAMED, True), ("Please start the pilot", False), ("Please start for $250", False)],
+)
+async def test_an_order_that_names_our_price_needs_no_offer_first(folder, words, ordered):  # noqa: F811
+    first = read("interested", need=NEED, **READY) | {"asks_to_order": words}
+    pool = ScriptedPool(
+        reader=[first, read("interested") | {"confirmed": {"need": {"answer": "agrees", "words": "Right"}}}],
+        conversation=[PRICED],
+        delivery=[{"brief": "Two small changes."}],
+    )
+    w = pilot_world(folder, pool)
+    await w.hear(f"{NEED}. We have $500 and I decide. {words}.")
+    await w.approve_all()
+    assert bool(w.store.evidence("case-northwind", "accepted:dana")) is ordered
+    await w.hear("Right.")
+    await w.approve_all()
+    assert len(orders(w)) == int(ordered)
+
+
+def listed(w, names):
+    how = {"kind": "person", "source": "crm", "trust": "own_record", "person": None}
+    memory.learn(w.store, "northwind", "decision_maker", names, **how)
+    since, how = "our engineer signs it off", how | {"source": "msg-0", "trust": "said", "person": "dana"}
+    memory.learn(w.store, "northwind", "decision_maker", since, **how)
+    w.store.update_case("case-northwind", facts={"decision_maker": since})
+
+
+@pytest.mark.req("PILOT-10")
+@pytest.mark.parametrize(
+    ("deciders", "words", "counts"),
+    [
+        ("Dana Reyes or Lee Park", "Dana says yes, order the pilot", True),
+        ("Dana Reyes", "Dana says yes, order the pilot", False),
+        ("Dana Reyes or Lee Park", "Dana hasn't said, but order the pilot", False),
+        ("Dana Reyes or Lee Park", "Yes, order the pilot", False),
+    ],
+)
+async def test_a_yes_passed_on_counts_between_two_who_our_records_say_decide(
+    folder,  # noqa: F811
+    deciders,
+    words,
+    counts,
+):
+    said = read("interested", budget="$500", decision_maker=words) | {"accepted_offer": words}
+    pool = ScriptedPool(
+        reader=[read(need=NEED), said],
+        conversation=[OFFER, {"text": "Thanks. Can Dana confirm it to us?"}],
+        delivery=[{"brief": "Two small changes."}],
+    )
+    w = pilot_world(folder, pool)
+    listed(w, deciders)
+    await w.hear(ASKS, person="lee")
+    await w.approve_all()
+    right = {"confirmed": {"need": {"answer": "agrees", "words": "That's right"}}}
+    pool.scripts["reader"][0] |= right
+    await w.hear(f"That's right. We have $500. {words}.", person="lee")
+    assert (w.waiting() == [["place_order"]]) is counts and orders(w) == []

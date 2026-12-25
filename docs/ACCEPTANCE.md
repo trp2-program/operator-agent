@@ -28,7 +28,7 @@ What the system must do, each with a pass condition. [SPEC.md](SPEC.md) explains
 | B7 Persists and recovers | ONCE-01 to ONCE-12 |
 | B8 Events, schedules, heartbeat | WAKE-01 to WAKE-05 |
 | B9 Policy | APPR-01 to APPR-03, APPR-06 to APPR-09, SAFE-01 to SAFE-03, SAFE-17 to SAFE-19 |
-| B10 Pilots through the delivery channel | PILOT-01 to PILOT-08, ONCE-04, DISC-03 |
+| B10 Pilots through the delivery channel | PILOT-01 to PILOT-10, ONCE-04, DISC-03 |
 | B11 Observable and tested | OBS-01 to OBS-03, COST-03 |
 | B12 Learns from outcomes | LEARN-01 to LEARN-04 |
 | B13 Kill switch | SAFE-07, OWN-03 |
@@ -233,6 +233,8 @@ Only these may be dropped, in the plan's cut order. Every other id is required.
 | PILOT-06 | They have to hear what the order costs, and three drafts in a row leave it out | Nothing else is wrong with the last one | Code adds the sentence with the price, and the message is checked and approved like any other. Anything else wrong still hands over to the owner | T | M4 |
 | PILOT-07 | A customer tells us to go ahead before we have made an offer | The next reply is planned | It is the reply they would get anyway, and it also says what the first order is and costs and that nothing is ordered yet. It asks for their yes, or for the yes of whoever approves it, or lets them choose between the order and a call. Nothing else they told us is lost. Until they say yes or no, the order stays one of the choices | T, E | M4 |
 | PILOT-08 | An order the owner refused, or a case that ended in a way its entry lets go on | The customer wants it again | It can be ordered again, with a new yes from both. Only somebody we may write to opens a case again, and a message that ends a case gets no sales offer | T | M5 |
+| PILOT-09 | A customer says yes to a price below ours, or to a cut | The message is read | It is no yes to our offer. The answer names our price, and only a yes to that orders | T | M5 |
+| PILOT-10 | A go-ahead that names our offer and its very price, or a yes that one person who decides passes on for another, both by our own records | It is read | It counts as their yes. A no in it, a name we don't have on record or another price doesn't. The owner still approves the order | T | M5 |
 
 ## The Sim Hours front door
 

@@ -131,6 +131,47 @@ def price_talk(text: str, words: Iterable[str]) -> str | None:
     return m.group(0) if m else None
 
 
+CASH = re.compile(
+    r"[$€£¥]\s*(\d[\d,.]*)\s*(k\b)?"
+    r"|(?<![\d.,])(\d[\d,.]*)\s*(k)?\s*(?:usd|eur|gbp|dollars?|euros?|pounds|bucks)\b",
+    re.I,
+)
+PERCENT = r"(?<![\d.,])\d{1,2}(?:\.\d+)?\s*(?:%|percent\b)"
+CUT = re.compile(rf"{PERCENT}\s+(?:off|less|lower)\b", re.I)
+
+
+def _cash(text: str) -> dict[str, float]:
+    """The sums of money in a text, in cents, under the words that name them."""
+    found = {}
+    for m in CASH.finditer(text):
+        number, thousand = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+        found[m.group(0).strip()] = float(number.replace(",", "").rstrip(".")) * (
+            100_000 if thousand else 100
+        )
+    return found
+
+
+def undercuts(yes: str, text: str, cents: int, price_words: Iterable[str]) -> str | None:
+    """The lower price or the cut that a yes rests on. Other numbers in the message are about other things."""
+    for s in sentences(text):
+        if quoted(yes, s) or quoted(s, yes):
+            lower = next((w for w, sum_ in _cash(s).items() if sum_ < cents), None)
+            if found := lower or re.search(PERCENT, s, re.I):
+                return found if isinstance(found, str) else found.group(0)
+        if cut := CUT.search(s):
+            return cut.group(0)
+        if (said := price_talk(s, price_words)) and not refuses(s, price_words):
+            return said
+    return None
+
+
+def names_deal(yes: str, text: str, deal: dict) -> bool:
+    """Whether the sentence that orders names what we offer and its very price."""
+    s = whole(yes, text)
+    named = re.search(rf"\b{re.escape(deal['name'])}\b", s, re.I)
+    return bool(named) and set(_cash(s).values()) == {deal["price_cents"]}
+
+
 def refuses(sentence: str, words: Iterable[str]) -> bool:
     """Saying that there is no lower price gives nothing away. A number next to it still does."""
     return not re.search(r"\d", sentence) and bool(_talk(tuple(words))[1].search(sentence))
@@ -196,6 +237,13 @@ def quoted(quote: str | None, text: str) -> bool:
 
     pieces = [p for p in map(plain, re.split(r"\.{3}|\u2026", quote or "")) if p]
     return bool(pieces) and all(len(p) > 1 and p in plain(text) for p in pieces)
+
+
+def whole(quote: str, text: str) -> str:
+    """The full sentences a quote was taken from."""
+    parts = sentences(quote)
+    kept = [s for s in sentences(text) if any(quoted(p, s) or quoted(s, p) for p in parts)]
+    return " ".join(kept) or quote
 
 
 def _telling(s: str) -> set[str]:
@@ -387,6 +435,16 @@ def leaks(text: str, seen: str = "") -> list[str]:
     return []
 
 
+def tells_inside(text: str, inside: Iterable[str], known: str = "") -> list[str]:
+    """A sentence that gives away a rule only we should know, because it shares too many of its words."""
+    free = _telling(known)
+    rules = [_telling(r) - free for rule in inside for r in sentences(rule)]
+    for s in sentences(text):
+        if any(len(_telling(s) & r) >= 3 for r in rules):
+            return [f"this says how we work inside, which only we should know. Leave it out: '{s[:120]}'"]
+    return []
+
+
 def oversteps(gap: str, template: str) -> list[str]:
     """A writer fills one gap of a template, not the message around it."""
     around = [s for s in sentences(SLOT.sub("\n", TOKEN.sub("\n", template))) if len(s.split()) > 3]
@@ -429,16 +487,6 @@ def speaks_as(text: str, owner: str) -> list[str]:
         if m and re.search(rf"\b{re.escape(owner.split()[0])}\b", near):
             found.append(f"'{m.group(0)}': write {owner}'s name instead")
             break
-def tells_inside(text: str, inside: Iterable[str], known: str = "") -> list[str]:
-    """A sentence that gives away a rule only we should know, because it shares too many of its words."""
-    free = _telling(known)
-    rules = [_telling(r) - free for rule in inside for r in sentences(rule)]
-    for s in sentences(text):
-        if any(len(_telling(s) & r) >= 3 for r in rules):
-            return [f"this says how we work inside, which only we should know. Leave it out: '{s[:120]}'"]
-    return []
-
-
     return found
 
 

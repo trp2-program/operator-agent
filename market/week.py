@@ -59,6 +59,8 @@ class Week:
         files = files or market_files()
         folder.mkdir(parents=True, exist_ok=True)
         self.folder, self.end, self.wait_s = folder, later(START, days=days), wait_s
+        played = folder / "played.json"
+        self._played = json.loads(played.read_text(encoding="utf-8")) if played.exists() else []
         self.registries = folder / "registries"
         if not self.registries.exists():
             files.copy_registries(self.registries)
@@ -138,6 +140,7 @@ class Week:
         """Moves the clock from one thing that is due to the next, an hour at a time at most."""
         end = until or self.end
         await self.engine.take_over(tell)
+        self._played.append({"from": time.time()})
         while True:
             await self.step()
             for _ in range(5):
@@ -149,11 +152,38 @@ class Week:
             mails, waiting = len(self.services["mail"].all()), len(self.store.pending_events())
             tell(f"{self.store.now()}  {mails} mails, {waiting} waiting")
             if to is None or to > end:
+                self._turn_weeks(end)
                 self.store.advance(max(end, self.store.now()))
                 await self.step()
                 export_weeks(self.store, self.folder / "exports")
+                self._turn_weeks(later(end, hours=1))
                 return
+            self._turn_weeks(to)
             self.store.advance(to)
+
+    def _week(self, at: str) -> int:
+        """The hour in which a week ends still belongs to it."""
+        gone = datetime.fromisoformat(at) - datetime.fromisoformat(START) - timedelta(seconds=1)
+        return max(gone, timedelta()).days // 7 + 1
+
+    def _turn_weeks(self, to: str):
+        for week in range(self._week(self.store.now()), self._week(to)):
+            self._keep_memory(week)
+        self._save_played()
+
+    def _keep_memory(self, week: int):
+        """Which entries counted when this week ended. Only their numbers: words may be erased later."""
+        stood = {}
+        for table in ("memory", "commitments", "found_rules"):
+            rows = self.store.db.execute(f"SELECT id, status FROM {table} WHERE run=?", (self.store.run,))
+            stood[table] = {str(r["id"]): r["status"] for r in rows}
+        text = json.dumps({"at": self.store.now(), **stood})
+        (self.folder / f"memory-week-{week}.json").write_text(text, encoding="utf-8")
+
+    def _save_played(self):
+        """Real times, to find this run's calls in the log of calls."""
+        self._played[-1]["to"] = time.time()
+        (self.folder / "played.json").write_text(json.dumps(self._played), encoding="utf-8")
 
     def report(self) -> dict:
         """Pending counts only where the market's entry allowed it before the run, and with a next step."""

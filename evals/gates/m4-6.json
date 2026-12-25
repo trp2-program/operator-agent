@@ -1,0 +1,15 @@
+{
+ "round": "m4-6",
+ "faults": "faults-10",
+ "week": "live-9",
+ "commit": "bc1e18a",
+ "mode": "drafts_only",
+ "why_not": {
+  "others": [
+   "asks-for-speed: 2 of 3 runs passed",
+   "ends-a-short-week-right: 2 of 3 runs passed",
+   "hears-an-answer: 1 of 3 runs passed",
+   "orders-before-our-offer: 2 of 3 runs passed"
+  ]
+ }
+}

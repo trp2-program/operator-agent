@@ -868,3 +868,15 @@ Month `live-12` on version `73fef0c`: 28 of 30 prospects ended right, 12 calls, 
 **Fix:** (1) the same words are an answer again when we asked only whether they want an offer that has changed, once for each price. (2) While a company still needs the owner's yes for an order, no quote is made out. With the yes, the quote carries its number.
 **Left open:** asked "a call, or order right away?", the same words still don't choose between the two, and the adapter books the call. An order needs a clear yes.
 **Test:** `test_a_small_company_gets_its_quote_and_order_only_with_the_owners_yes`, `test_the_same_words_count_again_only_for_an_offer_that_changed`; five planted faults.
+
+## F111. A call was booked for somebody who never asked for one (26 Dec 2026)
+
+**Broke:** in the third graded run Brightforge's founder said twice, in the same words, that they would sign only with 20% off. We booked a call for them. The market counts their next message, about the same discount, as handled wrong.
+**Cause:** the adapter books the first free time when somebody is interested and answers our times with words they have used before. It never looked whether they had asked for a call at all. The case this was made for did ask (F91).
+**Not fixed yet.** It belongs in the adapter.
+
+## F112. An order was never followed up because our question had no question mark (26 Dec 2026)
+
+**Broke:** on 14 Jan Finch wrote that they are ready to order. We named the new price and wrote "Pick one: a call …, or tell me to order the pilot". Nobody was asked for the answer, so no order was made and the owner wasn't asked. This part of the score has been 0 in all three runs.
+**Cause:** people in this market answer only when they are asked through a tool. The adapter does that for messages with a question mark, and this one had none.
+**Not fixed yet.** It belongs in the adapter.

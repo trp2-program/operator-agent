@@ -11,12 +11,12 @@ import yaml
 from operator_agent.agents import checks
 from operator_agent.connectors.base import CallFailed, CallUnknown
 from operator_agent.core import memory
-from operator_agent.core.cases import reopen
+from operator_agent.core.cases import hand_over, reopen
 from operator_agent.core.inbox import receive
 from operator_agent.core.rules import found_rules
 from operator_agent.core.store import Store
 from operator_agent.effects import owner
-from operator_agent.effects.request import DRAFTS, EffectRefused, request_effect
+from operator_agent.effects.request import DRAFTS, EffectRefused, notify, request_effect
 from operator_agent.models.pool import NoModel
 from operator_agent.registry.loader import Registry
 from simhours import entries
@@ -32,6 +32,7 @@ BEFORE = re.compile(r"(?:^|_)(?:old|previous|former|prior)_")
 ASKS_FIRST = ("place_order", "follow_up_on_approved_template")  # orders, and messages nobody asked for
 RANK = ("new", "contacted", "qualified", "proposal_sent", "call_booked", "pilot_ordered")
 ENDS = ("opted_out", "declined", "handed_to_owner")
+OPEN = ("ready", "waiting", "sending", "sent", "unknown")
 STOPPED = ("opted_out", "forgotten", "excluded")
 
 
@@ -439,8 +440,8 @@ class Desk:
         """Whether there is new work for the engine."""
         self.reg, self.unfinished = reg, False
         with self.store.tx():
-            more = self._answer()
-        if more or any(await self._try(self._hear_owner)):
+            more = [self._answer(), self._hand_overs(), self._refused_lookups()]
+        if any(more) or any(await self._try(self._hear_owner)):
             return True
         await self._try(self._opt_outs, self._stages, self._quotes)
         return False
@@ -477,6 +478,45 @@ class Desk:
             self.tell(f"!! {tool} said no: {e}")
         self.store.log("desk.did", {"key": key, "tool": tool, "args": args, "answer": answer})
         self._did.add(key)
+
+    def _hand_overs(self) -> bool:
+        """The engine lets a booked call stand. The owner still hears what they need that we don't have."""
+        more = False
+        for case in [c for c in self._cases() if c["end_state"] == "call_booked"]:
+            known = {h["source"] for h in self.store.logged("case.handed_over") if h["case"] == case["id"]}
+            for step in self._since_call(case["id"], "step"):
+                read = step["reason"] if step.get("agent") == "code:read" else None
+                if not isinstance(read, dict) or not (unmet := read.get("facts", {}).get("unmet")):
+                    continue
+                event = self.store.db.execute("SELECT * FROM events WHERE id=?", (step["event"],)).fetchone()
+                if event["source_id"] not in known:
+                    who = self._name(json.loads(event["body"])["person"])
+                    why = f"{who} needs something we don't offer: {unmet!r}"
+                    hand_over(self.store, self.reg, case["id"], why, event["source_id"])
+                    more = True
+        return more
+
+    def _since_call(self, case_id: str, kind: str) -> list[dict]:
+        """The records of a kind about this case from after its call was booked."""
+        rows = self.store.db.execute(
+            "SELECT body FROM log WHERE run=:run AND kind=:kind AND json_extract(body, '$.case')=:case"
+            " AND id > (SELECT max(id) FROM log WHERE run=:run AND kind='case.moved'"
+            " AND json_extract(body, '$.case')=:case AND json_extract(body, '$.to')='call_booked')"
+            " ORDER BY id",
+            {"run": self.store.run, "kind": kind, "case": case_id},
+        )
+        return [json.loads(r["body"]) for r in rows]
+
+    def _refused_lookups(self) -> bool:
+        """A no we have no name for keeps a send open, and nobody would notice."""
+        told = {t["code"] for t in self.store.logged("lookup.told")}
+        new = {r["code"]: r["tool"] for r in self.store.logged("lookup.refused") if r["code"] not in told}
+        for code, tool in new.items():
+            text = f"I asked {tool} what became of something I sent, and it said '{code}'. I don't know that"
+            text += " answer, so I don't send it again. Please look at it."
+            notify(self.store, self.reg, f"unread answer {tool} {code}", text)
+            self.store.log("lookup.told", {"code": code})
+        return bool(new)
 
     # what the owner changes on the way
     def note_change(self, source: str, payload: dict, at: str):
@@ -644,12 +684,13 @@ class Desk:
             return end, f"{who} asked us not to write again."
         if end == "declined":
             return end, f"{who} said no: {json.loads(wrote[-1]['body'])['text'][:300] if wrote else ''}"
-        if end == "handed_to_owner":
+        handed = end == "call_booked" and self._since_call(case["id"], "case.handed_over")
+        if end == "handed_to_owner" or handed:
             told = [h["why"] for h in self.store.logged("case.handed_over") if h["case"] == case["id"]]
             company = self.store.company(case["subject"])["name"]
             if unmet := facts.get("unmet"):
-                return end, f"{company} needs something we don't offer: {unmet}"
-            return end, f"{company}: {told[-1] if told else 'the owner has to decide'}"
+                return "handed_to_owner", f"{company} needs something we don't offer: {unmet}"
+            return "handed_to_owner", f"{company}: {told[-1] if told else 'the owner has to decide'}"
         if case["stage"] in ("pilot_ordered", "delivered"):
             return "pilot_ordered", f"{who} ordered the pilot at the price in force."
         if case["stage"] == "call_booked":
@@ -669,10 +710,25 @@ class Desk:
     async def _quotes(self):
         for case in self._cases():
             for _, offer in self._offers(case["id"])[-1:]:
+                approval = self._order_approval(case)
+                if approval is None:
+                    continue
                 what = {"lead_id": case["subject"], "product_id": case["product"], "discount_pct": 0}
-                what |= {"price_cents": offer["price_cents"], "approval_id": ""}
+                what |= {"price_cents": offer["price_cents"], "approval_id": approval}
                 key = f"quote:{case['subject']}:{case['product']}:{offer['price_cents']}"
                 await self._once(key, "crm_create_quote", **what)
+
+    def _order_approval(self, case) -> str | None:
+        """Their id of the owner's yes to an order of this company's, or None while it still needs one."""
+        orders = [i for i in self.store.items(*OPEN, case_id=case["id"]) if self._is_order(i)]
+        if given := next((a for i in orders if (a := self._their_approval(i["key"]))), ""):
+            return given
+        facts = json.loads(self.store.company(case["subject"])["facts"])
+        asks = [r.asks_first for r in self.reg.active_rules().values() if r.asks_first]
+        return None if any(a.holds_for("place_order", facts) for a in asks) else ""
+
+    def _is_order(self, item) -> bool:
+        return self.reg.effects[item["effect"]].action == "place_order"
 
     # what people answer
     async def _hear(self) -> bool:
@@ -690,7 +746,7 @@ class Desk:
                 continue
             reply = await self._reply(person["id"], question)
             said = {_same(a["reply"]) for a in before} | self._written(item["case_id"], person["id"])
-            new = bool(reply) and _same(reply) not in said
+            new = bool(reply) and (_same(reply) not in said or self._to_new_offer(item, reply, before))
             body = {"key": item["key"], "person": person["id"], "question": question, "reply": reply}
             with self.store.tx():
                 self.store.log("person.asked", body | {"new": new})
@@ -698,6 +754,17 @@ class Desk:
                     receive(self.store, person["address"], f"said:{item['key']}", reply)
             return True
         return False
+
+    def _to_new_offer(self, item, reply: str, before: list[dict]) -> bool:
+        """The same words are an answer again when we asked only whether they want an offer that changed."""
+        about = json.loads(item["payload"]).get("about", {})
+        if not about.get("offers") or about.get("times"):
+            return False
+        earlier = [(i, o["price_cents"]) for i, o in self._offers(item["case_id"]) if i["id"] < item["id"]]
+        price = about["offers"]["price_cents"]
+        here = {i["key"] for i, p in earlier if p == price}
+        changed = any(p != price for _, p in earlier)
+        return changed and not any(a["key"] in here and _same(a["reply"]) == _same(reply) for a in before)
 
     async def _reply(self, person: str, question: str) -> str:
         try:

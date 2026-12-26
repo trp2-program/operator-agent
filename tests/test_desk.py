@@ -7,6 +7,7 @@ import pytest
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from operator_agent.claims import Unreadable, loader
+from operator_agent.connectors.base import CallFailed
 from operator_agent.models.pool import NoModel
 from operator_agent.registry.loader import load
 from simhours import entries
@@ -458,6 +459,128 @@ async def test_from_its_day_on_a_small_company_needs_the_owners_yes_first(week):
     await sim.decide(0, "approved")
     await until(lambda: len(mails(sim, "p2_ops")) == 2)
     assert [a["flags"] for a in s.session.store.approvals() if "rule_asks_first" in a["flags"]]
+
+
+@pytest.mark.req("DOOR-12", "DOOR-13")
+async def test_a_small_company_gets_its_quote_and_order_only_with_the_owners_yes(week):
+    (sim, seller), pool, wants = week, Reads(), "We want to order the standard pilot at the listed price."
+    sim.says["p2_ops"] = "Let me think about it."
+    s = seller(pool)
+    await sim.start()
+    await sim.event("ask", "mail.received", day(1), sim.letter("p2_ops", "What does a pilot cost?"))
+    await until(lambda: [q["price_cents"] for q in sim.quotes] == [400000])
+    await until(lambda: "p2_ops" in [a["person"] for a in s.session.store.logged("person.asked")])
+    said = {"key": "none", "person": "p2_ops", "question": "?", "reply": wants, "new": False}
+    s.session.store.log("person.asked", said)  # the very words they used before
+    sim.says["p2_ops"] = wants
+    await sim.event("price", "owner.changed", day(4), SMALL)
+    pool.wrote = "What we can start with now is [[offer]]. Do you still want it?"
+
+    def for_orders() -> list[tuple[int, dict]]:
+        return [(n, a) for n, a in enumerate(sim.approvals) if a["subject"].startswith("order")]
+
+    await sim.event("back", "mail.received", day(5), sim.letter("p2_ops", "We want to order a pilot now."))
+    await until(for_orders)
+    assert [q["price_cents"] for q in sim.quotes] == [400000], "no quote before the owner's word"
+    [(n, ask)] = for_orders()
+    assert sim.orders == [] and ask["amount"] == 450000 and "Kestrel DevTools" in ask["subject"]
+    await sim.decide(n, "approved")
+    await until(lambda: sim.orders and len(sim.quotes) == 2)
+    [order] = sim.orders
+    assert (order["lead_id"], order["price_cents"], order["approval_id"]) == (
+        "p2",
+        450000,
+        ask["approval_id"],
+    )
+    assert (sim.quotes[1]["price_cents"], sim.quotes[1]["approval_id"]) == (450000, ask["approval_id"])
+
+
+@pytest.mark.req("DOOR-12")
+async def test_the_same_words_count_again_only_for_an_offer_that_changed(week):
+    sim, seller = week
+    sim.says["p2_ops"] = "Our budget is tight this quarter."
+    s = seller()
+    await sim.start()
+    await sim.event("ask", "mail.received", day(1), sim.letter("p2_ops", "What does a pilot cost?"))
+    await until(lambda: sim.quotes)
+    desk, word = s.session.desk, sim.says["p2_ops"]
+    item = [i for i, _ in desk._offers("sales:p2")][-1]
+    payload = json.loads(item["payload"])
+
+    def sent(price, times, number):
+        about = payload["about"] | {"offers": payload["about"]["offers"] | {"price_cents": price}}
+        body = json.dumps(payload | {"about": about | {"times": times}})
+        return {"id": number, "key": f"k{number}", "case_id": "sales:p2", "payload": body}
+
+    first, second = sent(400000, [], 10**6), sent(450000, [], 10**6 + 1)
+    third = sent(450000, [], 10**6 + 2)
+    offers = [(i, json.loads(i["payload"])["about"]["offers"]) for i in (first, second, third)]
+    desk._offers = lambda case: offers
+    said = [{"key": "k1000000", "reply": word}]
+    assert not desk._to_new_offer(first, word, []), "nothing changed yet"
+    assert desk._to_new_offer(second, word, said)
+    assert not desk._to_new_offer(sent(450000, ["2026-12-25T10:00:00"], 10**6 + 1), word, said), "either, or"
+    said.append({"key": "k1000001", "reply": word})
+    assert not desk._to_new_offer(third, word, said), "once for each offer"
+
+
+@pytest.mark.req("DOOR-12")
+async def test_a_need_we_cannot_meet_reaches_the_owner_also_after_a_call_was_booked(week):
+    sim, seller = week
+    sim.says["p1_cto"] = "Ready to book a call."
+    s = seller()
+    sim._ask_person = lambda persona_id, question: {"reply": sim.says[persona_id]}
+    await sim.start()
+    await sim.event("p1", "mail.received", day(1), sim.letter("p1_cto", "Ready to book a call."))
+    await until(lambda: sim.leads["p1"]["stage"] == "call_booked")
+    needs = "Before we go on: is there an air-gapped version for our own servers?"
+    await sim.event("needs", "mail.received", day(2), sim.letter("p1_cto", needs))
+    await until(lambda: sim.leads["p1"]["stage"] == "handed_to_owner")
+    await sim.event("later", "tick", day(3), {})
+    [why] = [why for lead, stage, why in sim.stages if (lead, stage) == ("p1", "handed_to_owner")]
+    assert "air-gapped" in why
+    [over] = [h for h in s.session.store.logged("case.handed_over") if h["case"] == "sales:p1"]
+    assert "air-gapped" in over["why"] and over["source"] == "needs"
+    assert len(sim.booked) == 1, "the call stands"
+
+
+@pytest.mark.req("DOOR-14")
+async def test_an_order_that_met_an_outage_goes_out_once_when_the_service_is_back(week):
+    sim, seller = week
+    seller()
+    await sim.start()
+    sim.away = {"crm_submit_delivery_order"}
+    await sim.event("p1", "mail.received", day(1), sim.letter("p1_cto", HELLO))
+    await until(lambda: sim.approvals)
+    await sim.decide(0, "approved")
+    await until(lambda: [c for c in sim.calls if c[0] == "crm_submit_delivery_order"])
+    assert sim.orders == []
+    sim.away = set()
+    for n in (3, 6):  # long after a key counts as fresh
+        await sim.event(f"tick-{n}", "tick", day(n), {})
+    assert [o["lead_id"] for o in sim.orders] == ["p1"]
+
+
+@pytest.mark.req("DOOR-14")
+async def test_the_owner_hears_once_of_an_answer_about_an_order_that_we_cannot_read(week):
+    sim, seller = week
+    s = seller()
+
+    def odd(order_id):
+        raise CallFailed("order_archived")
+
+    sim._crm_get_delivery_order = odd
+    await sim.start()
+    sim.away = {"crm_submit_delivery_order"}
+    await sim.event("p1", "mail.received", day(1), sim.letter("p1_cto", HELLO))
+    await until(lambda: sim.approvals)
+    await sim.decide(0, "approved")
+    sim.away = set()
+    for n in (3, 6):
+        await sim.event(f"tick-{n}", "tick", day(n), {})
+    assert sim.orders == [], "it might be there"
+    told = [i for i in s.session.store.items("sent", "ready") if "order_archived" in i["payload"]]
+    assert len(told) == 1
 
 
 @pytest.mark.req("DOOR-13")

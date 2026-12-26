@@ -37,7 +37,7 @@ calls:
     tool: crm_get_delivery_order
     args: {order_id: "{ref}"}
     gives: {id: order.order_id, state: order.status}
-    absent: [not_found, order_not_found, unknown_order]
+    absent: [order_unknown, not_found]
     means:
       state: {accepted: queued, submitted: queued, in_progress: building, delivered: live, completed: live, rejected: failed}
   owner.notify:

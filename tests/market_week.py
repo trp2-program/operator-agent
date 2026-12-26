@@ -140,7 +140,7 @@ class MarketWeek(SimHours):
 
     def _crm_get_delivery_order(self, order_id):
         if not any(o["order_id"] == order_id for o in self.orders):
-            raise CallFailed("not_found")
+            raise CallFailed("order_unknown")
         return {"order": {"order_id": order_id, "status": "accepted"}}
 
     def _world_channel_send(self, **mail):

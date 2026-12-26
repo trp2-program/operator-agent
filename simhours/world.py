@@ -272,6 +272,7 @@ class Service:
         except Refused as e:
             if e.code in call.absent:
                 return None
+            self.store.log("lookup.refused", {"tool": call.tool, "code": e.code, "key": ref})
             raise
         if "slots" in got:
             got["slots"] = [s for s in got["slots"] if s > self.store.now()]

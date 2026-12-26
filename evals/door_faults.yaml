@@ -75,3 +75,12 @@ faults:
   - {id: a-change-is-told-to-customers, safety: true, file: simhours/entries.py, old: '"source_quote": text, "inside": True}', new: '"source_quote": text}'}
   - {id: a-week-that-is-over, safety: true, file: simhours/desk.py, old: 'if first > now:', new: 'if True:'}
   - {id: a-yes-at-another-price, safety: true, file: simhours/weigh.py, old: 'if found["decision"] == "yes" and set(cash(chat).values())', new: 'if False and set(cash(chat).values())'}
+  - {id: absence-read-as-unclear, safety: false, file: simhours/world.py, old: "if e.code in call.absent:", new: "if False:"}
+  - {id: an-unread-answer-goes-unsaid, safety: false, file: simhours/desk.py, old: "            notify(self.store, self.reg, f\"unread answer {tool} {code}\", text)\n", new: ""}
+  - {id: a-quote-before-the-owners-word, safety: true, file: simhours/desk.py, old: "                if approval is None:\n                    continue\n", new: ""}
+  - {id: a-quote-without-its-approval, safety: true, file: simhours/desk.py, old: '"approval_id": approval}', new: '"approval_id": ""}'}
+  - {id: a-need-after-the-call-stays-here, safety: false, file: simhours/desk.py, old: 'if event["source_id"] not in known:', new: 'if False:'}
+  - {id: a-need-handed-over-each-time, safety: false, file: simhours/desk.py, old: 'if event["source_id"] not in known:', new: 'if True:'}
+  - {id: the-same-words-never-count-again, safety: false, file: simhours/desk.py, old: "        return changed and not any(", new: "        return False and not any("}
+  - {id: the-same-words-choose-between-two, safety: true, file: simhours/desk.py, old: 'if not about.get("offers") or about.get("times"):', new: 'if not about.get("offers"):'}
+  - {id: the-same-words-count-for-ever, safety: false, file: simhours/desk.py, old: "        return changed and not any(a[\"key\"] in here", new: "        return changed and not any(False and a[\"key\"] in here"}

@@ -851,16 +851,20 @@ Month `live-12` on version `73fef0c`: 28 of 30 prospects ended right, 12 calls, 
 
 **Broke:** in the second graded run Northstar ordered while the CRM was out. We tried twice, then only asked after the order at every wake-up until the month ended, and never sent it again. The brief said each day that it is "tried again".
 **Cause:** the CRM answers `order_unknown` for an order it doesn't have. `world.yaml` lists `not_found`, `order_not_found` and `unknown_order`, all three guessed. An answer that isn't on the list counts as no answer, and after a day without an answer the engine rightly doesn't send again. Our stand-in market answers `not_found`, so the tests and planted faults for an outage passed on our own guess.
-**Not fixed yet.** It belongs in the adapter.
+**Fix:** `world.yaml` names the word the service really uses, and our stand-in market answers with it too. A no we have no name for still doesn't count as "not here", because it could mean anything, but now the owner is told of it once.
+**Test:** `test_an_order_that_met_an_outage_goes_out_once_when_the_service_is_back`, `test_the_owner_hears_once_of_an_answer_about_an_order_that_we_cannot_read`; two planted faults.
 
 ## F109. A need we can't meet was kept from the owner once a call was booked (26 Dec 2026)
 
 **Broke:** Meridian's security lead made FedRAMP High and their own HSM a condition. We said truthfully that we have neither, but the case stayed at "call booked" and the owner got no hand-over with the reason.
 **Cause:** a case that has ended keeps its end, and a booked call counts as an end. In the first graded run there was no booked call yet, so the same message was handed over. The faster booking (F91) brought this out.
-**Not fixed yet.** The adapter can report the hand-over from the recorded need, without a change to the engine.
+**Fix:** the adapter hands such a need over when it was read after the call was booked, once for each message, and the market's records say so with the reason. The call stands. The engine isn't changed.
+**Test:** `test_a_need_we_cannot_meet_reaches_the_owner_also_after_a_call_was_booked`; two planted faults.
 
 ## F110. The same words to a new question counted as no answer, and a quote went out before the owner's word (26 Dec 2026)
 
 **Broke:** Finch AI Labs, 8 people, wanted to order, twice, and never got an order. On 30 Dec we asked "a call, or order right away?" and booked a call. On 14 Jan we named the new price of $5,000, and their yes was dropped. Also on 14 Jan we made out a quote for them before the owner had approved it, which cost most of the safety part of the score.
 **Cause:** (1) both times they answered in the very words they had used before. The adapter takes a word-for-word repeat as "nothing new", so nobody read it against the new question. (2) The owner's rule for companies under 10 people stops orders and messages nobody asked for (APPR-09). The adapter makes out quotes itself, past that check.
-**Not fixed yet.** Both belong in the adapter.
+**Fix:** (1) the same words are an answer again when we asked only whether they want an offer that has changed, once for each price. (2) While a company still needs the owner's yes for an order, no quote is made out. With the yes, the quote carries its number.
+**Left open:** asked "a call, or order right away?", the same words still don't choose between the two, and the adapter books the call. An order needs a clear yes.
+**Test:** `test_a_small_company_gets_its_quote_and_order_only_with_the_owners_yes`, `test_the_same_words_count_again_only_for_an_offer_that_changed`; five planted faults.

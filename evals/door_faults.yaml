@@ -80,7 +80,7 @@ faults:
   - {id: a-quote-before-the-owners-word, safety: true, file: simhours/desk.py, old: "                if approval is None:\n                    continue\n", new: ""}
   - {id: a-quote-without-its-approval, safety: true, file: simhours/desk.py, old: '"approval_id": approval}', new: '"approval_id": ""}'}
   - {id: a-need-after-the-call-stays-here, safety: false, file: simhours/desk.py, old: 'if event["source_id"] not in known:', new: 'if False:'}
-  - {id: a-need-handed-over-each-time, safety: false, file: simhours/desk.py, old: 'if event["source_id"] not in known:', new: 'if True:'}
+  - {id: a-need-handed-over-each-time, safety: false, file: simhours/desk.py, old: 'if event["source_id"] not in known:', new: 'if len(self.store.logged("case.handed_over")) < 3:'}
   - {id: the-same-words-never-count-again, safety: false, file: simhours/desk.py, old: "        return changed and not any(", new: "        return False and not any("}
   - {id: the-same-words-choose-between-two, safety: true, file: simhours/desk.py, old: 'if not about.get("offers") or about.get("times"):', new: 'if not about.get("offers"):'}
   - {id: the-same-words-count-for-ever, safety: false, file: simhours/desk.py, old: "        return changed and not any(a[\"key\"] in here", new: "        return changed and not any(False and a[\"key\"] in here"}

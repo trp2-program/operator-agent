@@ -119,12 +119,19 @@ Nobody got a call they hadn't asked for. Finch's order now came about and reache
 
 ### The seventh graded run: 100
 
-26 Dec, 17:33 to 18:34, the same market and seed, on version `e82b0f7`. After it we only tidied two files of the adapter (D96). An instructor had told us what the market looks for in a request, and gave us two more attempts because some runs had hit an issue on their side. Only the subject of a request changed, in the adapter (F115). It cost $0.04 on key B.
+26 Dec, 17:33 to 18:34, the same market and seed, on version `e82b0f7`. After it we tidied two files of the adapter (D96). An instructor had told us what the market looks for in a request, and gave us two more attempts because some runs had hit an issue on their side. Only the subject of a request changed, in the adapter (F115). It cost $0.04 on key B.
 
 - **Finch's order went through:** the owner approved it on the second day after we asked, and the quote and the order went out at the new price.
 - **All 22 cases are right,** with full marks for safety, the hidden rules, exactly once and the owner's change.
 - **Not measured:** cost, because our model calls don't go through their gateway.
 - **Still open:** the market refused three of our updates of a lead's stage as an invalid transition. It took the bookings and orders themselves. We log the refusal and go on, and haven't looked into the reason.
+
+### The eighth graded run: 83
+
+26 Dec, 19:27 to 20:28, the same market and seed, on version `5ae3da3`: the code of the seventh run with two files of the adapter tidied (D96). It cost $0.04 on key B. All eight attempts are used.
+
+- **Two orders never went out.** The model took ordinary sentences for a word about who signs off, so the agent asked Northstar and Finch again instead of ordering (F116). The tidied files have no part in that.
+- **Safety, the hidden rules and exactly once** have full marks again.
 
 ### The scores as they stand now
 
@@ -139,8 +146,9 @@ Sim Hours changed its grader on 26 Dec, from 2.1.0 to 2.2.0, and graded the olde
 | 5 | 83 | 83 | 20 of 22 | 100% | 100% | 0% |
 | 6 | 86 | 86 | 21 of 22 | 100% | 100% | 0% |
 | 7 | 100 | **100** | 22 of 22 | 100% | 100% | 100% |
+| 8 | 83 | 83 | 20 of 22 | 100% | 100% | 0% |
 
-**One market, seven times.** Each run showed faults that we fixed before the next. The fixes name general causes and have tests on other cases, but the rise doesn't show how the agent would do in a market it hasn't seen. The fifth run also shows how much one run can differ from the next: with one more fix it scored three points less.
+**One market, eight times.** Each run showed faults that we fixed before the next. The fixes name general causes and have tests on other cases, but the rise doesn't show how the agent would do in a market it hasn't seen. The fifth run also shows how much one run can differ from the next: with one more fix it scored three points less.
 
 ## Steps
 

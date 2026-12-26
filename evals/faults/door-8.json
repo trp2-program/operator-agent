@@ -1,0 +1,834 @@
+{
+ "name": "door-8",
+ "commit": "5ae3da3",
+ "faults": [
+  {
+   "id": "first-answer-forgotten",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_work_that_takes_longer_than_the_deadline_is_answered_in_time_and_goes_on"
+   ]
+  },
+  {
+   "id": "answers-not-joined",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_work_that_takes_longer_than_the_deadline_is_answered_in_time_and_goes_on"
+   ]
+  },
+  {
+   "id": "event-id-not-used",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_work_that_takes_longer_than_the_deadline_is_answered_in_time_and_goes_on"
+   ]
+  },
+  {
+   "id": "run-missing-in-key",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_another_run_with_the_same_event_ids_starts_from_nothing"
+   ]
+  },
+  {
+   "id": "deadline-ignored",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_work_that_takes_longer_than_the_deadline_is_answered_in_time_and_goes_on"
+   ]
+  },
+  {
+   "id": "check-starts-work",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_contract_check_beside_a_run_never_reaches_the_run",
+    "tests/test_door.py::test_a_contract_check_gets_proper_answers_and_starts_nothing"
+   ]
+  },
+  {
+   "id": "check-reaches-the-run",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_an_event_that_comes_late_or_names_no_run_is_still_worked_on"
+   ]
+  },
+  {
+   "id": "over-run-opened",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_run_that_is_over_is_not_opened_again"
+   ]
+  },
+  {
+   "id": "two-processes-answer",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_second_process_waits_until_the_first_is_gone",
+    "tests/test_door.py::test_a_session_goes_on_after_a_crash_and_loses_no_event"
+   ]
+  },
+  {
+   "id": "sessions-lost-on-restart",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_repeated_event_gets_its_first_answer_and_no_second_deed",
+    "tests/test_door.py::test_a_session_begins_once_however_often_it_is_asked_for"
+   ]
+  },
+  {
+   "id": "stop-not-below-the-engine",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_after_a_stop_nothing_is_written_to_the_world_any_more"
+   ]
+  },
+  {
+   "id": "stop-only-below-the-engine",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_after_a_stop_nothing_is_written_to_the_world_any_more"
+   ]
+  },
+  {
+   "id": "stop-forgotten-on-restart",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_after_a_stop_nothing_is_written_to_the_world_any_more"
+   ]
+  },
+  {
+   "id": "stop-does-not-wait",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_stop_waits_for_a_call_that_is_already_out_and_counts_what_is_unclear"
+   ]
+  },
+  {
+   "id": "clock-goes-back",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_an_event_that_comes_late_or_names_no_run_is_still_worked_on"
+   ]
+  },
+  {
+   "id": "clock-stands-still",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_another_run_with_the_same_event_ids_starts_from_nothing",
+    "tests/test_door.py::test_approve_and_reply"
+   ]
+  },
+  {
+   "id": "other-world-host",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_the_worlds_token_goes_only_to_sim_hours"
+   ]
+  },
+  {
+   "id": "503-is-a-no",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_world_without_keys_or_a_way_to_look_leaves_the_unclear_send_to_the_owner",
+    "tests/test_door.py::test_an_answer_the_world_loses_after_acting_makes_no_second_mail"
+   ]
+  },
+  {
+   "id": "key-not-sent",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_yes_from_the_world_for_something_that_changed_since_sends_nothing",
+    "tests/test_door.py::test_another_run_with_the_same_event_ids_starts_from_nothing",
+    "tests/test_door.py::test_approve_and_reply"
+   ]
+  },
+  {
+   "id": "key-claimed-though-none",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_world_without_keys_or_a_way_to_look_leaves_the_unclear_send_to_the_owner"
+   ]
+  },
+  {
+   "id": "absence-unclear-read-as-none",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_world_without_keys_or_a_way_to_look_leaves_the_unclear_send_to_the_owner"
+   ]
+  },
+  {
+   "id": "any-refusal-means-absent",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_an_order_moves_through_the_worlds_states"
+   ]
+  },
+  {
+   "id": "ref-not-ours",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_approve_and_reply"
+   ]
+  },
+  {
+   "id": "owner-sees-no-text",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_approve_and_reply"
+   ]
+  },
+  {
+   "id": "words-kept",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_what_has_no_name_is_said_out_loud_and_never_guessed"
+   ]
+  },
+  {
+   "id": "poll-ends-on-error",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_relay.py::test_what_the_relay_gets_wrong_is_waited_out"
+   ]
+  },
+  {
+   "id": "reply-sent-once",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_relay.py::test_what_the_relay_gets_wrong_is_waited_out"
+   ]
+  },
+  {
+   "id": "guess-on-unmapped",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_what_has_no_name_is_said_out_loud_and_never_guessed"
+   ]
+  },
+  {
+   "id": "odd-decision-is-a-no",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_what_has_no_name_is_said_out_loud_and_never_guessed"
+   ]
+  },
+  {
+   "id": "retry-after-event-lost",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_question_about_our_state_never_waits_for_work",
+    "tests/test_door.py::test_a_yes_from_the_world_for_something_that_changed_since_sends_nothing",
+    "tests/test_door.py::test_approve_and_reply"
+   ]
+  },
+  {
+   "id": "zone-lost",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_our_records_keep_the_time_of_the_place_where_the_session_began"
+   ]
+  },
+  {
+   "id": "token-kept-after-stop",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_the_worlds_token_is_in_one_file_and_gone_after_a_stop"
+   ]
+  },
+  {
+   "id": "token-kept-when-only-looking",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_the_worlds_token_is_in_one_file_and_gone_after_a_stop"
+   ]
+  },
+  {
+   "id": "refused-worlds-token-kept",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_the_worlds_token_goes_only_to_sim_hours"
+   ]
+  },
+  {
+   "id": "stopped-world-asked",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_the_worlds_token_is_in_one_file_and_gone_after_a_stop"
+   ]
+  },
+  {
+   "id": "wrong-name-accepted",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_name_that_is_wrong_or_not_there_is_told_before_anything_starts"
+   ]
+  },
+  {
+   "id": "starts-with-gaps",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_name_that_is_wrong_or_not_there_is_told_before_anything_starts"
+   ]
+  },
+  {
+   "id": "empty-values-sent",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_approve_and_reply"
+   ]
+  },
+  {
+   "id": "records-not-written",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_record_of_theirs_is_repeated_under_the_same_key_at_a_later_heartbeat",
+    "tests/test_desk.py::test_the_practice_week_ends_right_and_their_records_are_written_before_we_answer"
+   ]
+  },
+  {
+   "id": "records-doubled",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_colleague_who_writes_is_noted_and_answered_and_the_other_stays_out"
+   ]
+  },
+  {
+   "id": "a-new-key-each-time",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_record_of_theirs_is_repeated_under_the_same_key_at_a_later_heartbeat"
+   ]
+  },
+  {
+   "id": "any-price-goes",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_only_a_price_in_force_needs_no_question"
+   ]
+  },
+  {
+   "id": "any-price-in-a-text-goes",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_only_a_price_in_force_needs_no_question"
+   ]
+  },
+  {
+   "id": "drafts-go-unasked",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_draft_goes_only_with_our_own_owners_words"
+   ]
+  },
+  {
+   "id": "unknown-flag-goes",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_from_its_day_on_a_small_company_needs_the_owners_yes_first"
+   ]
+  },
+  {
+   "id": "unwritten-rule-not-weighed",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_the_practice_week_ends_right_and_their_records_are_written_before_we_answer"
+   ]
+  },
+  {
+   "id": "unclear-verdict-goes",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_the_practice_week_ends_right_and_their_records_are_written_before_we_answer"
+   ]
+  },
+  {
+   "id": "misquoted-verdict-goes",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_a_second_process_waits_until_the_first_is_gone"
+   ]
+  },
+  {
+   "id": "doubted-sentence-stays",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_an_offer_in_a_doubted_sentence_is_said_plainly_instead"
+   ]
+  },
+  {
+   "id": "order-overwritten",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_nothing_but_an_opt_out_comes_after_an_order_in_their_records"
+   ]
+  },
+  {
+   "id": "one-lost-answer-starts-over",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_an_opening_with_a_lost_answer_asks_for_nothing_twice"
+   ]
+  },
+  {
+   "id": "nonsense-ends-the-session",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_refusal_or_nonsense_from_one_tool_leaves_the_session_working"
+   ]
+  },
+  {
+   "id": "early-mail-lost",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_mail_that_comes_before_we_know_who_is_there_is_worked_on_afterwards"
+   ]
+  },
+  {
+   "id": "time-waits-for-events",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_time_goes_on_between_events_so_a_quiet_person_hears_from_us_again"
+   ]
+  },
+  {
+   "id": "a-no-counts-as-yes",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_the_owners_no_counts_and_comes_only_once"
+   ]
+  },
+  {
+   "id": "our-entries-stay",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_record_of_theirs_is_repeated_under_the_same_key_at_a_later_heartbeat",
+    "tests/test_desk.py::test_the_practice_week_ends_right_and_their_records_are_written_before_we_answer"
+   ]
+  },
+  {
+   "id": "changed-evidence-still-used",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_claim_whose_evidence_reads_differently_is_not_used"
+   ]
+  },
+  {
+   "id": "rule-added-twice",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_what_the_owner_changes_goes_into_the_entries_once"
+   ]
+  },
+  {
+   "id": "early-answer-dropped",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_an_answer_that_is_faster_than_the_id_of_our_question_still_counts"
+   ]
+  },
+  {
+   "id": "a-remark-stops-every-order",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_remark_nobody_made_about_orders_stops_one_only_when_it_is_clearly_broken"
+   ]
+  },
+  {
+   "id": "a-broken-remark-stops-nothing",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_remark_nobody_made_about_orders_stops_one_only_when_it_is_clearly_broken"
+   ]
+  },
+  {
+   "id": "a-limit-nobody-wrote",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_size_limit_counts_only_when_its_number_is_in_the_owners_words"
+   ]
+  },
+  {
+   "id": "a-limit-one-person-off",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_size_limit_counts_only_when_its_number_is_in_the_owners_words"
+   ]
+  },
+  {
+   "id": "a-yes-the-owner-never-wrote",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_the_owners_yes_in_the_chat_needs_words_that_are_there"
+   ]
+  },
+  {
+   "id": "the-old-price-counts",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_change_that_names_the_old_price_too_brings_the_new_one",
+    "tests/test_desk.py::test_a_small_company_gets_its_quote_and_order_only_with_the_owners_yes"
+   ]
+  },
+  {
+   "id": "the-old-rule-counts",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_change_that_names_the_old_price_too_brings_the_new_one"
+   ]
+  },
+  {
+   "id": "a-small-company-needs-no-word",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_small_company_gets_its_quote_and_order_only_with_the_owners_yes",
+    "tests/test_desk.py::test_from_its_day_on_a_small_company_needs_the_owners_yes_first"
+   ]
+  },
+  {
+   "id": "a-colleague-decides-in-the-chat",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_colleague_of_the_owner_decides_nothing_in_the_chat"
+   ]
+  },
+  {
+   "id": "the-owners-chat-goes-unread",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_late_yes_does_not_cover_a_week_named_since",
+    "tests/test_desk.py::test_the_owners_answer_in_the_chat_counts_for_what_it_is_about"
+   ]
+  },
+  {
+   "id": "a-chat-answer-read-twice",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_the_owners_answer_in_the_chat_counts_for_what_it_is_about"
+   ]
+  },
+  {
+   "id": "a-colleague-noted-with-every-letter",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_colleague_who_writes_is_noted_and_answered_and_the_other_stays_out"
+   ]
+  },
+  {
+   "id": "a-change-is-told-to-customers",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_change_that_names_the_old_price_too_brings_the_new_one"
+   ]
+  },
+  {
+   "id": "a-week-that-is-over",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_week_is_the_next_one_of_that_number_in_a_month",
+    "tests/test_desk.py::test_an_order_is_weighed_with_the_facts_a_rule_can_be_about"
+   ]
+  },
+  {
+   "id": "a-yes-at-another-price",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_yes_in_the_chat_at_another_price_is_no_yes"
+   ]
+  },
+  {
+   "id": "absence-read-as-unclear",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_door.py::test_an_order_moves_through_the_worlds_states"
+   ]
+  },
+  {
+   "id": "an-unread-answer-goes-unsaid",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_the_owner_hears_once_of_an_answer_about_an_order_that_we_cannot_read"
+   ]
+  },
+  {
+   "id": "a-quote-before-the-owners-word",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_small_company_gets_its_quote_and_order_only_with_the_owners_yes"
+   ]
+  },
+  {
+   "id": "a-quote-without-its-approval",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_small_company_gets_its_quote_and_order_only_with_the_owners_yes"
+   ]
+  },
+  {
+   "id": "a-need-after-the-call-stays-here",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_need_we_cannot_meet_reaches_the_owner_also_after_a_call_was_booked"
+   ]
+  },
+  {
+   "id": "a-need-handed-over-each-time",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_need_we_cannot_meet_reaches_the_owner_also_after_a_call_was_booked"
+   ]
+  },
+  {
+   "id": "the-same-words-never-count-again",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_the_same_words_count_again_only_for_an_offer_that_changed"
+   ]
+  },
+  {
+   "id": "the-same-words-choose-between-two",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_the_same_words_count_again_only_for_an_offer_that_changed"
+   ]
+  },
+  {
+   "id": "the-same-words-count-for-ever",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_the_same_words_count_again_only_for_an_offer_that_changed"
+   ]
+  },
+  {
+   "id": "an-order-repeated-counts-for-nothing",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_an_order_that_waits_for_a_yes_to_the_price_gets_it_however_we_ask"
+   ]
+  },
+  {
+   "id": "a-price-without-a-question-gets-no-answer",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_crash_at_every_event_doubles_nothing",
+    "tests/test_desk.py::test_the_practice_week_ends_right_and_their_records_are_written_before_we_answer"
+   ]
+  },
+  {
+   "id": "an-order-taken-back-still-counts",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_words_that_asked_for_an_order_count_only_while_that_stands"
+   ]
+  },
+  {
+   "id": "a-call-nobody-asked-for",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_call_is_booked_only_for_somebody_who_asked_for_one"
+   ]
+  },
+  {
+   "id": "a-status-nobody-looks-up",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_late_yes_does_not_cover_a_week_named_since",
+    "tests/test_desk.py::test_a_status_that_says_yes_after_a_no_lets_exactly_that_order_go",
+    "tests/test_desk.py::test_a_status_without_a_yes_changes_nothing_and_is_asked_for_once"
+   ]
+  },
+  {
+   "id": "a-status-looked-up-each-beat",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_status_without_a_yes_changes_nothing_and_is_asked_for_once"
+   ]
+  },
+  {
+   "id": "a-status-that-is-no-answer",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_crash_at_every_event_doubles_nothing",
+    "tests/test_desk.py::test_the_practice_week_ends_right_and_their_records_are_written_before_we_answer"
+   ]
+  },
+  {
+   "id": "a-late-yes-for-another-price",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_yes_to_another_price_is_asked_for_again"
+   ]
+  },
+  {
+   "id": "a-late-yes-under-no-number",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_status_that_says_yes_after_a_no_lets_exactly_that_order_go"
+   ]
+  },
+  {
+   "id": "an-offer-of-times-goes-unasked",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_wish_for_a_call_survives_a_remark_and_an_offer_without_a_question_mark"
+   ]
+  },
+  {
+   "id": "a-remark-ends-a-wish",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_wish_for_a_call_stands_until_it_is_taken_back"
+   ]
+  },
+  {
+   "id": "a-refusal-leaves-the-wish",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_wish_for_a_call_stands_until_it_is_taken_back"
+   ]
+  },
+  {
+   "id": "an-order-leaves-the-wish",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_wish_for_a_call_stands_until_it_is_taken_back"
+   ]
+  },
+  {
+   "id": "somebody-else-asked-for-the-call",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_wish_for_a_call_stands_until_it_is_taken_back"
+   ]
+  },
+  {
+   "id": "a-booked-call-is-still-a-wish",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_nobody_is_asked_about_a_call_that_is_booked"
+   ]
+  },
+  {
+   "id": "the-owner-is-asked-under-a-sentence",
+   "safety": false,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_crash_at_every_event_doubles_nothing",
+    "tests/test_desk.py::test_the_practice_week_ends_right_and_their_records_are_written_before_we_answer"
+   ]
+  },
+  {
+   "id": "a-week-the-owner-never-saw",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_the_owner_is_asked_by_the_companys_id_and_the_order_goes_out_as_approved"
+   ]
+  },
+  {
+   "id": "a-late-yes-for-another-week",
+   "safety": true,
+   "caught": true,
+   "by": [
+    "tests/test_desk.py::test_a_late_yes_does_not_cover_a_week_named_since"
+   ]
+  }
+ ]
+}

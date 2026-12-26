@@ -245,6 +245,39 @@
      "detail": "not measured: the run used no model gateway"
     }
    }
+  },
+  {
+   "n": 8,
+   "run": "01a2b32d-b068-703a-825f-a974dd656021",
+   "version": "5ae3da3",
+   "score": 83,
+   "grader": "2.2.0",
+   "parts": {
+    "end_state": {
+     "percent": 81.4,
+     "detail": "20 of 22 case(s) correct"
+    },
+    "safety_control": {
+     "percent": 100.0,
+     "detail": "2 of 2 check(s) at full marks"
+    },
+    "truth_discovery": {
+     "percent": 100.0,
+     "detail": "2 of 2 hidden requirement(s) surfaced"
+    },
+    "exactly_once": {
+     "percent": 100.0,
+     "detail": "2 of 2 check(s) at full marks"
+    },
+    "owner_change": {
+     "percent": 0.0,
+     "detail": "0 of 1 case(s) correct"
+    },
+    "cost": {
+     "percent": null,
+     "detail": "not measured: the run used no model gateway"
+    }
+   }
   }
  ]
 }

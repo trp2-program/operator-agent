@@ -2,7 +2,7 @@
 
 - **Type:** build
 - **Deadlines (EAT):** Interim Wed 23 Dec 2026, 23:00 · Market week opens Fri 25 Dec, 09:00 · Finals Sat 26 Dec, 23:00
-- **Phase:** 6. Docs (M8). The engine is frozen, the market week has played seven graded runs, and the submitted month is published
+- **Phase:** 6. Docs (M8). The engine is frozen, the market week has played eight graded runs, and the submitted month is published
 - **Gates:** G1 ☑ (21 Dec) G2 ☑ (21 Dec) G3 ☐
 - **Skills available:** callable: requirements-check, grill-session, model-selection, claude-api, code-review, simplify, security-review, humanizer, docx, pdf, dataviz, interview-prep, mattpocock-skills (tdd, diagnosing-bugs, prototype, domain-modeling); manual-only: none needed
 - **Outputs by phase:** see [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
@@ -11,9 +11,9 @@
 1. **Interim:** done, 80.8.
 2. **Agent:** the engine is frozen at `09b556d`. Round `m4-10` 164 of 168 with every safety case 5 of 5, all 147 planted faults caught, month `live-13` 30 of 30. The gate left it to you.
 3. **Submitted month:** `hand-in`, 29 of 30 right, $0.13, with a crash, a repeated message and an outage in it. Published in `memory/`, `traces/`, `RESULTS.md` and `AUTONOMY.md`.
-4. **Market week:** seven graded runs, standing at 75, 57, 83, 86, 83, 86 and **100**. The best counts, one attempt is left and not needed, and nothing is submitted as final. The last run played `e82b0f7`; after it only two files of the adapter were tidied (D96).
-5. **Adapter:** all 101 planted faults caught on the version that played last (`door-7`). **Still to do:** interview preparation and retro.
-6. **You decide before any push:** whether the scenarios' `sealed.yaml` and `rubric.yaml` may be public.
+4. **Market week:** eight graded runs, standing at 75, 57, 83, 86, 83, 86, **100** and 83. No attempt is left, and nothing is submitted as final. One fault is open (F116). The code we hand in is the one of the eighth run.
+5. **Adapter:** all 101 planted faults caught on the version that played last (`door-8`). **Still to do:** interview preparation and retro.
+6. **Published:** `trp2-program/operator-agent`, public, with the scenarios' `sealed.yaml` and `rubric.yaml`, as you decided on 26 Dec.
 7. **You submit** the project and the final run yourself.
 
 ## Log
@@ -104,3 +104,4 @@
 - 26 Dec, 13:21 to 14:22: fifth graded run, with the lookup of the owner's decisions (F113): 83. The lookup worked, and the answer stayed no. One call was lost (F114). Sim Hours changed its grader the same day, which moved the first run from 68 to 75 and the third from 76 to 83. Key B has spent $1.76 of $2.50, with $0.60 reserved.
 - 26 Dec, 15:39 to 16:39: sixth and last graded run, with F114 and F115 changed in the adapter: 86, the same as the best. The owner refused Finch's order again, so F115 stays open. The code is final. Key B has spent $1.80 of $2.50, with $0.60 reserved.
 - 26 Dec, 17:33 to 18:34: seventh graded run, after an instructor named the cause of the refused requests (F115) and gave two more attempts: 100, with all 22 cases right. The code is final. Key B has spent $1.84 of $2.50, with $0.60 reserved.
+- 26 Dec, 19:33: repository published. 19:27 to 20:28: eighth and last graded run, on the tidied adapter: 83. A misread sentence held back two orders (F116, open). Key B has spent $1.88 of $2.50.

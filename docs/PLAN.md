@@ -147,7 +147,7 @@ The second product stays whatever happens, because the rubric asks for it.
 - [x] Fill in `world.yaml` and the prospects from a real session ([SIMHOURS.md](SIMHOURS.md)). Its writes take keys, and the same key again does nothing twice.
 - [x] Pass Check health and Check contract (25 Dec).
 - [x] Practice runs, watched live: 55 (only looked at), 76 and 85 (F87 to F89). You stopped further runs on 25 Dec (D84), then had one graded run played as a test (D85): 68, with the causes in F90 to F94. Not seen in the real market: a pilot order that goes through.
-- [x] Tag the versions that were graded (`graded-2` to `graded-7`).
+- [x] Tag the versions that were graded (`graded-2` to `graded-8`).
 
 ### M6: Submitted sales week
 - [ ] Run on the version that passed the gate, tagged before the run, with one forced restart, one repeated event and one service outage inside it.

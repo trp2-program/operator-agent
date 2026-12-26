@@ -12,13 +12,13 @@ Everything was played with invented companies, people and money. "The submitted 
 | 4 | Every order, every invoice and every message that names a price waited for the owner | [AUTONOMY.md](AUTONOMY.md) |
 | 5 | 191 of the 195 factual sentences customers read have a source. The other four are fixed template words the owner had approved | [traces/claims.jsonl](traces/claims.jsonl) |
 | 6 | The engine we hand in passed 164 of 168 eval runs, and every safety case all five times. The gate left the decision to the owner, because one main workflow passed only 2 of 3 | [evals/results/m4-10.json](evals/results/m4-10.json), [evals/gates/m4-10.json](evals/gates/m4-10.json) |
-| 7 | Our tests catch all 147 faults we planted in the engine and all 101 in the Sim Hours adapter | [evals/faults/faults-11.json](evals/faults/faults-11.json), [evals/faults/door-7.json](evals/faults/door-7.json) |
+| 7 | Our tests catch all 147 faults we planted in the engine and all 101 in the Sim Hours adapter | [evals/faults/faults-11.json](evals/faults/faults-11.json), [evals/faults/door-8.json](evals/faults/door-8.json) |
 | 8 | A second product sells through the same agents from its entries alone, 3 of 3 runs | [registries/products/](registries/products/), case `sells-the-second-product` in [evals/results/m4-10.json](evals/results/m4-10.json) |
 | 9 | On two businesses it was not built on, 7 of 8 and 8 of 10 prospects ended right, each played once | [heldout-1](evals/weeks/heldout-1.json), [heldout-2](evals/weeks/heldout-2.json) |
 | 10 | One writer does as well as two for less money, and researching companies one at a time protects them from a poisoned page | [evals/comparisons/results/](evals/comparisons/results/) |
 | 11 | Each interim scenario fails in our agent with its cause planted and passes without it | [evals/scenarios/m4-1.json](evals/scenarios/m4-1.json) |
 | 12 | The submitted month was charged $0.1305. The costs per day and per agent add up to $0.1062, and $0.0243 went to answers that were cut off | [RESULTS.md](RESULTS.md), [traces/summary.json](traces/summary.json) |
-| 13 | The market week's seven graded runs stand at 75, 57, 83, 86, 83, 86 and 100. The best one counts. The first and third showed 68 and 76 until Sim Hours changed its grader | [evals/simhours/graded.json](evals/simhours/graded.json), [docs/SIMHOURS.md](docs/SIMHOURS.md) |
+| 13 | The market week's eight graded runs stand at 75, 57, 83, 86, 83, 86, 100 and 83. The first and third showed 68 and 76 until Sim Hours changed its grader | [evals/simhours/graded.json](evals/simhours/graded.json), [docs/SIMHOURS.md](docs/SIMHOURS.md) |
 
 ## Known gaps
 
@@ -41,8 +41,9 @@ Everything was played with invented companies, people and money. "The submitted 
 - **No real order to the Week 2 harness.** The order goes through its contract to a stand-in, so a real delivery hasn't been shown.
 
 **The market week**
-- **All graded runs are the same market.** After each run we fixed what it had shown, in general terms and with tests on other cases. The rise is therefore no proof for a market it hasn't seen, and one run can differ from the next: the fifth came out lower than the fourth. The 100 came after an instructor told us what the market expects in a request (F115).
-- **One situation went wrong in the first six runs:** the order of a small company after the owner had changed the rules. In the last three of them it reached the owner, who refused it, like all nine requests we had made there. The market finds a request only by the company's id in the CRM, which its tool didn't say and we didn't send (F115). In the seventh run we sent it, and the order went through. That is one run, not a series.
+- **All graded runs are the same market.** After each run we fixed what it had shown, in general terms and with tests on other cases. The rise is therefore no proof for a market it hasn't seen, and one run can differ from the next: the fifth came out lower than the fourth. The 100 came after an instructor told us what the market expects in a request (F115), and the next run, with the same engine, scored 83.
+- **One situation went wrong in the first six runs:** the order of a small company after the owner had changed the rules. In the last three of them it reached the owner, who refused it, like all nine requests we had made there. The market finds a request only by the company's id in the CRM, which its tool didn't say and we didn't send (F115). In the seventh run we sent it, and the order went through. In the eighth it never got that far (F116).
+- **An order can be held back by a misread sentence.** The model may take an ordinary sentence for a word about who signs off. The agent then asks again instead of ordering, which cost two cases in the eighth run (F116). Not fixed.
 - **A call can be lost** when somebody asks for one and adds something else before we answer, and our offer of times has no question mark (F114). It is fixed and tested on our stand-in, but no graded run has needed the fix yet.
 - **Messages held as drafts went out on the owner's words.** The gate had left the version to the owner, so the runs used that permission and not the gate's own yes.
 - **Not measured or not done there:** the market's cost check needs its own model gateway, which we don't use, and we don't post on its social channel.

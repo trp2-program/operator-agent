@@ -28,13 +28,16 @@ Everything was played with invented companies, people and money. "The submitted 
 - **A true sentence is sometimes dropped.** The claim check doubts a correct no, and the rewrite can lose the reason (F83).
 - **A vague answer can keep a case open.** In the submitted month Stonebridge Dental ended as pending instead of declined.
 - **Few quiet instructions are noticed:** 4 of 52 readings (E10). So nothing depends on noticing them. Prices come from entries, and every order waits for the owner, except in the market week (see there).
-- **An unwritten rule can be missed or misfiled.** Small talk can be stored as a rule (F89), and an inside matter can be marked as something customers may hear, in 6 of 156 tries (F101).
+- **"My brother leaves this to me"** and other indirect answers about who decides are often not understood. We ask up to three times, then the owner takes over. That lost us a customer once (F50).
+- **What a customer needs can be misheard.** A sentence that names no need can be taken for one (F50), and a vague wish for a clear one (F82). We say it back first, and nothing is ordered unless they agree.
+- **An unwritten rule can be missed or misfiled.** One of four was forgotten in 1 of 3 interviews (F82). Small talk can be stored as a rule (F89), and an inside matter can be marked as something customers may hear, in 6 of 156 tries (F101).
 - **"I take your yes…" with no yes on record** is caught only in some wordings (F84).
 - **An old sum can be heard as a budget,** such as "we already paid 300 dollars to another builder" (F102). That skips a question. An order still needs both yeses.
 
 **What the tests don't show**
 - **The market is ours.** We wrote the 30 companies and the scripted owner, and the agent was improved against them. The two other businesses were played once each. In the second, a customer who had said no got three more messages (F81, fixed since).
 - **One month is one sample.** The month before it, on the same engine, had 30 of 30. Single cases still fail now and then.
+- **The submitted month wasn't started through the gate.** It ran as an ordinary week on the engine that round `m4-10` tested. So its records don't hold the owner's decision, which the gate asks for when a version doesn't pass in full.
 - **The claim checker wasn't the planned model.** Claude Haiku 5.5 is its first choice, but key A couldn't reach it. The last rounds and the month ran on its stand-in, gpt-oss-120b, which also reads the messages.
 - **The Sim Hours market plays our own entries** for that business. They are tested on our stand-in, not by the eval round.
 - **Planted faults are ones we thought of.** Of 40 random changes to the code, nine went unnoticed (F73). They have tests now, but others will exist.

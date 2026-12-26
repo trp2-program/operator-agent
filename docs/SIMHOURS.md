@@ -158,7 +158,7 @@ Sim Hours changed its grader on 26 Dec, from 2.1.0 to 2.2.0, and graded the olde
 2. **Look at a real run.** Start a practice run with the operator contract while `--look` runs. It saves the world's tool list and every event. We answer `ignored`, so this run earns no score.
 3. **Fill in `world.yaml`** from those files. The desk ([`desk.py`](../simhours/desk.py)) reads the companies and people itself.
 4. **Practise.** `make simhours` works on key B.
-5. **Graded.** `make simhours-graded` starts only if this version of the engine passed the release gate.
+5. **Graded.** `make simhours-graded` starts only if this version of the engine went through the release gate. If it didn't pass in full, as with ours, only the owner's written decision lets it start.
 
 Don't press **Check contract** during a run: items that name no run go to the session that started last.
 

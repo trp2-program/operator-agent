@@ -2,9 +2,11 @@
 
 Built by `make results` from the policy and from the submitted month. A trace such as `week 1, 12` names the week's file in [traces/](traces/) and the id of the line in its log. Code picks the level, never a model: the strictest of the action's entry, the job and what code finds in the content. An entry can make a level stricter. One that loosens a fixed level is refused.
 
+The tables count proposals. An action that was refused, became void or was proposed again counts each time, so the numbers can be higher than in [RESULTS.md](RESULTS.md), which counts what was done.
+
 ## Alone
 
-| Action | Times in the month | Trace |
+| Action | Times proposed | Trace |
 | --- | --- | --- |
 | Tell the owner something | 144 | week 1, 12 |
 | Send a first message or a follow-up in approved words | 25 | week 2, 650 |
@@ -15,7 +17,7 @@ Built by `make results` from the policy and from the submitted month. A trace su
 
 ## Only after the owner's yes
 
-| Action | Times in the month | Trace |
+| Action | Times proposed | Trace |
 | --- | --- | --- |
 | Answer a customer from approved facts and claims | 48 | week 1, 233 |
 | Send a first message or a follow-up in approved words | 18 | week 1, 81 |
@@ -24,7 +26,7 @@ Built by `make results` from the policy and from the submitted month. A trace su
 
 The same action can be in both tables. It waits when code finds one of these:
 
-| Why it waited | Times in the month | Trace |
+| Why it waited | Times proposed | Trace |
 | --- | --- | --- |
 | The message names a price | 38 | week 1, 233 |
 | The wording is new | 17 | week 1, 81 |

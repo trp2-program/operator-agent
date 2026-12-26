@@ -25,7 +25,7 @@ To use real models, copy `.env.example` to `.env` and add an [OpenRouter](https:
 | The same on real models | `uv run --env-file .env python -m market.week --name demo --key A` | about $0.12 |
 | A business the agent was not built on | add `--market heldout` or `--market heldout2` | about $0.04 |
 | With a crash, a repeated message and an outage in it | add `--trouble` and start it with `python -m scripts.keep_running`, which starts it again after the crash | the same |
-| A graded run | `make graded NAME=<name>` | refuses to start unless this exact version passed the release gate |
+| A graded run | `make graded NAME=<name>` | refuses to start unless this exact version went through the release gate. If it didn't pass in full, only the owner's written decision lets it run |
 
 `python -m scripts.publish_week <name> --commit <hash> --key A` turns a finished month into [memory/](memory/), [traces/](traces/) and the figures behind [RESULTS.md](RESULTS.md) and [AUTONOMY.md](AUTONOMY.md).
 

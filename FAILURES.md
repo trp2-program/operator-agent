@@ -917,7 +917,7 @@ Month `live-12` on version `73fef0c`: 28 of 30 prospects ended right, 12 calls, 
 
 **Broke:** in the eighth graded run neither Northstar's nor Finch's order went out, though both were ready to order. The agent asked them who signs off, which our records already said. Two cases were lost, and the run scored 83 after a 100 on the same market.
 **Cause:** the model that reads messages took ordinary sentences for a statement about who decides, such as "will circle back in week 3 when ready to move". That stood against the names from the CRM, so the point counted as disputed, and an order waits until it is settled. In the seventh run the same model on the same messages didn't do this.
-**Why it isn't fixed:** the reading and the rule for disputes are in the engine, which is frozen at the version that passed the release gate. No attempt was left to try a change on.
+**Why it isn't fixed:** the reading and the rule for disputes are in the engine, which is frozen at the version that went through the release gate last. No attempt was left to try a change on.
 **What limits the harm:** the agent asks once too often. It places no wrong order.
 **Next:** a sentence should count as a statement about who decides only if it names a person or says who does. The check belongs in code, beside the one that looks for the quote.
 **Also seen:** the owner refused two requests to send Finch a follow-up, both under the company's id. So the right id (F115) is needed, but it doesn't bring a yes to every request.

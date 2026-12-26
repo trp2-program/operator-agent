@@ -58,7 +58,7 @@ def autonomy(s: dict, reg: Registry, week_of: dict[int, int]) -> str:
         return f"week {week_of[line]}, {line}" if line in week_of else "none"
 
     def table(rows: dict, head: str) -> list[str]:
-        out = [row(head, "Times in the month", "Trace"), row(*["---"] * 3)]
+        out = [row(head, "Times proposed", "Trace"), row(*["---"] * 3)]
         most = sorted(rows.items(), key=lambda x: -x[1]["times"])
         return out + [row(SAYS.get(n, n), r["times"], at(r["trace"])) for n, r in most]
 
@@ -73,6 +73,10 @@ def autonomy(s: dict, reg: Registry, week_of: dict[int, int]) -> str:
         f" `{at(first)}` names the week's file in [traces/](traces/) and the id of the line in its log. Code"
         " picks the level, never a model: the strictest of the action's entry, the job and what code finds in"
         " the content. An entry can make a level stricter. One that loosens a fixed level is refused.",
+        "",
+        "The tables count proposals. An action that was refused, became void or was proposed again counts"
+        " each time, so the numbers can be higher than in [RESULTS.md](RESULTS.md), which counts what was"
+        " done.",
         "",
         "## Alone",
         "",

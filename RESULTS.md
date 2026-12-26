@@ -53,7 +53,7 @@ The owner said yes 60 times and no 6 times. Code sent 8 drafts back to be writte
 | offer | 9 | registries/products/harness-changes.yaml |
 | time | 8 | registries/products/harness-changes.yaml |
 | terms | 5 | registries/rules.yaml and the answers in memory/ |
-| none | 4 | registries/products/harness-changes.yaml |
+| none | 4 | none |
 | price,product | 2 | registries/products/harness-changes.yaml |
 | no_discount | 2 | registries/products/harness-changes.yaml |
 | change-live-time | 2 | registries/products/harness-changes.yaml |

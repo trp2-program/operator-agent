@@ -126,7 +126,8 @@ def submitted_month(s: dict | None) -> list[str]:
         " [traces/claims.jsonl](traces/claims.jsonl).",
     ]
     out += table(
-        ("Source", "Sentences", "File"), *((c["by"], c["sentences"], c["file"]) for c in s["claims"])
+        ("Source", "Sentences", "File"),
+        *((c["by"], c["sentences"], c["file"] if c["by"] != "none" else "none") for c in s["claims"]),
     )
     unbacked = (
         f"{s['claims_unbacked']} sentences went out after the check had doubted them. "

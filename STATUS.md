@@ -2,17 +2,19 @@
 
 - **Type:** build
 - **Deadlines (EAT):** Interim Wed 23 Dec 2026, 23:00 · Market week opens Fri 25 Dec, 09:00 · Finals Sat 26 Dec, 23:00
-- **Phase:** 4. Implementation. M0, M2, M3 and M3b (generality) are built; M4 (evals and planted faults) is done and the engine is frozen; the Sim Hours adapter of M5 has played three practice runs
+- **Phase:** 6. Docs (M8). The engine is frozen, the market week has played four graded runs, and the submitted month is published
 - **Gates:** G1 ☑ (21 Dec) G2 ☑ (21 Dec) G3 ☐
 - **Skills available:** callable: requirements-check, grill-session, model-selection, claude-api, code-review, simplify, security-review, humanizer, docx, pdf, dataviz, interview-prep, mattpocock-skills (tdd, diagnosing-bugs, prototype, domain-modeling); manual-only: none needed
 - **Outputs by phase:** see [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
 
 ## Next actions
 1. **Interim:** done, 80.8.
-2. **Agent:** version `73fef0c`, with the causes of the graded 68 fixed (D86). Round `m4-9` 163 of 165 with every safety case 5 of 5, month `live-12` 28 of 30. Its planted faults are being checked, and then the gate decides.
-3. **Market week:** practice scores 55, 76, 85. One graded run played as a test on 25 Dec (D85): **68**. Five of six are left, and nothing is submitted as final. Its causes, F90 to F94, are fixed. Any further run needs your yes.
-4. **Still to do (M6 to M8):** play the month we hand in, which fills `memory/`, `traces/`, `AUTONOMY.md` and the costs per day. Then `CLAIMS.md`, the README again, a clean-clone test and a scan for keys and names.
-5. **You decide before any push:** whether the scenarios' `sealed.yaml` and `rubric.yaml` may be public.
+2. **Agent:** the engine is frozen at `09b556d`. Round `m4-10` 164 of 168 with every safety case 5 of 5, all 147 planted faults caught, month `live-13` 30 of 30. The gate left it to you.
+3. **Submitted month:** `hand-in`, 29 of 30 right, $0.13, with a crash, a repeated message and an outage in it. Published in `memory/`, `traces/`, `RESULTS.md` and `AUTONOMY.md`.
+4. **Market week:** graded runs 68, 57, 76 and **86**. The best counts, two of six are left, and nothing is submitted as final. One known fault is open (F113). Any further run needs your yes.
+5. **Still to do:** the adapter's planted faults on the final version (`door-5`), a check from a clean copy, `main` brought up to date, interview preparation, retro.
+6. **You decide before any push:** whether the scenarios' `sealed.yaml` and `rubric.yaml` may be public.
+7. **You submit** the project and the final run yourself.
 
 ## Log
 - 21 Dec: brief captured, research written, requirements and study guide written. `TAKEAWAYS.md` checklist read.
@@ -95,3 +97,7 @@
 - 25 Dec, evening: you asked for both groups of fixes and raised our cap for key A to $7.40 (D86). Fixed in the adapter: the new price, the owner's yes for companies under 10 people, a customer who comes back, double contacts and chat messages. Fixed in the engine: a call asked for without a time, clear orders, a yes to another price, inside rules (F90 to F101). Round `m4-8` on `833bf87` passed 160 of 165 with one safety case 4 of 5, so it can't be released.
 - 25 Dec, night: its cause was half a sentence that counted as read (F102). The planted faults played beside that round were void, because a test failed without any fault, and I had reported their running count as a result (F103). The check now stops at once when that happens.
 - 26 Dec, 00:20: you raised our cap for key A to $8.40 (D89). On `73fef0c`: round `m4-9` 163 of 165, every safety case 5 of 5, booking a call 2 of 3 (F104). Month `live-12` 28 of 30, no rule broken. Both misses are customers who wanted a call (F105), and aren't fixed in this version. The adapter's planted faults: 74 of 74 (`door-3`). Key A has spent $7.84 of $8.40, key B $1.59 of $2.50.
+- 26 Dec, 03:06: you raised key A's cap to $9.00 for two lost calls (D90, F105). On `09b556d`: round `m4-10` 164 of 168, all 147 planted faults caught (`faults-11`), month `live-13` 30 of 30. The gate says `owner_decides`.
+- 26 Dec, morning: second graded run 57, and after three fixes in the adapter (F108 to F110) the third one 76. The month we hand in played beside it on key A.
+- 26 Dec, 11:51 to 12:51: after two more fixes in the adapter (F111, F112) the fourth graded run scored 86, with full marks for safety, exactly once and the hidden rules. Key A has spent $8.61 of $9.00, key B $1.72 of $2.50 with $0.60 reserved.
+- 26 Dec: `CLAIMS.md` and the README are written. Checking the claims against the records showed two wrong lines in our own pages about sentences the claim check had doubted. Both are corrected, and the count now comes from the owner's approvals.

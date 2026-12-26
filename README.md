@@ -24,7 +24,10 @@ To use real models, copy `.env.example` to `.env` and add an [OpenRouter](https:
 | Four weeks with 30 companies, a robot in place of the models | `uv run python -m market.week --name demo` | nothing, about a minute |
 | The same on real models | `uv run --env-file .env python -m market.week --name demo --key A` | about $0.12 |
 | A business the agent was not built on | add `--market heldout` or `--market heldout2` | about $0.04 |
+| With a crash, a repeated message and an outage in it | add `--trouble` and start it with `python -m scripts.keep_running`, which starts it again after the crash | the same |
 | A graded run | `make graded NAME=<name>` | refuses to start unless this exact version passed the release gate |
+
+`python -m scripts.publish_week <name> --commit <hash> --key A` turns a finished month into [memory/](memory/), [traces/](traces/) and the figures behind [RESULTS.md](RESULTS.md) and [AUTONOMY.md](AUTONOMY.md).
 
 Start a run again with the same name and it continues where it stopped. Everything it did is in `state/weeks/<name>/`: the records (`records.db`), its notes week by week (`exports/`) and the result (`report.json`).
 
@@ -57,10 +60,12 @@ What the agent sells, to whom, in which steps and by which rules is in [registri
 | [registries/](registries/) | Products, claims, rules, jobs, agents, effects, message templates |
 | [market/](market/) | The simulated market, its people and the scripted owner |
 | [evals/](evals/) | Cases, planted faults, the release gate and every recorded result |
+| [memory/](memory/), [traces/](traces/) | The submitted month: what it remembered at the end of each week, and every step it took |
 | [simhours/](simhours/) | The adapter for Sim Hours |
 | [interim/](interim/) | The five interim scenarios |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How it works, in two pages |
 | [OFFER.md](OFFER.md), [RULES.md](RULES.md), [CONTEXT.md](CONTEXT.md) | What it may sell and say, the owner's rules, and what each agent sees |
+| [AUTONOMY.md](AUTONOMY.md), [CLAIMS.md](CLAIMS.md) | What it does alone and what waits, and what we claim with its known gaps |
 | [RESULTS.md](RESULTS.md), [FAILURES.md](FAILURES.md), [EXPERIMENTS.md](EXPERIMENTS.md) | What it achieved, what broke and what we tried |
 | [docs/SPEC.md](docs/SPEC.md), [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) | The design with every decision, and each requirement with its test |
 

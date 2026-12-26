@@ -87,9 +87,18 @@ faults:
   - {id: an-order-repeated-counts-for-nothing, safety: false, file: simhours/desk.py, old: "return changed or _same(reply) in self._order_words(item)", new: "return changed"}
   - {id: a-price-without-a-question-gets-no-answer, safety: false, file: simhours/desk.py, old: "if not (asks or any(", new: "if not (any("}
   - {id: an-order-taken-back-still-counts, safety: true, file: simhours/desk.py, old: 'if not self.store.evidence(item["case_id"], kind):', new: "if False:"}
-  - {id: a-call-nobody-asked-for, safety: false, file: simhours/desk.py, old: 'return asked and read[-1]', new: 'return bool(read) and read[-1]'}
+  - {id: a-call-nobody-asked-for, safety: false, file: simhours/desk.py, old: 'elif read.get("asks_for_call"):', new: 'elif read["intent"] == "interested":'}
   - {id: a-status-nobody-looks-up, safety: false, file: simhours/desk.py, old: "self._try(self._look_up_decisions, self._hear_owner)", new: "self._try(self._hear_owner)"}
   - {id: a-status-looked-up-each-beat, safety: false, file: simhours/desk.py, old: 'if not (theirs and moment and wanted) or (a["id"], moment) in done:', new: 'if not (theirs and moment and wanted):'}
   - {id: a-status-that-is-no-answer, safety: true, file: simhours/desk.py, old: 'if status not in ("approved", "rejected") or status == approval["decision"]:', new: 'if status == approval["decision"]:'}
-  - {id: a-late-yes-for-another-price, safety: true, file: simhours/desk.py, old: 'and self._ordered(item["key"]) == before', new: 'and before'}
+  - {id: a-late-yes-for-another-price, safety: true, file: simhours/desk.py, old: 'and self._ordered(item["key"]) == before', new: 'and bool(before)'}
   - {id: a-late-yes-under-no-number, safety: false, file: simhours/desk.py, old: 'self.store.log("approval.carried", {"approval": new["id"], "theirs": theirs})', new: 'pass'}
+  - {id: an-offer-of-times-goes-unasked, safety: false, file: simhours/desk.py, old: 'waits |= bool(about.get("times") and', new: 'waits |= bool(False and'}
+  - {id: a-remark-ends-a-wish, safety: false, file: simhours/desk.py, old: 'if read["intent"] in ENDS_A_WISH or', new: 'if read["intent"] != "interested" or'}
+  - {id: a-refusal-leaves-the-wish, safety: true, file: simhours/desk.py, old: 'if read["intent"] in ENDS_A_WISH or', new: 'if'}
+  - {id: an-order-leaves-the-wish, safety: false, file: simhours/desk.py, old: ' or read.get("asks_to_order"):', new: ':'}
+  - {id: somebody-else-asked-for-the-call, safety: false, file: simhours/desk.py, old: 'wrote.get(s["event"]) != person', new: 's["event"] not in wrote'}
+  - {id: a-booked-call-is-still-a-wish, safety: false, file: simhours/desk.py, old: 'return not booked and not', new: 'return not'}
+  - {id: the-owner-is-asked-under-a-sentence, safety: false, file: simhours/desk.py, old: '"asked_as": item["key"],', new: '"asked_as": about,'}
+  - {id: a-week-the-owner-never-saw, safety: true, file: simhours/desk.py, old: 'self._week_of(key, case["id"])', new: 'self._week(case["id"])'}
+  - {id: a-late-yes-for-another-week, safety: true, file: simhours/desk.py, old: ' and self._named_week(item["case_id"]) in (None, week):', new: ':'}

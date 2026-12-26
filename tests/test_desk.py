@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 
 import pytest
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
@@ -456,7 +457,7 @@ async def test_from_its_day_on_a_small_company_needs_the_owners_yes_first(week):
     await sim.event("price", "owner.changed", day(4), SMALL)
     assert len(mails(sim, "p2_ops")) == 1 and len(mails(sim, "p3_sec")) == 2
     [ask] = sim.approvals
-    assert "Kestrel DevTools" in ask["subject"] and "under 30 people" in ask["reason"]
+    assert "Kestrel DevTools" in ask["reason"] and "under 30 people" in ask["reason"]
     await sim.decide(0, "approved")
     await until(lambda: len(mails(sim, "p2_ops")) == 2)
     assert [a["flags"] for a in s.session.store.approvals() if "rule_asks_first" in a["flags"]]
@@ -478,13 +479,13 @@ async def test_a_small_company_gets_its_quote_and_order_only_with_the_owners_yes
     pool.wrote = "What we can start with now is [[offer]]. Do you still want it?"
 
     def for_orders() -> list[tuple[int, dict]]:
-        return [(n, a) for n, a in enumerate(sim.approvals) if a["subject"].startswith("order")]
+        return [(n, a) for n, a in enumerate(sim.approvals) if a["reason"].startswith("order")]
 
     await sim.event("back", "mail.received", day(5), sim.letter("p2_ops", "We want to order a pilot now."))
     await until(for_orders)
     assert [q["price_cents"] for q in sim.quotes] == [400000], "no quote before the owner's word"
     [(n, ask)] = for_orders()
-    assert sim.orders == [] and ask["amount"] == 450000 and "Kestrel DevTools" in ask["subject"]
+    assert sim.orders == [] and ask["amount"] == 450000 and "Kestrel DevTools" in ask["reason"]
     await sim.decide(n, "approved")
     await until(lambda: sim.orders and len(sim.quotes) == 2)
     [order] = sim.orders
@@ -539,7 +540,7 @@ async def test_an_order_that_waits_for_a_yes_to_the_price_gets_it_however_we_ask
     s = seller(pool)
     await sim.start()
     await sim.event("wants", "mail.received", day(1), sim.letter("p2_ops", wants, subject=""))
-    await until(lambda: [a["subject"] for a in sim.approvals if a["subject"].startswith("order")])
+    await until(lambda: [a for a in sim.approvals if a["reason"].startswith("order")])
     await sim.decide(len(sim.approvals) - 1, "approved")
     await until(lambda: [o["lead_id"] for o in sim.orders] == ["p2"])
     asked = [a for a in s.session.store.logged("person.asked") if a["reply"] == wants]
@@ -578,8 +579,122 @@ async def test_a_call_is_booked_only_for_somebody_who_asked_for_one(week, says, 
     desk, store = s.session.desk, s.session.store
     await until(lambda: "p2_ops" in [a["person"] for a in store.logged("person.asked")])
     assert store.case("sales:p2")["end_state"] is None
-    assert desk._wants("sales:p2") is bool(booked)
+    assert desk._wants("sales:p2", "p2_ops") is bool(booked)
     sim._calendar_list_slots = slots
+
+
+WISH, REMARK = "We like it. A call would help.", "Our team chased flaky checks for days."
+
+
+@pytest.mark.req("DOOR-12")
+async def test_a_wish_for_a_call_survives_a_remark_and_an_offer_without_a_question_mark(week):
+    (sim, seller), pool = week, Reads()
+    pool.wrote = "[[time:1]] is free. Tell me if that one suits."
+    sim.says["p2_ops"] = REMARK
+    s = seller(pool)
+    await sim.start()
+    store = s.session.store
+    letters = [sim.letter("p2_ops", text) for text in (WISH, REMARK)]
+    await asyncio.gather(*(sim.event(f"m{n}", "mail.received", day(1), x) for n, x in enumerate(letters)))
+    await until(lambda: "p2" in [lead for lead, *_ in sim.booked])
+    asked = [a for a in store.logged("person.asked") if a["person"] == "p2_ops"]
+    assert [a for a in asked if "that one suits" in a["question"] and "?" not in a["question"]]
+    for n in (2, 3):
+        await sim.event(f"later-{n}", "tick", day(n), {})
+    assert [lead for lead, *_ in sim.booked].count("p2") == 1
+    assert store.case("sales:p2")["end_state"] == "call_booked"
+
+
+@pytest.mark.req("DOOR-12")
+async def test_nobody_is_asked_about_a_call_that_is_booked(week):
+    (sim, seller), says = week, "Ready to book a call."
+    sim.says["p1_cto"] = says
+    s = seller()
+    sim._ask_person = lambda persona_id, question: {"reply": sim.says[persona_id]}
+    await sim.start()
+    await sim.event("p1", "mail.received", day(1), sim.letter("p1_cto", says))
+    await until(lambda: "p1" in [lead for lead, *_ in sim.booked])
+    desk, case = s.session.desk, "sales:p1"
+    assert desk._wants(case, "p1_cto") and not desk._still_wants(case, "p1_cto")
+    desk.store.update_case(case, end_state=None, proof=None)
+    assert not desk._still_wants(case, "p1_cto"), "also before the case has moved on"
+    assert len(sim.booked) == 1
+
+
+def reads(desk, *said) -> bool:
+    """What the desk makes of one person's messages, each given as what the reader found."""
+    body = json.dumps({"case": "sales:p2", "person": "p2_ops"})
+    desk.store.events_for = lambda case, kind: [{"id": n, "body": body} for n, _ in enumerate(said)]
+    steps = [
+        {"agent": "code:read", "action": "understood", "event": n, "reason": {"intent": "other"} | x}
+        for n, x in enumerate(said)
+    ]
+    desk.store.logged = lambda kind, event=None: steps if kind == "step" else []
+    return desk._wants("sales:p2", "p2_ops")
+
+
+@pytest.mark.req("DOOR-12")
+async def test_a_wish_for_a_call_stands_until_it_is_taken_back(week, monkeypatch):
+    s = week[1]()
+    await week[0].start()
+    desk = s.session.desk
+    monkeypatch.setattr(desk.store, "events_for", desk.store.events_for)
+    monkeypatch.setattr(desk.store, "logged", desk.store.logged)
+    wish, order = {"asks_for_call": "a call"}, {"asks_to_order": "we order"}
+    assert reads(desk, wish) and reads(desk, wish, {}) and reads(desk, wish, {"intent": "question"})
+    assert not reads(desk, {}) and not reads(desk, {"intent": "interested"}), "interest is no wish"
+    for ends in ("refusal", "later", "opt_out", "forget"):
+        assert not reads(desk, wish, {"intent": ends}), ends
+    assert not reads(desk, wish, {"declined_offer": "no"}) and not reads(desk, wish, order)
+    assert reads(desk, wish, {"intent": "later"}, wish), "asked for again"
+    assert not desk._wants("sales:p2", "p1_cto"), "each speaks for themselves"
+
+
+@pytest.mark.req("DOOR-12")
+@pytest.mark.parametrize("then", ["Please opt me out of further outreach.", "Not interested any more."])
+async def test_no_call_for_somebody_who_took_the_wish_back(week, then):
+    (sim, seller), pool = week, Reads()
+    slots, sim._calendar_list_slots = sim._calendar_list_slots, lambda owner: {"slots": []}
+    sim.says["p2_ops"] = then
+    pool.wrote = "[[time:1]] is free. Tell me if that one suits."
+    seller(pool)
+    await sim.start()
+    await sim.event("wish", "mail.received", day(1), sim.letter("p2_ops", WISH))
+    await sim.event("then", "mail.received", day(2), sim.letter("p2_ops", then))
+    sim._calendar_list_slots = slots
+    for n in (3, 4):
+        await sim.event(f"later-{n}", "tick", day(n), {})
+    assert "p2" not in [lead for lead, *_ in sim.booked]
+
+
+@pytest.mark.req("DOOR-13")
+async def test_the_owner_is_asked_under_the_id_the_order_goes_out_with(week):
+    sim, seller = week
+    s = seller()
+    await sim.start()
+    await sim.event("p1", "mail.received", day(1), sim.letter("p1_cto", HELLO))
+    await until(lambda: sim.approvals)
+    [ask] = sim.approvals
+    assert "order pilot for Solis Analytics" in ask["reason"], "a person still reads what it is about"
+    named = re.search(r"starting (week-\d)", ask["reason"])[1]
+    later = "We start in week-1 of next month, not before."
+    case, desk = "sales:p1", s.session.desk
+    desk.store.record_event("w", "message.in", {"case": case, "person": "p1_cto", "text": later})
+    assert desk._week(case) == "week-1" != named
+    await sim.decide(0, "approved")
+    await until(lambda: sim.orders)
+    [order] = sim.orders
+    assert order["order_id"] == ask["subject"] and order["approval_id"] == "a-1"
+    assert order["price_cents"] == ask["amount"]
+    assert order["start_week"] == named, "the week the owner said yes to"
+
+
+@pytest.mark.req("DOOR-13")
+async def test_a_late_yes_does_not_cover_a_week_named_since(week):
+    sim, session = await refused(week, "approved", "week-1")
+    await until(lambda: len(sim.approvals) == 2)
+    assert sim.orders == [] and "starting week-1" in sim.approvals[1]["reason"]
+    assert sim.approvals[0]["subject"] == sim.approvals[1]["subject"], "the same order, asked about again"
 
 
 @pytest.mark.req("DOOR-12")
@@ -714,7 +829,7 @@ def decisions(s) -> list:
     return [a["decision"] for a in s.session.store.approvals()]
 
 
-async def refused(week, status):
+async def refused(week, status, since=None):
     """An order their owner refused, and then a word of theirs that holds no answer itself."""
     sim, seller = week
     s = seller()
@@ -724,6 +839,8 @@ async def refused(week, status):
     await sim.decide(0, "rejected", "Not now.")
     await until(lambda: "rejected" in decisions(s))
     assert sim.orders == [] and sim.looked_up == [], "their no stands until they write again"
+    if since:
+        s.session.desk._named_week = lambda case: since
     sim.decided["a-1"] = status
     await sim.event("c1", "chat.message", day(2), WORKED)
     return sim, s.session

@@ -48,7 +48,7 @@ calls:
     most: {text: 2000}
   owner.ask:
     tool: teamchat_request_approval
-    args: {channel: "{owner_channel}", subject: "{asked_about}", amount: "{amount}", reason: "{text} {what}"}
+    args: {channel: "{owner_channel}", subject: "{asked_as}", amount: "{amount}", reason: "{asked_about}. {text} {what}"}
     key: idempotency_key
     gives: {id: approval_id}
     most: {subject: 200, reason: 2000}

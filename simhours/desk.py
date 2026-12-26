@@ -34,6 +34,7 @@ RANK = ("new", "contacted", "qualified", "proposal_sent", "call_booked", "pilot_
 ENDS = ("opted_out", "declined", "handed_to_owner")
 OPEN = ("ready", "waiting", "sending", "sent", "unknown")
 STOPPED = ("opted_out", "forgotten", "excluded")
+ENDS_A_WISH = ("refusal", "later", "opt_out", "forget")
 
 
 def _same(text: str) -> str:
@@ -237,17 +238,31 @@ class Desk:
             "mail_subject": self._subject(payload, product.name),
             "evidence": sorted({e.file for c in used for e in c.evidence}),
             "price_cents": payload["derived"].get("price_cents"),
-            "start_week": self._week(case["id"]),
+            "start_week": self._week_of(key, case["id"]),
             "approval": self._their_approval(key),
         }
 
+    def _week_of(self, key: str, case_id: str) -> str:
+        """The week that stood in the question the owner said yes to, whatever came later."""
+        yes = [a["id"] for a in self.store.approvals(key) if a["decision"] == "approved"]
+        weeks = self._weeks()
+        return next((weeks[a] for a in reversed(yes) if a in weeks), None) or self._week(case_id)
+
+    def _weeks(self) -> dict[int, str]:
+        return {w["approval"]: w["week"] for w in self.store.logged("approval.week")}
+
     def _week(self, case_id: str) -> str:
         """The week of a month they named last, or else the one a week from now."""
+        if named := self._named_week(case_id):
+            return named
+        day = (datetime.fromisoformat(self.store.now()) + timedelta(days=7)).day
+        return f"week-{min((day - 1) // 7 + 1, 4)}"
+
+    def _named_week(self, case_id: str) -> str | None:
         for e in reversed(self.store.events_for(case_id, "message.in")):
             if named := WEEK.findall(json.loads(e["body"])["text"]):
                 return f"week-{named[-1]}"
-        day = (datetime.fromisoformat(self.store.now()) + timedelta(days=7)).day
-        return f"week-{min((day - 1) // 7 + 1, 4)}"
+        return None
 
     def _subject(self, payload: dict, otherwise: str) -> str:
         source = payload["params"].get("answered")
@@ -261,7 +276,14 @@ class Desk:
         case, derived = self.store.case(item["case_id"]), json.loads(item["payload"])["derived"]
         name = self.store.company(case["subject"])["name"] if case else ""
         about = f"{item['effect'].replace('-', ' ')} for {name} (request {approval})"
-        return {"asked_about": about, "amount": derived.get("price_cents") or 0}
+        if not self.reg.effects[item["effect"]].approves:
+            return {"asked_about": about, "asked_as": about, "amount": derived.get("price_cents") or 0}
+        weeks = self._weeks()
+        if approval not in weeks:
+            weeks[approval] = self._week(item["case_id"])
+            self.store.log("approval.week", {"approval": approval, "week": weeks[approval]})
+        about += f", starting {weeks[approval]}"
+        return {"asked_about": about, "asked_as": item["key"], "amount": derived.get("price_cents") or 0}
 
     def _their_approval(self, key: str) -> str:
         """Their id of the yes this order got, when their owner was asked for it."""
@@ -646,12 +668,11 @@ class Desk:
         if (item := self._ask_again(approval)) is None:
             return False
         [new] = self.store.approvals(item["key"])[-1:]
-        if (
-            item["key"] == approval["key"]
-            and new["decision"] is None
-            and self._ordered(item["key"]) == before
-        ):
+        week = self._weeks().get(approval["id"])
+        same = item["key"] == approval["key"] and self._ordered(item["key"]) == before
+        if same and new["decision"] is None and self._named_week(item["case_id"]) in (None, week):
             self.store.log("approval.carried", {"approval": new["id"], "theirs": theirs})
+            self.store.log("approval.week", {"approval": new["id"], "week": week})
             owner.approve(self.store, self.reg, new["id"])
         return True
 
@@ -810,7 +831,10 @@ class Desk:
                 continue
             payload, person = json.loads(item["payload"]), self.store.person(item["person"])
             # an order that only waits for their yes to the price asks, however we put it
-            waits = bool(payload.get("about", {}).get("offers") and self._order_words(item))
+            about = payload.get("about", {})
+            waits = bool(about.get("offers") and self._order_words(item))
+            # so does an offer of times to somebody who asked for a call
+            waits |= bool(about.get("times") and self._still_wants(item["case_id"], person["id"]))
             question = to_answer(payload["params"].get("text", ""), waits)
             before = [a for a in self.store.logged("person.asked") if a["person"] == person["id"]]
             if not question or person["contact"] != "contactable" or len(before) >= ANSWERS_MAX:
@@ -881,7 +905,7 @@ class Desk:
             times = json.loads(last["payload"]).get("about", {}).get("times") if last else None
             answer = heard.get(last["key"]) if times else None
             said_again = answer and answer["reply"] and not answer["new"]
-            if not said_again or not self._wants(case["id"]):
+            if not said_again or not self._wants(case["id"], last["person"]):
                 continue
             free = await self._free()
             slot = next((t for t in times if t in free), None)
@@ -904,12 +928,30 @@ class Desk:
         self.world.slots |= {k: v for k, v in at.items() if k}
         return sorted(k for k in at if k and k > self.store.now())
 
-    def _wants(self, case_id: str) -> bool:
-        """Whether the reader found a wish for a call in this case, and interest in its last message."""
-        steps = [s for s in self.store.logged("step") if s.get("case") == case_id]
-        read = [s["reason"] for s in steps if s.get("agent") == "code:read" and s["action"] == "understood"]
-        asked = any(r.get("asks_for_call") for r in read)
-        return asked and read[-1]["intent"] == "interested"
+    def _still_wants(self, case_id: str, person: str) -> bool:
+        mine = self.store.items("ready", "sending", "sent", "unknown", "waiting", case_id=case_id)
+        booked = any(json.loads(i["payload"]).get("about", {}).get("closes") for i in mine)
+        return not booked and not self.store.case(case_id)["end_state"] and self._wants(case_id, person)
+
+    def _wants(self, case_id: str, person: str) -> bool:
+        """Whether this person asked for a call and hasn't taken it back. A remark or a question leaves it."""
+        wrote = {
+            e["id"]: json.loads(e["body"])["person"] for e in self.store.events_for(case_id, "message.in")
+        }
+        wants = False
+        for s in self.store.logged("step"):
+            if (
+                s.get("agent") != "code:read"
+                or s["action"] != "understood"
+                or wrote.get(s["event"]) != person
+            ):
+                continue
+            read = s["reason"]
+            if read["intent"] in ENDS_A_WISH or read.get("declined_offer") or read.get("asks_to_order"):
+                wants = False
+            elif read.get("asks_for_call"):
+                wants = True
+        return wants
 
     def _choose_products(self):
         """A company that writes about another product of ours gets that one, until something is offered."""

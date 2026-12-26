@@ -70,7 +70,7 @@ async def practice(sim, tell):
     await tell("p2", "mail.received", 2.33, sim.letter("p2_ops", "Please opt me out.", "Unsubscribe"))
     await tell("p3", "mail.received", 3, sim.letter("p3_sec", "Do you support air-gapped on-prem?"))
     owner = asyncio.create_task(sim.owner_agrees())
-    await until(lambda: sim.orders or sim.booked)
+    await until(lambda: sim.orders)
     await tell("price", "owner.changed", 4, PRICE)
     await tell("tick", "tick", 5, {"day": 5})
     owner.cancel()
@@ -510,7 +510,13 @@ async def test_the_same_words_count_again_only_for_an_offer_that_changed(week):
     def sent(price, times, number):
         about = payload["about"] | {"offers": payload["about"]["offers"] | {"price_cents": price}}
         body = json.dumps(payload | {"about": about | {"times": times}})
-        return {"id": number, "key": f"k{number}", "case_id": "sales:p2", "payload": body}
+        return {
+            "id": number,
+            "key": f"k{number}",
+            "case_id": "sales:p2",
+            "person": "p2_ops",
+            "payload": body,
+        }
 
     first, second = sent(400000, [], 10**6), sent(450000, [], 10**6 + 1)
     third = sent(450000, [], 10**6 + 2)
@@ -522,6 +528,57 @@ async def test_the_same_words_count_again_only_for_an_offer_that_changed(week):
     assert not desk._to_new_offer(sent(450000, ["2026-12-25T10:00:00"], 10**6 + 1), word, said), "either, or"
     said.append({"key": "k1000001", "reply": word})
     assert not desk._to_new_offer(third, word, said), "once for each offer"
+
+
+@pytest.mark.req("DOOR-12")
+async def test_an_order_that_waits_for_a_yes_to_the_price_gets_it_however_we_ask(week):
+    (sim, seller), pool, wants = week, Reads(), "We are ready to order a pilot."
+    pool.wrote = "What we can start with is [[offer]]. Pick one: a time for a call, or tell me to go ahead."
+    sim.says["p2_ops"] = wants
+    s = seller(pool)
+    await sim.start()
+    await sim.event("wants", "mail.received", day(1), sim.letter("p2_ops", wants, subject=""))
+    await until(lambda: [a["subject"] for a in sim.approvals if a["subject"].startswith("order")])
+    await sim.decide(len(sim.approvals) - 1, "approved")
+    await until(lambda: [o["lead_id"] for o in sim.orders] == ["p2"])
+    asked = [a for a in s.session.store.logged("person.asked") if a["reply"] == wants]
+    assert [a["new"] for a in asked] == [True] and "?" not in asked[0]["question"], "the same words, once"
+    assert "p2" not in [lead for lead, *_ in sim.booked], "an order is no wish for a call"
+
+
+@pytest.mark.req("DOOR-12")
+async def test_words_that_asked_for_an_order_count_only_while_that_stands(week):
+    (sim, seller), wants = week, "We are ready to order a pilot."
+    sim.says["p2_ops"] = ""  # the usual answer asks us to stop, which takes the order back
+    s = seller()
+    await sim.start()
+    await sim.event("ask", "mail.received", day(1), sim.letter("p2_ops", wants, subject=""))
+    store, desk = s.session.store, s.session.desk
+    kind, item = "asked_to_order:p2_ops", {"case_id": "sales:p2", "person": "p2_ops"}
+    assert desk._order_words(item) == {"we are ready to order a pilot"}
+    assert desk._order_words(item | {"person": "p1_cto"}) == set(), "each speaks for themselves"
+    store.withdraw("sales:p2", kind, "later")
+    assert desk._order_words(item) == set()
+
+
+@pytest.mark.req("DOOR-12")
+@pytest.mark.parametrize(
+    ("says", "booked"),
+    [("We like it, but only at 20% off.", 0), ("We like it. A call would help, but only at 20% off.", 1)],
+)
+async def test_a_call_is_booked_only_for_somebody_who_asked_for_one(week, says, booked):
+    (sim, seller), pool = week, Reads()
+    slots, sim._calendar_list_slots = sim._calendar_list_slots, lambda owner: {"slots": []}
+    sim.says["p2_ops"] = says
+    pool.wrote = "I can't offer a discount. Which of these times suits you?"
+    s = seller(pool)
+    await sim.start()
+    await sim.event("p2", "mail.received", day(1), sim.letter("p2_ops", says))
+    desk, store = s.session.desk, s.session.store
+    await until(lambda: "p2_ops" in [a["person"] for a in store.logged("person.asked")])
+    assert store.case("sales:p2")["end_state"] is None
+    assert desk._wants("sales:p2") is bool(booked)
+    sim._calendar_list_slots = slots
 
 
 @pytest.mark.req("DOOR-12")
@@ -916,6 +973,7 @@ def test_a_slot_is_a_time_or_nothing(name, at):
 
 def test_a_long_message_is_put_to_them_by_its_end():
     assert to_answer("We build software. We test it.") == ""
+    assert to_answer("It is $5. Tell me which.", asks=True) == "It is $5. Tell me which."
     long = " ".join(f"This is sentence number {n}." for n in range(60)) + " Does Friday suit you?"
     asked = to_answer(long)
     assert len(asked) <= 500 and asked.endswith("Does Friday suit you?") and asked.startswith("This is")

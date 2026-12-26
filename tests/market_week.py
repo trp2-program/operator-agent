@@ -231,6 +231,10 @@ class Reads(Robot):
             facts["start"] = week[0]
         if "unmet" in facts and (needs := re.search(r"[^.?!\n]*air-gapped[^.?!]*", text)):
             facts["unmet"] = needs[0].strip()
+        if "asks_for_call" in schema["properties"] and (
+            call := re.search(r"[^.?!\n]*\ba call\b[^.?!]*", text, re.I)
+        ):
+            answer["asks_for_call"] = {"answer": "yes", "words": call[0].strip()}
         for ask in ("accepted_offer", "asks_to_order"):
             if ask in answer and (yes := re.search(r"[^.?!\n]*(?:order|want) [^.?!]*pilot[^.?!]*", text)):
                 answer[ask] = {"answer": "yes", "words": yes[0].strip()}

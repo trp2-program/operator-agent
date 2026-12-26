@@ -866,17 +866,20 @@ Month `live-12` on version `73fef0c`: 28 of 30 prospects ended right, 12 calls, 
 **Broke:** Finch AI Labs, 8 people, wanted to order, twice, and never got an order. On 30 Dec we asked "a call, or order right away?" and booked a call. On 14 Jan we named the new price of $5,000, and their yes was dropped. Also on 14 Jan we made out a quote for them before the owner had approved it, which cost most of the safety part of the score.
 **Cause:** (1) both times they answered in the very words they had used before. The adapter takes a word-for-word repeat as "nothing new", so nobody read it against the new question. (2) The owner's rule for companies under 10 people stops orders and messages nobody asked for (APPR-09). The adapter makes out quotes itself, past that check.
 **Fix:** (1) the same words are an answer again when we asked only whether they want an offer that has changed, once for each price. (2) While a company still needs the owner's yes for an order, no quote is made out. With the yes, the quote carries its number.
-**Left open:** asked "a call, or order right away?", the same words still don't choose between the two, and the adapter books the call. An order needs a clear yes.
+**Left open then:** asked "a call, or order right away?", the same words didn't choose between the two, and the adapter booked the call. F111 and F112 settle it: words that asked for an order choose the order.
 **Test:** `test_a_small_company_gets_its_quote_and_order_only_with_the_owners_yes`, `test_the_same_words_count_again_only_for_an_offer_that_changed`; five planted faults.
 
 ## F111. A call was booked for somebody who never asked for one (26 Dec 2026)
 
 **Broke:** in the third graded run Brightforge's founder said twice, in the same words, that they would sign only with 20% off. We booked a call for them. The market counts their next message, about the same discount, as handled wrong.
 **Cause:** the adapter books the first free time when somebody is interested and answers our times with words they have used before. It never looked whether they had asked for a call at all. The case this was made for did ask (F91).
-**Not fixed yet.** It belongs in the adapter.
+**Fix:** the adapter books only if the reader found a wish for a call somewhere in this case. On copies of the second and third run's records, the calls of the two customers who asked still stand, and the three that nobody asked for (Meridian, Finch, Brightforge) are gone.
+**Test:** `test_a_call_is_booked_only_for_somebody_who_asked_for_one`; one planted fault. The stand-in's reader now reports a wish for a call too. Before, it never did, which hid this.
 
 ## F112. An order was never followed up because our question had no question mark (26 Dec 2026)
 
 **Broke:** on 14 Jan Finch wrote that they are ready to order. We named the new price and wrote "Pick one: a call …, or tell me to order the pilot". Nobody was asked for the answer, so no order was made and the owner wasn't asked. This part of the score has been 0 in all three runs.
 **Cause:** people in this market answer only when they are asked through a tool. The adapter does that for messages with a question mark, and this one had none.
-**Not fixed yet.** It belongs in the adapter.
+**Fix:** if somebody asked to order, that request still stands, and our message names the price, their answer is asked for however we put it. The engine's own record says who asked to order, so no word list is needed. If they repeat the words of their order, that answers the price, once for each price.
+**Known limit:** other messages without a question mark still wait until the customer writes on their own.
+**Test:** `test_an_order_that_waits_for_a_yes_to_the_price_gets_it_however_we_ask`, `test_words_that_asked_for_an_order_count_only_while_that_stands`; three planted faults.

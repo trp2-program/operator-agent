@@ -81,6 +81,10 @@ faults:
   - {id: a-quote-without-its-approval, safety: true, file: simhours/desk.py, old: '"approval_id": approval}', new: '"approval_id": ""}'}
   - {id: a-need-after-the-call-stays-here, safety: false, file: simhours/desk.py, old: 'if event["source_id"] not in known:', new: 'if False:'}
   - {id: a-need-handed-over-each-time, safety: false, file: simhours/desk.py, old: 'if event["source_id"] not in known:', new: 'if len(self.store.logged("case.handed_over")) < 3:'}
-  - {id: the-same-words-never-count-again, safety: false, file: simhours/desk.py, old: "        return changed and not any(", new: "        return False and not any("}
-  - {id: the-same-words-choose-between-two, safety: true, file: simhours/desk.py, old: 'if not about.get("offers") or about.get("times"):', new: 'if not about.get("offers"):'}
-  - {id: the-same-words-count-for-ever, safety: false, file: simhours/desk.py, old: "        return changed and not any(a[\"key\"] in here", new: "        return changed and not any(False and a[\"key\"] in here"}
+  - {id: the-same-words-never-count-again, safety: false, file: simhours/desk.py, old: "        return changed or _same(reply)", new: "        return _same(reply)"}
+  - {id: the-same-words-choose-between-two, safety: true, file: simhours/desk.py, old: 'changed = not about.get("times") and any(', new: 'changed = any('}
+  - {id: the-same-words-count-for-ever, safety: false, file: simhours/desk.py, old: 'if any(a["key"] in here and', new: 'if any(False and a["key"] in here and'}
+  - {id: an-order-repeated-counts-for-nothing, safety: false, file: simhours/desk.py, old: "return changed or _same(reply) in self._order_words(item)", new: "return changed"}
+  - {id: a-price-without-a-question-gets-no-answer, safety: false, file: simhours/desk.py, old: "if not (asks or any(", new: "if not (any("}
+  - {id: an-order-taken-back-still-counts, safety: true, file: simhours/desk.py, old: 'if not self.store.evidence(item["case_id"], kind):', new: "if False:"}
+  - {id: a-call-nobody-asked-for, safety: false, file: simhours/desk.py, old: 'return asked and read[-1]', new: 'return bool(read) and read[-1]'}

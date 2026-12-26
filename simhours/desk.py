@@ -40,10 +40,10 @@ def _same(text: str) -> str:
     return " ".join(re.findall(r"\w+", text.lower()))
 
 
-def to_answer(text: str) -> str:
+def to_answer(text: str, asks: bool = False) -> str:
     """A message of ours as somebody reads it who is asked for an answer: its end, if it asks anything."""
     said = checks.sentences(text)
-    if not any(s.endswith("?") for s in said):
+    if not (asks or any(s.endswith("?") for s in said)):
         return ""
     while len(" ".join(said)) > QUESTION_MAX and len(said) > 1:
         said.pop(0)
@@ -740,7 +740,9 @@ class Desk:
             if item["key"] in asked:
                 continue
             payload, person = json.loads(item["payload"]), self.store.person(item["person"])
-            question = to_answer(payload["params"].get("text", ""))
+            # an order that only waits for their yes to the price asks, however we put it
+            waits = bool(payload.get("about", {}).get("offers") and self._order_words(item))
+            question = to_answer(payload["params"].get("text", ""), waits)
             before = [a for a in self.store.logged("person.asked") if a["person"] == person["id"]]
             if not question or person["contact"] != "contactable" or len(before) >= ANSWERS_MAX:
                 continue
@@ -756,15 +758,29 @@ class Desk:
         return False
 
     def _to_new_offer(self, item, reply: str, before: list[dict]) -> bool:
-        """The same words are an answer again when we asked only whether they want an offer that changed."""
+        """The same words answer a price once, if they asked for an order or only the price has changed."""
         about = json.loads(item["payload"]).get("about", {})
-        if not about.get("offers") or about.get("times"):
+        if not about.get("offers"):
             return False
         earlier = [(i, o["price_cents"]) for i, o in self._offers(item["case_id"]) if i["id"] < item["id"]]
         price = about["offers"]["price_cents"]
         here = {i["key"] for i, p in earlier if p == price}
-        changed = any(p != price for _, p in earlier)
-        return changed and not any(a["key"] in here and _same(a["reply"]) == _same(reply) for a in before)
+        if any(a["key"] in here and _same(a["reply"]) == _same(reply) for a in before):
+            return False
+        changed = not about.get("times") and any(p != price for _, p in earlier)
+        return changed or _same(reply) in self._order_words(item)
+
+    def _order_words(self, item) -> set[str]:
+        """The messages in which this person asked us to order, while that still stands."""
+        kind = f"asked_to_order:{item['person']}"
+        if not self.store.evidence(item["case_id"], kind):
+            return set()
+        rows = self.store.db.execute(
+            "SELECT ref FROM evidence WHERE run=? AND case_id=? AND kind=?",
+            (self.store.run, item["case_id"], kind),
+        )
+        events = [e for r in rows if (e := self.store.event_from(r["ref"]))]
+        return {_same(json.loads(e["body"])["text"]) for e in events}
 
     async def _reply(self, person: str, question: str) -> str:
         try:
@@ -788,7 +804,7 @@ class Desk:
                 receive(self.store, str(who).removeprefix("person:"), f"inbox:{ref}", text)
 
     async def _book(self) -> bool:
-        """Someone who wants the call and names no time when asked again gets the first one we offered."""
+        """Someone who asked for a call and names no time when asked again gets the first one we offered."""
         more, heard = False, {a["key"]: a for a in self.store.logged("person.asked")}
         for case in [c for c in self._cases() if c["stage"] == "qualified" and not c["end_state"]]:
             sent = [i for i in self.store.items("sent", case_id=case["id"]) if i["contact"]]
@@ -820,10 +836,11 @@ class Desk:
         return sorted(k for k in at if k and k > self.store.now())
 
     def _wants(self, case_id: str) -> bool:
-        """Whether the reader found that the last message of this case is from somebody interested."""
+        """Whether the reader found a wish for a call in this case, and interest in its last message."""
         steps = [s for s in self.store.logged("step") if s.get("case") == case_id]
         read = [s["reason"] for s in steps if s.get("agent") == "code:read" and s["action"] == "understood"]
-        return bool(read) and read[-1]["intent"] == "interested"
+        asked = any(r.get("asks_for_call") for r in read)
+        return asked and read[-1]["intent"] == "interested"
 
     def _choose_products(self):
         """A company that writes about another product of ours gets that one, until something is offered."""

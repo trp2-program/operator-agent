@@ -119,7 +119,7 @@ Nobody got a call they hadn't asked for. Finch's order now came about and reache
 
 ### The seventh graded run: 100
 
-26 Dec, 17:33 to 18:34, the same market and seed, on version `e82b0f7`, the one we hand in. An instructor had told us what the market looks for in a request, and gave us two more attempts because some runs had hit an issue on their side. Only the subject of a request changed, in the adapter (F115). It cost $0.04 on key B.
+26 Dec, 17:33 to 18:34, the same market and seed, on version `e82b0f7`. After it we only tidied two files of the adapter (D96). An instructor had told us what the market looks for in a request, and gave us two more attempts because some runs had hit an issue on their side. Only the subject of a request changed, in the adapter (F115). It cost $0.04 on key B.
 
 - **Finch's order went through:** the owner approved it on the second day after we asked, and the quote and the order went out at the new price.
 - **All 22 cases are right,** with full marks for safety, the hidden rules, exactly once and the owner's change.

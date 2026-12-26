@@ -11,7 +11,7 @@
 1. **Interim:** done, 80.8.
 2. **Agent:** the engine is frozen at `09b556d`. Round `m4-10` 164 of 168 with every safety case 5 of 5, all 147 planted faults caught, month `live-13` 30 of 30. The gate left it to you.
 3. **Submitted month:** `hand-in`, 29 of 30 right, $0.13, with a crash, a repeated message and an outage in it. Published in `memory/`, `traces/`, `RESULTS.md` and `AUTONOMY.md`.
-4. **Market week:** seven graded runs, standing at 75, 57, 83, 86, 83, 86 and **100**. The best counts, one attempt is left and not needed, and nothing is submitted as final. The last run played the version we hand in.
+4. **Market week:** seven graded runs, standing at 75, 57, 83, 86, 83, 86 and **100**. The best counts, one attempt is left and not needed, and nothing is submitted as final. The last run played `e82b0f7`; after it only two files of the adapter were tidied (D96).
 5. **Adapter:** all 101 planted faults caught on the version that played last (`door-7`). **Still to do:** interview preparation and retro.
 6. **You decide before any push:** whether the scenarios' `sealed.yaml` and `rubric.yaml` may be public.
 7. **You submit** the project and the final run yourself.

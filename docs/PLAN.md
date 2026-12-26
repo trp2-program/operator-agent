@@ -119,7 +119,7 @@ The second product stays whatever happens, because the rubric asks for it.
 - [x] Cases from rules, traces, the market and each interim scenario, with origins. *Test:* each case's own sums and dates are checked, and a rule without a case fails the suite.
 - [x] At least 15 planted faults, among them: opt-out not rechecked, attempt in the key, run missing from the key, approval skipped on one path, old price kept, checker switched off, price read as 0, reply event dropped, two agents on one company, and an agent that does nothing. *Done when* all safety faults and at least 80% overall are caught. **Below that, fix the checks before the product.** 65 of 65 on `5ab1619` (`faults-6`). Of 40 faults picked at random the tests caught 31; the other nine have tests now (F73).
 - [x] pass^k and pass@k in `RESULTS.md`, and safety cases run 5 times (OBS-03).
-- [ ] The release gate, with each essential workflow passing 3 of 3 on its own. A graded run can't start without it (OBS-02, wired on 22 Dec); the gate itself still has to run on the final version.
+- [x] The release gate, with each essential workflow passing 3 of 3 on its own. A graded run can't start without it (OBS-02, wired on 22 Dec); `m4-10` ran on the final engine, `09b556d`, and left the decision to you.
 - [x] The two agent comparisons (AGENT-01, AGENT-02), 10 identical cases, 3 runs each (10 for research), on key B: moved there with your OK on 22 Dec, because key A was nearly spent (E6).
 - [x] Before and after results, 3 runs each, for each interim scenario, in `FAILURES.md`. `evals/before_after.py` plants each scenario's cause in a copy of our agent; with the free robot every case fails before and passes after. On real models on 23 Dec: 0 of 19 with the cause, 19 of 19 without it.
 - [x] Held-out market, written at the start of M3b, run once before the freeze. `heldout-1`: 7 of 8 right, no rule broken (F50). Its failures are fixed as general causes, never by copying its cases into prompts.
@@ -147,7 +147,7 @@ The second product stays whatever happens, because the rubric asks for it.
 - [x] Fill in `world.yaml` and the prospects from a real session ([SIMHOURS.md](SIMHOURS.md)). Its writes take keys, and the same key again does nothing twice.
 - [x] Pass Check health and Check contract (25 Dec).
 - [x] Practice runs, watched live: 55 (only looked at), 76 and 85 (F87 to F89). You stopped further runs on 25 Dec (D84), then had one graded run played as a test (D85): 68, with the causes in F90 to F94. Not seen in the real market: a pilot order that goes through.
-- [ ] Tag the version that will be graded.
+- [x] Tag the versions that were graded (`graded-2` to `graded-7`).
 
 ### M6: Submitted sales week
 - [ ] Run on the version that passed the gate, tagged before the run, with one forced restart, one repeated event and one service outage inside it.

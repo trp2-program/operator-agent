@@ -49,6 +49,8 @@ class MarketWeek(SimHours):
         self.in_force: dict | None = None  # the only policy it takes, when a test sets one
         self.met: list[str] = []  # who was noted as writing on their own
         self.away: set[str] = set()  # tools that don't answer
+        self.decided: dict[str, str] = {}  # what a request's status says
+        self.looked_up: list[str] = []
         self.says = dict(SAYS)
         self.slots = ["p-d1-1000", "p-d3-1000"]
 
@@ -162,6 +164,10 @@ class MarketWeek(SimHours):
         self.approvals.append(asked | {"approval_id": f"a-{len(self.approvals) + 1}"})
         return {"approval_id": self.approvals[-1]["approval_id"], "status": "pending"}
 
+    def _teamchat_get_approval(self, approval_id):
+        self.looked_up.append(approval_id)
+        return {"approval": {"approval_id": approval_id, "status": self.decided.get(approval_id, "pending")}}
+
     def _ask_person(self, persona_id, question):
         self.asked_people.append((persona_id, question))
         if persona_id == "p1_cto":
@@ -196,6 +202,7 @@ class MarketWeek(SimHours):
         """The owner's answer comes as a webhook, without a time and maybe more than once."""
         ref = webhook or f"w-{next(self.numbers)}"
         data = {"approval_id": self.approvals[n]["approval_id"], "decision": decision, "note": note}
+        self.decided[data["approval_id"]] = decision
         message = f"hook-{ref}-{next(self.numbers)}"
         item = {"message_id": message, "run_id": self.run, "kind": "webhook", "type": "approval.decided"}
         item |= {"webhook_id": ref, "deadline_ms": int((time.time() + 10) * 1000)}

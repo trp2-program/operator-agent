@@ -270,6 +270,9 @@ class Desk:
 
     def _their_id(self, approval: int) -> str | None:
         """The id their tool gave our question, when it was put to their owner at all."""
+        carried = [c["theirs"] for c in self.store.logged("approval.carried") if c["approval"] == approval]
+        if carried:
+            return carried[-1]
         row = self.store.db.execute(
             "SELECT result FROM outbox WHERE run=? AND effect='notify-owner'"
             " AND json_extract(payload, '$.request.subject')=?",
@@ -281,6 +284,8 @@ class Desk:
     # approvals the owner has settled in writing
     async def settled(self, approval_id: int) -> bool:
         approval = self.store.approval(approval_id)
+        if approval["decision"]:
+            return True
         await self._weigh(approval)
         return self._judge(approval)[0] in ("yes", "edit", "again")
 
@@ -441,7 +446,7 @@ class Desk:
         self.reg, self.unfinished = reg, False
         with self.store.tx():
             more = [self._answer(), self._hand_overs(), self._refused_lookups()]
-        if any(more) or any(await self._try(self._hear_owner)):
+        if any(more) or any(await self._try(self._look_up_decisions, self._hear_owner)):
             return True
         await self._try(self._opt_outs, self._stages, self._quotes)
         return False
@@ -600,6 +605,61 @@ class Desk:
                 self.store.log("chat.read", done)
         return more
 
+    async def _look_up_decisions(self) -> bool:
+        """What the owner decided may have changed since, or the message about it got lost."""
+        more, last = False, {a["key"]: a for a in self.store.approvals()}
+        chats = [c["source"] for c in self._chats() if c["person"] == self.place.get("head")]
+        refused = [a["id"] for a in self._undecided() if a["decision"]]
+        done = {(d["approval"], d["moment"]) for d in self.store.logged("approval.looked_up")}
+        today = self.store.now()[:10]
+        for a in last.values():
+            theirs = self._their_id(a["id"])
+            waits = a["decision"] is None and self.store.item(a["key"])["status"] == "waiting"
+            moment = " ".join([*chats[-1:], *([today] if waits and today > a["asked_at"][:10] else [])])
+            wanted = waits or a["id"] in refused
+            if not (theirs and moment and wanted) or (a["id"], moment) in done:
+                continue
+            try:
+                answer = await self.world.use("teamchat_get_approval", approval_id=theirs)
+            except CallFailed as e:
+                answer = {"status": f"refused: {e}"}
+            found = answer["approval"] if isinstance(answer.get("approval"), dict) else answer
+            status = str(found.get("status"))
+            with self.store.tx():
+                seen = {"approval": a["id"], "moment": moment, "status": status}
+                self.store.log("approval.looked_up", seen)
+                more |= self._take_status(self.store.approval(a["id"]), theirs, status, found.get("note"))
+        return more
+
+    def _take_status(self, approval, theirs: str, status: str, note) -> bool:
+        if status not in ("approved", "rejected") or status == approval["decision"]:
+            return False
+        if approval["decision"] is None:
+            if status == "approved":
+                owner.approve(self.store, self.reg, approval["id"])
+            else:
+                owner.reject(self.store, approval["id"], str(note or "The owner said no."))
+            return True
+        if approval["decision"] != "rejected":
+            return False
+        before = self._ordered(approval["key"])
+        if (item := self._ask_again(approval)) is None:
+            return False
+        [new] = self.store.approvals(item["key"])[-1:]
+        if (
+            item["key"] == approval["key"]
+            and new["decision"] is None
+            and self._ordered(item["key"]) == before
+        ):
+            self.store.log("approval.carried", {"approval": new["id"], "theirs": theirs})
+            owner.approve(self.store, self.reg, new["id"])
+        return True
+
+    def _ordered(self, key: str) -> tuple[dict, dict]:
+        """What an order asks for and at which price."""
+        payload = json.loads(self.store.item(key)["payload"])
+        return payload["request"], payload["derived"]
+
     def _undecided(self) -> list:
         """Orders the owner was asked about and hasn't answered, or has refused so far."""
         last = {a["key"]: a for a in self.store.approvals()}
@@ -620,19 +680,28 @@ class Desk:
             else:
                 owner.reject(self.store, approval["id"], words)
             return True
+        return self._ask_again(approval) is not None
+
+    def _ask_again(self, approval):
+        """The refused order once more, as it was. It needs a new yes."""
+        item = self.store.item(approval["key"])
         payload = json.loads(item["payload"])
         about = {k: v for k, v in payload["about"].items() if k not in ("rules", "asks_first")}
-        reopen(self.store, self.reg, item["case_id"], f"approval:{approval['id']}")
-        request_effect(
-            self.store,
-            self.reg,
-            item["effect"],
-            payload["params"],
-            case_id=item["case_id"],
-            actor="desk",
-            about=about,
-        )
-        return True
+        try:
+            with self.store.tx():
+                reopen(self.store, self.reg, item["case_id"], f"approval:{approval['id']}")
+                return request_effect(
+                    self.store,
+                    self.reg,
+                    item["effect"],
+                    payload["params"],
+                    case_id=item["case_id"],
+                    actor="desk",
+                    about=about,
+                )
+        except EffectRefused as why:
+            self.store.log("desk.not_asked_again", {"approval": approval["id"], "why": str(why)})
+            return None
 
     # their records follow ours
     def _name(self, person: str | None) -> str:

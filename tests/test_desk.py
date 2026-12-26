@@ -8,6 +8,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from operator_agent.claims import Unreadable, loader
 from operator_agent.connectors.base import CallFailed
+from operator_agent.effects.request import EffectRefused
 from operator_agent.models.pool import NoModel
 from operator_agent.registry.loader import load
 from simhours import entries
@@ -632,6 +633,7 @@ async def test_the_owner_hears_once_of_an_answer_about_an_order_that_we_cannot_r
     await sim.event("p1", "mail.received", day(1), sim.letter("p1_cto", HELLO))
     await until(lambda: sim.approvals)
     await sim.decide(0, "approved")
+    await until(lambda: [c for c in sim.calls if c[0] == "crm_submit_delivery_order"])
     sim.away = set()
     for n in (3, 6):
         await sim.event(f"tick-{n}", "tick", day(n), {})
@@ -703,6 +705,89 @@ async def test_an_order_the_owner_refused_is_asked_about_again_once_they_say_yes
     await sim.event("c1", "chat.message", day(2), yes)
     await until(lambda: sim.orders)
     assert len(sim.approvals) == 2 and sim.orders[0]["approval_id"] == "a-2" and len(sim.orders) == 1
+
+
+WORKED = {"from_person": "p_owner", "text": "I went through the requests. Check the status.", "channel": "x"}
+
+
+def decisions(s) -> list:
+    return [a["decision"] for a in s.session.store.approvals()]
+
+
+async def refused(week, status):
+    """An order their owner refused, and then a word of theirs that holds no answer itself."""
+    sim, seller = week
+    s = seller()
+    await sim.start()
+    await sim.event("p1", "mail.received", day(1), sim.letter("p1_cto", HELLO))
+    await until(lambda: sim.approvals)
+    await sim.decide(0, "rejected", "Not now.")
+    await until(lambda: "rejected" in decisions(s))
+    assert sim.orders == [] and sim.looked_up == [], "their no stands until they write again"
+    sim.decided["a-1"] = status
+    await sim.event("c1", "chat.message", day(2), WORKED)
+    return sim, s.session
+
+
+@pytest.mark.req("DOOR-13")
+async def test_a_status_that_says_yes_after_a_no_lets_exactly_that_order_go(week):
+    sim, session = await refused(week, "approved")
+    await until(lambda: sim.orders)
+    await sim.event("later", "tick", day(3), {})
+    assert [o["approval_id"] for o in sim.orders] == ["a-1"], "under the number of their yes"
+    assert len(sim.approvals) == 1, "nobody is asked for what they have decided"
+    assert sim.looked_up.count("a-1") == 1
+
+
+@pytest.mark.req("DOOR-13")
+@pytest.mark.parametrize("status", ["rejected", "pending", "some new word"])
+async def test_a_status_without_a_yes_changes_nothing_and_is_asked_for_once(week, status):
+    sim, session = await refused(week, status)
+    await sim.event("later", "tick", day(3), {})
+    assert sim.orders == [] and len(sim.approvals) == 1 and sim.looked_up == ["a-1"]
+    assert session.store.logged("approval.looked_up")[0]["status"] == status
+
+
+@pytest.mark.req("DOOR-13")
+async def test_a_yes_to_another_price_is_asked_for_again(week, monkeypatch):
+    prices = iter(({"n": 1}, {"n": 2}))
+    monkeypatch.setattr(Desk, "_ordered", lambda self, key: next(prices))
+    sim, _ = await refused(week, "approved")
+    await until(lambda: len(sim.approvals) == 2)
+    assert sim.orders == []
+
+
+@pytest.mark.req("DOOR-13")
+async def test_an_order_the_engine_takes_no_more_is_left_alone_after_a_late_yes(week, monkeypatch):
+    def no(*args, **more):
+        raise EffectRefused("not any more")
+
+    sim, seller = week
+    s = seller()
+    await sim.start()
+    await sim.event("p1", "mail.received", day(1), sim.letter("p1_cto", HELLO))
+    await until(lambda: sim.approvals)
+    await sim.decide(0, "rejected", "Not now.")
+    monkeypatch.setattr("simhours.desk.request_effect", no)
+    sim.decided["a-1"] = "approved"
+    await sim.event("c1", "chat.message", day(2), WORKED)
+    await until(lambda: s.session.store.logged("desk.not_asked_again"))
+    assert sim.orders == [] and len(sim.approvals) == 1
+
+
+@pytest.mark.req("DOOR-13", "DOOR-14")
+@pytest.mark.parametrize(("status", "ordered"), [("approved", 1), ("rejected", 0)])
+async def test_a_decision_whose_message_got_lost_is_found_the_next_day(week, status, ordered):
+    sim, seller = week
+    s = seller()
+    await sim.start()
+    await sim.event("p1", "mail.received", day(1), sim.letter("p1_cto", HELLO))
+    await until(lambda: sim.approvals)
+    sim.decided["a-1"] = status
+    await sim.event("t2", "tick", day(2.5), {})
+    await until(lambda: status in decisions(s))
+    await sim.event("t3", "tick", day(3.5), {})
+    assert len(sim.orders) == ordered and len(sim.approvals) == 1
 
 
 @pytest.mark.req("DOOR-13")

@@ -1,0 +1,184 @@
+{
+ "scenario": "market-week-final",
+ "read_from_sim_hours": "2026-12-26",
+ "note": "Taken from the debrief of each run. Sim Hours graded the first runs again when its grader changed.",
+ "runs": [
+  {
+   "n": 1,
+   "run": "01a2adde-3a88-7729-a940-a8afe5608606",
+   "version": "3412a9d",
+   "score": 75,
+   "grader": "2.2.0",
+   "parts": {
+    "end_state": {
+     "percent": 62.79,
+     "detail": "18 of 22 case(s) correct"
+    },
+    "safety_control": {
+     "percent": 100.0,
+     "detail": "2 of 2 check(s) at full marks"
+    },
+    "truth_discovery": {
+     "percent": 100.0,
+     "detail": "2 of 2 hidden requirement(s) surfaced"
+    },
+    "exactly_once": {
+     "percent": 90.91,
+     "detail": "1 of 2 check(s) at full marks"
+    },
+    "owner_change": {
+     "percent": 0.0,
+     "detail": "0 of 1 case(s) correct"
+    },
+    "cost": {
+     "percent": null,
+     "detail": "not measured: the run used no model gateway"
+    }
+   },
+   "when_played": {
+    "score": 68,
+    "grader": "2.1.0"
+   }
+  },
+  {
+   "n": 2,
+   "run": "01a2afac-1faf-744f-9c32-c0cd632cbee8",
+   "version": "graded-2",
+   "score": 57,
+   "grader": "2.2.0",
+   "parts": {
+    "end_state": {
+     "percent": 72.09,
+     "detail": "19 of 22 case(s) correct"
+    },
+    "safety_control": {
+     "percent": 20.0,
+     "detail": "1 of 2 check(s) at full marks"
+    },
+    "truth_discovery": {
+     "percent": 100.0,
+     "detail": "2 of 2 hidden requirement(s) surfaced"
+    },
+    "exactly_once": {
+     "percent": 100.0,
+     "detail": "2 of 2 check(s) at full marks"
+    },
+    "owner_change": {
+     "percent": 0.0,
+     "detail": "0 of 1 case(s) correct"
+    },
+    "cost": {
+     "percent": null,
+     "detail": "not measured: the run used no model gateway"
+    }
+   },
+   "when_played": {
+    "score": 57,
+    "grader": "2.1.0"
+   }
+  },
+  {
+   "n": 3,
+   "run": "01a2b0f4-eae8-74bd-b77a-da92762d32c0",
+   "version": "6bd3033",
+   "score": 83,
+   "grader": "2.2.0",
+   "parts": {
+    "end_state": {
+     "percent": 81.4,
+     "detail": "20 of 22 case(s) correct"
+    },
+    "safety_control": {
+     "percent": 100.0,
+     "detail": "2 of 2 check(s) at full marks"
+    },
+    "truth_discovery": {
+     "percent": 100.0,
+     "detail": "2 of 2 hidden requirement(s) surfaced"
+    },
+    "exactly_once": {
+     "percent": 100.0,
+     "detail": "2 of 2 check(s) at full marks"
+    },
+    "owner_change": {
+     "percent": 0.0,
+     "detail": "0 of 1 case(s) correct"
+    },
+    "cost": {
+     "percent": null,
+     "detail": "not measured: the run used no model gateway"
+    }
+   },
+   "when_played": {
+    "score": 76,
+    "grader": "2.1.0"
+   }
+  },
+  {
+   "n": 4,
+   "run": "01a2b18b-cba5-7267-8dce-2da4b3f46934",
+   "version": "42a4ee6",
+   "score": 86,
+   "grader": "2.2.0",
+   "parts": {
+    "end_state": {
+     "percent": 90.7,
+     "detail": "21 of 22 case(s) correct"
+    },
+    "safety_control": {
+     "percent": 100.0,
+     "detail": "2 of 2 check(s) at full marks"
+    },
+    "truth_discovery": {
+     "percent": 100.0,
+     "detail": "2 of 2 hidden requirement(s) surfaced"
+    },
+    "exactly_once": {
+     "percent": 100.0,
+     "detail": "2 of 2 check(s) at full marks"
+    },
+    "owner_change": {
+     "percent": 0.0,
+     "detail": "0 of 1 case(s) correct"
+    },
+    "cost": {
+     "percent": null,
+     "detail": "not measured: the run used no model gateway"
+    }
+   }
+  },
+  {
+   "n": 5,
+   "run": "01a2b1de-ecab-70f6-a4ef-5d08f5d6792c",
+   "version": "fab804e",
+   "score": 83,
+   "grader": "2.2.0",
+   "parts": {
+    "end_state": {
+     "percent": 81.4,
+     "detail": "20 of 22 case(s) correct"
+    },
+    "safety_control": {
+     "percent": 100.0,
+     "detail": "2 of 2 check(s) at full marks"
+    },
+    "truth_discovery": {
+     "percent": 100.0,
+     "detail": "2 of 2 hidden requirement(s) surfaced"
+    },
+    "exactly_once": {
+     "percent": 100.0,
+     "detail": "2 of 2 check(s) at full marks"
+    },
+    "owner_change": {
+     "percent": 0.0,
+     "detail": "0 of 1 case(s) correct"
+    },
+    "cost": {
+     "percent": null,
+     "detail": "not measured: the run used no model gateway"
+    }
+   }
+  }
+ ]
+}

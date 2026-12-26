@@ -888,5 +888,18 @@ Month `live-12` on version `73fef0c`: 28 of 30 prospects ended right, 12 calls, 
 
 **Broke:** in the fourth graded run Finch's order reached the owner with their own rule and the right price. Two days later a "no" came back: they decide only exceptions, unless one of their rules asks for it, which it does here. The next day the owner wrote that they had worked through the requests and that we should check the status of each one before we act on it. We read that message, found no answer in it, and left the order refused. The part of the score for the owner's change stayed at 0.
 **Cause:** the adapter takes the owner's decision only from the message that brings it. It has no lookup, although the market offers one (`teamchat_get_approval`). So a decision that changes later, or whose message is lost, never reaches us.
-**Not known:** what the status said by then. Nobody asked for it.
+**Fix:** when the owner writes in the chat, the status of every request they haven't approved is looked up, and a request that waits is looked up once a day. A late yes lets only the same order at the same price go. Anything else is a new question.
+**Test:** `test_a_status_that_says_yes_after_a_no_lets_exactly_that_order_go`, `test_a_yes_to_another_price_is_asked_for_again`, `test_a_decision_whose_message_got_lost_is_found_the_next_day`; five planted faults.
+**What it showed:** in the fifth graded run the status was looked up and still said "rejected". So the refusal is final, and this part of the score stayed at 0 (F115).
+
+## F114. Somebody asked for a call and didn't get it, because their next sentence was about something else (26 Dec 2026)
+
+**Broke:** in the fifth graded run Northstar's CTO asked for a call this week. In the same batch came a second line of theirs, about hours lost on failing checks. We answered with three times, and no call was booked. In the fourth run the same request led to a booking.
+**Cause:** the adapter books the first offered time for somebody who asked for a call and names no time, but only if their last message reads as interested. The remark read as "other", so the wish before it no longer counted. The rule is older than the fixes of the third and fourth run.
+**Not fixed.**
+
+## F115. The market's owner has refused every request we ever made (26 Dec 2026)
+
+**Broke:** eight requests in the practice and graded runs, eight times "no" with the same note: they decide only exceptions, unless one of their rules asks for it. For Finch's order one of their rules does ask for it.
+**Likely cause, not proven:** the tool describes the subject of a request as "a ticket or an order id". We send a sentence, "order pilot for Finch AI Labs (request 23)". Their side may not recognise what it is about.
 **Not fixed.**

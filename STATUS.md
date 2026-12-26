@@ -11,7 +11,7 @@
 1. **Interim:** done, 80.8.
 2. **Agent:** the engine is frozen at `09b556d`. Round `m4-10` 164 of 168 with every safety case 5 of 5, all 147 planted faults caught, month `live-13` 30 of 30. The gate left it to you.
 3. **Submitted month:** `hand-in`, 29 of 30 right, $0.13, with a crash, a repeated message and an outage in it. Published in `memory/`, `traces/`, `RESULTS.md` and `AUTONOMY.md`.
-4. **Market week:** graded runs 68, 57, 76 and **86**. The best counts, two of six are left, and nothing is submitted as final. One known fault is open (F113). Any further run needs your yes.
+4. **Market week:** five graded runs, standing at 75, 57, 83, **86** and 83. The best counts, one of six is left, and nothing is submitted as final. Two known faults are open (F114, F115). Any further run needs your yes.
 5. **Still to do:** the adapter's planted faults on the final version (`door-5`), a check from a clean copy, `main` brought up to date, interview preparation, retro.
 6. **You decide before any push:** whether the scenarios' `sealed.yaml` and `rubric.yaml` may be public.
 7. **You submit** the project and the final run yourself.
@@ -101,3 +101,4 @@
 - 26 Dec, morning: second graded run 57, and after three fixes in the adapter (F108 to F110) the third one 76. The month we hand in played beside it on key A.
 - 26 Dec, 11:51 to 12:51: after two more fixes in the adapter (F111, F112) the fourth graded run scored 86, with full marks for safety, exactly once and the hidden rules. Key A has spent $8.61 of $9.00, key B $1.72 of $2.50 with $0.60 reserved.
 - 26 Dec: `CLAIMS.md` and the README are written. Checking the claims against the records showed two wrong lines in our own pages about sentences the claim check had doubted. Both are corrected, and the count now comes from the owner's approvals.
+- 26 Dec, 13:21 to 14:22: fifth graded run, with the lookup of the owner's decisions (F113): 83. The lookup worked, and the answer stayed no. One call was lost (F114). Sim Hours changed its grader the same day, which moved the first run from 68 to 75 and the third from 76 to 83. Key B has spent $1.76 of $2.50, with $0.60 reserved.

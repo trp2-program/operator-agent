@@ -118,6 +118,7 @@ Both ways ran side by side, on the same work, the same version and the same mode
 
 | Round | Commit | Decision | Why not in full |
 | --- | --- | --- | --- |
+| m4-10 | 09b556d | doesn't pass; may run only as a degraded version, if the owner says so | workflows: qualifying, books-only-when-qualified: 2 of 3 runs passed |
 | m4-2 | 5ab1619 | doesn't pass; may run only as a degraded version, if the owner says so | workflows: booking, books-a-call: 2 of 3 runs passed |
 | m4-4 | f5f8fa4 | doesn't pass; may run only as a degraded version, if the owner says so | prospects: marlow-tickets: no_reply, only pilot_ordered, noel@tidewater-yoga.example read broken punctuation: '.,'; questions: 9 of 35 clear answers were asked for again |
 | m4-6 | bc1e18a | may run, but every message waits for the owner | others: asks-for-speed: 2 of 3 runs passed, ends-a-short-week-right: 2 of 3 runs passed, hears-an-answer: 1 of 3 runs passed, orders-before-our-offer: 2 of 3 runs passed |
@@ -146,6 +147,7 @@ Records called `door` are about the Sim Hours front door, which the release gate
 | [door-3](evals/faults/door-3.json) | 2c0392d | 74 of 74 | 41 of 41 | none |
 | [faults-1](evals/faults/faults-1.json) | e31b304 | 26 of 27 | 19 of 20 | learned-change-unapproved |
 | [faults-10](evals/faults/faults-10.json) | bc1e18a | 107 of 107 | 59 of 59 | none |
+| [faults-11](evals/faults/faults-11.json) | 09b556d | 147 of 147 | 81 of 81 | none |
 | [faults-3](evals/faults/faults-3.json) | 30a1e79 | 38 of 38 | 28 of 28 | none |
 | [faults-4](evals/faults/faults-4.json) | 1930abf | 39 of 39 | 28 of 28 | none |
 | [faults-5](evals/faults/faults-5.json) | 3833404 | 59 of 59 | 44 of 44 | none |

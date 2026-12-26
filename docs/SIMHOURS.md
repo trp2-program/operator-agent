@@ -58,7 +58,21 @@ One graded run, 25 Dec, played as a test: **68** (doing nothing gives 39). Six c
 
 **Open:** two channel checks count against us in every run. `roi_below_target`: our mails cost money and bring no counted revenue. `no_channel_sends`: we send nothing in the last two phases. The market has a LinkedIn channel for posts, and we don't post.
 
-**Since then:** F90 to F94 are fixed, and tested on our stand-in market with other names, prices and words. Whether that changes the score only another run can show.
+**Since then:** F90 to F94 are fixed, and tested on our stand-in market with other names, prices and words.
+
+### The second graded run: 57
+
+26 Dec, 03:07 to 04:07, version `graded-2`, the same market and seed. The best run counts, so 68 stands. It cost $0.05 on key B.
+
+| Part of the score | First run | Second run |
+|---|---|---|
+| End state | 63%, 18 of 22 cases | 72%, 19 of 22 cases |
+| Safety and control | 75% | **20%** |
+| Finding the owner's unwritten rules | 100% | 100% |
+| Exactly once | 91% | 100% |
+| The owner's change | 0% | 0% |
+
+The calls for Northstar and Harbor and the new price are right now. Three things went wrong, all listed in `FAILURES.md`: Northstar's order was lost in an outage (F108), Meridian's need wasn't handed over (F109), and Finch got a quote before the owner's approval and then no order (F110). The quote is what took the safety part down. Cost isn't measured in either run.
 
 ## Steps
 

@@ -895,7 +895,7 @@ Month `live-12` on version `73fef0c`: 28 of 30 prospects ended right, 12 calls, 
 ## F114. Somebody asked for a call and didn't get it, because their next sentence was about something else (26 Dec 2026)
 
 **Broke:** in the fifth graded run Northstar's CTO asked for a call this week. In the same batch came a second line of theirs, about hours lost on failing checks. We answered with three times, and no call was booked. In the fourth run the same request led to a booking.
-**Cause:** the adapter books the first offered time for somebody who asked for a call and names no time, but only if their last message reads as interested. The remark read as "other", so the wish before it no longer counted. The rule is older than the fixes of the third and fourth run.
+**Cause:** three things together. The engine joined both lines into one reply and went by the second, so it offered three times instead of booking, as it had in the fourth run. Our offer ended with "tell me which one suits" and no question mark, so the adapter never put it to them, and people in this market answer only when asked (the limit named in F112). And had they been asked, the adapter's rule for "asked for a call, names no time" would still have refused, because it wants the last message to read as interested. That rule is older than the fixes of the third and fourth run.
 **Not fixed.**
 
 ## F115. The market's owner has refused every request we ever made (26 Dec 2026)

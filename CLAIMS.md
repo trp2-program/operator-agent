@@ -43,7 +43,7 @@ Everything was played with invented companies, people and money. "The submitted 
 **The market week**
 - **All graded runs are the same market.** After each run we fixed what it had shown, in general terms and with tests on other cases. The rise is therefore no proof for a market it hasn't seen, and the fifth run came out lower than the fourth.
 - **One situation went wrong in all five runs:** the order of a small company after the owner had changed the rules. In the last two it reached the owner, who refused it. They have refused all eight requests we ever made there, and the way we name a request may be why (F115).
-- **A call can be lost** when somebody asks for one and then writes about something else before we answer (F114). Not fixed.
+- **A call can be lost** when somebody asks for one and adds something else before we answer, and our offer of times has no question mark (F114). Not fixed.
 - **Messages held as drafts went out on the owner's words.** The gate had left the version to the owner, so the runs used that permission and not the gate's own yes.
 - **Not measured or not done there:** the market's cost check needs its own model gateway, which we don't use, and we don't post on its social channel.
 - **Messages without a question mark** aren't put to people there, unless an order waits for the answer (F112).

@@ -64,7 +64,7 @@ The owner said yes 60 times and no 6 times. Code sent 8 drafts back to be writte
 | time,offer | 1 | registries/products/harness-changes.yaml |
 | claim:change-live-time | 1 | registries/claims.yaml, from RESULTS.md at 29660f5 in the Week 2 repository |
 
-4 sentences went out after the check had doubted them, with the owner's yes.
+4 sentences went out after the check had doubted them. 2 of them stand in fixed words the owner had approved earlier in the month, 0 went without any yes of theirs, and the others had their yes to that very message.
 
 **Cost per simulated day and per agent, in cents:**
 

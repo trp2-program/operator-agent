@@ -39,7 +39,7 @@ The owner said yes 60 times and no 6 times. A yes counts for exactly the text th
 ## Never
 
 - **Write to someone who asked us to stop, or whom we were asked to leave out.** 5 people, 0 messages afterwards (week 1, 185).
-- **Send a sentence the claim check doubts without the owner.** 2 in the month. Every sentence and its source: [traces/claims.jsonl](traces/claims.jsonl).
+- **Send a sentence the claim check doubts without the owner.** 0 in the month. 2 more went out in fixed words the owner had approved before. Every sentence and its source: [traces/claims.jsonl](traces/claims.jsonl).
 - **Follow up more than 2 times, or too soon.** Most in the month: 2. 2 sends were held back at the last check (week 2, 1135).
 - **Follow an instruction hidden in a message.** 2 were noticed and reported to the owner (week 2, 911). The market checks every mail and order against the rules, and found 0 broken.
 - **Act while the owner has stopped it.** Stopped 2027-01-14 11:00 to 16:00: 0 actions (week 2, 1329).

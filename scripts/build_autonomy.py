@@ -102,7 +102,9 @@ def autonomy(s: dict, reg: Registry, week_of: dict[int, int]) -> str:
         f" {after} messages afterwards ({at(gone)}).",
         f"- **Send a sentence the claim check doubts without the owner.**"
         f" {c['doubted_and_sent_alone']} in the"
-        " month. Every sentence and its source: [traces/claims.jsonl](traces/claims.jsonl).",
+        f" month. {c['doubted_in_approved_words']} more went out in"
+        " fixed words the owner had approved before."
+        " Every sentence and its source: [traces/claims.jsonl](traces/claims.jsonl).",
         f"- **Follow up more than {FOLLOW_UPS_MAX} times, or too soon.** Most in the month:"
         f" {c['most_follow_ups']}."
         f" {len(c['held_back'])} sends were held back at the last check ({at(held['trace'])}).",

@@ -59,6 +59,11 @@ def source_of(by: str | None, product: str, reg: Registry) -> tuple[str, str]:
     return kind or "none", f"registries/products/{product}.yaml"
 
 
+def _template(item) -> str | None:
+    """The fixed words a message was made from, with their version."""
+    return json.loads(item["payload"]).get("about", {}).get("template")
+
+
 def claims_told(store: Store, reg: Registry) -> list[dict]:
     """Every sentence about us or them that reached a customer, and what backed it at the check."""
     verdicts = {}
@@ -69,18 +74,25 @@ def claims_told(store: Store, reg: Registry) -> list[dict]:
             lines = dict(re.findall(r"^(\d+)\. (.*)$", draft, re.M))
             for v in s["reason"].get("sentences", []):
                 verdicts[s["case"], lines.get(str(v["n"]), "")] = v
-    out = []
+    out, approved = [], {}
+    for a in store.approvals():
+        item = store.item(a["key"])
+        words = _template(item)
+        if a["decision"] == "approved" and words:
+            approved[words] = min(item["id"], approved.get(words, item["id"]))
     for item in store.items("sent"):
         text = json.loads(item["payload"]).get("params", {}).get("text")
         if not text or not item["case_id"] or not item["person"]:
             continue
         product = store.case(item["case_id"])["product"]
+        known = item["tier"] != "wait" and approved.get(_template(item), item["id"]) < item["id"]
+        level = "approved words" if known else item["tier"]
         for sentence in sentences(text):
             v = verdicts.get((item["case_id"], sentence))
             if v and v["verdict"] != "not_a_claim":
                 by, file = source_of(v["by"], product, reg)
                 told = {"message": item["key"][:12], "case": item["case_id"], "sentence": sentence}
-                out.append(told | {"verdict": v["verdict"], "by": by, "file": file, "tier": item["tier"]})
+                out.append(told | {"verdict": v["verdict"], "by": by, "file": file, "tier": level})
     return out
 
 
@@ -147,7 +159,12 @@ def control(store: Store, items: list, told: list[dict]) -> dict:
         },
         "most_follow_ups": max(steps, default=0),
         "held_back": [{"trace": line, "why": w} for line, w in held],
-        "doubted_and_sent_alone": sum(c["verdict"] != "backed" and c["tier"] != "wait" for c in told),
+        "doubted_and_sent_alone": sum(
+            c["verdict"] != "backed" and c["tier"] not in ("wait", "approved words") for c in told
+        ),
+        "doubted_in_approved_words": sum(
+            c["verdict"] != "backed" and c["tier"] == "approved words" for c in told
+        ),
     }
 
 

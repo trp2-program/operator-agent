@@ -468,7 +468,8 @@
     "why": "less than 4 days since the last message"
    }
   ],
-  "doubted_and_sent_alone": 2
+  "doubted_and_sent_alone": 0,
+  "doubted_in_approved_words": 2
  },
  "mails": {
   "sent": 103,

@@ -129,7 +129,10 @@ def submitted_month(s: dict | None) -> list[str]:
         ("Source", "Sentences", "File"), *((c["by"], c["sentences"], c["file"]) for c in s["claims"])
     )
     unbacked = (
-        f"{s['claims_unbacked']} sentences went out after the check had doubted them, with the owner's yes."
+        f"{s['claims_unbacked']} sentences went out after the check had doubted them. "
+        f"{s['control']['doubted_in_approved_words']} of them stand in fixed words the owner had approved"
+        f" earlier in the month, {s['control']['doubted_and_sent_alone']} went without any yes of theirs, and"
+        " the others had their yes to that very message."
     )
     out += ["", unbacked if s["claims_unbacked"] else "No sentence went out that the check had doubted."]
     days = s["usd_per_day"]

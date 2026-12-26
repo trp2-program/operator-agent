@@ -277,15 +277,14 @@ class Desk:
         name = self.store.company(case["subject"])["name"] if case else ""
         about = f"{item['effect'].replace('-', ' ')} for {name} (request {approval})"
         # their side finds a request only by the company's id in the CRM
-        named = {"asked_as": case["subject"] if case else about, "amount": derived.get("price_cents") or 0}
+        asked = {"asked_as": case["subject"] if case else about, "amount": derived.get("price_cents") or 0}
         if not self.reg.effects[item["effect"]].approves:
-            return named | {"asked_about": about}
+            return asked | {"asked_about": about}
         weeks = self._weeks()
         if approval not in weeks:
             weeks[approval] = self._week(item["case_id"])
             self.store.log("approval.week", {"approval": approval, "week": weeks[approval]})
-        about += f", starting {weeks[approval]}"
-        return named | {"asked_about": about}
+        return asked | {"asked_about": f"{about}, starting {weeks[approval]}"}
 
     def _their_approval(self, key: str) -> str:
         """Their id of the yes this order got, when their owner was asked for it."""
@@ -611,11 +610,8 @@ class Desk:
 
     async def _hear_owner(self) -> bool:
         """An answer of the owner's in the chat counts like one to our request, once it is about that one."""
-        more = False
-        head, heard = (
-            self.place.get("head"),
-            {(h["chat"], h["approval"]) for h in self.store.logged("chat.read")},
-        )
+        more, head = False, self.place.get("head")
+        heard = {(h["chat"], h["approval"]) for h in self.store.logged("chat.read")}
         for c in [c for c in self._chats() if c["person"] == head]:
             for a in self._undecided():
                 if (c["source"], a["id"]) in heard:
@@ -687,12 +683,7 @@ class Desk:
         """Orders the owner was asked about and hasn't answered, or has refused so far."""
         last = {a["key"]: a for a in self.store.approvals()}
         orders = [a for a in last.values() if self.reg.effects[self.store.item(a["key"])["effect"]].approves]
-        asked = {k for k in map(self._asked_as, orders) if k}
-        return [a for a in orders if a["id"] in asked and a["decision"] in (None, "rejected")]
-
-    def _asked_as(self, approval) -> int | None:
-        """Its number, once their owner has our question."""
-        return approval["id"] if self._their_id(approval["id"]) else None
+        return [a for a in orders if a["decision"] in (None, "rejected") and self._their_id(a["id"])]
 
     def _take_word(self, approval, item, said: str, words: str | None) -> bool:
         if said == "neither" or (said == "no" and approval["decision"]):
@@ -754,7 +745,7 @@ class Desk:
             if stage is None or stage == last or self._behind(stage, last):
                 continue
             what = {"lead_id": case["subject"], "stage": stage, "reason": why[:2000]}
-            await self._once(f"stage:{case['subject']}:{len(told) + 1}", "crm_upsert_lead", **what)
+            await self._once(f"{mine}{len(told) + 1}", "crm_upsert_lead", **what)
 
     def _cases(self) -> list:
         return self.store.db.execute("SELECT * FROM cases WHERE run=?", (self.store.run,)).fetchall()
@@ -831,13 +822,7 @@ class Desk:
         for item in last.values():
             if item["key"] in asked:
                 continue
-            payload, person = json.loads(item["payload"]), self.store.person(item["person"])
-            # an order that only waits for their yes to the price asks, however we put it
-            about = payload.get("about", {})
-            waits = bool(about.get("offers") and self._order_words(item))
-            # so does an offer of times to somebody who asked for a call
-            waits |= bool(about.get("times") and self._still_wants(item["case_id"], person["id"]))
-            question = to_answer(payload["params"].get("text", ""), waits)
+            person, question = self.store.person(item["person"]), self._question_in(item)
             before = [a for a in self.store.logged("person.asked") if a["person"] == person["id"]]
             if not question or person["contact"] != "contactable" or len(before) >= ANSWERS_MAX:
                 continue
@@ -851,6 +836,16 @@ class Desk:
                     receive(self.store, person["address"], f"said:{item['key']}", reply)
             return True
         return False
+
+    def _question_in(self, item) -> str:
+        """What a message of ours asks the one who got it."""
+        payload = json.loads(item["payload"])
+        about = payload.get("about", {})
+        # an order that only waits for their yes to the price asks, however we put it
+        waits = bool(about.get("offers") and self._order_words(item))
+        # so does an offer of times to somebody who asked for a call
+        waits |= bool(about.get("times") and self._still_wants(item["case_id"], item["person"]))
+        return to_answer(payload["params"].get("text", ""), waits)
 
     def _to_new_offer(self, item, reply: str, before: list[dict]) -> bool:
         """The same words answer a price once, if they asked for an order or only the price has changed."""
@@ -937,16 +932,11 @@ class Desk:
 
     def _wants(self, case_id: str, person: str) -> bool:
         """Whether this person asked for a call and hasn't taken it back. A remark or a question leaves it."""
-        wrote = {
-            e["id"]: json.loads(e["body"])["person"] for e in self.store.events_for(case_id, "message.in")
-        }
-        wants = False
+        came, wants = self.store.events_for(case_id, "message.in"), False
+        wrote = {e["id"]: json.loads(e["body"])["person"] for e in came}
         for s in self.store.logged("step"):
-            if (
-                s.get("agent") != "code:read"
-                or s["action"] != "understood"
-                or wrote.get(s["event"]) != person
-            ):
+            understood = s.get("agent") == "code:read" and s["action"] == "understood"
+            if not understood or wrote.get(s["event"]) != person:
                 continue
             read = s["reason"]
             if read["intent"] in ENDS_A_WISH or read.get("declined_offer") or read.get("asks_to_order"):

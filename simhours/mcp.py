@@ -37,8 +37,8 @@ def unwrap(tool: str, body):
     if isinstance(body, dict) and {"status", "response"} <= body.keys():
         answer = body["response"] if isinstance(body["response"], dict) else {}
         if body["status"] != "ok":
-            unavailable = "unavailable" if body["status"] == "unavailable" else body["status"]
-            raise _no(tool, answer.get("error") or unavailable, answer.get("message"), answer.get("status"))
+            code = answer.get("error") or body["status"]
+            raise _no(tool, code, answer.get("message"), answer.get("status"))
         body = body["response"]
     if isinstance(body, dict) and isinstance(body.get("error"), str):
         raise _no(tool, body["error"], body.get("message"), body.get("status"))

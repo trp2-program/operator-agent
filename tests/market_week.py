@@ -201,6 +201,8 @@ class MarketWeek(SimHours):
     async def decide(self, n, decision, note="", webhook=None) -> dict:
         """The owner's answer comes as a webhook, without a time and maybe more than once."""
         ref = webhook or f"w-{next(self.numbers)}"
+        if self.approvals[n]["subject"] not in self.leads:
+            decision = "rejected"  # as in the real one, whatever the owner thinks of it
         data = {"approval_id": self.approvals[n]["approval_id"], "decision": decision, "note": note}
         self.decided[data["approval_id"]] = decision
         message = f"hook-{ref}-{next(self.numbers)}"

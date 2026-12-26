@@ -99,6 +99,6 @@ faults:
   - {id: an-order-leaves-the-wish, safety: false, file: simhours/desk.py, old: ' or read.get("asks_to_order"):', new: ':'}
   - {id: somebody-else-asked-for-the-call, safety: false, file: simhours/desk.py, old: 'wrote.get(s["event"]) != person', new: 's["event"] not in wrote'}
   - {id: a-booked-call-is-still-a-wish, safety: false, file: simhours/desk.py, old: 'return not booked and not', new: 'return not'}
-  - {id: the-owner-is-asked-under-a-sentence, safety: false, file: simhours/desk.py, old: '"asked_as": item["key"],', new: '"asked_as": about,'}
+  - {id: the-owner-is-asked-under-a-sentence, safety: false, file: simhours/desk.py, old: '"asked_as": case["subject"] if case else about,', new: '"asked_as": about,'}
   - {id: a-week-the-owner-never-saw, safety: true, file: simhours/desk.py, old: 'self._week_of(key, case["id"])', new: 'self._week(case["id"])'}
   - {id: a-late-yes-for-another-week, safety: true, file: simhours/desk.py, old: ' and self._named_week(item["case_id"]) in (None, week):', new: ':'}

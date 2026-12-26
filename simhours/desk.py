@@ -276,14 +276,16 @@ class Desk:
         case, derived = self.store.case(item["case_id"]), json.loads(item["payload"])["derived"]
         name = self.store.company(case["subject"])["name"] if case else ""
         about = f"{item['effect'].replace('-', ' ')} for {name} (request {approval})"
+        # their side finds a request only by the company's id in the CRM
+        named = {"asked_as": case["subject"] if case else about, "amount": derived.get("price_cents") or 0}
         if not self.reg.effects[item["effect"]].approves:
-            return {"asked_about": about, "asked_as": about, "amount": derived.get("price_cents") or 0}
+            return named | {"asked_about": about}
         weeks = self._weeks()
         if approval not in weeks:
             weeks[approval] = self._week(item["case_id"])
             self.store.log("approval.week", {"approval": approval, "week": weeks[approval]})
         about += f", starting {weeks[approval]}"
-        return {"asked_about": about, "asked_as": item["key"], "amount": derived.get("price_cents") or 0}
+        return named | {"asked_about": about}
 
     def _their_approval(self, key: str) -> str:
         """Their id of the yes this order got, when their owner was asked for it."""

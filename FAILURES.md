@@ -901,11 +901,13 @@ Month `live-12` on version `73fef0c`: 28 of 30 prospects ended right, 12 calls, 
 **Test:** `test_a_wish_for_a_call_survives_a_remark_and_an_offer_without_a_question_mark` plays the whole sequence to one booking; `test_a_wish_for_a_call_stands_until_it_is_taken_back`, `test_no_call_for_somebody_who_took_the_wish_back`, `test_nobody_is_asked_about_a_call_that_is_booked`; six planted faults.
 **In the sixth graded run** the call was booked, but by the engine, as in the fourth run. So the fix wasn't needed there, and only our own tests show that it works.
 
-## F115. The market's owner has refused every request we ever made (26 Dec 2026, open)
+## F115. The market's owner has refused every request we ever made (26 Dec 2026)
 
 **Broke:** eight requests in the practice and graded runs, eight times "no" with the same note: they decide only exceptions, unless one of their rules asks for it. For Finch's order one of their rules does ask for it.
 **What we thought:** the tool describes the subject of a request as "a ticket or an order id". We send a sentence, "order pilot for Finch AI Labs (request 23)". Their side may not recognise what it is about.
 **Fix:** an order is put to them under the id it is then submitted with. That id is made from the run, the company and the product before anybody is asked, so it stays the same however often we try. The sentence for a human reader, the owner's rule and the price stay in the reason. The start week is new there: it was missing, so the owner said yes to a week they never saw. The order now goes out with the week that stood in the question, and a late yes doesn't cover a week named since.
 **Known limit:** if the customer names another week while the order waits, the approved week goes out.
-**Test:** `test_the_owner_is_asked_under_the_id_the_order_goes_out_with`, `test_a_late_yes_does_not_cover_a_week_named_since`; three planted faults.
-**What it showed:** in the sixth graded run the request carried the order's id, its price, its week and the owner's rule. The same "no" came back with the same note. So the name wasn't the cause, and we don't know what is. The request is better for it, so the change stays.
+**Test:** `test_the_owner_is_asked_by_the_companys_id_and_the_order_goes_out_as_approved`, `test_a_late_yes_does_not_cover_a_week_named_since`; three planted faults.
+**What it showed:** in the sixth graded run the order carried its own id, its price, its week and the owner's rule. The same "no" came back.
+**The cause, from an instructor (26 Dec, afternoon):** the market approves a request only if its subject is the company's id in the CRM and nothing else. The tool's description didn't say so, and they called that their mistake.
+**Final fix:** the subject is that id, for every request about a company. Everything else stands in the reason. Our stand-in market now refuses any other subject, as the real one does.

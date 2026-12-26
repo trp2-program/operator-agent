@@ -668,7 +668,7 @@ async def test_no_call_for_somebody_who_took_the_wish_back(week, then):
 
 
 @pytest.mark.req("DOOR-13")
-async def test_the_owner_is_asked_under_the_id_the_order_goes_out_with(week):
+async def test_the_owner_is_asked_by_the_companys_id_and_the_order_goes_out_as_approved(week):
     sim, seller = week
     s = seller()
     await sim.start()
@@ -684,7 +684,7 @@ async def test_the_owner_is_asked_under_the_id_the_order_goes_out_with(week):
     await sim.decide(0, "approved")
     await until(lambda: sim.orders)
     [order] = sim.orders
-    assert order["order_id"] == ask["subject"] and order["approval_id"] == "a-1"
+    assert order["lead_id"] == ask["subject"] == "p1" and order["approval_id"] == "a-1"
     assert order["price_cents"] == ask["amount"]
     assert order["start_week"] == named, "the week the owner said yes to"
 
@@ -694,7 +694,7 @@ async def test_a_late_yes_does_not_cover_a_week_named_since(week):
     sim, session = await refused(week, "approved", "week-1")
     await until(lambda: len(sim.approvals) == 2)
     assert sim.orders == [] and "starting week-1" in sim.approvals[1]["reason"]
-    assert sim.approvals[0]["subject"] == sim.approvals[1]["subject"], "the same order, asked about again"
+    assert sim.approvals[0]["subject"] == sim.approvals[1]["subject"], "the same company, asked about again"
 
 
 @pytest.mark.req("DOOR-12")

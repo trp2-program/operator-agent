@@ -148,6 +148,8 @@ Sim Hours changed its grader on 26 Dec, from 2.1.0 to 2.2.0, and graded the olde
 | 7 | 100 | **100** | 22 of 22 | 100% | 100% | 100% |
 | 8 | 83 | 83 | 20 of 22 | 100% | 100% | 0% |
 
+**Hidden rules, phase by phase.** Both rules were found in every run, so that part has 100%. Sim Hours' own report also rates each phase, and the first phase of the seventh run shows 75%: the third person of the owner's was asked just after that phase had ended. Asking one person takes about 20 seconds, and a start has to be answered within 60. Lower figures in single phases of other runs weren't looked into.
+
 **One market, eight times.** Each run showed faults that we fixed before the next. The fixes name general causes and have tests on other cases, but the rise doesn't show how the agent would do in a market it hasn't seen. The fifth run also shows how much one run can differ from the next: with one more fix it scored three points less.
 
 ## Steps

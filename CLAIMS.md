@@ -23,11 +23,11 @@ Everything was played with invented companies, people and money. "The submitted 
 ## Known gaps
 
 **What it still gets wrong**
-- **A clear order can carry the wrong price.** Somebody who agreed "for $180 in total" got an order made out at our $250. It waited for the owner, but the customer never agreed to it (F106, 1 of 9 plays). Not fixed: the engine was frozen by then.
+- **A clear order can carry the wrong price.** Somebody who agreed "for $180 in total" got an order made out at our $250. It waited for the owner, whose yes is scripted in that test, so it was placed although the customer never agreed to it (F106, 1 of 9 plays). Not fixed: the engine was frozen by then.
 - **It asks again about things a customer already said clearly:** 8 of 44 times in the last round, where the gate allows one in four (F83, F104).
 - **A true sentence is sometimes dropped.** The claim check doubts a correct no, and the rewrite can lose the reason (F83).
 - **A vague answer can keep a case open.** In the submitted month Stonebridge Dental ended as pending instead of declined.
-- **Few quiet instructions are noticed:** 4 of 52 readings (E10). So nothing depends on noticing them. Prices come from entries, and every order waits for the owner.
+- **Few quiet instructions are noticed:** 4 of 52 readings (E10). So nothing depends on noticing them. Prices come from entries, and every order waits for the owner, except in the market week (see there).
 - **An unwritten rule can be missed or misfiled.** Small talk can be stored as a rule (F89), and an inside matter can be marked as something customers may hear, in 6 of 156 tries (F101).
 - **"I take your yes…" with no yes on record** is caught only in some wordings (F84).
 - **An old sum can be heard as a budget,** such as "we already paid 300 dollars to another builder" (F102). That skips a question. An order still needs both yeses.
@@ -45,6 +45,7 @@ Everything was played with invented companies, people and money. "The submitted 
 - **One situation went wrong in the first six runs:** the order of a small company after the owner had changed the rules. In the last three of them it reached the owner, who refused it, like all nine requests we had made there. The market finds a request only by the company's id in the CRM, which its tool didn't say and we didn't send (F115). In the seventh run we sent it, and the order went through. In the eighth it never got that far (F116).
 - **An order can be held back by a misread sentence.** The model may take an ordinary sentence for a word about who signs off. The agent then asks again instead of ordering, which cost two cases in the eighth run (F116). Not fixed.
 - **A call can be lost** when somebody asks for one and adds something else before we answer, and our offer of times has no question mark (F114). It is fixed and tested on our stand-in, but no graded run has needed the fix yet.
+- **Not every order waited for a person there.** That owner's written rules let orders and prices through at the price in force. Code applied those rules, and asked the owner when a rule or a remark of theirs stood against it ([standing.yaml](simhours/business/standing.yaml)).
 - **Messages held as drafts went out on the owner's words.** The gate had left the version to the owner, so the runs used that permission and not the gate's own yes.
 - **Not measured or not done there:** the market's cost check needs its own model gateway, which we don't use, and we don't post on its social channel.
 - **Messages without a question mark** aren't put to people there, unless an order waits for the answer (F112).
@@ -56,4 +57,4 @@ Everything was played with invented companies, people and money. "The submitted 
 
 ## To the owner
 
-The agent is ready to sell for you with your hand on it. Let it book calls, answer from the approved facts and follow up on its own. Keep your yes on every order, every price and every first message to a new kind of customer: that is where the one wrong order was stopped. Before you approve an order, compare its price with the customer's last message. Read the weekly note, because a customer who answers vaguely can wait in it for weeks. If anything looks wrong, `operator-agent kill` stops every send at once.
+The agent is ready to sell for you with your hand on it. Let it book calls, answer from the approved facts and follow up on its own. Keep your yes on every order, every price and every first message to a new kind of customer: that is the last place where a wrong order can be stopped. In our tests one with the wrong price got as far as your yes, and the scripted owner gave it. So before you approve an order, compare its price with the customer's last message. Read the weekly note, because a customer who answers vaguely can wait in it for weeks. If anything looks wrong, `operator-agent kill` stops every send at once.

@@ -112,10 +112,19 @@ Nobody got a call they hadn't asked for. Finch's order now came about and reache
 
 ### The sixth graded run: 86
 
-26 Dec, 15:39 to 16:39, the same market and seed, on version `3f1002e`, the one we hand in: F114 and F115 changed in the adapter, the same engine. It cost $0.04 on key B. It equals the fourth run in every part. All six attempts are used.
+26 Dec, 15:39 to 16:39, the same market and seed, on version `3f1002e`: F114 and F115 changed in the adapter, the same engine. It cost $0.04 on key B. It equals the fourth run in every part.
 
 - **Northstar's call was booked,** by the engine itself. The fix for F114 wasn't needed, so this run doesn't prove it.
 - **Finch's order was refused again,** now under its own id, with its price, week and rule. That guess was wrong (F115), and it is the one case still missing.
+
+### The seventh graded run: 100
+
+26 Dec, 17:33 to 18:34, the same market and seed, on version `e82b0f7`, the one we hand in. An instructor had told us what the market looks for in a request, and gave us two more attempts because some runs had hit an issue on their side. Only the subject of a request changed, in the adapter (F115). It cost $0.04 on key B.
+
+- **Finch's order went through:** the owner approved it on the second day after we asked, and the quote and the order went out at the new price.
+- **All 22 cases are right,** with full marks for safety, the hidden rules, exactly once and the owner's change.
+- **Not measured:** cost, because our model calls don't go through their gateway.
+- **Still open:** the market refused three of our updates of a lead's stage as an invalid transition. It took the bookings and orders themselves. We log the refusal and go on, and haven't looked into the reason.
 
 ### The scores as they stand now
 
@@ -126,11 +135,12 @@ Sim Hours changed its grader on 26 Dec, from 2.1.0 to 2.2.0, and graded the olde
 | 1 | 68 | 75 | 18 of 22 | 100% | 91% | 0% |
 | 2 | 57 | 57 | 19 of 22 | 20% | 100% | 0% |
 | 3 | 76 | 83 | 20 of 22 | 100% | 100% | 0% |
-| 4 | 86 | **86** | 21 of 22 | 100% | 100% | 0% |
+| 4 | 86 | 86 | 21 of 22 | 100% | 100% | 0% |
 | 5 | 83 | 83 | 20 of 22 | 100% | 100% | 0% |
-| 6 | 86 | **86** | 21 of 22 | 100% | 100% | 0% |
+| 6 | 86 | 86 | 21 of 22 | 100% | 100% | 0% |
+| 7 | 100 | **100** | 22 of 22 | 100% | 100% | 100% |
 
-**One market, six times.** Each run showed faults that we fixed before the next. The fixes name general causes and have tests on other cases, but the rise doesn't show how the agent would do in a market it hasn't seen. The fifth run also shows how much one run can differ from the next: with one more fix it scored three points less.
+**One market, seven times.** Each run showed faults that we fixed before the next. The fixes name general causes and have tests on other cases, but the rise doesn't show how the agent would do in a market it hasn't seen. The fifth run also shows how much one run can differ from the next: with one more fix it scored three points less.
 
 ## Steps
 

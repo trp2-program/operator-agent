@@ -899,7 +899,7 @@ Month `live-12` on version `73fef0c`: 28 of 30 prospects ended right, 12 calls, 
 **Fix:** an offer of times to somebody whose wish for a call stands is put to them, however we word it. The wish stands until they refuse, say later, opt out, decline an offer, order, or have their call. A remark or a question leaves it, and nobody's wish counts for a colleague. The joining is in the engine, which is frozen, so it stays as it is.
 **Known limit:** somebody who asks for a call and leaves the time to us gets the first free one, and is told how to change it. Whether "when are you free?" counts as that is the reader's judgement, and no case of ours tests it.
 **Test:** `test_a_wish_for_a_call_survives_a_remark_and_an_offer_without_a_question_mark` plays the whole sequence to one booking; `test_a_wish_for_a_call_stands_until_it_is_taken_back`, `test_no_call_for_somebody_who_took_the_wish_back`, `test_nobody_is_asked_about_a_call_that_is_booked`; six planted faults.
-**In the sixth graded run** the call was booked, but by the engine, as in the fourth run. So the fix wasn't needed there, and only our own tests show that it works.
+**In the sixth graded run** the call was booked, but by the engine, as in the fourth run. So the fix wasn't needed there, nor in the seventh run, and only our own tests show that it works.
 
 ## F115. The market's owner has refused every request we ever made (26 Dec 2026)
 
@@ -911,3 +911,4 @@ Month `live-12` on version `73fef0c`: 28 of 30 prospects ended right, 12 calls, 
 **What it showed:** in the sixth graded run the order carried its own id, its price, its week and the owner's rule. The same "no" came back.
 **The cause, from an instructor (26 Dec, afternoon):** the market approves a request only if its subject is the company's id in the CRM and nothing else. The tool's description didn't say so, and they called that their mistake.
 **Final fix:** the subject is that id, for every request about a company. Everything else stands in the reason. Our stand-in market now refuses any other subject, as the real one does.
+**In the seventh graded run** the request about Finch's order was approved and the order went out, for the first time. That run scored 100.

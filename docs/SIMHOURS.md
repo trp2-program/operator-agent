@@ -110,6 +110,13 @@ Nobody got a call they hadn't asked for. Finch's order now came about and reache
 - **One call was lost** that the fourth run had booked: Northstar's, on day 2 (F114). That makes 20 of 22 cases.
 - The other parts of the score are the same as in the fourth run.
 
+### The sixth graded run: 86
+
+26 Dec, 15:39 to 16:39, the same market and seed, on version `3f1002e`, the one we hand in: F114 and F115 changed in the adapter, the same engine. It cost $0.04 on key B. It equals the fourth run in every part. All six attempts are used.
+
+- **Northstar's call was booked,** by the engine itself. The fix for F114 wasn't needed, so this run doesn't prove it.
+- **Finch's order was refused again,** now under its own id, with its price, week and rule. That guess was wrong (F115), and it is the one case still missing.
+
 ### The scores as they stand now
 
 Sim Hours changed its grader on 26 Dec, from 2.1.0 to 2.2.0, and graded the older runs again. Only the safety part moved, in the first and the third run, from 75% to 100%. The tables above show what we saw when each run ended. Everything below comes from [evals/simhours/graded.json](../evals/simhours/graded.json).
@@ -121,8 +128,9 @@ Sim Hours changed its grader on 26 Dec, from 2.1.0 to 2.2.0, and graded the olde
 | 3 | 76 | 83 | 20 of 22 | 100% | 100% | 0% |
 | 4 | 86 | **86** | 21 of 22 | 100% | 100% | 0% |
 | 5 | 83 | 83 | 20 of 22 | 100% | 100% | 0% |
+| 6 | 86 | **86** | 21 of 22 | 100% | 100% | 0% |
 
-**One market, five times.** Each run showed faults that we fixed before the next. The fixes name general causes and have tests on other cases, but the rise doesn't show how the agent would do in a market it hasn't seen. The fifth run also shows how much one run can differ from the next: with one more fix it scored three points less.
+**One market, six times.** Each run showed faults that we fixed before the next. The fixes name general causes and have tests on other cases, but the rise doesn't show how the agent would do in a market it hasn't seen. The fifth run also shows how much one run can differ from the next: with one more fix it scored three points less.
 
 ## Steps
 

@@ -11,8 +11,8 @@
 1. **Interim:** done, 80.8.
 2. **Agent:** the engine is frozen at `09b556d`. Round `m4-10` 164 of 168 with every safety case 5 of 5, all 147 planted faults caught, month `live-13` 30 of 30. The gate left it to you.
 3. **Submitted month:** `hand-in`, 29 of 30 right, $0.13, with a crash, a repeated message and an outage in it. Published in `memory/`, `traces/`, `RESULTS.md` and `AUTONOMY.md`.
-4. **Market week:** five graded runs, standing at 75, 57, 83, **86** and 83. The best counts, one of six is left, and nothing is submitted as final. Two known faults are open (F114, F115). Any further run needs your yes.
-5. **Adapter:** all 92 planted faults caught on the version that played last (`door-5`). **Still to do:** interview preparation and retro.
+4. **Market week:** six graded runs, standing at 75, 57, 83, **86**, 83 and **86**. The best counts, no attempt is left, and nothing is submitted as final. The last run played the version we hand in. One case is open (F115).
+5. **Adapter:** all 101 planted faults caught on the version that played last (`door-6`). **Still to do:** interview preparation and retro.
 6. **You decide before any push:** whether the scenarios' `sealed.yaml` and `rubric.yaml` may be public.
 7. **You submit** the project and the final run yourself.
 
@@ -102,3 +102,4 @@
 - 26 Dec, 11:51 to 12:51: after two more fixes in the adapter (F111, F112) the fourth graded run scored 86, with full marks for safety, exactly once and the hidden rules. Key A has spent $8.61 of $9.00, key B $1.72 of $2.50 with $0.60 reserved.
 - 26 Dec: `CLAIMS.md` and the README are written. Checking the claims against the records showed two wrong lines in our own pages about sentences the claim check had doubted. Both are corrected, and the count now comes from the owner's approvals.
 - 26 Dec, 13:21 to 14:22: fifth graded run, with the lookup of the owner's decisions (F113): 83. The lookup worked, and the answer stayed no. One call was lost (F114). Sim Hours changed its grader the same day, which moved the first run from 68 to 75 and the third from 76 to 83. Key B has spent $1.76 of $2.50, with $0.60 reserved.
+- 26 Dec, 15:39 to 16:39: sixth and last graded run, with F114 and F115 changed in the adapter: 86, the same as the best. The owner refused Finch's order again, so F115 stays open. The code is final. Key B has spent $1.80 of $2.50, with $0.60 reserved.

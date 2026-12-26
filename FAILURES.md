@@ -883,3 +883,10 @@ Month `live-12` on version `73fef0c`: 28 of 30 prospects ended right, 12 calls, 
 **Fix:** if somebody asked to order, that request still stands, and our message names the price, their answer is asked for however we put it. The engine's own record says who asked to order, so no word list is needed. If they repeat the words of their order, that answers the price, once for each price.
 **Known limit:** other messages without a question mark still wait until the customer writes on their own.
 **Test:** `test_an_order_that_waits_for_a_yes_to_the_price_gets_it_however_we_ask`, `test_words_that_asked_for_an_order_count_only_while_that_stands`; three planted faults.
+
+## F113. The owner told us to look a request's status up, and we didn't (26 Dec 2026)
+
+**Broke:** in the fourth graded run Finch's order reached the owner with their own rule and the right price. Two days later a "no" came back: they decide only exceptions, unless one of their rules asks for it, which it does here. The next day the owner wrote that they had worked through the requests and that we should check the status of each one before we act on it. We read that message, found no answer in it, and left the order refused. The part of the score for the owner's change stayed at 0.
+**Cause:** the adapter takes the owner's decision only from the message that brings it. It has no lookup, although the market offers one (`teamchat_get_approval`). So a decision that changes later, or whose message is lost, never reaches us.
+**Not known:** what the status said by then. Nobody asked for it.
+**Not fixed.**

@@ -419,7 +419,7 @@ An unknown action gets **wait**. No registry entry can loosen a **never**. What 
 
 ## 13. Lessons applied from Weeks 0 to 2
 
-Source: [TAKEAWAYS.md](../../../TAKEAWAYS.md).
+Source: TAKEAWAYS.md.
 
 **Already in the design:** code owns money and limits, models only read and write, interview one topic per question, evidence quoted per rule, doing nothing fails, freeze time, log from day one.
 

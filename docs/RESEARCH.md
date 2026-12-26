@@ -17,7 +17,7 @@ Second version, 21 Dec 2026: a critical re-review of the brief and the first ver
 
 ## 1. The design in one paragraph
 
-Code owns every effect and every number: triggers, the virtual clock, the queue, policy tiers, prices, claims, opt-outs, sending, retries, approvals and the kill switch. Models read messages into fields, plan, and write words. Agents are registry records run by one executor (Appendix A). Every outbound effect goes through one outbox keyed on business facts. Week 2 measured why: the hand-written code around the AI was reliable every time, while the decision code the AI wrote was not ([TAKEAWAYS.md](../../../TAKEAWAYS.md)). Project Vend phase two reached the same conclusion: the most effective fix was making the agent follow procedures, and "bureaucracy matters".
+Code owns every effect and every number: triggers, the virtual clock, the queue, policy tiers, prices, claims, opt-outs, sending, retries, approvals and the kill switch. Models read messages into fields, plan, and write words. Agents are registry records run by one executor (Appendix A). Every outbound effect goes through one outbox keyed on business facts. Week 2 measured why: the hand-written code around the AI was reliable every time, while the decision code the AI wrote was not (TAKEAWAYS.md). Project Vend phase two reached the same conclusion: the most effective fix was making the agent follow procedures, and "bureaucracy matters".
 
 ## 2. How many agents, and where to split
 

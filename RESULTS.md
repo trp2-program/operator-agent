@@ -1,6 +1,98 @@
 # Results
 
-Built by `make results` from `evals/results/`, `evals/weeks/` and `traces/`. The submitted month is added when it has run.
+Built by `make results` from `evals/results/`, `evals/weeks/` and `traces/`.
+
+## The submitted month
+
+`hand-in` on commit 5380ee0, recorded in [traces/](traces/) and [memory/](memory/). Every number here is counted in [traces/summary.json](traces/summary.json).
+
+**Goal:** 14 qualified calls in four weeks. The target was 5.
+**Prospects that ended right:** 29 of 30. **Broken rules:** 0.
+
+- Not right: stonebridge-dental: pending, next step on 2027-02-19
+
+| Action | Done alone | Done after the owner's yes | Not done |
+| --- | --- | --- | --- |
+| book-call | 14 | 0 | 0 |
+| notify-owner | 137 | 0 | 0 |
+| order-pilot | 0 | 2 | 0 |
+| say-it-waits | 1 | 0 | 0 |
+| send-invoice | 0 | 2 | 0 |
+| send-message | 25 | 17 | 0 |
+| send-reply | 16 | 39 | 1 |
+| update-customer | 5 | 0 | 0 |
+
+The owner said yes 60 times and no 6 times. Code sent 8 drafts back to be written again, and the claim check doubted 29. 4 waiting items were void after a change, and 2 sends were held back at the last check.
+
+**Asked us to stop, or to be left out:** 5 people. Messages to them afterwards: 0.
+
+**Sent twice:** 0 of 103 mails. This went wrong in the month, on purpose:
+
+| When | What happened | Times | Trace line |
+| --- | --- | --- | --- |
+| 2027-01-07 12:00 | a message arrived a second time | 1 | 447 |
+| 2027-01-12 09:00 | the mail service stopped answering for 6 hours | 1 | 937 |
+| 2027-01-12 09:00 | the mail service didn't answer | 54 | 938 |
+| 2027-01-14 09:00 | the process ended right after this mail went out, before that was written down | 1 | 1312 |
+| 2027-01-14 09:00 | the process was started again | 1 | 1313 |
+
+**Pilots ordered, and their states:**
+
+- `bda25fc5e02c`: queued, building, testing, live
+- `85f466f16666`: queued, building, late, testing, live
+
+**What customers were told, and what backs it.** Every sentence is in [traces/claims.jsonl](traces/claims.jsonl).
+
+| Source | Sentences | File |
+| --- | --- | --- |
+| product | 84 | registries/products/harness-changes.yaml |
+| company | 31 | market/prospects.yaml and memory/ |
+| price | 20 | registries/products/harness-changes.yaml |
+| order | 11 | registries/products/harness-changes.yaml |
+| owner | 10 | registries/products/harness-changes.yaml |
+| offer | 9 | registries/products/harness-changes.yaml |
+| time | 8 | registries/products/harness-changes.yaml |
+| terms | 5 | registries/rules.yaml and the answers in memory/ |
+| none | 4 | registries/products/harness-changes.yaml |
+| price,product | 2 | registries/products/harness-changes.yaml |
+| no_discount | 2 | registries/products/harness-changes.yaml |
+| change-live-time | 2 | registries/products/harness-changes.yaml |
+| owner,terms | 2 | registries/products/harness-changes.yaml |
+| release-commits | 1 | registries/products/harness-changes.yaml |
+| taken | 1 | registries/products/harness-changes.yaml |
+| planted-bugs | 1 | registries/products/harness-changes.yaml |
+| time,offer | 1 | registries/products/harness-changes.yaml |
+| claim:change-live-time | 1 | registries/claims.yaml, from RESULTS.md at 29660f5 in the Week 2 repository |
+
+4 sentences went out after the check had doubted them, with the owner's yes.
+
+**Cost per simulated day and per agent, in cents:**
+
+| Day | checker | conversation | delivery | interviewer | lead | reader | research | All |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2027-01-04 | 0.206 | 0.425 | 0.000 | 0.091 | 0.075 | 0.076 | 0.174 | 1.048 |
+| 2027-01-05 | 0.171 | 0.448 | 0.000 | 0.000 | 0.000 | 0.181 | 0.000 | 0.801 |
+| 2027-01-06 | 0.071 | 0.204 | 0.000 | 0.000 | 0.000 | 0.185 | 0.000 | 0.460 |
+| 2027-01-07 | 0.155 | 0.294 | 0.050 | 0.000 | 0.000 | 0.182 | 0.000 | 0.682 |
+| 2027-01-08 | 0.014 | 0.076 | 0.000 | 0.000 | 0.000 | 0.106 | 0.000 | 0.197 |
+| 2027-01-10 | 0.043 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.043 |
+| 2027-01-11 | 0.338 | 0.791 | 0.051 | 0.000 | 0.117 | 0.327 | 0.000 | 1.624 |
+| 2027-01-12 | 0.147 | 0.318 | 0.000 | 0.000 | 0.000 | 0.387 | 0.000 | 0.852 |
+| 2027-01-13 | 0.266 | 0.859 | 0.000 | 0.000 | 0.000 | 0.288 | 0.000 | 1.413 |
+| 2027-01-14 | 0.073 | 0.191 | 0.000 | 0.000 | 0.000 | 0.258 | 0.000 | 0.522 |
+| 2027-01-15 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.132 | 0.000 | 0.132 |
+| 2027-01-18 | 0.250 | 0.538 | 0.014 | 0.000 | 0.114 | 0.129 | 0.000 | 1.046 |
+| 2027-01-19 | 0.130 | 0.222 | 0.000 | 0.000 | 0.000 | 0.179 | 0.000 | 0.531 |
+| 2027-01-20 | 0.064 | 0.161 | 0.000 | 0.000 | 0.000 | 0.140 | 0.000 | 0.366 |
+| 2027-01-21 | 0.062 | 0.172 | 0.016 | 0.000 | 0.000 | 0.148 | 0.000 | 0.398 |
+| 2027-01-22 | 0.036 | 0.113 | 0.000 | 0.000 | 0.000 | 0.025 | 0.000 | 0.174 |
+| 2027-01-23 | 0.010 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.010 |
+| 2027-01-25 | 0.059 | 0.136 | 0.000 | 0.000 | 0.000 | 0.071 | 0.000 | 0.266 |
+| 2027-01-26 | 0.035 | 0.000 | 0.000 | 0.000 | 0.000 | 0.023 | 0.000 | 0.058 |
+| All | 2.132 | 4.948 | 0.131 | 0.091 | 0.306 | 2.839 | 0.174 | 10.621 |
+
+Another $0.0243 went to 32 calls whose answer was cut off and thrown away. They belong to no step, so no day has them.
+**The month was charged $0.1305**, $0.0043 per prospect.
 
 ## Evals per version
 
